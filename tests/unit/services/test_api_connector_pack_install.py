@@ -7,8 +7,9 @@ import pytest
 from apps.shared.core.exceptions import ValidationError
 from apps.shared.db.models import ApiConnector, Tenant, User
 from apps.shared.domain.actor import ActorContext
+from apps.shared.external_systems.api_connector.adapters import connector_entity_to_domain
 from apps.shared.external_systems.api_connector.constants import OPERATION_STATUS_STALE
-from apps.shared.external_systems.api_connector.domain import RatePolicyDomain
+from apps.shared.external_systems.api_connector.domain import OAuth2AuthConfig, RatePolicyDomain
 from apps.shared.external_systems.api_connector.schemas import InstallPackOAuthInput
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
 from apps.shared.external_systems.packs.loader import ApiConnectorPackCatalog
@@ -330,6 +331,32 @@ operations:
 
     assert sync_summary.scopes_changed is True
     assert sync_summary.scopes_expanded is True
+
+
+@pytest.mark.asyncio
+async def test_gmail_pack_install_persists_extra_authorize_params(async_db_session):
+    tenant, _user, actor = await _seed_tenant_admin(async_db_session, slug="gmail-pack-oauth-extras")
+    catalog = ApiConnectorPackCatalog()
+    service = ApiConnectorService(tenant.id, async_db_session)
+    created_connector, _ = await _install_pack(
+        service,
+        catalog,
+        actor=actor,
+        pack_id="gmail-user",
+        client_id="synthetic-gmail-client",
+        client_secret="synthetic-gmail-secret",
+        redirect_uri="https://api.example.test/integrations/oauth/callback",
+    )
+
+    row = await service.connector_repo.get_by_id_and_tenant(created_connector.id, tenant.id)
+    assert row is not None
+    domain = connector_entity_to_domain(row, cipher=service.cipher)
+    assert isinstance(domain.auth_config, OAuth2AuthConfig)
+    assert domain.auth_config.extra_authorize_params == {
+        "access_type": "offline",
+        "prompt": "consent",
+    }
+    assert domain.auth_config.authorize_url == "https://accounts.google.com/o/oauth2/v2/auth"
 
 
 @pytest.mark.asyncio

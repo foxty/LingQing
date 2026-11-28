@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-11-28T14:45:58.094471+00:00",
+  "generated_at": "2026-11-28T15:21:34.127137+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -6893,6 +6893,13 @@
               }
             ],
             "title": "Token Response Path"
+          },
+          "extra_authorize_params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Extra Authorize Params"
           }
         },
         "additionalProperties": false,

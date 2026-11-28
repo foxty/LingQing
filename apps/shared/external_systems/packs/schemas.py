@@ -34,6 +34,7 @@ class PackOAuthSchema(BaseModel):
     scope_param: str = "scope"
     token_auth_method: TokenAuthMethod = TOKEN_AUTH_METHOD_CLIENT_SECRET_POST
     token_response_path: str | None = None
+    extra_authorize_params: dict[str, str] = Field(default_factory=dict)
 
 
 class PackOperationSchema(BaseModel):

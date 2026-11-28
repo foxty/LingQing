@@ -118,6 +118,7 @@ def dict_to_auth_config(auth_type: str, auth_dict: dict[str, Any]):
             redirect_uri=auth_dict.get("redirect_uri"),
             token_auth_method=token_auth_method,
             token_response_path=auth_dict.get("token_response_path"),
+            extra_authorize_params=dict(auth_dict.get("extra_authorize_params") or {}),
             access_token=auth_dict.get("access_token"),
             refresh_token=auth_dict.get("refresh_token"),
             token_type=auth_dict.get("token_type", "Bearer"),

@@ -19,6 +19,7 @@ from apps.shared.infra.oauth import (
     OAuthTokenSet,
     build_authorize_url,
 )
+from apps.shared.infra.oauth.authorize_extras import GOOGLE_OAUTH_OFFLINE_AUTHORIZE_PARAMS
 from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -315,10 +316,7 @@ class GoogleDriveClient:
             state=state,
             code_challenge=code_challenge,
             scopes=[GOOGLE_DRIVE_SCOPE],
-            extra_params={
-                "access_type": "offline",
-                "prompt": "consent",
-            },
+            extra_params=GOOGLE_OAUTH_OFFLINE_AUTHORIZE_PARAMS,
         )
 
     @staticmethod

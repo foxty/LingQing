@@ -341,3 +341,5 @@ async def test_build_authorize_url_contains_pkce_params():
     assert "client_id=cid" in url
     assert "state=state-1" in url
     assert "code_challenge=challenge" in url
+    assert "access_type=offline" in url
+    assert "prompt=consent" in url

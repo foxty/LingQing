@@ -194,6 +194,7 @@ class OAuth2AuthConfig:
     redirect_uri: str | None = None
     token_auth_method: TokenAuthMethod = TOKEN_AUTH_METHOD_CLIENT_SECRET_POST
     token_response_path: str | None = None
+    extra_authorize_params: dict[str, str] = field(default_factory=dict)
     access_token: str | None = None
     refresh_token: str | None = None
     token_type: str = "Bearer"
