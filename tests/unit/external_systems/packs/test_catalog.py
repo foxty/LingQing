@@ -110,6 +110,10 @@ def test_builtin_gmail_pack_is_read_only_get_operations():
 
     assert manifest.connector.base_url == "https://gmail.googleapis.com/gmail/v1"
     assert manifest.oauth.scopes == ["https://www.googleapis.com/auth/gmail.readonly"]
+    assert manifest.oauth.extra_authorize_params == {
+        "access_type": "offline",
+        "prompt": "consent",
+    }
     assert {operation.method for operation in manifest.operations} == {"GET"}
 
 
@@ -117,6 +121,7 @@ def test_builtin_google_calendar_pack_covers_events_and_calendar_list():
     manifest = ApiConnectorPackCatalog().get("google-calendar-user")
 
     assert manifest.connector.base_url == "https://www.googleapis.com/calendar/v3"
+    assert manifest.oauth.extra_authorize_params["access_type"] == "offline"
     ids = {op.operation_id for op in manifest.operations}
     assert "google_calendar_list_events" in ids
     assert "google_calendar_list_calendars" in ids

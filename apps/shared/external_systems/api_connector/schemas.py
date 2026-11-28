@@ -116,6 +116,7 @@ class OAuth2AuthConfigSchema(BaseModel):
     redirect_uri: str | None = None
     token_auth_method: TokenAuthMethod = TOKEN_AUTH_METHOD_CLIENT_SECRET_POST
     token_response_path: str | None = Field(default=None, max_length=255)
+    extra_authorize_params: dict[str, str] = Field(default_factory=dict)
 
 
 # Discriminated union for API validation

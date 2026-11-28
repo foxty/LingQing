@@ -195,6 +195,12 @@ class ApiConnectorOAuthTarget:
 
     @staticmethod
     def spec_from_connector_config(config: OAuth2AuthConfig) -> OAuthAuthorizationSpec:
+        from apps.shared.infra.oauth.authorize_extras import resolve_extra_authorize_params
+
+        extra = resolve_extra_authorize_params(
+            config.authorize_url,
+            config.extra_authorize_params or None,
+        )
         return OAuthAuthorizationSpec(
             authorize_url=config.authorize_url,
             token_url=config.token_url,
@@ -206,6 +212,7 @@ class ApiConnectorOAuthTarget:
             or (f"{get_settings().TENANT_APP_API_ORIGIN.rstrip('/')}{INTEGRATION_OAUTH_CALLBACK_PATH}"),
             token_auth_method=config.token_auth_method,
             token_response_path=config.token_response_path,
+            extra_authorize_params=extra,
         )
 
     async def save_tokens(

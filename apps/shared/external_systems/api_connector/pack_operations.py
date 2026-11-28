@@ -134,6 +134,7 @@ async def install_integration_pack(
         redirect_uri=oauth.redirect_uri,
         token_auth_method=manifest.oauth.token_auth_method,
         token_response_path=manifest.oauth.token_response_path,
+        extra_authorize_params=dict(manifest.oauth.extra_authorize_params),
     )
     created = await session.create_connector(
         owner_id=actor.user_id,
