@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.core.auth import require_permission, require_permission_released
-from apps.shared.core.exceptions import AuthorizationError
+from apps.shared.common.exceptions import AuthorizationError
 from apps.shared.db.models import HitlApproval
 from apps.shared.db.session import get_db
 from apps.shared.schemas.user import UserDTO

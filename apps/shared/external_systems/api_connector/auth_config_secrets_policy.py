@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from apps.shared.external_systems.byot_template_strip import CONNECTOR_AUTH_TEMPLATE_STRIP
-from apps.shared.external_systems.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
+from apps.shared.common.secrets.byot_template_strip import CONNECTOR_AUTH_TEMPLATE_STRIP
+from apps.shared.common.secrets.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
 from apps.shared.utils.field_cipher import FieldCipher
-from apps.shared.utils.secret_policy import JsonSecretPolicy
-from apps.shared.utils.sensitive_redaction import SecretLeafSpec, collect_stored_secret_paths
+from apps.shared.common.secrets.secret_policy import JsonSecretPolicy
+from apps.shared.common.secrets.sensitive_redaction import SecretLeafSpec, collect_stored_secret_paths
 
 AUTH_CONFIG_ROOT = "auth_config"
 
@@ -29,7 +29,7 @@ def prepare_auth_config_for_storage(
     cipher: FieldCipher | None = None,
 ) -> dict[str, Any]:
     """Encrypt integration secret leaves on connector ``auth_config``."""
-    from apps.shared.utils.secret_engines import encrypt_config
+    from apps.shared.common.secrets.engines import encrypt_config
 
     cipher = cipher or FieldCipher()
     return encrypt_config(auth_config, AUTH_CONFIG_POLICY, cipher=cipher)
@@ -40,7 +40,7 @@ def decrypt_auth_config_from_storage(
     *,
     cipher: FieldCipher | None = None,
 ) -> dict[str, Any]:
-    from apps.shared.utils.secret_engines import decrypt_config
+    from apps.shared.common.secrets.engines import decrypt_config
 
     cipher = cipher or FieldCipher()
     return decrypt_config(auth_config, AUTH_CONFIG_POLICY, cipher=cipher)

@@ -7,7 +7,7 @@ from jose import jwt
 
 from apps.config import get_settings
 from apps.shared.authz.tm_rbac import PLATFORM_ROLES
-from apps.shared.core.exceptions import (
+from apps.shared.common.exceptions import (
     AuthenticationError,
     DuplicateResourceError,
     ResourceNotFoundError,

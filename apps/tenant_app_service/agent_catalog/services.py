@@ -13,7 +13,7 @@ from apps.shared.authz.authz_query_builder import build_unified_resource_filter,
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.authz.ta_rbac import role_has_permission
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.core.exceptions import (
+from apps.shared.common.exceptions import (
     AuthorizationError,
     DuplicateResourceError,
     ResourceNotFoundError,
@@ -24,8 +24,8 @@ from apps.shared.db.models import (
     DataSource,
     DocumentCollection,
 )
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import (
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import (
     ABAC_ACTION_READ,
     ABAC_ACTION_WRITE,
     RESOURCE_TYPE_AGENT,

@@ -5,9 +5,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from apps.shared.core.exceptions import AuthorizationError, ResourceNotFoundError
+from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError
 from apps.shared.db.models import ScheduledTask, TaskRun, Tenant, User
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.tasks.domain import (
     TASK_RUN_STATUS_SUCCESS,
     TASK_STATUS_PAUSED,

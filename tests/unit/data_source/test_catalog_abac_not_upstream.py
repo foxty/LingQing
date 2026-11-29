@@ -3,7 +3,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.external_systems.data_source.asset_metadata_service import AssetMetadataService
 
 

@@ -5,7 +5,7 @@ from apps.shared.external_systems.credentials.user_secrets_policy import (
     USER_INTEGRATION_SECRETS_ROOT,
 )
 from apps.shared.external_systems.data_source.config_secrets_policy import DATA_SOURCE_CONFIG_POLICY
-from apps.shared.external_systems.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
+from apps.shared.common.secrets.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
 
 
 def test_user_binding_get_specs_use_secrets_root():

@@ -1,6 +1,6 @@
 """Shared domain kernel for external_systems (credential mode, purposes, ports)."""
 
-from apps.shared.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
+from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
 from apps.shared.external_systems.domain.ports import UserIntegrationAuthPort
 from apps.shared.external_systems.domain.types import (
     CREDENTIAL_MODE_SHARED,

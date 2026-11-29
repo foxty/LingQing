@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from apps.shared.core.exception_handlers import register_exception_handlers
-from apps.shared.core.exceptions import (
+from apps.shared.common.exceptions import (
     AuthenticationError,
     AuthorizationError,
     DuplicateResourceError,

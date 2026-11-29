@@ -12,8 +12,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-from apps.shared.external_systems.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
-from apps.shared.utils.secret_wire import (
+from apps.shared.common.secrets.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
+from apps.shared.common.secrets.secret_wire import (
     API_SECRET_PLACEHOLDER,
     is_unchanged_secret_on_wire,
 )

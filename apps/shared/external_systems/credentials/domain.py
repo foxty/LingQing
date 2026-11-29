@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import Literal, TypeAlias
 
-from apps.shared.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
+from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
 from apps.shared.external_systems.domain.types import (
     CREDENTIAL_MODE_SHARED,
     CREDENTIAL_MODE_USER,

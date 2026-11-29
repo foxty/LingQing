@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 
 
 @pytest.mark.asyncio

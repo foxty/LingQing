@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from apps.shared.domain.membership import MembershipStatus, UserAccountStatus
+from apps.shared.common.domain.membership import MembershipStatus, UserAccountStatus
 
 LOGIN_BLOCKED_MEMBERSHIP_INACTIVE = "membership_inactive"
 LOGIN_BLOCKED_ACCOUNT_DISABLED = "account_disabled"

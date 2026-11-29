@@ -6,7 +6,7 @@ import pytest
 from jose import jwt
 
 from apps.shared.authz.tm_permissions import TenantManagerPermissions as Permissions
-from apps.shared.core.exceptions import AuthenticationError, AuthorizationError
+from apps.shared.common.exceptions import AuthenticationError, AuthorizationError
 from apps.tenant_manager_service.core.auth import _require_active_tm_user, decode_tm_token, require_tm_permission
 from apps.tenant_manager_service.schemas import TMPrincipal
 

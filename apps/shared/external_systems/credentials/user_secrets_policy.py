@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from apps.shared.external_systems.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
-from apps.shared.utils.secret_policy import JsonSecretPolicy
-from apps.shared.utils.sensitive_redaction import SecretLeafSpec
+from apps.shared.common.secrets.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
+from apps.shared.common.secrets.secret_policy import JsonSecretPolicy
+from apps.shared.common.secrets.sensitive_redaction import SecretLeafSpec
 
 USER_INTEGRATION_SECRETS_ROOT = "secrets"
 
@@ -26,7 +26,7 @@ def prepare_user_binding_secrets_for_storage(
     cipher=None,
 ) -> dict:
     from apps.shared.utils.field_cipher import FieldCipher
-    from apps.shared.utils.secret_engines import encrypt_config
+    from apps.shared.common.secrets.engines import encrypt_config
 
     cipher = cipher or FieldCipher()
     return encrypt_config(secrets, USER_BINDING_POLICY, cipher=cipher)

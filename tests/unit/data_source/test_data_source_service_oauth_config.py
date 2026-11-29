@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.external_systems.data_source.repository import AssetMetadataRepository, DataSourceRepository
 from apps.shared.external_systems.data_source.schemas import DataSourceCreate, DataSourceUpdate
 from apps.shared.external_systems.data_source.service import DataSourceService
@@ -102,7 +102,7 @@ async def test_update_data_source_merge_preserves_user_oauth_client_secret(async
         ),
         owner_id=owner.id,
     )
-    from apps.shared.domain.actor import ActorContext
+    from apps.shared.common.domain.actor import ActorContext
 
     actor = ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role="admin")
     await service.update_data_source_for_actor(

@@ -16,7 +16,7 @@ from apps.shared.document.chunking import (
 )
 from apps.shared.document.manifest import extract_text_from_blocks
 from apps.shared.document.types import DEFAULT_DOCUMENT_PARSER
-from apps.shared.domain.types import (
+from apps.shared.common.domain.types import (
     RESOURCE_TYPE_API_CONNECTOR,
     RESOURCE_TYPE_ASSET,
     RESOURCE_TYPE_DOCUMENT,

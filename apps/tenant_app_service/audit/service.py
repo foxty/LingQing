@@ -20,7 +20,7 @@ from apps.shared.audit_event.repository import DEFAULT_PAGE_SIZE, AuditEventRepo
 from apps.shared.db.models import AuditEvent
 from apps.shared.db.session import app_db_session
 from apps.shared.schemas.pagination import PaginatedResponse
-from apps.shared.utils.structured_export import CsvTableExporter
+from apps.shared.common.structured_export import CsvTableExporter
 from apps.tenant_app_service.audit.schemas import AuditEventItem, AuditEventListResponse
 
 AUDIT_EXPORT_HEADERS = (

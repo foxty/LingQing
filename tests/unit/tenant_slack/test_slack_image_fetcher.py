@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from apps.shared.core.exceptions import AuthorizationError, ResourceNotFoundError
+from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError
 from apps.shared.document.types import DocumentImageFile
 from apps.tenant_app_service.agent_ingress.slack.slack_image_fetcher import (
     IMAGE_FETCH_MAX_BYTES,

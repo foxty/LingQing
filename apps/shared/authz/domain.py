@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from apps.shared.domain.base_domain_model import BaseDomainModel
-from apps.shared.domain.types import AbacAction, ResourceType
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.domain.types import AbacAction, ResourceType
 
 
 @dataclass

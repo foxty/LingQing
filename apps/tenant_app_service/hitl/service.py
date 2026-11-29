@@ -8,7 +8,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.db.models import HitlApproval
 from apps.shared.utils.logger import get_logger
 

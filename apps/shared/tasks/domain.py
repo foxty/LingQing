@@ -6,7 +6,7 @@ from typing import Any, Literal, NotRequired, get_args
 
 from typing_extensions import TypedDict
 
-from apps.shared.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
 
 TASK_TYPE_AGENT_RUN = "agent_run"
 TASK_TYPE_SKILL_CALL = "skill_call"

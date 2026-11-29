@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import ABAC_ACTION_READ
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import ABAC_ACTION_READ
 from apps.tenant_app_service.agent_catalog.adapters import resolve_assignable_skills
 from apps.tenant_app_service.agent_catalog.domain import SYSTEM_AGENT_ONE_ID
 from apps.tenant_app_service.agent_catalog.services import AgentCatalogService

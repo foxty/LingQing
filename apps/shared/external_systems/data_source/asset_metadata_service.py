@@ -24,18 +24,18 @@ from sqlalchemy import select
 
 from apps.shared.authz.authz_query_builder import evaluate_resource_action
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.core.exceptions import AuthorizationError, InternalServiceError, ResourceNotFoundError
+from apps.shared.common.exceptions import AuthorizationError, InternalServiceError, ResourceNotFoundError
 from apps.shared.db.models import AssetMetadata, DataSource
 from apps.shared.db.session import AsyncSession
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import (
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import (
     ABAC_ACTION_READ,
     ABAC_ACTION_WRITE,
     RESOURCE_TYPE_ASSET,
     RESOURCE_TYPE_DATA_SOURCE,
     AbacAction,
 )
-from apps.shared.domain.value_objects import AssetMetaVO, AssetType
+from apps.shared.common.domain.value_objects import AssetMetaVO, AssetType
 from apps.shared.external_systems.data_source.adapters import (
     db_asset_metadata_to_domain,
     discovered_asset_to_domain,
@@ -51,7 +51,7 @@ from apps.shared.utils.logger import get_logger
 
 if TYPE_CHECKING:
     from apps.shared.search.sync_service import ResourceIndexService
-from apps.shared.utils.pagination import PaginationRequest
+from apps.shared.common.pagination import PaginationRequest
 
 logger = get_logger(__name__)
 

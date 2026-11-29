@@ -4,10 +4,10 @@ from datetime import datetime
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.dashboard.domain import DashboardFilter
 from apps.shared.dashboard.query_compiler import compile_query
-from apps.shared.domain.value_objects import DataSourceType, resolve_sql_dialect
+from apps.shared.common.domain.value_objects import DataSourceType, resolve_sql_dialect
 
 
 def test_compile_query_no_filters_with_placeholders_raises():

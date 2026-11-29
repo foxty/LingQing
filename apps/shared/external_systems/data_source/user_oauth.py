@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from apps.shared.core.exceptions import ValidationError
-from apps.shared.domain.value_objects import DataSourceType
+from apps.shared.common.exceptions import ValidationError
+from apps.shared.common.domain.value_objects import DataSourceType
 from apps.shared.external_systems.credentials.domain import (
     AUTH_TYPE_OAUTH2,
     USER_INTEGRATION_AUTH_PAT,
@@ -173,7 +173,7 @@ def merge_user_oauth_into_config(
         DATA_SOURCE_CONFIG_POLICY,
         decrypt_data_source_config_from_storage,
     )
-    from apps.shared.utils.secret_engines import merge_config
+    from apps.shared.common.secrets.engines import merge_config
 
     cipher = cipher or FieldCipher()
     base = decrypt_data_source_config_from_storage(existing, cipher=cipher) if existing else {}

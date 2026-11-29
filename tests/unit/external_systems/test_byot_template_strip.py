@@ -1,6 +1,6 @@
 """Unit tests for BYOT template strip helpers."""
 
-from apps.shared.external_systems.byot_template_strip import (
+from apps.shared.common.secrets.byot_template_strip import (
     strip_connector_auth_user_mode_template,
 )
 

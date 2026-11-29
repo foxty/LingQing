@@ -6,7 +6,7 @@ import pytest
 from langchain_core.documents import Document
 
 from apps.shared.document.schemas import DocumentChunk, DocumentSearchResult
-from apps.shared.domain.types import RESOURCE_TYPE_DOCUMENT
+from apps.shared.common.domain.types import RESOURCE_TYPE_DOCUMENT
 from apps.shared.search.schemas import ResourceContextChunk
 from apps.shared.search.retrieval_service import (
     MAX_DOCUMENT_CONTEXT_ANCHORS,

@@ -1,10 +1,10 @@
 """Tag services (read-only and management)."""
 
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.core.exceptions import DuplicateResourceError, ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import DuplicateResourceError, ResourceNotFoundError, ValidationError
 from apps.shared.core.transaction import transaction
 from apps.shared.db.models import ResourceTagConfig, TagBinding, TagKey, TagValue
-from apps.shared.domain.types import ResourceType
+from apps.shared.common.domain.types import ResourceType
 from apps.shared.tag.adapters import (
     db_resource_tag_config_to_domain,
     db_tag_key_to_domain,

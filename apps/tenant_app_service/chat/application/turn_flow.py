@@ -21,7 +21,7 @@ import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import TYPE_CHECKING
 
-from apps.shared.core.exceptions import AuthorizationError
+from apps.shared.common.exceptions import AuthorizationError
 from apps.shared.db.session import app_db_session
 from apps.shared.schemas.user import UserDTO
 from apps.shared.utils.logger import get_logger

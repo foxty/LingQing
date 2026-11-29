@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from apps.shared.document.types import DocumentStatus, IntakeSource
-from apps.shared.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
 
 
 @dataclass

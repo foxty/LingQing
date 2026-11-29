@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from apps.shared.core.exceptions import DuplicateResourceError, ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import DuplicateResourceError, ResourceNotFoundError, ValidationError
 from apps.tenant_app_service.skills.domain import SkillConfigData, SkillType
 from apps.tenant_app_service.skills.paths import SkillPaths
 from apps.tenant_app_service.skills.repository import (

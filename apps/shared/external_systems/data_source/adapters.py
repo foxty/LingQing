@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from apps.shared.db import models as db_models
-from apps.shared.domain.value_objects import AssetMetaVO, ColumnVO, DatabaseConnectionVO
+from apps.shared.common.domain.value_objects import AssetMetaVO, ColumnVO, DatabaseConnectionVO
 from apps.shared.external_systems.data_source.catalog_sync import CatalogSyncCredentials
 from apps.shared.external_systems.data_source.config_secrets_policy import (
     DATA_SOURCE_CONFIG_POLICY,
@@ -25,7 +25,7 @@ from apps.shared.external_systems.data_source.schemas import (
     DiscoveredAsset,
 )
 from apps.shared.external_systems.domain.types import effective_credential_mode
-from apps.shared.utils.sensitive_redaction import (
+from apps.shared.common.secrets.sensitive_redaction import (
     config_has_secret_value,
 )
 
@@ -49,7 +49,7 @@ def discovered_asset_to_domain(
     Returns:
         New AssetMetadataDomain ready for persistence (id=None)
     """
-    from apps.shared.domain.value_objects import ColumnVO, DataType
+    from apps.shared.common.domain.value_objects import ColumnVO, DataType
 
     column_vos = []
     if discovered.columns:
@@ -117,7 +117,7 @@ def db_data_source_to_domain_with_connection(
 def _mask_secret_for_api_display(raw: Any) -> str | None:
     """Partial mask for GET config when decrypt/mask succeeds; otherwise ``None`` (omit key — use ``masked_fields``)."""
     from apps.shared.utils.field_cipher import FieldCipher
-    from apps.shared.utils.secret_wire import mask_secret_for_display
+    from apps.shared.common.secrets.secret_wire import mask_secret_for_display
 
     if not config_has_secret_value(raw):
         return None
@@ -135,7 +135,7 @@ def redact_data_source_config_for_api(config: dict[str, Any] | None) -> tuple[di
     """Redact secrets for GET per ``DATA_SOURCE_CONFIG_POLICY``."""
     if not config:
         return {}, []
-    from apps.shared.utils.secret_engines import redact_for_get
+    from apps.shared.common.secrets.engines import redact_for_get
 
     return redact_for_get(config, DATA_SOURCE_CONFIG_POLICY, mask_value=_mask_secret_for_api_display)
 

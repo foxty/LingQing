@@ -17,8 +17,8 @@ from apps.shared.document.schemas import (
     DocumentQueueResponse,
 )
 from apps.shared.document.service import DocumentService
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import ABAC_ACTION_READ, ABAC_ACTION_WRITE, RESOURCE_TYPE_DOCUMENT_COLLECTION
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import ABAC_ACTION_READ, ABAC_ACTION_WRITE, RESOURCE_TYPE_DOCUMENT_COLLECTION
 from apps.shared.infra.storage import FileStorage
 from apps.shared.schemas.user import UserDTO
 from apps.shared.tag.adapters import domain_tag_value_to_api

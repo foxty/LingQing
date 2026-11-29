@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock
 import pandas as pd
 import pytest
 
-from apps.shared.core.exceptions import AuthorizationError, ValidationError
+from apps.shared.common.exceptions import AuthorizationError, ValidationError
 from apps.shared.external_systems.data_source.service import DataSourceService
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 
 
 class _FakeDBManager:

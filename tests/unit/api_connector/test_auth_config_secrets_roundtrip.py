@@ -9,7 +9,7 @@ from apps.shared.external_systems.api_connector.auth_config_secrets_policy impor
     redact_auth_config_for_api,
 )
 from apps.shared.utils.field_cipher import FieldCipher
-from apps.shared.utils.secret_wire import is_display_mask
+from apps.shared.common.secrets.secret_wire import is_display_mask
 
 _CIPHER_KEY = "synthetic-connector-auth-roundtrip-key"
 

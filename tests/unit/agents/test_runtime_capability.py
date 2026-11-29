@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.tenant_app_service.agents.domain import AgentCapabilityProfile
 from apps.tenant_app_service.agents.runtime_capability import build_agent_capability_profile
 

@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from apps.shared.authz.authz_query_builder import evaluate_resource_action
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import ABAC_ACTION_READ, RESOURCE_TYPE_API_CONNECTOR
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import ABAC_ACTION_READ, RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.external_systems.api_connector.adapters import connector_domain_with_resolved_auth
 from apps.shared.external_systems.api_connector.domain import ApiConnectorDomain, ApiOperationDomain
 from apps.shared.external_systems.api_connector.repository import ApiConnectorRepository

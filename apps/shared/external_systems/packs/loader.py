@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.external_systems.packs.schemas import ApiConnectorPackManifest
 
 DEFAULT_PACK_DIRECTORY = Path(__file__).resolve().parents[4] / "config" / "integration-packs" / "api_connector"

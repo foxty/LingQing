@@ -7,11 +7,11 @@ from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 
-from apps.shared.core.exceptions import AuthorizationError, DuplicateResourceError, ValidationError
+from apps.shared.common.exceptions import AuthorizationError, DuplicateResourceError, ValidationError
 from apps.shared.document.sync_schemas import CreateSyncConnectorRequest, GoogleDriveSourceConfigRequest
 from apps.shared.document.sync_service import DocumentSyncService, SyncDiffResult
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import ABAC_ACTION_READ, AUTHZ_ACTION_MANAGE
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import ABAC_ACTION_READ, AUTHZ_ACTION_MANAGE
 from apps.shared.infra.external_files.port import ExternalFileEntry
 
 

@@ -7,9 +7,9 @@ import pytest
 from apps.shared.external_systems.api_connector.domain import RatePolicyDomain
 from apps.shared.external_systems.api_connector.schemas import NoAuthConfigSchema
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.db.models import Tenant, User
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 
 
 async def _mock_upsert_noop(_payload):
@@ -938,7 +938,7 @@ async def test_update_connector_enriches_user_connection_status(
     async_db_session, mock_rag_indexing_service
 ):
     """Update response must include actor connection status so list UI stays fresh."""
-    from apps.shared.domain.types import RESOURCE_TYPE_API_CONNECTOR
+    from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
     from apps.shared.external_systems.credentials.repository import UserIntegrationCredentialRepository
     from apps.shared.utils.field_cipher import FieldCipher
 

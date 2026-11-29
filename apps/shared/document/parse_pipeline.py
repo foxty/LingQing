@@ -33,7 +33,7 @@ from apps.shared.document.types import (
     PollPendingResult,
     ProcessPendingResult,
 )
-from apps.shared.domain.types import RESOURCE_TYPE_DOCUMENT
+from apps.shared.common.domain.types import RESOURCE_TYPE_DOCUMENT
 from apps.shared.infra.storage import FileStorage
 from apps.shared.infra.storage.paths import resolve_storage_ref
 from apps.shared.search.repository import ResourceIndexRepository

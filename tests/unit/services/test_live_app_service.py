@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.db.models import DataSource, LiveApp, Tenant, User
 from apps.shared.live_app.service import LiveAppService
 from apps.shared.live_app.workspace import LiveAppWriteLockTimeoutError, get_latest_commit_for_app_environment
@@ -190,7 +190,7 @@ async def test_create_app_requires_managed_data_source_when_not_specified(
 
 @pytest.mark.asyncio
 async def test_create_app_schema_init_failure_raises_internal_error(async_db_session, monkeypatch, tmp_path: Path):
-    from apps.shared.core.exceptions import InternalServiceError
+    from apps.shared.common.exceptions import InternalServiceError
 
     monkeypatch.setattr(
         "apps.shared.live_app.workspace.get_tenant_live_apps_root",

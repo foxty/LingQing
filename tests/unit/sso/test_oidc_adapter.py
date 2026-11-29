@@ -11,7 +11,7 @@ import time
 
 import pytest
 
-from apps.shared.core.exceptions import AuthenticationError, ValidationError
+from apps.shared.common.exceptions import AuthenticationError, ValidationError
 from apps.shared.infra.oauth import generate_nonce, generate_pkce
 from apps.tenant_app_service.sso.domain import ProviderConfig
 from apps.tenant_app_service.sso.providers import OidcAdapter, get_adapter

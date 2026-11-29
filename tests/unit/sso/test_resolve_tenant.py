@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.tenant_app_service.sso.services import SsoAdminService
 from apps.tenant_app_service.tenant.domain import TenantConfig, TenantDomain
 

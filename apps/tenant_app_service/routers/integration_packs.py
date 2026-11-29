@@ -5,9 +5,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.core.auth import require_permission
-from apps.shared.core.exceptions import ResourceNotFoundError
+from apps.shared.common.exceptions import ResourceNotFoundError
 from apps.shared.db.session import get_db
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.external_systems.api_connector.schemas import InstallPackAuthInput
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
 from apps.shared.external_systems.packs.loader import ApiConnectorPackCatalog

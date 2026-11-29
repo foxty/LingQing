@@ -25,7 +25,7 @@ async def test_awaiting_hitl_does_not_block_new_user_turn():
 
 @pytest.mark.asyncio
 async def test_running_still_blocks_new_user_turn():
-    from apps.shared.core.exceptions import ThreadBusyError
+    from apps.shared.common.exceptions import ThreadBusyError
     from apps.tenant_app_service.chat.domain.agent_run.status import AgentRunStatus
 
     db = AsyncMock()

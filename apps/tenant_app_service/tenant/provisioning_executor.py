@@ -7,7 +7,7 @@ their own provisioning logic while keeping the service layer database-agnostic.
 
 from abc import ABC, abstractmethod
 
-from apps.shared.domain.value_objects import DatabaseConnectionVO
+from apps.shared.common.domain.value_objects import DatabaseConnectionVO
 
 
 class ProvisioningExecutor(ABC):

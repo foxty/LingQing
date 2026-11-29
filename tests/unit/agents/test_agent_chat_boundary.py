@@ -11,7 +11,7 @@ import pytest
 from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableConfig
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.tenant_app_service.agents.agent_base import AgentBase
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]

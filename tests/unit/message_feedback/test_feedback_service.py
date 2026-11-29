@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from apps.shared.core.exceptions import AuthorizationError, ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError, ValidationError
 from apps.tenant_app_service.message_feedback.domain import FEEDBACK_COMMENT_MAX_LENGTH
 from apps.tenant_app_service.message_feedback.domain import (
     FEEDBACK_RATING_POSITIVE,

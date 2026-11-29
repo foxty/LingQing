@@ -10,7 +10,7 @@ from apps.config import get_tenant_documents_path
 from apps.shared.audit_event.record_helpers import record_kb_document_create, record_kb_document_delete
 from apps.shared.audit_event.recorder import TenantAuditRecorder
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.core.exceptions import (
+from apps.shared.common.exceptions import (
     InternalServiceError,
     ResourceNotFoundError,
     ValidationError,
@@ -36,14 +36,14 @@ from apps.shared.document.schemas import (
 )
 from apps.shared.document.sync_repository import DocumentSyncRepository
 from apps.shared.document.types import DocumentImageFile
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import ABAC_ACTION_READ, ABAC_ACTION_WRITE, RESOURCE_TYPE_DOCUMENT
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import ABAC_ACTION_READ, ABAC_ACTION_WRITE, RESOURCE_TYPE_DOCUMENT
 from apps.shared.infra.storage import FileStorage
 from apps.shared.infra.storage.paths import resolve_storage_ref
 from apps.shared.search.repository import ResourceIndexRepository
 from apps.shared.search.sync_service import ResourceIndexService
 from apps.shared.utils.logger import get_logger
-from apps.shared.utils.pagination import PaginationRequest
+from apps.shared.common.pagination import PaginationRequest
 
 logger = get_logger(__name__)
 

@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from apps.shared.core.exceptions import DomainException
+from apps.shared.common.exceptions import DomainException
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.agent_ingress.slack.chat_turn_flow import run_slack_committed_chat_turn
 from apps.tenant_app_service.agent_ingress.slack.turn_duration import (

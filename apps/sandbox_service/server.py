@@ -16,7 +16,7 @@ from uuid import uuid4
 from fastapi import Depends, FastAPI, HTTPException, Request
 
 from apps.sandbox_service.skill_packages import SkillPackageInstaller, build_skill_pythonpath_preamble
-from apps.shared.sandbox.paths import (
+from apps.shared.common.data_paths import (
     get_skill_packages_dir,
     get_tenant_bash_workspace_dir,
     get_tenant_skill_packages_dir,

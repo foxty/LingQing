@@ -210,21 +210,21 @@ class _FakeSkillService:
 
     def create_skill(self, tenant_id, user_id, skill_type, zip_file, created_by):
         if self._raise_on_create:
-            from apps.shared.core.exceptions import ValidationError
+            from apps.shared.common.exceptions import ValidationError
 
             raise ValidationError("Invalid skill")
         return SkillInfo(name="new-skill", type=skill_type.value, description="Created")
 
     def import_skill_from_url(self, tenant_id, user_id, skill_type, url, created_by):
         if self._raise_on_import:
-            from apps.shared.core.exceptions import ValidationError
+            from apps.shared.common.exceptions import ValidationError
 
             raise ValidationError("Invalid URL")
         return SkillInfo(name="new-skill", type=skill_type.value, description="Imported")
 
     def delete_skill(self, tenant_id, user_id, skill_type, name):
         if name not in self._skills:
-            from apps.shared.core.exceptions import ResourceNotFoundError
+            from apps.shared.common.exceptions import ResourceNotFoundError
 
             raise ResourceNotFoundError(f"Skill '{name}' not found")
 

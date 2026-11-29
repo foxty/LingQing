@@ -8,8 +8,8 @@ import pytest
 from sqlalchemy import select
 
 from apps.shared.db.models import AclGrant, ResourceAcl, Tenant, User
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import RESOURCE_TYPE_API_CONNECTOR
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.external_systems.api_connector.domain import RatePolicyDomain
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
 from apps.shared.external_systems.credentials.repository import UserIntegrationCredentialRepository

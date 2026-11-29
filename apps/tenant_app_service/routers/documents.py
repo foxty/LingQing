@@ -131,7 +131,7 @@ async def get_document_image(
 ):
     """Return one stored parse image for a document the caller can read."""
     document_service = _create_document_service(db, current_user.tenant_id, file_storage)
-    from apps.shared.domain.actor import ActorContext
+    from apps.shared.common.domain.actor import ActorContext
 
     actor = ActorContext(
         tenant_id=current_user.tenant_id,

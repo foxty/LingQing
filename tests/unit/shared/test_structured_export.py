@@ -3,7 +3,7 @@
 import csv
 import io
 
-from apps.shared.utils.structured_export import CsvTableExporter, sanitize_csv_cell
+from apps.shared.common.structured_export import CsvTableExporter, sanitize_csv_cell
 
 
 def test_csv_table_exporter_materialize_round_trip():

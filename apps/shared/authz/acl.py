@@ -9,7 +9,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.db.models import AclGrant, ResourceAcl
-from apps.shared.domain.types import required_acl_permissions
+from apps.shared.common.domain.types import required_acl_permissions
 
 
 class AclDecision(StrEnum):

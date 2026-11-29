@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from apps.shared.core.exceptions import IntegrationNotConnectedError, ValidationError
+from apps.shared.common.exceptions import IntegrationNotConnectedError, ValidationError
 from apps.shared.external_systems.oauth.refresh import (
     REFRESH_LEEWAY_SECONDS,
     is_oauth_refresh_due,

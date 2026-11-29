@@ -6,7 +6,7 @@ import sqlglot
 from sqlglot import expressions as exp
 from sqlglot.errors import ParseError
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 
 _BLOCKED_SQL_PATTERN = re.compile(
     r"\b(insert|update|delete|drop|alter|create|grant|revoke|truncate|merge|call|copy|execute)\b",

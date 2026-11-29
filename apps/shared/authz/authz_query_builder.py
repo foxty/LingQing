@@ -36,7 +36,7 @@ from apps.shared.db.models import (
     TagKey,
     TagValue,
 )
-from apps.shared.domain.types import (
+from apps.shared.common.domain.types import (
     ABAC_ACTION_READ,
     RESOURCE_TYPE_AGENT,
     RESOURCE_TYPE_API_CONNECTOR,

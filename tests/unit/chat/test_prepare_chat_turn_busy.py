@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import pytest
 
-from apps.shared.core.exceptions import ThreadBusyError
+from apps.shared.common.exceptions import ThreadBusyError
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.chat.domain import AgentRunDomain, AgentRunStatus
 from apps.tenant_app_service.chat.schemas import ChatRequest, SimpleMessage

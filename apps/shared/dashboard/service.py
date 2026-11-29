@@ -13,7 +13,7 @@ from apps.shared.artifact.schemas import Artifact
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.authz.ta_rbac import role_has_permission
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.core.exceptions import (
+from apps.shared.common.exceptions import (
     AuthorizationError,
     DuplicateResourceError,
     ResourceNotFoundError,
@@ -41,12 +41,12 @@ from apps.shared.dashboard.schemas import (
 )
 from apps.shared.dashboard.types import ChartType, FilterType, TimePrecision, WidgetType
 from apps.shared.db.models import ChatThread
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.value_objects import SQLDialectStr, resolve_sql_dialect
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.value_objects import SQLDialectStr, resolve_sql_dialect
 from apps.shared.external_systems.data_source import DataSourceService
-from apps.shared.utils.json_sanitizer import sanitize_json_data
+from apps.shared.common.json_sanitizer import sanitize_json_data
 from apps.shared.utils.logger import get_logger
-from apps.shared.utils.sql_utils import validate_read_only_sql
+from apps.shared.common.sql_utils import validate_read_only_sql
 
 logger = get_logger(__name__)
 

@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from apps.shared.domain.types import ABAC_ACTION_READ
+from apps.shared.common.domain.types import ABAC_ACTION_READ
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.agent_catalog.domain import AgentCapabilityProfile, CustomAgent
 from apps.tenant_app_service.chat.turn_service import ChatTurnService

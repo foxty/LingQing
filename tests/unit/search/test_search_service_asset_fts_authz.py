@@ -85,8 +85,8 @@ async def test_search_assets_uses_access_scope_filters():
 
 @pytest.mark.asyncio
 async def test_get_resource_context_chunks_for_anchors_checks_asset_data_source_authz(monkeypatch):
-    from apps.shared.core.exceptions import AuthorizationError
-    from apps.shared.domain.types import RESOURCE_TYPE_ASSET
+    from apps.shared.common.exceptions import AuthorizationError
+    from apps.shared.common.domain.types import RESOURCE_TYPE_ASSET
 
     service = SearchService.__new__(SearchService)
     service.tenant_id = 1

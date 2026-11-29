@@ -6,7 +6,7 @@ Tests the domain model's ability to generate searchable text for RAG indexing.
 from datetime import datetime, timezone
 
 from apps.shared.external_systems.data_source.domain import AssetMetadataDomain
-from apps.shared.domain.value_objects import AssetMetaVO, ColumnVO, DataType
+from apps.shared.common.domain.value_objects import AssetMetaVO, ColumnVO, DataType
 
 
 def test_asset_metadata_to_searchable_text_full():

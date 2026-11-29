@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from apps.shared.core.exceptions import ResourceNotFoundError
+from apps.shared.common.exceptions import ResourceNotFoundError
 from apps.shared.document.service import PARSED_CONTENT_BLOCK_LIMIT, DocumentService
 
 

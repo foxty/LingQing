@@ -3,7 +3,7 @@
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.dashboard.adapters import domain_filter_to_dto
 from apps.shared.dashboard.domain import DashboardFilterOption
 from apps.shared.dashboard.schemas import (
@@ -15,7 +15,7 @@ from apps.shared.dashboard.schemas import (
 )
 from apps.shared.dashboard.service import DashboardService
 from apps.shared.db.session import app_db_session
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.external_systems.data_source import AssetMetadataRepository, DataSourceRepository, DataSourceService
 from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context

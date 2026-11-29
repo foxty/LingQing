@@ -133,7 +133,7 @@ class AgentBase(ABC):
     def _run_id_from_config(config: RunnableConfig) -> str:
         run_id = config.get("configurable", {}).get("run_id")
         if not run_id:
-            from apps.shared.core.exceptions import ValidationError
+            from apps.shared.common.exceptions import ValidationError
 
             raise ValidationError("configurable.run_id is required for conversation persistence")
         return str(run_id)
@@ -146,7 +146,7 @@ class AgentBase(ABC):
     def _run_scope(config: RunnableConfig, runtime: AgentRuntimeContext, agent_id: int) -> AgentRunScope:
         run_id = config.get("configurable", {}).get("run_id")
         if not run_id:
-            from apps.shared.core.exceptions import ValidationError
+            from apps.shared.common.exceptions import ValidationError
 
             raise ValidationError("configurable.run_id is required for run scope")
         return AgentRunScope(

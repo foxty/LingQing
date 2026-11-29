@@ -5,8 +5,8 @@ from __future__ import annotations
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.core.exceptions import AuthenticationError, ResourceNotFoundError, ValidationError
-from apps.shared.domain.types import RESOURCE_TYPE_API_CONNECTOR
+from apps.shared.common.exceptions import AuthenticationError, ResourceNotFoundError, ValidationError
+from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.external_systems.oauth import IntegrationOAuthFlow
 from apps.shared.external_systems.oauth.flow import append_oauth_error_hints
 from apps.shared.utils.logger import get_logger

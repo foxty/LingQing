@@ -4,7 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from apps.shared.domain.types import ABAC_ACTION_READ, AbacAction, ResourceType
+from apps.shared.common.domain.types import ABAC_ACTION_READ, AbacAction, ResourceType
 
 
 class AbacPolicyDTO(BaseModel):

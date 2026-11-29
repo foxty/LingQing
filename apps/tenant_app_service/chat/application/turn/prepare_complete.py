@@ -89,7 +89,7 @@ class ChatTurnPrepareCompleteMixin:
             run_service = self._thread_runs()
             existing_run = await run_service.get_run(request.run_id)
             if not existing_run:
-                from apps.shared.core.exceptions import ResourceNotFoundError
+                from apps.shared.common.exceptions import ResourceNotFoundError
 
                 raise ResourceNotFoundError(f"Agent run {request.run_id} not found")
             run_id = existing_run.id
@@ -196,7 +196,7 @@ class ChatTurnPrepareCompleteMixin:
         try:
             if prepared.run_id:
                 if await self._run_is_cancelled_in_db(prepared.run_id):
-                    from apps.shared.core.exceptions import InternalServiceError
+                    from apps.shared.common.exceptions import InternalServiceError
 
                     raise InternalServiceError("Agent run was cancelled")
                 await self._thread_runs().mark_run_running(prepared.run_id)
@@ -248,7 +248,7 @@ class ChatTurnPrepareCompleteMixin:
                 str(e),
                 exc_info=True,
             )
-            from apps.shared.core.exceptions import InternalServiceError
+            from apps.shared.common.exceptions import InternalServiceError
 
             if prepared.run_id:
                 await self._thread_runs().mark_run_failed_unless_cancelled(prepared.run_id)

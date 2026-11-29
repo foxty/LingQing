@@ -13,7 +13,7 @@ from apps.shared.audit_event.event_types import TenantAuditEventType
 from apps.shared.audit_event.repository import DEFAULT_PAGE_SIZE
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.core.auth import require_permission
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.db.session import get_db
 from apps.shared.live_app.domain import LiveAppAuditEventType
 from apps.shared.schemas.user import UserDTO

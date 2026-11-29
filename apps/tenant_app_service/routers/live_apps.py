@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.core.auth import get_current_user, require_permission
 from apps.shared.db.session import get_db
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.external_systems.api_connector.schemas import (
     ApiOperationCallRequest,
     ApiOperationCallResponse,

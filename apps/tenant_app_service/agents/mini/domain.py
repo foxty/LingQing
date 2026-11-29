@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, Field
 
-from apps.shared.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
 
 
 @dataclass

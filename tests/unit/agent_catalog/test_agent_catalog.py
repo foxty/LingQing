@@ -6,11 +6,11 @@ from sqlalchemy import select
 from apps.shared.authz.authz_query_builder import evaluate_resource_action
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.authz.ta_rbac import DEFAULT_ROLE_PERMISSIONS, ta_permission_implies
-from apps.shared.core.exceptions import AuthorizationError, ValidationError
+from apps.shared.common.exceptions import AuthorizationError, ValidationError
 from apps.shared.core.policy_seed import seed_default_policies
 from apps.shared.db.models import AclGrant, DocumentCollection, Tenant, User
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import ABAC_ACTION_READ, RESOURCE_TYPE_DOCUMENT_COLLECTION
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import ABAC_ACTION_READ, RESOURCE_TYPE_DOCUMENT_COLLECTION
 from apps.tenant_app_service.agent_catalog.domain import (
     PERSONAL_SKILL_SCOPE,
     SYSTEM_AGENT_ONE_ID,
@@ -516,7 +516,7 @@ async def test_create_rejects_personal_skill(async_db_session, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_agent_share_does_not_copy_collection_acl(async_db_session, monkeypatch):
-    from apps.shared.domain.actor import ActorContext
+    from apps.shared.common.domain.actor import ActorContext
 
     tenant = Tenant(name="agent_acl", slug="agent_acl", config=None)
     async_db_session.add(tenant)

@@ -6,7 +6,7 @@ SearchContentBuilder correctly handles all supported resource types.
 
 from langchain_core.documents import Document
 
-from apps.shared.domain.types import (
+from apps.shared.common.domain.types import (
     RESOURCE_TYPE_API_CONNECTOR,
     RESOURCE_TYPE_ASSET,
     RESOURCE_TYPE_DOCUMENT,

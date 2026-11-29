@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from apps.shared.core.exceptions import IntegrationNotConnectedError, ValidationError
+from apps.shared.common.exceptions import IntegrationNotConnectedError, ValidationError
 from apps.shared.infra.oauth import (
     OAuth2TokenClient,
     OAuthTokenClientConfig,

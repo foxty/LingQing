@@ -8,8 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.core.auth import require_permission
 from apps.shared.db.session import get_db
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import RESOURCE_TYPE_API_CONNECTOR
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.external_systems.api_connector.adapters import auth_config_to_dict, operation_domain_to_response
 from apps.shared.external_systems.api_connector.domain import OperationStatus
 from apps.shared.external_systems.api_connector.schemas import (

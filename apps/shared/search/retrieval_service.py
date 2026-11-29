@@ -15,13 +15,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.shared.authz.agent_scope import combine_agent_scope
 from apps.shared.authz.authz_query_builder import AuthzSqlFilter, build_unified_resource_filter
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.db.models import ApiConnector, AssetMetadata, ResourceIndex
 from apps.shared.db.models import Document as DocumentModel
 from apps.shared.document.collection_service import DocumentAccessScope, DocumentCollectionService
 from apps.shared.document.schemas import DocumentChunk, DocumentSearchResult
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import (
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import (
     ABAC_ACTION_READ,
     RESOURCE_TYPE_API_CONNECTOR,
     RESOURCE_TYPE_ASSET,
@@ -48,7 +48,7 @@ from apps.shared.search.schemas import (
     SearchTarget,
 )
 from apps.shared.utils.logger import get_logger
-from apps.shared.utils.pagination import PaginationRequest
+from apps.shared.common.pagination import PaginationRequest
 
 logger = get_logger(__name__)
 

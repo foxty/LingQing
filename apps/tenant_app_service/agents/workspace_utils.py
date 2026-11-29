@@ -17,7 +17,7 @@ from typing import List
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.core.exceptions import ResourceNotFoundError
+from apps.shared.common.exceptions import ResourceNotFoundError
 from apps.shared.db.session import app_db_session
 from apps.shared.external_systems.data_source.adapters import db_data_source_to_domain
 from apps.shared.external_systems.data_source.domain import DataSourceDomain

@@ -1,7 +1,7 @@
 """Unit tests for secret merge contract."""
 
-from apps.shared.utils.secret_wire import API_SECRET_PLACEHOLDER, mask_secret_for_display
-from apps.shared.utils.secret_merge import (
+from apps.shared.common.secrets.secret_wire import API_SECRET_PLACEHOLDER, mask_secret_for_display
+from apps.shared.common.secrets.secret_merge import (
     is_preserve_secret_value,
     merge_dict_preserve_secrets,
     merge_secret_value,

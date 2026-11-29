@@ -9,7 +9,7 @@ from typing import Self
 from fastapi import Query
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 
 DEFAULT_USAGE_DAYS = 30
 MAX_USAGE_WINDOW_DAYS = 90

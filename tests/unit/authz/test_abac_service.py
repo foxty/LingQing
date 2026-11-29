@@ -12,7 +12,7 @@ from apps.shared.authz.schemas import (
     AbacPolicyValidateResponse,
 )
 from apps.shared.authz.service import AbacPolicyService
-from apps.shared.core.exceptions import ResourceNotFoundError
+from apps.shared.common.exceptions import ResourceNotFoundError
 from apps.shared.db.models import AbacPolicy
 
 

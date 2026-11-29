@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from apps.shared.core.exceptions import AuthorizationError, ResourceNotFoundError
+from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError
 from apps.tenant_app_service.chat.application.runs.cancel_flow import execute_cancel_agent_run
 
 

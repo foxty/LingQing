@@ -9,7 +9,7 @@ from apps.shared.external_systems.api_connector.constants import (
     OPERATION_STATUS_STALE,
 )
 from apps.shared.external_systems.api_connector.domain import ApiOperationDomain
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from datetime import UTC, datetime
 import pytest
 

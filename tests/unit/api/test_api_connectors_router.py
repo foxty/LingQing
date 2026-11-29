@@ -9,10 +9,10 @@ from fastapi.testclient import TestClient
 from apps.shared.external_systems.api_connector.schemas import SyncSchemaSummaryDTO
 from apps.shared.core.auth import get_current_user
 from apps.shared.core.exception_handlers import register_exception_handlers
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.db.session import get_db
 from apps.shared.schemas.user import UserDTO
-from apps.shared.utils.pagination import PaginationRequest
+from apps.shared.common.pagination import PaginationRequest
 from apps.tenant_app_service.routers import api_connectors
 
 

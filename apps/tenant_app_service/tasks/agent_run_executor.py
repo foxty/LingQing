@@ -4,10 +4,10 @@ from datetime import UTC, datetime
 
 from sqlalchemy import update
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.db.models import ScheduledTask
 from apps.shared.db.session import app_db_session
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.tasks.domain import ScheduledTaskDomain, normalize_agent_run_task_config, parse_agent_run_task_config
 from apps.shared.tasks.execution_service import TaskExecutionResult
 from apps.shared.utils.logger import get_logger

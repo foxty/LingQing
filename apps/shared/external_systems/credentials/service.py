@@ -6,10 +6,10 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
-from apps.shared.core.exceptions import IntegrationNotConnectedError, ResourceNotFoundError
+from apps.shared.common.exceptions import IntegrationNotConnectedError, ResourceNotFoundError
 from apps.shared.db.models import ApiConnector, DataSource, User
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
 from apps.shared.external_systems.credentials.adapters import redact_user_integration_secrets_for_api
 from apps.shared.external_systems.credentials.dtos import (
     UserIntegrationConnectionResponse,
@@ -464,7 +464,7 @@ class UserIntegrationCredentialService:
                     merged_secrets=merged_secrets,
                     connector_auth_type=conn.auth_type,
                 )
-                from apps.shared.external_systems.byot_template_strip import strip_connector_auth_user_mode_template
+                from apps.shared.common.secrets.byot_template_strip import strip_connector_auth_user_mode_template
 
                 template = strip_connector_auth_user_mode_template(
                     deepcopy(conn.auth_config or {}),

@@ -5,7 +5,7 @@ from __future__ import annotations
 from langchain_core.messages import BaseMessage, ToolMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.core.exceptions import ResourceNotFoundError
+from apps.shared.common.exceptions import ResourceNotFoundError
 from apps.tenant_app_service.hitl.domain import (
     HITL_PAYLOAD_TYPE_APPROVAL_RESULT,
     HITL_STATUS_APPROVED,

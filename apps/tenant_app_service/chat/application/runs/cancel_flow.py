@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.core.exceptions import AuthorizationError, ResourceNotFoundError
+from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError
 from apps.tenant_app_service.chat.application.runs.thread_run_service import ThreadRunService
 from apps.tenant_app_service.chat.domain.agent_run.state import AgentRunState
 

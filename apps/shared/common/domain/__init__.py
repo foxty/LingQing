@@ -9,7 +9,7 @@ Domain models represent business entities and contain business logic only.
 They are used in the Application and Domain layers (not in presentation DTOs).
 
 Domain models have been moved to their respective domain modules:
-- BaseDomainModel -> apps.shared.domain.models
+- BaseDomainModel -> apps.shared.common.domain.base_domain_model
 - TenantDomain -> apps.tenant_app_service.tenant.domain
 - UserDomain -> apps.tenant_app_service.auth.domain
 - CustomAgent -> apps.tenant_app_service.agent_catalog.domain
@@ -21,8 +21,8 @@ Domain models have been moved to their respective domain modules:
 Import them directly from their respective modules to avoid circular dependencies.
 """
 
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
 
 __all__ = [
     "BaseDomainModel",

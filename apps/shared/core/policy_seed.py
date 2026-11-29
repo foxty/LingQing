@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.repository import AbacPolicyRepository
 from apps.shared.db.models import AbacPolicy
-from apps.shared.domain.types import (
+from apps.shared.common.domain.types import (
     ABAC_ACTION_READ,
     ABAC_ACTION_WRITE,
     RESOURCE_TYPE_AGENT,

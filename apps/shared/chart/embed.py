@@ -6,7 +6,7 @@ import re
 from urllib.parse import urlparse
 
 from apps.config import EnvConfig
-from apps.shared.utils.markdown_images import iter_markdown_image_tuples
+from apps.shared.common.markdown_images import iter_markdown_image_tuples
 
 CHART_RESOURCE_IMAGE_PATH = re.compile(
     r"^(?:/api)?/charts/(?P<chart_id>\d+)/image\.(?:svg|png)$",

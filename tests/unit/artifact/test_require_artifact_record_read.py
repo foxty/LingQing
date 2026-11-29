@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 
 from apps.shared.artifact.access import require_artifact_record_read
-from apps.shared.core.exceptions import AuthorizationError, ResourceNotFoundError
+from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError
 from apps.shared.core.policy_seed import seed_default_policies
 from apps.shared.db.models import ResourceAcl, Tenant, User
 from tests.helpers.artifact_access_fixtures import (

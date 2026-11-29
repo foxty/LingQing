@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 
 import httpx
 
-from apps.shared.core.exceptions import AuthenticationError, ValidationError
+from apps.shared.common.exceptions import AuthenticationError, ValidationError
 from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.sso.domain import (
     PROVIDER_TYPE_OIDC,

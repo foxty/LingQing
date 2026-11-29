@@ -6,7 +6,7 @@ import base64
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.external_systems.api_connector.domain import (
     ApiConnectorDomain,
     ApiKeyAuthConfig,

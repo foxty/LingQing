@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from apps.shared.core.exception_handlers import register_exception_handlers
-from apps.shared.core.exceptions import IntegrationNotConnectedError
+from apps.shared.common.exceptions import IntegrationNotConnectedError
 
 
 def test_integration_not_connected_returns_422():

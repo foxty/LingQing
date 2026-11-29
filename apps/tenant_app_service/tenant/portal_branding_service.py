@@ -10,7 +10,7 @@ from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.config import get_file_storage
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.db.models import Tenant
 from apps.shared.infra.storage.base import FileStorage
 from apps.shared.infra.storage.paths import normalize_storage_key, resolve_storage_ref

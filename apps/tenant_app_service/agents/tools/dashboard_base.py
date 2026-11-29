@@ -10,7 +10,7 @@ from apps.shared.dashboard.adapters import dashboard_config_to_dict
 from apps.shared.dashboard.domain import DEFAULT_DASHBOARD_LAYOUT, DashboardConfig
 from apps.shared.dashboard.service import DashboardService
 from apps.shared.db.session import app_db_session
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.tool_rbac import tool_rbac_denied

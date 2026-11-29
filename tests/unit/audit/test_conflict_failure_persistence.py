@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from apps.shared.core.exceptions import DuplicateResourceError
+from apps.shared.common.exceptions import DuplicateResourceError
 from apps.shared.db.models import AuditEvent, Base, Tenant, TenantMembership, User
 from apps.tenant_app_service.auth.domain import MembershipStatus, UserRole
 from apps.tenant_app_service.tenant.user_management_service import TenantUserManagementService

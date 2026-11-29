@@ -1,6 +1,6 @@
 """Shared **response** shape for paginated API endpoints.
 
-Use ``apps.shared.utils.pagination.PaginationRequest`` for offset/limit
+Use ``apps.shared.common.pagination.PaginationRequest`` for offset/limit
 calculation and page clamping in application/infrastructure code.
 """
 

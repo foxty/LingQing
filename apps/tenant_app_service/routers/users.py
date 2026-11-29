@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.core.auth import require_permission
 from apps.shared.db.session import get_db
-from apps.shared.domain.types import RESOURCE_TYPE_USER
+from apps.shared.common.domain.types import RESOURCE_TYPE_USER
 from apps.shared.schemas.user import UserDTO
 from apps.shared.tag.adapters import domain_tag_value_to_api
 from apps.shared.tag.schemas import TagBindingCreateRequest, TagValueDTO

@@ -4,7 +4,7 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.report.domain import ReportFormat
 from apps.shared.report.service import ReportService
 from apps.shared.utils.logger import get_logger

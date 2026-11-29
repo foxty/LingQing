@@ -2,8 +2,8 @@
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
-from apps.shared.utils.sql_utils import validate_sql_identifier
+from apps.shared.common.exceptions import ValidationError
+from apps.shared.common.sql_utils import validate_sql_identifier
 
 
 def test_validate_sql_identifier_accepts_simple_names():

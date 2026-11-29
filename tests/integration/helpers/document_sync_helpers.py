@@ -8,7 +8,7 @@ from uuid import uuid4
 from jose import jwt
 
 from apps.shared.db.models import AbacPolicy, AclGrant, ResourceAcl, Tenant, TenantMembership, User
-from apps.shared.domain.types import RESOURCE_TYPE_DOCUMENT_COLLECTION
+from apps.shared.common.domain.types import RESOURCE_TYPE_DOCUMENT_COLLECTION
 from apps.shared.db.session import get_db
 from apps.tenant_app_service.server import app
 from tests.integration.conftest import TEST_SECRET_KEY, make_auth_headers

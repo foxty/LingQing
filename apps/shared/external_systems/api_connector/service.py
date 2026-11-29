@@ -19,7 +19,7 @@ from apps.shared.authz.authz_query_builder import (
     build_unified_resource_filter,
     evaluate_resource_action,
 )
-from apps.shared.core.exceptions import (
+from apps.shared.common.exceptions import (
     AuthorizationError,
     DuplicateResourceError,
     ResourceNotFoundError,
@@ -27,8 +27,8 @@ from apps.shared.core.exceptions import (
 )
 from apps.shared.core.transaction import transaction
 from apps.shared.db.models import AclGrant, ApiConnector, ResourceAcl
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import (
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import (
     ABAC_ACTION_READ,
     ABAC_ACTION_WRITE,
     RESOURCE_TYPE_API_CONNECTOR,
@@ -83,7 +83,7 @@ from apps.shared.external_systems.api_connector.schemas import (
     PackSyncSummaryDTO,
     SyncSchemaSummaryDTO,
 )
-from apps.shared.external_systems.byot_template_strip import strip_connector_auth_user_mode_template
+from apps.shared.common.secrets.byot_template_strip import strip_connector_auth_user_mode_template
 from apps.shared.external_systems.credentials.repository import UserIntegrationCredentialRepository
 from apps.shared.external_systems.credentials.resolver import IntegrationCredentialResolver
 from apps.shared.external_systems.domain.types import (
@@ -100,7 +100,7 @@ from apps.shared.search.repository import ResourceIndexRepository
 from apps.shared.tag.repository import TagBindingRepository
 from apps.shared.utils.field_cipher import FieldCipher
 from apps.shared.utils.logger import get_logger
-from apps.shared.utils.pagination import PaginationRequest
+from apps.shared.common.pagination import PaginationRequest
 
 logger = get_logger(__name__)
 
@@ -401,7 +401,7 @@ class ApiConnectorService:
                 decrypt_auth_config_from_storage,
                 prepare_auth_config_for_storage,
             )
-            from apps.shared.utils.secret_engines import merge_config
+            from apps.shared.common.secrets.engines import merge_config
 
             existing_decrypted = decrypt_auth_config_from_storage(
                 connector.auth_config or {},
@@ -1118,7 +1118,7 @@ class ApiConnectorService:
     def _merge_auth_config(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
         """Merge incoming auth_config with existing; preserve secrets unless client sends a new value."""
         from apps.shared.external_systems.api_connector.auth_config_secrets_policy import AUTH_CONFIG_POLICY
-        from apps.shared.utils.secret_engines import merge_config
+        from apps.shared.common.secrets.engines import merge_config
 
         return merge_config(existing, incoming, AUTH_CONFIG_POLICY)
 

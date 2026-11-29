@@ -2,7 +2,7 @@
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.tenant_app_service.message_feedback.domain import (
     FEEDBACK_COMMENT_MAX_LENGTH,
     normalize_feedback_comment,

@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from langchain_core.runnables import RunnableConfig
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.tenant_app_service.agents.ports.resolve_agent_run_port import resolve_agent_run_port
 
 

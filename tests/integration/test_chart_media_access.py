@@ -11,9 +11,9 @@ import pytest
 from apps.shared.chart.embed import chart_id_from_image_url
 from apps.shared.chart.service import ChartService
 from apps.shared.chart.storage import CHART_IMAGE_FORMAT_PNG
-from apps.shared.core.exceptions import AuthorizationError
+from apps.shared.common.exceptions import AuthorizationError
 from apps.shared.db.models import AclGrant
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.report.service import ReportService
 from tests.integration.tool_integration_helpers import seed_actor_records, seed_base_records
 
