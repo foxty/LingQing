@@ -8,7 +8,7 @@ from apps.shared.core.auth import require_permission
 from apps.shared.core.exceptions import ResourceNotFoundError
 from apps.shared.db.session import get_db
 from apps.shared.domain.actor import ActorContext
-from apps.shared.external_systems.api_connector.schemas import InstallPackOAuthInput
+from apps.shared.external_systems.api_connector.schemas import InstallPackAuthInput
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
 from apps.shared.external_systems.packs.loader import ApiConnectorPackCatalog
 from apps.shared.external_systems.packs.schemas import (
@@ -42,6 +42,10 @@ async def list_api_connector_packs(
                 version=manifest.version,
                 name=manifest.connector.name,
                 description=manifest.connector.description,
+                auth_type=manifest.connector.auth_type,
+                credential_mode=manifest.connector.credential_mode,
+                base_url_overridable=manifest.connector.base_url_overridable,
+                icon_key=manifest.icon_key,
             )
             for manifest in catalog.list()
         ]
@@ -67,10 +71,16 @@ async def install_api_connector_pack(
     connector, summary = await service.install_integration_pack_for_actor(
         actor=_actor(current_user),
         manifest=manifest,
-        oauth=InstallPackOAuthInput(
+        install_auth=InstallPackAuthInput(
             client_id=body.client_id,
             client_secret=body.client_secret,
             redirect_uri=body.redirect_uri,
+            api_key=body.api_key,
+            token=body.token,
+            username=body.username,
+            password=body.password,
+            base_url=body.base_url,
+            connector_name=body.connector_name,
         ),
     )
     return InstallApiConnectorPackResponse(connector=connector, sync_summary=summary)

@@ -15,7 +15,7 @@ export const SUGGESTED_GOOGLE_CALENDAR_USER_OAUTH_SCOPES = [
   'https://www.googleapis.com/auth/calendar.readonly',
 ] as const
 
-/** monday.com (user) pack — see `config/integration-packs/api_connector/monday-user.yaml`. */
+/** monday.com pack — see `config/integration-packs/api_connector/monday-user.yaml`. */
 export const SUGGESTED_MONDAY_USER_OAUTH_SCOPES = [
   'me:read',
   'boards:read',
@@ -24,7 +24,7 @@ export const SUGGESTED_MONDAY_USER_OAUTH_SCOPES = [
   'tags:read',
 ] as const
 
-/** Slack (user) pack defaults — see `config/integration-packs/api_connector/slack-user.yaml`. */
+/** Slack pack defaults — see `config/integration-packs/api_connector/slack-user.yaml`. */
 export const SUGGESTED_SLACK_USER_OAUTH_SCOPES = [
   'search:read',
   'channels:read',

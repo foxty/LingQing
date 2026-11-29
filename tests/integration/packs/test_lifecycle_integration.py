@@ -22,7 +22,7 @@ from apps.shared.external_systems.api_connector.domain import RatePolicyDomain
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
 from apps.shared.external_systems.credentials.repository import UserIntegrationCredentialRepository
 from apps.shared.external_systems.packs.loader import ApiConnectorPackCatalog
-from apps.shared.external_systems.api_connector.schemas import InstallPackOAuthInput
+from apps.shared.external_systems.api_connector.schemas import InstallPackAuthInput
 from apps.shared.external_systems.packs.versioning import build_pack_operation_upstream_key
 from apps.shared.search.sync_service import ResourceIndexService
 from apps.shared.utils.field_cipher import FieldCipher
@@ -62,7 +62,7 @@ async def test_builtin_slack_pack_install_persists_connector_and_operations(asyn
     catalog = ApiConnectorPackCatalog()
     manifest = catalog.get("slack-user")
     service = ApiConnectorService(tenant.id, async_db_session)
-    oauth = InstallPackOAuthInput(
+    oauth = InstallPackAuthInput(
         client_id="synthetic-client",
         client_secret="synthetic-secret",
         redirect_uri="https://api.example.test/integrations/oauth/callback",
@@ -71,15 +71,20 @@ async def test_builtin_slack_pack_install_persists_connector_and_operations(asyn
     created_connector, created_summary = await service.install_integration_pack_for_actor(
         actor=actor,
         manifest=manifest,
-        oauth=oauth,
+        install_auth=oauth,
     )
     repeated_connector, repeated_summary = await service.install_integration_pack_for_actor(
         actor=actor,
         manifest=manifest,
-        oauth=InstallPackOAuthInput(client_id=None, client_secret=None, redirect_uri=None),
+        install_auth=InstallPackAuthInput(
+            client_id="synthetic-client-2",
+            client_secret="synthetic-secret-2",
+            redirect_uri="https://api.example.test/integrations/oauth/callback",
+            connector_name="Slack workspace 2",
+        ),
     )
 
-    assert created_connector.id == repeated_connector.id
+    assert repeated_connector.id != created_connector.id
     assert created_connector.pack_ref == manifest.pack_ref
     assert created_connector.installed_pack_version == manifest.version
     assert created_connector.auth_type == "oauth2"

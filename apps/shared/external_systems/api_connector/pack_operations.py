@@ -10,6 +10,7 @@ from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.domain.actor import ActorContext
 from apps.shared.external_systems.api_connector.constants import (
     AUTH_REQUIREMENT_REQUIRED,
+    AUTH_TYPE_OAUTH2,
     OPERATION_STATUS_ACTIVE,
     OPERATION_STATUS_DISABLED,
     OPERATION_STATUS_STALE,
@@ -17,15 +18,18 @@ from apps.shared.external_systems.api_connector.constants import (
 from apps.shared.external_systems.api_connector.domain import (
     ApiConnectorDomain,
     ApiOperationDomain,
-    OAuth2AuthConfig,
     RatePolicyDomain,
 )
 from apps.shared.external_systems.api_connector.schemas import (
     ApiConnectorResponse,
-    InstallPackOAuthInput,
+    InstallPackAuthInput,
     PackSyncSummaryDTO,
 )
 from apps.shared.external_systems.packs.catalog import IntegrationPackCatalog
+from apps.shared.external_systems.packs.pack_install_auth import (
+    build_auth_config_for_pack_install,
+    resolve_pack_install_base_url,
+)
 from apps.shared.external_systems.packs.schemas import ApiConnectorPackManifest, PackOperationSchema
 from apps.shared.external_systems.packs.versioning import pack_id_from_ref
 
@@ -103,44 +107,30 @@ class _PackSyncCounters:
     staled: int = 0
 
 
+def resolve_pack_connector_name(manifest: ApiConnectorPackManifest, install_auth: InstallPackAuthInput) -> str:
+    override = (install_auth.connector_name or "").strip()
+    if override:
+        return override
+    return manifest.connector.name.strip()
+
+
 async def install_integration_pack(
     session: ApiConnectorPackSessionPort,
     *,
     actor: ActorContext,
     manifest: ApiConnectorPackManifest,
-    oauth: InstallPackOAuthInput,
+    install_auth: InstallPackAuthInput,
 ) -> tuple[ApiConnectorResponse, PackSyncSummaryDTO]:
-    existing = await session.get_connector_by_pack_ref(manifest.pack_ref)
-    if existing is not None:
-        return await apply_pack_manifest(
-            session,
-            connector_id=existing.id,
-            actor=actor,
-            manifest=manifest,
-        )
-
-    client_id = (oauth.client_id or "").strip()
-    client_secret = (oauth.client_secret or "").strip()
-    if not client_id or not client_secret:
-        raise ValidationError("OAuth client_id and client_secret are required for a new pack install")
-
-    auth_config = OAuth2AuthConfig(
-        authorize_url=manifest.oauth.authorize_url,
-        token_url=manifest.oauth.token_url,
-        client_id=client_id,
-        client_secret=client_secret,
-        scopes=list(manifest.oauth.scopes),
-        scope_param=manifest.oauth.scope_param,
-        redirect_uri=oauth.redirect_uri,
-        token_auth_method=manifest.oauth.token_auth_method,
-        token_response_path=manifest.oauth.token_response_path,
-        extra_authorize_params=dict(manifest.oauth.extra_authorize_params),
-    )
+    auth_config = build_auth_config_for_pack_install(manifest, install_auth)
+    base_url = resolve_pack_install_base_url(manifest, install_auth)
+    connector_name = resolve_pack_connector_name(manifest, install_auth)
+    if not connector_name:
+        raise ValidationError("connector_name is required for pack install")
     created = await session.create_connector(
         owner_id=actor.user_id,
-        name=manifest.connector.name,
+        name=connector_name,
         description=manifest.connector.description,
-        base_url=manifest.connector.base_url,
+        base_url=base_url,
         auth_type=manifest.connector.auth_type,
         auth_config=auth_config,
         rate_policy=RatePolicyDomain(),
@@ -196,10 +186,13 @@ async def apply_pack_manifest(
         pack_id=manifest.pack_id,
         manifest_operation_ids={spec.operation_id for spec in specs},
     )
-    scopes_changed, scopes_expanded = await session.sync_pack_oauth_scopes(
-        connector.id,
-        list(manifest.oauth.scopes),
-    )
+    manifest_scopes = list(manifest.oauth.scopes) if manifest.oauth is not None else []
+    scopes_changed, scopes_expanded = (False, False)
+    if manifest.connector.auth_type == AUTH_TYPE_OAUTH2:
+        scopes_changed, scopes_expanded = await session.sync_pack_oauth_scopes(
+            connector.id,
+            manifest_scopes,
+        )
     connector.apply_pack_manifest_metadata(
         agent_instructions=manifest.agent_instructions,
         execution_rules=manifest.execution_rules.to_domain(),

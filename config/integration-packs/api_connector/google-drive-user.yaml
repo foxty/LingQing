@@ -13,7 +13,7 @@ agent_instructions: |
   missing or expired credentials, ask the user to connect or reconnect this connector.
 
 connector:
-  name: Google Drive (user)
+  name: Google Drive
   description: Search and read Google Drive files with the connected user's permissions.
   base_url: https://www.googleapis.com/drive/v3
   credential_mode: user

@@ -6,6 +6,12 @@ export interface InstallApiConnectorPackInput {
   client_id?: string
   client_secret?: string
   redirect_uri?: string
+  api_key?: string
+  token?: string
+  username?: string
+  password?: string
+  base_url?: string
+  connector_name?: string
 }
 
 export function useApiConnectorPacks(enabled = true) {

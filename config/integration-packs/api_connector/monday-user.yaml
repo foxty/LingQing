@@ -12,7 +12,7 @@ agent_instructions: |
   to connect or reconnect; on permission errors, explain workspace visibility.
 
 connector:
-  name: monday.com (user)
+  name: monday.com
   description: Read monday.com boards and items via GraphQL with the connected user's OAuth token.
   base_url: https://api.monday.com
   credential_mode: user

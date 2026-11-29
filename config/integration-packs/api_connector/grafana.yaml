@@ -1,0 +1,159 @@
+pack_id: grafana
+version: 1.0.0
+
+agent_instructions: |
+  Use this connector for observability triage — not only dashboards. Prefer this flow for APM-style
+  incidents:
+  1) grafana_list_datasources (or grafana_get_datasource) to resolve Prometheus, Loki, Tempo, or Mimir UIDs.
+  2) grafana_active_alerts and grafana_alert_rules to see what is firing or pending now.
+  3) grafana_ds_query for live metrics (PromQL), logs (LogQL), or traces (TraceQL) in a bounded time
+     window; keep maxDataPoints / maxLines modest unless the user needs more.
+  4) grafana_list_annotations for deploy/incident markers in the same window.
+  Use grafana_search / grafana_get_dashboard only to discover panel queries, variables, and context —
+  do not treat dashboard JSON as the source of live telemetry. On ds/query, set from/to (e.g. now-1h
+  to now) and one refId per query. On 401/403, check the service account token and folder/DS permissions.
+  Self-hosted stacks need the correct API base URL (https://your-host/api, no trailing slash).
+
+connector:
+  name: Grafana
+  description: Metrics, logs, traces, alerts, and dashboards via Grafana HTTP API (service account token).
+  base_url: https://grafana.example.com/api
+  base_url_overridable: true
+  credential_mode: shared
+  auth_type: bearer
+
+bearer: {}
+
+execution_rules:
+  default_request_encoding: json
+
+operations:
+  - method: GET
+    path: /search
+    operation_id: grafana_search
+    summary: Search Grafana dashboards, folders, and alerts (context and discovery).
+    request_schema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            query: { type: string }
+            type: { type: string }
+            dashboardIds: { type: array, items: { type: integer } }
+            dashboardUIDs: { type: array, items: { type: string } }
+            folderIds: { type: array, items: { type: integer } }
+            limit: { type: integer, maximum: 5000 }
+            page: { type: integer, minimum: 1 }
+    response_schema:
+      type: array
+      items: { type: object }
+
+  - method: GET
+    path: /dashboards/uid/{uid}
+    operation_id: grafana_get_dashboard
+    summary: Get a dashboard definition by UID (panel queries and variables for context).
+    request_schema:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: object
+          required: [uid]
+          properties:
+            uid: { type: string }
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /datasources
+    operation_id: grafana_list_datasources
+    summary: List configured Grafana data sources (Prometheus, Loki, Tempo, etc.).
+    request_schema:
+      type: object
+    response_schema:
+      type: array
+      items: { type: object }
+
+  - method: GET
+    path: /datasources/uid/{uid}
+    operation_id: grafana_get_datasource
+    summary: Get one data source by UID (type and connection metadata).
+    request_schema:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: object
+          required: [uid]
+          properties:
+            uid: { type: string }
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /prometheus/grafana/api/v1/rules
+    operation_id: grafana_alert_rules
+    summary: List Grafana-managed alert rule groups and evaluation state (firing/pending/inactive).
+    request_schema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            dashboard_uid: { type: string }
+            panel_id: { type: integer }
+            rule_name: { type: string }
+            state: { type: string }
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /prometheus/grafana/api/v1/alerts
+    operation_id: grafana_active_alerts
+    summary: List active Grafana alert instances (what is firing right now).
+    request_schema:
+      type: object
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /annotations
+    operation_id: grafana_list_annotations
+    summary: List annotations in a time range (deployments, incidents, manual markers).
+    request_schema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            from: { type: integer }
+            to: { type: integer }
+            limit: { type: integer, maximum: 5000 }
+            tags: { type: array, items: { type: string } }
+            type: { type: string, enum: [annotation, alert] }
+            dashboardUID: { type: string }
+            panelId: { type: integer }
+    response_schema:
+      type: array
+      items: { type: object }
+
+  - method: POST
+    path: /ds/query
+    operation_id: grafana_ds_query
+    summary: Query metrics (PromQL), logs (LogQL), or traces (TraceQL) via data source UID.
+    request_schema:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [queries]
+              properties:
+                queries:
+                  type: array
+                  items: { type: object, additionalProperties: true }
+                from: { type: string }
+                to: { type: string }
+    response_schema:
+      type: object

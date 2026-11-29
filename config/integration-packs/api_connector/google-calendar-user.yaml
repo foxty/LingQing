@@ -11,7 +11,7 @@ agent_instructions: |
   connect or reconnect this connector.
 
 connector:
-  name: Google Calendar (user)
+  name: Google Calendar
   description: Read calendars and events with the connected user's permissions.
   base_url: https://www.googleapis.com/calendar/v3
   credential_mode: user

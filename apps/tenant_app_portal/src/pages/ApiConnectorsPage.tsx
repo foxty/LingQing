@@ -405,8 +405,10 @@ export default function ApiConnectorsPage() {
       <InstallApiConnectorPackDialog
         open={packDialogOpen}
         onOpenChange={setPackDialogOpen}
-        connectors={connectors}
-        onInstalled={(connector) => openConnectorManagement(connector.id)}
+        onInstallSuccess={() => {
+          void fetchConnectors(currentPage, CONNECTORS_PAGE_SIZE, searchParam).catch(() => undefined)
+        }}
+        onOpenConnector={(connector) => openConnectorManagement(connector.id)}
       />
 
       <AddApiConnectorDialog
