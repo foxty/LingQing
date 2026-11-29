@@ -9,8 +9,8 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.common.exceptions import AuthorizationError, DomainException, ValidationError
-from apps.shared.db.models import AgentIngressEndpoint
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.models import AgentIngressEndpoint
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agent_ingress.slack.access import resolve_eligible_slack_user_id
 from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort, SlackWebClient
 from apps.tenant_app_service.agent_ingress.slack.domain import ensure_slack_reply_text
@@ -50,8 +50,8 @@ async def _safe_execute_agent_run_stop(endpoint_id: int, payload: dict[str, Any]
     """Background cancel + message update (Slack interactivity must ack HTTP within 3s)."""
     from sqlalchemy import select
 
-    from apps.shared.db.models import AgentIngressEndpoint
-    from apps.shared.db.session import app_db_session
+    from apps.shared.infra.db.models import AgentIngressEndpoint
+    from apps.shared.infra.db.session import app_db_session
 
     try:
         async with app_db_session() as db:

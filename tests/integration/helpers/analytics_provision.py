@@ -14,7 +14,7 @@ from uuid import uuid4
 
 import pytest
 
-from apps.shared.db.models import TenantMembership, User
+from apps.shared.infra.db.models import TenantMembership, User
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.value_objects import DatabaseConnectionVO
 from apps.shared.external_systems.data_source.repository import AssetMetadataRepository, DataSourceRepository

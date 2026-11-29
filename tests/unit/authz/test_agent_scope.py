@@ -8,7 +8,7 @@ from sqlalchemy import column
 from apps.shared.authz.agent_scope import combine_agent_scope
 from apps.shared.authz.authz_query_builder import AuthzSqlFilter
 from apps.shared.core.policy_seed import seed_default_policies
-from apps.shared.db.models import User
+from apps.shared.infra.db.models import User
 from apps.shared.document.collection_service import DocumentAccessScope, DocumentCollectionService
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import ABAC_ACTION_READ

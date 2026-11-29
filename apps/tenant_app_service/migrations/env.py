@@ -9,9 +9,9 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 # Import models and session config
-from apps.shared.db.models import Base
-from apps.shared.db.session import build_main_db_url
-from apps.shared.db.url import sqlalchemy_url_for_alembic_ini
+from apps.shared.infra.db.models import Base
+from apps.shared.infra.db.session import build_main_db_url
+from apps.shared.infra.db.url import sqlalchemy_url_for_alembic_ini
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

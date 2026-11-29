@@ -34,7 +34,6 @@ from apps.shared.common.exceptions import (
 from apps.shared.common.pagination import PaginationRequest
 from apps.shared.common.secrets.byot_template_strip import strip_connector_auth_user_mode_template
 from apps.shared.core.transaction import transaction
-from apps.shared.db.models import AclGrant, ApiConnector, ResourceAcl
 from apps.shared.external_systems.api_connector.adapters import (
     apply_connector_pack_metadata_to_entity,
     apply_operation_domain_to_entity,
@@ -97,10 +96,11 @@ from apps.shared.external_systems.domain.types import (
 from apps.shared.external_systems.packs.catalog import IntegrationPackCatalog
 from apps.shared.external_systems.packs.schemas import ApiConnectorPackManifest
 from apps.shared.external_systems.packs.versioning import pack_update_metadata
+from apps.shared.infra.crypto.field_cipher import FieldCipher
+from apps.shared.infra.db.models import AclGrant, ApiConnector, ResourceAcl
+from apps.shared.infra.logging import get_logger
 from apps.shared.search.repository import ResourceIndexRepository
 from apps.shared.tag.repository import TagBindingRepository
-from apps.shared.utils.field_cipher import FieldCipher
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

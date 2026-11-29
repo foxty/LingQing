@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from apps.shared.infra.logging import get_logger
 from apps.shared.llm_providers.domain import ResolvedModelConfig
 from apps.shared.llm_providers.reasoning_options import (
     ThinkingEffortOption,
@@ -11,7 +12,6 @@ from apps.shared.llm_providers.reasoning_options import (
     thinking_effort_options_from_reasoning_config,
 )
 from apps.shared.llm_providers.runtime_types import ThinkingRequestMode
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

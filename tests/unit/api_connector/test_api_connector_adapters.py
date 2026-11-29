@@ -18,8 +18,8 @@ from apps.shared.external_systems.api_connector.constants import (
 )
 from apps.shared.external_systems.api_connector.domain import ApiConnectorDomain, NoAuthConfig, RatePolicyDomain
 from apps.shared.external_systems.api_connector.schemas import ApiKeyAuthConfigSchema, NoAuthConfigSchema
-from apps.shared.db.models import ApiConnector, User
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.db.models import ApiConnector, User
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 
 class TestAuthConfigToDict:

@@ -10,8 +10,8 @@ from jose import jwt
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from apps.shared.db.models import AclGrant, Artifact, ResourceAcl, Tenant, TenantMembership, User
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.models import AclGrant, Artifact, ResourceAcl, Tenant, TenantMembership, User
+from apps.shared.infra.db.session import get_db
 from apps.tenant_app_service.server import app
 from tests.helpers.artifact_access_fixtures import create_standalone_artifact, grant_artifact_acl
 

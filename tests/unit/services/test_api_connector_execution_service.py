@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
-from apps.shared.db.models import Tenant, User
+from apps.shared.infra.db.models import Tenant, User
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.external_systems.api_connector.domain import ExecutionRulesDomain, RatePolicyDomain
 from apps.shared.external_systems.api_connector.execution import ApiConnectorExecutionService
@@ -319,7 +319,7 @@ async def test_user_mode_connector_uses_per_actor_bearer_token(async_db_session,
     from apps.shared.external_systems.credentials.domain import RESOURCE_TYPE_API_CONNECTOR
     from apps.shared.external_systems.credentials.repository import UserIntegrationCredentialRepository
     from apps.shared.external_systems.credentials.resolver import IntegrationCredentialResolver
-    from apps.shared.utils.field_cipher import FieldCipher
+    from apps.shared.infra.crypto.field_cipher import FieldCipher
 
     tenant = Tenant(name="tenant_byot_api", slug="tenant_byot_api", config=None)
     async_db_session.add(tenant)

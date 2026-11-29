@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.domain import SkillConfig
 from apps.tenant_app_service.skills.domain import SkillLocator, SkillType
 

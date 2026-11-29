@@ -1,6 +1,6 @@
 """Adapters for Tenant domain model conversions."""
 
-from apps.shared.db import models as db_models
+from apps.shared.infra.db import models as db_models
 from apps.shared.schemas.tenant import TenantDTO, tenant_config_dict_to_dto
 from apps.tenant_app_service.tenant.domain import TenantConfig, TenantDomain
 

@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import AssetMetadata
+from apps.shared.infra.db.models import AssetMetadata
 
 
 @pytest.mark.asyncio

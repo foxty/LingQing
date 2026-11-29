@@ -9,8 +9,8 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
-from apps.shared.db.models import HitlApproval
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.models import HitlApproval
+from apps.shared.infra.logging import get_logger
 
 from .domain import (
     HITL_STATUS_APPROVED,

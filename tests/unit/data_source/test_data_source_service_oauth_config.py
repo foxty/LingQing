@@ -13,7 +13,7 @@ from apps.shared.external_systems.data_source.user_oauth import (
     USER_OAUTH_CONFIG_KEY,
     databricks_oidc_urls,
 )
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 from tests.helpers.data_source_fixtures import seed_data_source_owner_policies
 from tests.helpers.document_fixtures import create_tenant_user
 

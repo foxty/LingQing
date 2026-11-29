@@ -19,11 +19,11 @@ from apps.shared.document.manifest import document_original_relative_key, normal
 from apps.shared.document.parsers.registry import get_parser_registry
 from apps.shared.document.repository import DBDocumentRepository
 from apps.shared.document.types import DocumentStatus, IntakeSource
+from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage import FileStorage
 from apps.shared.infra.storage.paths import normalize_storage_key
 from apps.shared.search.repository import ResourceIndexRepository
 from apps.shared.search.schemas import ResourceIndexCreateDTO
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

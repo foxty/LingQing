@@ -14,8 +14,8 @@ from typing import Any
 import yaml  # type: ignore[import-untyped]
 
 from apps.shared.infra.llm.model_profile import ModelProfile
+from apps.shared.infra.logging import get_logger
 from apps.shared.llm_providers.catalog_dtos import ModelCategory
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

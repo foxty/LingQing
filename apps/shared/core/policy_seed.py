@@ -14,7 +14,7 @@ from apps.shared.common.domain.types import (
     RESOURCE_TYPE_DATA_SOURCE,
     RESOURCE_TYPE_DOCUMENT_COLLECTION,
 )
-from apps.shared.db.models import AbacPolicy
+from apps.shared.infra.db.models import AbacPolicy
 
 DEFAULT_ABAC_POLICIES = [
     {

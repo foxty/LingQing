@@ -18,7 +18,7 @@ from apps.shared.external_systems.data_source.user_oauth import (
     databricks_oidc_urls,
 )
 from apps.shared.infra.oauth import OAuthTokenSet
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 
 @pytest.mark.asyncio

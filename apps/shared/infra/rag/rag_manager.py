@@ -44,9 +44,9 @@ from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+from apps.shared.infra.logging import get_logger
 from apps.shared.infra.rag.backend import VectorRecord, VectorStoreBackend
 from apps.shared.infra.rag.chroma_backend import get_vector_backend
-from apps.shared.utils.logger import get_logger
 
 # Initialize logger
 logger = get_logger(__name__)

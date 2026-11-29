@@ -10,7 +10,7 @@ from langchain_core.messages import BaseMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.session import app_db_session
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext, ToolConfig
 from apps.tenant_app_service.agents.ports.agent_run_port import AgentRunPort
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope

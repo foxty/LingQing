@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.permissions import Permissions
 from apps.shared.authz.rbac import DEFAULT_ROLE_PERMISSIONS
-from apps.shared.db.models import Tenant, User
+from apps.shared.infra.db.models import Tenant, User
 from apps.tenant_app_service.server import app
 
 # ==============================================================================

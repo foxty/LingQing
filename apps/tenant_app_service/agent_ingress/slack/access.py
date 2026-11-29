@@ -6,9 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.authz.ta_rbac import role_has_permission
-from apps.shared.db.models import AgentIngressEndpoint
 from apps.shared.external_identity import BindAction, IdentityBindingResult
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.models import AgentIngressEndpoint
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agent_ingress.slack.identity_service import SlackIdentityService
 from apps.tenant_app_service.auth.repository import UserRepository
 

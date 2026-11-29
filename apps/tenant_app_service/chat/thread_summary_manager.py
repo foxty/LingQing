@@ -3,8 +3,8 @@
 from langchain_core.messages import SystemMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import ChatThread, ThreadSummary
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.models import ChatThread, ThreadSummary
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.memory.memory_budget import (
     THREAD_SUMMARY_MAX_TOKENS,
     THREAD_SUMMARY_MIN_AGED_PAIRS,

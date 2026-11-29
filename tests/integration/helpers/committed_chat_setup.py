@@ -18,8 +18,8 @@ from jose import jwt
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from apps.shared.db.models import ChatThread, Tenant, TenantMembership, User
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.models import ChatThread, Tenant, TenantMembership, User
+from apps.shared.infra.db.session import get_db
 from apps.tenant_app_service.server import app
 
 TEST_SECRET_KEY = "test-secret-key"
@@ -44,7 +44,7 @@ def _issue_token(user_id: int, username: str, role: str, tenant_id: int, tenant_
 
 def _patch_app_db_session(session_local: async_sessionmaker[AsyncSession]) -> dict[str, Any]:
     from apps.shared.core import auth as auth_module
-    from apps.shared.db import session as session_module
+    from apps.shared.infra.db import session as session_module
     from apps.tenant_app_service.chat.infrastructure.adapters import (
         agent_run_port_adapter as port_module,
     )
@@ -82,7 +82,7 @@ def _patch_app_db_session(session_local: async_sessionmaker[AsyncSession]) -> di
 
 def _restore_app_db_session(originals: dict[str, Any]) -> None:
     from apps.shared.core import auth as auth_module
-    from apps.shared.db import session as session_module
+    from apps.shared.infra.db import session as session_module
     from apps.tenant_app_service.chat.infrastructure.adapters import (
         agent_run_port_adapter as port_module,
     )
@@ -301,7 +301,7 @@ async def seed_pending_hitl_proposal(
     tool_name: str = "hitl_test_echo",
 ) -> str:
     """Pending HITL row anchored to a paused run session."""
-    from apps.shared.db.models import HitlApproval
+    from apps.shared.infra.db.models import HitlApproval
     from apps.tenant_app_service.hitl.domain import HITL_STATUS_PENDING
 
     resolved_proposal_id = proposal_id or f"hitl_{uuid4().hex[:12]}"

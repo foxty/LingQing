@@ -37,7 +37,7 @@ class ChatTurnSessionMixin:
             response is sent, but this background task may still be running.
         """
         try:
-            from apps.shared.db.session import app_db_session
+            from apps.shared.infra.db.session import app_db_session
             from apps.tenant_app_service.chat.application.runs.thread_run_service import ThreadRunService
             from apps.tenant_app_service.chat.domain import run_status_allows_thread_rollup
 

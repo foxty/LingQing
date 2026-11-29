@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from apps.shared.common.domain.types import required_acl_permissions
-from apps.shared.db.models import AclGrant, Artifact, ArtifactLink, ResourceAcl
+from apps.shared.infra.db.models import AclGrant, Artifact, ArtifactLink, ResourceAcl
 
 
 class ArtifactRepository:

@@ -2,8 +2,8 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.base_repository import BaseRepository
-from apps.shared.db.models import Tenant
+from apps.shared.infra.db.base_repository import BaseRepository
+from apps.shared.infra.db.models import Tenant
 
 
 class TenantRepository(BaseRepository[Tenant]):

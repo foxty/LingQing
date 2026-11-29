@@ -16,8 +16,6 @@ from typing import Any
 
 from sqlalchemy import select
 
-from apps.shared.db.models import DataSource
-from apps.shared.db.session import app_db_session
 from apps.shared.external_systems.data_source.asset_metadata_service import (
     AssetMetadataService,
     _format_exception_message,
@@ -26,6 +24,9 @@ from apps.shared.external_systems.data_source.catalog_sync import CatalogSyncCre
 from apps.shared.external_systems.data_source.repository import AssetMetadataRepository, DataSourceRepository
 from apps.shared.external_systems.data_source.service import DataSourceService
 from apps.shared.external_systems.domain.types import CREDENTIAL_MODE_USER
+from apps.shared.infra.db.models import DataSource
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.shared.tasks.domain import TaskExecutionContext
 from apps.shared.tasks.system.handler_result import (
     SystemTaskHandlerResult,
@@ -33,7 +34,6 @@ from apps.shared.tasks.system.handler_result import (
     system_task_partial,
     system_task_success,
 )
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

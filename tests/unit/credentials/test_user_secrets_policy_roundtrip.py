@@ -6,7 +6,7 @@ from apps.shared.external_systems.credentials.user_secrets_policy import (
     USER_BINDING_POLICY,
     prepare_user_binding_secrets_for_storage,
 )
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 _CIPHER_KEY = "synthetic-user-binding-roundtrip-key"
 

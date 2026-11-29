@@ -1,7 +1,6 @@
 """Workspace utilities for live app runtime files."""
 
 import os
-import re
 import shlex
 import shutil
 import subprocess
@@ -12,7 +11,15 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from apps.config import get_tenant_live_app_path, get_tenant_live_apps_root
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.fs_text import (
+    DEFAULT_GREP_MAX_FILE_BYTES,
+    DEFAULT_GREP_MAX_MATCHES,
+    grep_files_under_root,
+    list_relative_files,
+    resolve_path_under_root,
+)
+from apps.shared.infra.live_app_sdk import bootstrap_python_sdk
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -21,10 +28,6 @@ DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS = 2.0
 ALLOWED_APP_FILE_SUFFIXES = {".html", ".js", ".css", ".json", ".sql", ".md", ".py", ".txt"}
 DEFAULT_LIVE_APP_ENVIRONMENT = "prod"
 ALLOWED_LIVE_APP_ENVIRONMENTS = {"dev", "test", "prod"}
-_DEFAULT_GREP_MAX_MATCHES = 100
-_MAX_GREP_MAX_MATCHES = 500
-_DEFAULT_GREP_MAX_FILE_BYTES = 512_000
-_MAX_GREP_LINE_CHARS = 500
 DEFAULT_ENTRY_HTML = """<!doctype html>
 <html>
   <head>
@@ -179,14 +182,7 @@ def _resolve_entry_path(app_path: Path, entry_file: str) -> Path:
 
 
 def _resolve_app_relative_path(app_path: Path, relative_path: str) -> Path:
-    rel_path = Path(relative_path)
-    if rel_path.is_absolute():
-        raise ValueError(f"Path '{relative_path}' must be relative to app root")
-    entry_path = (app_path / rel_path).resolve()
-    app_root = app_path.resolve()
-    if not str(entry_path).startswith(str(app_root)):
-        raise ValueError(f"Path '{relative_path}' is outside app workspace")
-    return entry_path
+    return resolve_path_under_root(app_path, relative_path, root_label="app root")
 
 
 def _validate_app_file_suffix(path: Path) -> None:
@@ -210,36 +206,6 @@ def _validate_job_path(relative_path: str) -> None:
         raise ValueError(f"Job files must have .py extension: {relative_path}")
 
 
-def _bootstrap_python_sdk(app_path: Path) -> None:
-    """Copy Python SDK to app workspace for sandbox execution.
-
-    The SDK is copied to <app_path>/lingqing_sdk/ so that job scripts
-    can import it via: from lingqing_sdk import LiveAppClient
-
-    Args:
-        app_path: App environment directory path
-    """
-    # Source: apps/shared/sdk/py-api/
-    # We need to navigate from workspace.py location to py-api
-    # workspace.py is in apps/shared/live_app/
-    # py-api is in apps/shared/sdk/py-api/
-    current_file = Path(__file__).resolve()
-    sdk_source = current_file.parents[1] / "sdk" / "py-api"
-
-    if not sdk_source.exists():
-        logger.warning("Python SDK source not found at %s, skipping SDK bootstrap", sdk_source)
-        return
-
-    sdk_dest = app_path / "lingqing_sdk"
-
-    # Only copy if not already present (avoid overwriting on subsequent boots)
-    if sdk_dest.exists():
-        logger.debug("Python SDK already exists at %s, skipping copy", sdk_dest)
-    else:
-        shutil.copytree(sdk_source, sdk_dest)
-        logger.info("Copied Python SDK to %s", sdk_dest)
-
-
 def ensure_entry_file(
     tenant_id: int,
     app_id: int,
@@ -254,7 +220,7 @@ def ensure_entry_file(
         entry_path.write_text(DEFAULT_ENTRY_HTML, encoding="utf-8")
 
     # Bootstrap Python SDK for sandbox job execution
-    _bootstrap_python_sdk(app_path)
+    bootstrap_python_sdk(app_path)
 
     return entry_path
 
@@ -280,12 +246,7 @@ def list_app_files(
 ) -> list[str]:
     """List app files relative to app root."""
     app_path = get_app_path(tenant_id, app_id, environment=environment, create=True)
-    files: list[str] = []
-    for path in app_path.rglob("*"):
-        if path.is_file():
-            files.append(path.relative_to(app_path).as_posix())
-    files.sort()
-    return files
+    return list_relative_files(app_path)
 
 
 def grep_app_files(
@@ -295,63 +256,30 @@ def grep_app_files(
     *,
     environment: str = DEFAULT_LIVE_APP_ENVIRONMENT,
     case_insensitive: bool = False,
-    max_matches: int = _DEFAULT_GREP_MAX_MATCHES,
-    max_file_bytes: int = _DEFAULT_GREP_MAX_FILE_BYTES,
+    max_matches: int = DEFAULT_GREP_MAX_MATCHES,
+    max_file_bytes: int = DEFAULT_GREP_MAX_FILE_BYTES,
 ) -> dict[str, Any]:
     """Search file contents under the app workspace using a Python regex pattern.
 
     Only scans files with allowed app suffixes (same as read). Skips files larger than
     ``max_file_bytes``. Returns at most ``max_matches`` hits (``truncated`` if cut off).
     """
-    raw = (pattern or "").strip()
-    if not raw:
-        raise ValueError("pattern must not be empty")
     normalized_env = _normalize_environment(environment)
-
-    capped = min(max(1, int(max_matches)), _MAX_GREP_MAX_MATCHES)
-    try:
-        rx = re.compile(raw, flags=re.IGNORECASE if case_insensitive else 0)
-    except re.error as e:
-        raise ValueError(f"Invalid regex: {e}") from e
-
     app_path = get_app_path(tenant_id, app_id, environment=normalized_env, create=True)
     files = list_app_files(tenant_id, app_id, environment=normalized_env)
-    matches: list[dict[str, Any]] = []
-    truncated = False
-
-    for rel in sorted(files):
-        if truncated:
-            break
-        fp = _resolve_app_relative_path(app_path, rel)
-        try:
-            _validate_app_file_suffix(fp)
-        except ValueError:
-            continue
-        try:
-            st = fp.stat()
-        except OSError:
-            continue
-        if st.st_size > max_file_bytes:
-            continue
-        try:
-            text = fp.read_text(encoding="utf-8")
-        except OSError:
-            continue
-        for line_no, line in enumerate(text.splitlines(), start=1):
-            if rx.search(line):
-                line_out = line if len(line) <= _MAX_GREP_LINE_CHARS else line[:_MAX_GREP_LINE_CHARS] + "…"
-                matches.append({"path": rel, "line": line_no, "text": line_out})
-                if len(matches) >= capped:
-                    truncated = True
-                    break
-        if truncated:
-            break
-
+    result = grep_files_under_root(
+        app_path,
+        files,
+        pattern,
+        resolve_relative=_resolve_app_relative_path,
+        case_insensitive=case_insensitive,
+        max_matches=max_matches,
+        max_file_bytes=max_file_bytes,
+        allowed_suffixes=frozenset(ALLOWED_APP_FILE_SUFFIXES),
+    )
     return {
         "environment": normalized_env,
-        "pattern": raw,
-        "matches": matches,
-        "truncated": truncated,
+        **result,
     }
 
 

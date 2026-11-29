@@ -3,7 +3,7 @@
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from apps.shared.db.models import DataSource, LiveApp, Tenant, User
+from apps.shared.infra.db.models import DataSource, LiveApp, Tenant, User
 
 
 @pytest.mark.asyncio

@@ -22,7 +22,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langchain_core.runnables import RunnableConfig
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import (
+from apps.shared.infra.db.models import (
     AgentRunMessage,
     ChatThread,
     SessionSummary,

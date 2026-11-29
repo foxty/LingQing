@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from apps.shared.db.models import AgentRunMessage
+from apps.shared.infra.db.models import AgentRunMessage
 from apps.tenant_app_service.chat.domain import AgentRunDomain, ThreadMainMessageDomain
 from apps.tenant_app_service.chat.schemas import AgentRunSummary, Message
 

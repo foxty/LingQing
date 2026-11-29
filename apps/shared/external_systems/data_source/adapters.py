@@ -8,7 +8,6 @@ from apps.shared.common.domain.value_objects import AssetMetaVO, ColumnVO, Datab
 from apps.shared.common.secrets.sensitive_redaction import (
     config_has_secret_value,
 )
-from apps.shared.db import models as db_models
 from apps.shared.external_systems.data_source.catalog_sync import CatalogSyncCredentials
 from apps.shared.external_systems.data_source.config_secrets_policy import (
     DATA_SOURCE_CONFIG_POLICY,
@@ -28,6 +27,7 @@ from apps.shared.external_systems.data_source.schemas import (
     DiscoveredAsset,
 )
 from apps.shared.external_systems.domain.types import effective_credential_mode
+from apps.shared.infra.db import models as db_models
 
 # ============ Domain to DTO Conversions ============
 
@@ -117,7 +117,7 @@ def db_data_source_to_domain_with_connection(
 def _mask_secret_for_api_display(raw: Any) -> str | None:
     """Partial mask for GET config when decrypt/mask succeeds; otherwise ``None`` (omit key — use ``masked_fields``)."""
     from apps.shared.common.secrets.secret_wire import mask_secret_for_display
-    from apps.shared.utils.field_cipher import FieldCipher
+    from apps.shared.infra.crypto.field_cipher import FieldCipher
 
     if not config_has_secret_value(raw):
         return None

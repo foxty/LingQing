@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.audit_event.recorder import ACTOR_TYPE_USER, OUTCOME_SUCCESS, TenantAuditRecorder
 from apps.shared.core.request_context import RequestLoggingMiddleware
-from apps.shared.db.models import AuditEvent, Tenant
+from apps.shared.infra.db.models import AuditEvent, Tenant
 
 
 @pytest.mark.asyncio

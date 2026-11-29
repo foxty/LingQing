@@ -6,7 +6,7 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import (
+from apps.shared.infra.db.models import (
     Notification,
     NotificationChannelConfig,
     UserNotificationPreference,

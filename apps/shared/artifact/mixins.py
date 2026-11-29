@@ -9,7 +9,7 @@ from sqlalchemy.sql import Select
 
 from apps.shared.artifact.domain import ArtifactType
 from apps.shared.common.domain.types import required_acl_permissions
-from apps.shared.db.models import AclGrant, Artifact, ResourceAcl
+from apps.shared.infra.db.models import AclGrant, Artifact, ResourceAcl
 
 
 class ArtifactAwareMixin:

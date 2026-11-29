@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db import models as db_models
+from apps.shared.infra.db import models as db_models
 from apps.tenant_app_service.hitl.domain import (
     HITL_STATUS_APPROVED,
     HITL_STATUS_CANCELLED,

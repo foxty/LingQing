@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import HitlApproval
+from apps.shared.infra.db.models import HitlApproval
 from apps.tenant_app_service.hitl.service import HitlApprovalService
 
 

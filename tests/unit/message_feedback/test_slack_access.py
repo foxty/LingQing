@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from apps.shared.db.models import AgentIngressEndpoint
+from apps.shared.infra.db.models import AgentIngressEndpoint
 from apps.shared.external_identity import BindAction, IdentityBindingResult
 from apps.tenant_app_service.agent_ingress.slack.access import (
     is_eligible_slack_identity,

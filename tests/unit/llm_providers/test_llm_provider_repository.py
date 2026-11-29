@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from apps.shared.db.models import LLMProvider, Tenant
+from apps.shared.infra.db.models import LLMProvider, Tenant
 from apps.shared.llm_providers.domain import ModelProfileCategory, ModelProfileSource
 from apps.shared.llm_providers.repository import LLMModelProfileRepository, LLMProviderRepository
 

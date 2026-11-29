@@ -2,7 +2,8 @@
 
 from pathlib import Path
 
-from apps.shared.live_app.workspace import _bootstrap_python_sdk, ensure_entry_file
+from apps.shared.infra.live_app_sdk import bootstrap_python_sdk
+from apps.shared.live_app.workspace import ensure_entry_file
 
 
 def test_bootstrap_python_sdk_copies_files(monkeypatch, tmp_path: Path):
@@ -94,7 +95,7 @@ def test_sdk_not_overwritten_on_subsequent_calls(monkeypatch, tmp_path: Path):
     marker_file.write_text("original", encoding="utf-8")
 
     # Call bootstrap (should skip copy)
-    _bootstrap_python_sdk(app_path)
+    bootstrap_python_sdk(app_path)
 
     # Verify marker still exists (SDK wasn't overwritten)
     assert marker_file.exists()

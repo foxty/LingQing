@@ -1,7 +1,7 @@
 """Database module."""
 
-from apps.shared.db.base_repository import BaseRepository
-from apps.shared.db.models import (
+from apps.shared.infra.db.base_repository import BaseRepository
+from apps.shared.infra.db.models import (
     Agent,
     AssetMetadata,
     DataSource,
@@ -10,7 +10,7 @@ from apps.shared.db.models import (
     Tenant,
     User,
 )
-from apps.shared.db.session import app_db_session, get_db
+from apps.shared.infra.db.session import app_db_session, get_db
 
 __all__ = [
     "engine",

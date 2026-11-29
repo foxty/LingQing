@@ -6,7 +6,7 @@ import pytest
 
 from apps.shared.artifact.repository import ArtifactRepository
 from apps.shared.core.policy_seed import seed_default_policies
-from apps.shared.db.models import ResourceAcl, Tenant, User
+from apps.shared.infra.db.models import ResourceAcl, Tenant, User
 from tests.helpers.artifact_access_fixtures import (
     create_standalone_artifact,
     create_tenant_with_users,

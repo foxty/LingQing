@@ -9,7 +9,6 @@ from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import ABAC_ACTION_READ, ABAC_ACTION_WRITE, RESOURCE_TYPE_DOCUMENT_COLLECTION
 from apps.shared.core.auth import require_permission
 from apps.shared.core.transaction import transaction
-from apps.shared.db.session import get_db
 from apps.shared.document.collection_service import DocumentCollectionService
 from apps.shared.document.schemas import (
     DocumentCollectionCreate,
@@ -19,6 +18,7 @@ from apps.shared.document.schemas import (
     DocumentQueueResponse,
 )
 from apps.shared.document.service import DocumentService
+from apps.shared.infra.db.session import get_db
 from apps.shared.infra.storage import FileStorage
 from apps.shared.schemas.user import UserDTO
 from apps.shared.tag.adapters import domain_tag_value_to_api

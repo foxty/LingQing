@@ -8,7 +8,7 @@ from apps.shared.common.domain.types import AbacAction, ResourceType
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.core.base_service import TenantAwareService
 from apps.shared.core.transaction import transaction
-from apps.shared.db.models import AbacPolicy
+from apps.shared.infra.db.models import AbacPolicy
 
 
 class AbacPolicyService(TenantAwareService):

@@ -3,8 +3,8 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.base_repository import BaseRepository
-from apps.shared.db.models import Tenant
+from apps.shared.infra.db.base_repository import BaseRepository
+from apps.shared.infra.db.models import Tenant
 from apps.tenant_app_service.tenant.adapters import db_tenant_to_domain
 from apps.tenant_app_service.tenant.domain import TenantConfig, TenantDomain
 

@@ -12,7 +12,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Awaitable, Callable
 
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

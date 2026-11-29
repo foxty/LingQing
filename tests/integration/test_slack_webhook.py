@@ -242,7 +242,7 @@ class TestSlackWebhook:
     @pytest.mark.asyncio
     async def test_create_thread_link_is_idempotent(self, slack_test_setup, pg_async_db_session):
         """Duplicate create calls for the same endpoint conversation key return one row."""
-        from apps.shared.db.models import IngressThreadLink
+        from apps.shared.infra.db.models import IngressThreadLink
         from apps.tenant_app_service.agent_ingress.slack.repository import SlackRepository
 
         tenant_id = slack_test_setup["tenants"]["tenant_a"]["tenant"].id
@@ -293,7 +293,7 @@ class TestSlackWebhook:
         self, slack_test_setup, monkeypatch
     ):
         """Regression: stale ingress links must rebind to endpoint agent, not reuse legacy threads."""
-        from apps.shared.db.models import AgentIngressEndpoint, ChatThread, IngressThreadLink
+        from apps.shared.infra.db.models import AgentIngressEndpoint, ChatThread, IngressThreadLink
         from apps.tenant_app_service.agent_ingress.slack.repository import SlackRepository
 
         client = slack_test_setup["client"]
@@ -404,7 +404,7 @@ class TestSlackWebhook:
 
         from sqlalchemy import func, select
 
-        from apps.shared.db.models import ChatThread, IngressThreadLink
+        from apps.shared.infra.db.models import ChatThread, IngressThreadLink
         from apps.tenant_app_service.chat.thread_service import ThreadService
         from apps.tenant_app_service.agent_ingress.slack.repository import SlackRepository
 

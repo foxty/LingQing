@@ -23,7 +23,6 @@ from apps.shared.common.domain.types import RESOURCE_TYPE_DATA_SOURCE
 from apps.shared.common.domain.value_objects import DataSourceTypeStr
 from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError, ValidationError
 from apps.shared.core.auth import require_permission
-from apps.shared.db.session import get_db
 from apps.shared.external_systems.application.wiring import data_source_service as wire_data_source_service
 from apps.shared.external_systems.credentials.dtos import (
     UserIntegrationConnectionResponse,
@@ -49,12 +48,13 @@ from apps.shared.external_systems.data_source.schemas import (
 )
 from apps.shared.external_systems.oauth.dtos import IntegrationOAuthStartResponse
 from apps.shared.external_systems.oauth.flow import IntegrationOAuthFlow
+from apps.shared.infra.db.session import get_db
+from apps.shared.infra.logging import get_logger
 from apps.shared.schemas.pagination import PaginatedResponse
 from apps.shared.schemas.user import UserDTO
 from apps.shared.tag.adapters import domain_tag_value_to_api
 from apps.shared.tag.schemas import TagBindingCreateRequest, TagValueDTO
 from apps.shared.tag.service import TagService
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

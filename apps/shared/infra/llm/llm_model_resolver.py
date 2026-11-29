@@ -12,8 +12,8 @@ from apps.shared.infra.llm.thinking import (
     build_thinking_request_payload,
     coerce_thinking_effort_value,
 )
+from apps.shared.infra.logging import get_logger
 from apps.shared.llm_providers.domain import ResolvedModelConfig
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

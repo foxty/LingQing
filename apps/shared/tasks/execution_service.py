@@ -15,11 +15,12 @@ from uuid import uuid4
 from jose import jwt
 
 from apps.config import EnvConfig, get_settings
-from apps.shared.db.models import ScheduledTask, TaskRun
-from apps.shared.db.session import app_db_session
 from apps.shared.external_systems.data_source.adapters import db_data_source_to_domain
+from apps.shared.infra.db.models import ScheduledTask, TaskRun
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
+from apps.shared.infra.sandbox.client import SandboxClient, SandboxExecutionContext
 from apps.shared.notification import NotificationEvent, NotificationService
-from apps.shared.sandbox.client import SandboxClient, SandboxExecutionContext
 from apps.shared.tasks.adapters import db_task_to_domain
 from apps.shared.tasks.domain import (
     EXECUTION_MODE_SANDBOX,
@@ -38,7 +39,6 @@ from apps.shared.tasks.repository import ScheduledTaskRepository
 from apps.shared.tasks.run_log_writer import RunLogPaths, RunLogWriter
 from apps.shared.tasks.scheduling import compute_next_run_at
 from apps.shared.tasks.system.handler_result import SystemTaskHandlerResult
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -682,8 +682,9 @@ class ScheduledTaskExecutionService:
             ValueError: If task config is invalid or app/data source not found
         """
         from apps.shared.external_systems.data_source.repository import DataSourceRepository
+        from apps.shared.infra.live_app_sdk import bootstrap_python_sdk
         from apps.shared.live_app.repository import LiveAppRepository
-        from apps.shared.live_app.workspace import _bootstrap_python_sdk, get_app_path
+        from apps.shared.live_app.workspace import get_app_path
 
         task_config: LiveAppJobTaskConfig = task.task_config
         app_id = task_config["app_id"]
@@ -696,7 +697,7 @@ class ScheduledTaskExecutionService:
         # but older apps or environments accessed only via CLI may be missing it.
         try:
             app_path = Path(get_app_path(task.tenant_id, app_id, environment=environment, create=False))
-            _bootstrap_python_sdk(app_path)
+            bootstrap_python_sdk(app_path)
         except Exception:
             logger.exception(
                 "Failed to bootstrap Python SDK for app_id=%s environment=%s (non-fatal, job may fail)",

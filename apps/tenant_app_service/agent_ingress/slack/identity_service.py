@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import AgentIngressEndpoint
 from apps.shared.external_identity import (
     BindAction,
     ExtractedIdentity,
     IdentityBindingResult,
     IdentityBindingService,
 )
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.models import AgentIngressEndpoint
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agent_ingress.slack.repository import SlackRepository
 from apps.tenant_app_service.agent_ingress.slack.source_repository import SlackIdentitySourceRepository
 

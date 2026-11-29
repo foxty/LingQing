@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from apps.shared.core.auth import get_current_user
 from apps.shared.core.exception_handlers import register_exception_handlers
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.routers import data_sources
 

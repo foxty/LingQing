@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from apps.shared.authz.permissions import Permissions
 from apps.shared.authz.rbac import get_effective_rbac, role_has_permission
 from apps.shared.core.auth import require_permission
-from apps.shared.db.models import Tenant
+from apps.shared.infra.db.models import Tenant
 from apps.shared.schemas.user import UserDTO
 
 

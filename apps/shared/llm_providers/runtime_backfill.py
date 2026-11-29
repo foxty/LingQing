@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 import sqlalchemy as sa
 
-from apps.shared.db.models import LLMModelProfile, LLMProvider
+from apps.shared.infra.db.models import LLMModelProfile, LLMProvider
 from apps.shared.llm_providers.domain import LLMModelProfileDomain, ModelProfileCategory, ModelProfileSource
 from apps.shared.llm_providers.runtime_config import (
     seed_params_from_catalog,

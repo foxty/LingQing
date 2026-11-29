@@ -34,8 +34,6 @@ from apps.shared.common.domain.types import (
 from apps.shared.common.domain.value_objects import AssetMetaVO, AssetType
 from apps.shared.common.exceptions import AuthorizationError, InternalServiceError, ResourceNotFoundError
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.db.models import AssetMetadata, DataSource
-from apps.shared.db.session import AsyncSession
 from apps.shared.external_systems.data_source.adapters import (
     db_asset_metadata_to_domain,
     discovered_asset_to_domain,
@@ -45,9 +43,11 @@ from apps.shared.external_systems.data_source.domain import AssetMetadataDomain
 from apps.shared.external_systems.data_source.repository import AssetMetadataRepository
 from apps.shared.external_systems.data_source.schemas import AssetMetadataResponse, DiscoveredAsset
 from apps.shared.infra.analytics_db import AnalyticsDBManager
+from apps.shared.infra.db.models import AssetMetadata, DataSource
+from apps.shared.infra.db.session import AsyncSession
+from apps.shared.infra.logging import get_logger
 from apps.shared.search.repository import ResourceIndexRepository
 from apps.shared.search.schemas import ResourceIndexCreateDTO
-from apps.shared.utils.logger import get_logger
 
 if TYPE_CHECKING:
     from apps.shared.search.sync_service import ResourceIndexService

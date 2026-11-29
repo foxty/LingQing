@@ -1,6 +1,6 @@
 """Adapters for tag system."""
 
-from apps.shared.db.models import ResourceTagConfig, TagKey, TagValue
+from apps.shared.infra.db.models import ResourceTagConfig, TagKey, TagValue
 from apps.shared.tag.domain import ResourceTagConfigDomain, TagKeyDomain, TagValueDomain
 from apps.shared.tag.schemas import ResourceTagConfigDTO, TagKeyDTO, TagValueDTO
 

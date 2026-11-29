@@ -1,6 +1,6 @@
 """Test helpers for data source and asset fixtures."""
 
-from apps.shared.db.models import AbacPolicy, AssetMetadata, DataSource
+from apps.shared.infra.db.models import AbacPolicy, AssetMetadata, DataSource
 from apps.shared.common.domain.types import ABAC_ACTION_READ, ABAC_ACTION_WRITE, RESOURCE_TYPE_DATA_SOURCE
 from tests.helpers.document_fixtures import create_tenant_user
 

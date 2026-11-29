@@ -4,7 +4,7 @@ This module provides a centralized logging setup that can be used across
 all components of the application.
 
 Usage:
-        from apps.shared.utils.logger import get_logger
+        from apps.shared.infra.logging import get_logger
 
         logger = get_logger(__name__)
         logger.info("This is an info message")

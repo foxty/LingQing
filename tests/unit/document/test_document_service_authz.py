@@ -11,7 +11,7 @@ from tests.helpers.document_fixtures import create_document, create_document_col
 
 
 async def seed_collection_owner_policies(session, tenant_id: int, *, base_id: int = 9000) -> None:
-    from apps.shared.db.models import AbacPolicy
+    from apps.shared.infra.db.models import AbacPolicy
 
     for offset, action in enumerate((ABAC_ACTION_READ, ABAC_ACTION_WRITE)):
         session.add(
@@ -66,12 +66,12 @@ async def test_build_document_access_scope_owner_can_read_own_collection(async_d
 async def test_build_document_access_scope_index_parent_filter(async_db_session):
     from sqlalchemy import select
 
-    from apps.shared.db.models import ResourceIndex
+    from apps.shared.infra.db.models import ResourceIndex
     from apps.shared.common.domain.types import RESOURCE_TYPE_DOCUMENT
 
     tenant, owner = await create_tenant_user(async_db_session, tenant_name="t1b", username="u1b")
     await seed_collection_owner_policies(async_db_session, tenant.id, base_id=9100)
-    from apps.shared.db.models import User
+    from apps.shared.infra.db.models import User
 
     other = User(username="other2", email=None, hashed_password="hashed", role="member", tenant_id=tenant.id)
     async_db_session.add(other)
@@ -142,7 +142,7 @@ async def test_build_document_access_scope_index_parent_filter(async_db_session)
 async def test_build_document_access_scope_other_user_denied_by_default(async_db_session):
     tenant, owner = await create_tenant_user(async_db_session, tenant_name="t2", username="owner")
     await seed_collection_owner_policies(async_db_session, tenant.id)
-    from apps.shared.db.models import User
+    from apps.shared.infra.db.models import User
 
     other = User(username="other", email=None, hashed_password="hashed", role="member", tenant_id=tenant.id)
     async_db_session.add(other)
@@ -196,7 +196,7 @@ async def test_require_collection_write_for_delete(async_db_session):
     tenant, owner = await create_tenant_user(async_db_session, tenant_name="t4", username="owner2")
     await seed_collection_owner_policies(async_db_session, tenant.id)
     from apps.shared.common.exceptions import AuthorizationError
-    from apps.shared.db.models import User
+    from apps.shared.infra.db.models import User
 
     other = User(username="viewer", email=None, hashed_password="hashed", role="member", tenant_id=tenant.id)
     async_db_session.add(other)
@@ -253,7 +253,7 @@ async def test_require_document_access_denied_when_collection_inaccessible(async
     tenant, owner = await create_tenant_user(async_db_session, tenant_name="t7", username="doc-owner2")
     await seed_collection_owner_policies(async_db_session, tenant.id, base_id=9300)
     from apps.shared.common.exceptions import AuthorizationError
-    from apps.shared.db.models import User
+    from apps.shared.infra.db.models import User
 
     other = User(username="stranger", email=None, hashed_password="hashed", role="member", tenant_id=tenant.id)
     async_db_session.add(other)

@@ -2,7 +2,7 @@
 
 from apps.shared.authz.domain import AbacPolicyDomain
 from apps.shared.authz.schemas import AbacPolicyDTO
-from apps.shared.db.models import AbacPolicy
+from apps.shared.infra.db.models import AbacPolicy
 
 
 def db_abac_policy_to_domain(policy: AbacPolicy) -> AbacPolicyDomain:

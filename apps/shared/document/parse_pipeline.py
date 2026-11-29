@@ -34,11 +34,11 @@ from apps.shared.document.types import (
     PollPendingResult,
     ProcessPendingResult,
 )
+from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage import FileStorage
 from apps.shared.infra.storage.paths import resolve_storage_ref
 from apps.shared.search.repository import ResourceIndexRepository
 from apps.shared.search.schemas import ResourceIndexCreateDTO
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

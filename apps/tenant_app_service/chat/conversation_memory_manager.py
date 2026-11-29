@@ -18,8 +18,8 @@ from langchain_core.messages import (
 from langchain_core.runnables import RunnableConfig
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import AgentRunMessage, ChatMessage, ChatThread
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.models import AgentRunMessage, ChatMessage, ChatThread
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.message_content import normalize_message_content
 from apps.tenant_app_service.agents.message_persistence_adapters import (

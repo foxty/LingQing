@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 import pytest
 from sqlalchemy import select
 
-from apps.shared.db.models import AssetMetadata
+from apps.shared.infra.db.models import AssetMetadata
 from apps.shared.external_systems.data_source.asset_metadata_service import AssetMetadataService
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext, AgentTenantContext, AgentUserContext
 from apps.tenant_app_service.agents.tools import database as database_tool

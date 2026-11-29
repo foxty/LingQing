@@ -4,6 +4,7 @@ from typing import Any, cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.shared.infra.logging import get_logger
 from apps.shared.notification.channels import (
     DingDingChannel,
     EmailChannel,
@@ -23,7 +24,6 @@ from apps.shared.notification.domain import (
     is_valid_notification_channel,
 )
 from apps.shared.notification.repository import NotificationPreferenceRepository, NotificationRepository
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

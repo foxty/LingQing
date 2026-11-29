@@ -13,7 +13,7 @@ from typing import Any, Protocol
 from slack_sdk.errors import SlackApiError
 from slack_sdk.web.async_client import AsyncWebClient
 
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

@@ -2,10 +2,10 @@
 
 import pytest
 
-from apps.shared.db.models import DataSource, Tenant, User
+from apps.shared.infra.db.models import DataSource, Tenant, User
 from apps.shared.external_systems.credentials.domain import RESOURCE_TYPE_DATA_SOURCE
 from apps.shared.external_systems.credentials.repository import UserIntegrationCredentialRepository
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 
 @pytest.mark.asyncio

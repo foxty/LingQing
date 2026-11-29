@@ -34,7 +34,7 @@ from apps.shared.infra.analytics_db.errors import (
     QueryExecutionError,
     TableNotFoundError,
 )
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 
 
 class RelationalDBManager(AnalyticsDBManager):

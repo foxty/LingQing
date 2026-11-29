@@ -3,7 +3,7 @@
 import pytest
 
 from apps.shared.core.policy_seed import DEFAULT_ABAC_POLICIES, seed_default_policies
-from apps.shared.db.models import AbacPolicy, Tenant
+from apps.shared.infra.db.models import AbacPolicy, Tenant
 
 
 @pytest.mark.asyncio

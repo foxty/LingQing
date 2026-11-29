@@ -6,7 +6,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.common.domain.membership import MembershipStatus
-from apps.shared.db.models import Tenant, TenantLoginDomain, TenantMembership
+from apps.shared.infra.db.models import Tenant, TenantLoginDomain, TenantMembership
 
 
 class IdentityRepository:

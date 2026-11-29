@@ -6,7 +6,7 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from apps.shared.artifact.schemas import Artifact
-from apps.shared.db.models import ScheduledTask
+from apps.shared.infra.db.models import ScheduledTask
 
 
 class ScheduledTaskResponseDTO(BaseModel):

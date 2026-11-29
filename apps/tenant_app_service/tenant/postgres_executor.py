@@ -11,7 +11,7 @@ import subprocess
 
 from apps.config import EnvConfig
 from apps.shared.common.domain.value_objects import DatabaseConnectionVO
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.tenant.provisioning_executor import ProvisioningExecutor
 
 logger = get_logger(__name__)

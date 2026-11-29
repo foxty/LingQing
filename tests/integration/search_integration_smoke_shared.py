@@ -22,8 +22,8 @@ from apps.shared.core.auth import get_current_user
 from apps.shared.external_systems.data_source.schemas import RAGSourceType
 from apps.shared.external_systems.data_source.service import AssetAccessScope
 from apps.shared.document.collection_service import DocumentAccessScope
-from apps.shared.db.models import AssetMetadata, DataSource, Document, DocumentCollection, Tenant, User
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.models import AssetMetadata, DataSource, Document, DocumentCollection, Tenant, User
+from apps.shared.infra.db.session import get_db
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.infra.rag.index_payload import IndexRecordPayload, IndexUpsertPayload
 from apps.shared.infra.rag.rag_manager import RAGManager

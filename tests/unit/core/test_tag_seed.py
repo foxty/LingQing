@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import func, select
 
 from apps.shared.core.tag_seed import DEFAULT_RESOURCE_TAG_CONFIGS, DEFAULT_TAG_KEYS, seed_default_tags
-from apps.shared.db.models import ResourceTagConfig, TagKey, TagValue, Tenant
+from apps.shared.infra.db.models import ResourceTagConfig, TagKey, TagValue, Tenant
 
 
 @pytest.mark.asyncio

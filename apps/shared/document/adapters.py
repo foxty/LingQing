@@ -1,9 +1,9 @@
 """Adapters for Document domain model conversions."""
 
-from apps.shared.db import models as db_models
 from apps.shared.document.domain import DocumentCollectionDomain, DocumentDomain
 from apps.shared.document.schemas import DocumentCollectionResponse, DocumentInfo
 from apps.shared.document.types import DocumentStatus, coerce_document_status, document_status_value
+from apps.shared.infra.db import models as db_models
 
 # ============ DB Conversions ============
 

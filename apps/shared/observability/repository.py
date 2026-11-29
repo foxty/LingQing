@@ -5,10 +5,10 @@ from datetime import datetime
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import AgentMetricsEventDBModel
+from apps.shared.infra.db.models import AgentMetricsEventDBModel
+from apps.shared.infra.logging import get_logger
 from apps.shared.observability.adapters import db_model_to_event, event_to_db_model
 from apps.shared.observability.domain import CallStatus, EventType, MetricsEvent
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

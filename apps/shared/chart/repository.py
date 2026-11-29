@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import Chart
+from apps.shared.infra.db.models import Chart
 
 
 class ChartRepository:

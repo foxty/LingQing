@@ -5,7 +5,7 @@ from typing import Generic, Type, TypeVar
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import Base
+from apps.shared.infra.db.models import Base
 
 ModelType = TypeVar("ModelType", bound=Base)
 

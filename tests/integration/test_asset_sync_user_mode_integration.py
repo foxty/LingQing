@@ -9,7 +9,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import DataSource, Tenant, User
+from apps.shared.infra.db.models import DataSource, Tenant, User
 from apps.shared.external_systems.data_source.asset_metadata_service import AssetMetadataService
 from apps.shared.external_systems.data_source.service import DataSourceService
 from apps.shared.tasks.system.jobs.asset_sync import _sync_tenant_assets

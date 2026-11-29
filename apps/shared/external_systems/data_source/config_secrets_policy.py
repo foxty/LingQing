@@ -7,7 +7,7 @@ from typing import Any
 from apps.shared.common.secrets.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
 from apps.shared.common.secrets.secret_policy import JsonSecretPolicy, TemplateStripPolicy
 from apps.shared.common.secrets.sensitive_redaction import SecretLeafSpec
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 # Keep in sync with ``catalog_sync.METADATA_SYNC_CONFIG_KEY`` / ``user_oauth.USER_OAUTH_CONFIG_KEY``
 # (literal here to avoid import cycles with ``credentials``).

@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.audit_event.recorder import ACTOR_TYPE_USER, OUTCOME_SUCCESS, TenantAuditRecorder
 from apps.shared.audit_event.repository import AuditEventRepository
-from apps.shared.db.models import Tenant
+from apps.shared.infra.db.models import Tenant
 from apps.tenant_app_service.audit.service import TenantAuditQueryService
 
 

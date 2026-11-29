@@ -118,7 +118,7 @@ async def post_slack_reply_with_feedback(
             metadata_patch=ingress_patch,
         )
         if not existing:
-            from apps.shared.utils.logger import get_logger
+            from apps.shared.infra.logging import get_logger
 
             get_logger(__name__).warning(
                 "Slack feedback metadata: message_id=%s not found in main or run stores",

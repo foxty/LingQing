@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy import delete
 
 from apps.shared.external_systems.data_source.service import DataSourceService
-from apps.shared.db.models import AssetMetadata, DataSource, Tenant
+from apps.shared.infra.db.models import AssetMetadata, DataSource, Tenant
 from apps.tenant_app_service.agents.tools import database as database_tool
 from apps.tenant_app_service.agents.tools.tool_result import ToolResultStatus
 from tests.integration.helpers.runtime_seed import ensure_runtime_tenant_user

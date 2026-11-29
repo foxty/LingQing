@@ -7,7 +7,7 @@ import pytest
 from langchain_core.messages import ToolMessage
 from langchain_core.runnables import RunnableConfig
 
-from apps.shared.db.models import HitlApproval
+from apps.shared.infra.db.models import HitlApproval
 from apps.tenant_app_service.agents.ports.tool_hitl import HITL_ACTION_REQUIRE_HITL, ToolHitlDecision
 from apps.tenant_app_service.chat.hitl_tool_gate import ChatHitlToolGate
 from apps.tenant_app_service.hitl.domain import (

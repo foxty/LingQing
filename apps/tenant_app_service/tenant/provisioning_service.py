@@ -11,8 +11,8 @@ from apps.shared.common.domain.value_objects import DatabaseConnectionVO
 from apps.shared.common.exceptions import InternalServiceError
 from apps.shared.core.policy_seed import seed_default_policies
 from apps.shared.core.tag_seed import seed_default_tags
+from apps.shared.infra.logging import get_logger
 from apps.shared.tasks.system.reconciler import reconcile_for_tenant
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.auth.repository import UserRepository
 from apps.tenant_app_service.tenant.provisioning_executor import ProvisioningExecutor
 from apps.tenant_app_service.tenant.repository import TenantRepository

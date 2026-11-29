@@ -1,6 +1,6 @@
 import pytest
 
-from apps.shared.db.models import AbacPolicy, AclGrant, Document, ResourceAcl, Tenant, User
+from apps.shared.infra.db.models import AbacPolicy, AclGrant, Document, ResourceAcl, Tenant, User
 from apps.shared.document.service import DocumentService
 from apps.shared.common.domain.types import ABAC_ACTION_READ, RESOURCE_TYPE_DOCUMENT_COLLECTION
 from tests.helpers.document_fixtures import create_document, create_document_collection, create_tenant_user

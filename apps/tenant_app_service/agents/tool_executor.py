@@ -15,7 +15,7 @@ from uuid import uuid4
 from langchain_core.messages import ToolMessage
 from langchain_core.runnables import RunnableConfig
 
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.agent_config import AgentConfig
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.domain import ToolCache, ToolCallCounts, ToolExecResult

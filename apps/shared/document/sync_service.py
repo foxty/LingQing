@@ -19,7 +19,6 @@ from apps.shared.common.exceptions import (
     ValidationError,
 )
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.db.models import DocumentSourceProvider
 from apps.shared.document.collection_service import DocumentCollectionService
 from apps.shared.document.intake import DocumentIntake, IntakeRequest
 from apps.shared.document.manifest import document_original_relative_key, normalize_document_filename
@@ -49,12 +48,13 @@ from apps.shared.document.sync_types import (
     SOURCE_CONNECTION_ACTIVE,
 )
 from apps.shared.document.types import DocumentStatus
+from apps.shared.infra.db.models import DocumentSourceProvider
 from apps.shared.infra.external_files.google_drive import GoogleDriveClient, is_google_native_mime
 from apps.shared.infra.external_files.port import ExternalFileEntry
+from apps.shared.infra.logging import get_logger
 from apps.shared.infra.oauth import generate_pkce
 from apps.shared.infra.storage import FileStorage
 from apps.shared.infra.storage.paths import normalize_storage_key, resolve_storage_ref
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

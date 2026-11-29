@@ -7,8 +7,8 @@ from apps.shared.artifact.domain import ArtifactType
 from apps.shared.artifact.mixins import ArtifactAwareMixin
 from apps.shared.dashboard.adapters import db_dashboard_to_domain
 from apps.shared.dashboard.domain import DashboardDomain
-from apps.shared.db.base_repository import BaseRepository
-from apps.shared.db.models import Dashboard, User
+from apps.shared.infra.db.base_repository import BaseRepository
+from apps.shared.infra.db.models import Dashboard, User
 
 
 class DashboardRepository(ArtifactAwareMixin, BaseRepository[Dashboard]):

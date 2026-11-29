@@ -9,8 +9,8 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import DataSource, Tenant, TenantMembership, User
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.models import DataSource, Tenant, TenantMembership, User
+from apps.shared.infra.db.session import get_db
 from apps.tenant_app_service.server import app
 from tests.integration.analytics_db.conftest import BYOT_WAREHOUSE_PASSWORD
 from tests.slack.session_factory import build_serializing_savepoint_sessions

@@ -11,7 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.config import get_file_storage
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
-from apps.shared.db.models import Tenant
+from apps.shared.infra.db.models import Tenant
+from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage.base import FileStorage
 from apps.shared.infra.storage.paths import normalize_storage_key, resolve_storage_ref
 from apps.shared.schemas.tenant import (
@@ -20,7 +21,6 @@ from apps.shared.schemas.tenant import (
     UpdatePortalBrandingRequest,
     public_portal_branding_logo_path,
 )
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.tenant.adapters import db_tenant_to_domain
 from apps.tenant_app_service.tenant.domain import PortalBranding, TenantConfig, TenantDomain
 from apps.tenant_app_service.tenant.repository import TenantRepository

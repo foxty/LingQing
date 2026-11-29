@@ -8,9 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.shared.audit_event.recorder import TenantAuditRecorder
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.core.auth import require_permission
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
+from apps.shared.infra.logging import get_logger
 from apps.shared.schemas.user import UserDTO
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.audit.record_helpers import (
     record_skill_create,
     record_skill_delete,

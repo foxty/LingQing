@@ -24,13 +24,13 @@ from apps.shared.external_systems.data_source.user_oauth import (
 )
 from apps.shared.external_systems.domain.types import CREDENTIAL_MODE_USER
 from apps.shared.external_systems.oauth.state import OAuthStateCodec
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 from apps.shared.infra.oauth import (
     TOKEN_AUTH_METHOD_CLIENT_SECRET_POST,
     OAuth2TokenClient,
     OAuthTokenSet,
     build_authorize_url,
 )
-from apps.shared.utils.field_cipher import FieldCipher
 
 # Canonical shared browser callback on the API (registered once per IdP OAuth app).
 INTEGRATION_OAUTH_CALLBACK_PATH = "/integrations/oauth/callback"

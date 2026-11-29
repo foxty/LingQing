@@ -3,7 +3,7 @@
 import pytest
 from sqlalchemy import func, select
 
-from apps.shared.db.models import ScheduledTask, Tenant, User
+from apps.shared.infra.db.models import ScheduledTask, Tenant, User
 from apps.shared.tasks.domain import TASK_STATUS_PENDING, TASK_TYPE_SYSTEM
 from apps.shared.tasks.system.definitions import SYSTEM_TASK_DEFINITIONS
 from apps.shared.tasks.system.reconciler import SYSTEM_USER_USERNAME, reconcile_for_tenant

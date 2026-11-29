@@ -7,13 +7,13 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import IdentitySource
 from apps.shared.external_identity.domain import (
     POLICY_REJECT,
     SOURCE_KIND_LOGIN_PROVIDER,
     login_provider_source_key,
     validate_policy,
 )
+from apps.shared.infra.db.models import IdentitySource
 
 
 class IdentitySourceRepository:

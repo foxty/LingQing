@@ -12,7 +12,7 @@ from apps.shared.common.domain.value_objects import DatabaseConnectionVO
 from apps.shared.external_systems.data_source.domain import AssetMetadataDomain
 from apps.shared.infra.analytics_db.errors import QueryExecutionError
 from apps.shared.infra.analytics_db.relational_db_manager import RelationalDBManager
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

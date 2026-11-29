@@ -8,7 +8,7 @@ from sqlalchemy.orm import selectinload
 
 from apps.shared.artifact.domain import ArtifactType
 from apps.shared.artifact.mixins import ArtifactAwareMixin
-from apps.shared.db.models import ScheduledTask, TaskRun
+from apps.shared.infra.db.models import ScheduledTask, TaskRun
 from apps.shared.tasks.domain import (
     TASK_RUN_STATUS_FAILED,
     TASK_RUN_STATUS_RUNNING,

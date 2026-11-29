@@ -8,7 +8,7 @@ from apps.shared.external_systems.api_connector.domain import RatePolicyDomain
 from apps.shared.external_systems.api_connector.schemas import NoAuthConfigSchema
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
-from apps.shared.db.models import Tenant, User
+from apps.shared.infra.db.models import Tenant, User
 from apps.shared.common.domain.actor import ActorContext
 
 
@@ -940,7 +940,7 @@ async def test_update_connector_enriches_user_connection_status(
     """Update response must include actor connection status so list UI stays fresh."""
     from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
     from apps.shared.external_systems.credentials.repository import UserIntegrationCredentialRepository
-    from apps.shared.utils.field_cipher import FieldCipher
+    from apps.shared.infra.crypto.field_cipher import FieldCipher
 
     tenant = Tenant(
         name="tenant_api_connector_update_status",

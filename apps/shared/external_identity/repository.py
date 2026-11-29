@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.common.domain.membership import MembershipStatus
-from apps.shared.db.models import ExternalIdentity, TenantMembership, User
+from apps.shared.infra.db.models import ExternalIdentity, TenantMembership, User
 
 
 class ExternalIdentityRepository:

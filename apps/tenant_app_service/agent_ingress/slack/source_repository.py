@@ -5,7 +5,6 @@ from __future__ import annotations
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import AgentIngressEndpoint, ExternalIdentity, IdentitySource
 from apps.shared.external_identity.domain import (
     POLICY_REJECT,
     SOURCE_KIND_CHANNEL_WORKSPACE,
@@ -13,6 +12,7 @@ from apps.shared.external_identity.domain import (
     slack_workspace_source_key,
 )
 from apps.shared.external_identity.identity_source_repository import IdentitySourceRepository
+from apps.shared.infra.db.models import AgentIngressEndpoint, ExternalIdentity, IdentitySource
 
 
 class SlackIdentitySourceRepository:

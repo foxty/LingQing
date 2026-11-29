@@ -27,7 +27,7 @@ from apps.shared.common.domain.types import (
 )
 from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError
 from apps.shared.core.auth import get_current_user
-from apps.shared.db.models import (
+from apps.shared.infra.db.models import (
     AclGrant,
     Agent,
     ApiConnector,
@@ -40,7 +40,7 @@ from apps.shared.db.models import (
     ScheduledTask,
     User,
 )
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
 from apps.shared.schemas.user import UserDTO
 
 router = APIRouter(prefix="/acl-shares", tags=["acl-shares"])

@@ -17,4 +17,4 @@ def test_pack_operations_does_not_import_db_models():
         elif isinstance(node, ast.ImportFrom):
             if node.module:
                 mods.add(node.module)
-    assert "apps.shared.db.models" not in mods
+    assert "apps.shared.infra.db.models" not in mods

@@ -14,12 +14,12 @@ from typing import Any
 import aiohttp
 
 from apps.config import EnvConfig
-from apps.shared.sandbox.schemas import (
+from apps.shared.infra.logging import get_logger
+from apps.shared.infra.sandbox.schemas import (
     SandboxExecuteRequest,
     SandboxExecuteRequestContext,
     SandboxExecuteResponse,
 )
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

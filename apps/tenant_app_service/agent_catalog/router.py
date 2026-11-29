@@ -8,7 +8,7 @@ from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import ValidationError
 from apps.shared.core.auth import require_permission
 from apps.shared.core.transaction import transaction
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
 from apps.shared.observability.dtos import TenantUsageStatsDTO
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.agent_catalog.adapters import resolve_assignable_skills

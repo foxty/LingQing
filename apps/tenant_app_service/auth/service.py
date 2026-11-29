@@ -12,7 +12,7 @@ from apps.shared.common.exceptions import (
     AuthenticationError,
     ValidationError,
 )
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.audit.record_helpers import record_auth_login_failure, record_auth_login_success
 from apps.tenant_app_service.auth.adapters import db_auth_record_to_domain, db_user_to_domain, domain_user_to_api
 from apps.tenant_app_service.auth.domain import TokenIssuer, UserDomain, UserPreferences, native_login_allowed

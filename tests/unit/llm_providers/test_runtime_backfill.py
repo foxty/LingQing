@@ -5,7 +5,7 @@ import json
 import sqlalchemy as sa
 from sqlalchemy import create_engine
 
-from apps.shared.db.models import Base, LLMModelProfile, LLMProvider, Tenant
+from apps.shared.infra.db.models import Base, LLMModelProfile, LLMProvider, Tenant
 from apps.shared.llm_providers.runtime_backfill import backfill_llm_registry_runtime_config
 from apps.shared.llm_providers.runtime_config import seed_provider_config_from_catalog
 

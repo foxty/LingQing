@@ -7,7 +7,7 @@ from uuid import uuid4
 from langchain_core.messages import AIMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.chat.application.runs.closure import (
     RunClosureRollup,
     TerminalHitlRejectInput,

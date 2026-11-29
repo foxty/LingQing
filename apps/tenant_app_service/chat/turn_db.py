@@ -6,7 +6,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import TypeVar
 
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.session import app_db_session
 
 T = TypeVar("T")
 

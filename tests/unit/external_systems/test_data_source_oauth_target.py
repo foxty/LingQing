@@ -15,7 +15,7 @@ from apps.shared.external_systems.data_source.user_oauth import (
     databricks_oidc_urls,
 )
 from apps.shared.external_systems.oauth.flow import DataSourceOAuthTarget
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 _CIPHER_KEY = "synthetic-ds-target-key"
 

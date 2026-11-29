@@ -14,10 +14,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from apps.config import get_file_storage
-from apps.shared.db.session import app_db_session
 from apps.shared.document.parse_pipeline import DocumentParsePipeline
 from apps.shared.document.types import ParseIssueRow, ParseStatusSnapshot
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.tenant.repository import TenantRepository
 
 logger = get_logger(__name__)

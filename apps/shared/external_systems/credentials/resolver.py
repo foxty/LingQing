@@ -9,7 +9,6 @@ from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
 from apps.shared.common.exceptions import IntegrationNotConnectedError
 from apps.shared.common.secrets.engines import strip_template
-from apps.shared.db.models import DataSource, UserIntegrationCredential
 from apps.shared.external_systems.credentials.domain import AUTH_TYPE_OAUTH2, CREDENTIAL_STATUS_ACTIVE
 from apps.shared.external_systems.credentials.repository import UserIntegrationCredentialRepository
 from apps.shared.external_systems.credentials.user_secrets_policy import (
@@ -21,7 +20,8 @@ from apps.shared.external_systems.data_source.config_secrets_policy import (
     decrypt_data_source_config_from_storage,
 )
 from apps.shared.external_systems.domain.types import CREDENTIAL_MODE_USER, IntegrationPurpose
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
+from apps.shared.infra.db.models import DataSource, UserIntegrationCredential
 
 __all__ = ["IntegrationCredentialResolver"]
 

@@ -12,7 +12,7 @@ _DATA_PLANE_MODULES = (
 _FORBIDDEN_PREFIXES = (
     "apps.shared.external_systems.packs",
     "apps.shared.external_systems.api_connector.schema_parser",
-    "apps.shared.db.models",
+    "apps.shared.infra.db.models",
 )
 
 

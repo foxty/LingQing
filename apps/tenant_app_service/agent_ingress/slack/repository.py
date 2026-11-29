@@ -9,8 +9,8 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import AgentIngressEndpoint, IngressThreadLink, SlackProcessedEvent
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
+from apps.shared.infra.db.models import AgentIngressEndpoint, IngressThreadLink, SlackProcessedEvent
 from apps.tenant_app_service.agent_ingress.slack.domain import (
     CHANNEL_CHAT_CONFIG_KEY,
     SlackMessageEvent,

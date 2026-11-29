@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import AclGrant, Artifact, ResourceAcl, Tenant, User
+from apps.shared.infra.db.models import AclGrant, Artifact, ResourceAcl, Tenant, User
 
 
 async def create_tenant_with_users(

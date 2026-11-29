@@ -15,7 +15,7 @@ from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError
 from apps.shared.common.pagination import PaginationRequest
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.db.models import ScheduledTask
+from apps.shared.infra.db.models import ScheduledTask
 from apps.shared.tasks.adapters import scheduled_task_run_to_response_dto
 from apps.shared.tasks.domain import (
     TASK_STATUS_CANCELLED,

@@ -21,7 +21,7 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 
-from apps.shared.db.models import ChatMessage
+from apps.shared.infra.db.models import ChatMessage
 from apps.tenant_app_service.chat.conversation_memory_manager import ConversationMemoryManager
 from apps.tenant_app_service.chat.domain import ThreadMainMessageDomain
 

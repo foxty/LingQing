@@ -6,7 +6,7 @@ Provides tools for agents to manage their own behavior and state.
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult
 

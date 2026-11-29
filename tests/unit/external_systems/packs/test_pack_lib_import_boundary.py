@@ -13,7 +13,7 @@ _PACK_LIB_MODULES = (
 )
 _FORBIDDEN = (
     "apps.shared.external_systems.api_connector.service",
-    "apps.shared.db.models",
+    "apps.shared.infra.db.models",
 )
 
 

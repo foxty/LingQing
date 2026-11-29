@@ -10,8 +10,8 @@ import pytest
 from sqlalchemy import select
 
 from apps.shared.common.exceptions import AuthorizationError, ValidationError
-from apps.shared.db.models import AclGrant as AclGrantModel
-from apps.shared.db.models import Agent, Artifact, ArtifactLink, ChatThread, Dashboard, Tenant, User
+from apps.shared.infra.db.models import AclGrant as AclGrantModel
+from apps.shared.infra.db.models import Agent, Artifact, ArtifactLink, ChatThread, Dashboard, Tenant, User
 from apps.tenant_app_service.agents.tools import dashboard_base, dashboard_filter, dashboard_widget
 from apps.tenant_app_service.agents.tools.tool_result import ToolResultStatus
 from tests.integration.helpers.runtime_seed import ensure_runtime_base_records

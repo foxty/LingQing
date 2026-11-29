@@ -1,7 +1,7 @@
 """Sandboxed bash execution tool.
 
 This module provides the run_bash_script tool for agent execution.
-Sandbox communication is delegated to SandboxClient in shared/sandbox/client.py.
+Sandbox communication is delegated to SandboxClient in shared/infra/sandbox/client.py.
 """
 
 from __future__ import annotations
@@ -15,9 +15,9 @@ from pydantic import BaseModel, Field, field_validator
 
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
-from apps.shared.db.session import app_db_session
-from apps.shared.live_app.service import LiveAppService
-from apps.shared.sandbox.client import (
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
+from apps.shared.infra.sandbox.client import (
     SandboxClient,
     SandboxError,
     SandboxExecutionContext,
@@ -25,7 +25,7 @@ from apps.shared.sandbox.client import (
     SandboxValidationError,
     _build_non_zero_exit_message,
 )
-from apps.shared.utils.logger import get_logger
+from apps.shared.live_app.service import LiveAppService
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.tool_result import ToolError, ToolResult, ToolResultStatus
 

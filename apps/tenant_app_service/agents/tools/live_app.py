@@ -7,10 +7,10 @@ from pydantic import BaseModel, Field
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.shared.live_app.service import LiveAppService
 from apps.shared.live_app.workspace import get_app_path
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.tool_rbac import tool_rbac_denied
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult

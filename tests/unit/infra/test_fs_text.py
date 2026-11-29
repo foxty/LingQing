@@ -1,0 +1,79 @@
+"""Tests for apps.shared.infra.fs_text."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from apps.shared.infra.fs_text import (
+    DEFAULT_GREP_MAX_FILE_BYTES,
+    DEFAULT_GREP_MAX_MATCHES,
+    grep_files_under_root,
+    list_relative_files,
+    resolve_path_under_root,
+)
+
+
+def _resolve_under(root: Path, rel: str) -> Path:
+    target = (root / rel).resolve()
+    if not str(target).startswith(str(root.resolve())):
+        raise ValueError("outside root")
+    return target
+
+
+def test_grep_finds_match_and_truncates(tmp_path: Path) -> None:
+    root = tmp_path / "ws"
+    root.mkdir()
+    (root / "a.txt").write_text("hello world\n", encoding="utf-8")
+    (root / "b.txt").write_text("hello again\n", encoding="utf-8")
+
+    result = grep_files_under_root(
+        root,
+        ["a.txt", "b.txt"],
+        "hello",
+        resolve_relative=_resolve_under,
+        max_matches=1,
+        allowed_suffixes=frozenset({".txt"}),
+    )
+    assert result["truncated"] is True
+    assert len(result["matches"]) == 1
+
+
+def test_grep_skips_suffix_and_oversized(tmp_path: Path) -> None:
+    root = tmp_path / "ws"
+    root.mkdir()
+    (root / "ok.py").write_text("needle\n", encoding="utf-8")
+    (root / "skip.bin").write_text("needle\n", encoding="utf-8")
+    big = root / "big.py"
+    big.write_bytes(b"x" * (DEFAULT_GREP_MAX_FILE_BYTES + 1))
+
+    result = grep_files_under_root(
+        root,
+        ["ok.py", "skip.bin", "big.py"],
+        "needle",
+        resolve_relative=_resolve_under,
+        allowed_suffixes=frozenset({".py"}),
+        max_matches=DEFAULT_GREP_MAX_MATCHES,
+    )
+    assert result["matches"] == [{"path": "ok.py", "line": 1, "text": "needle"}]
+
+
+def test_resolve_path_under_root_and_list_files(tmp_path: Path) -> None:
+    root = tmp_path / "ws"
+    (root / "a").mkdir(parents=True)
+    (root / "a" / "f.txt").write_text("x", encoding="utf-8")
+    assert list_relative_files(root) == ["a/f.txt"]
+    resolved = resolve_path_under_root(root, "a/f.txt", root_label="ws")
+    assert resolved.name == "f.txt"
+    with pytest.raises(ValueError, match="outside ws"):
+        resolve_path_under_root(root, "../../etc/passwd", root_label="ws")
+
+
+def test_grep_rejects_empty_or_invalid_pattern(tmp_path: Path) -> None:
+    root = tmp_path / "ws"
+    root.mkdir()
+    with pytest.raises(ValueError, match="pattern must not be empty"):
+        grep_files_under_root(root, [], "  ", resolve_relative=_resolve_under)
+    with pytest.raises(ValueError, match="Invalid regex"):
+        grep_files_under_root(root, [], "(", resolve_relative=_resolve_under)

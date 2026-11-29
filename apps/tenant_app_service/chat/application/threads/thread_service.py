@@ -144,7 +144,7 @@ class ThreadService(ChatServiceBase):
             try:
                 from sqlalchemy import delete
 
-                from apps.shared.db.models import IngressThreadLink
+                from apps.shared.infra.db.models import IngressThreadLink
 
                 result = await self.db.execute(
                     delete(IngressThreadLink).where(

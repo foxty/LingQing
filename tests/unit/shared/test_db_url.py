@@ -1,6 +1,6 @@
 """Tests for PostgreSQL URL helpers."""
 
-from apps.shared.db.url import build_postgres_asyncpg_url, sqlalchemy_url_for_alembic_ini
+from apps.shared.infra.db.url import build_postgres_asyncpg_url, sqlalchemy_url_for_alembic_ini
 
 
 def test_build_postgres_asyncpg_url_encodes_special_characters():

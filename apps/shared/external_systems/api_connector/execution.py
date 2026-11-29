@@ -52,7 +52,7 @@ from apps.shared.external_systems.api_connector.runtime import load_api_connecto
 from apps.shared.external_systems.api_connector.schemas import ApiOperationCallParameters
 from apps.shared.external_systems.domain.ports import UserIntegrationAuthPort
 from apps.shared.external_systems.domain.types import CREDENTIAL_MODE_USER
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

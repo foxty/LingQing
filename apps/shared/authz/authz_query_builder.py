@@ -35,7 +35,7 @@ from apps.shared.common.domain.types import (
     required_acl_permissions,
     to_abac_action,
 )
-from apps.shared.db.models import (
+from apps.shared.infra.db.models import (
     AbacPolicy,
     AclGrant,
     Agent,
@@ -48,8 +48,8 @@ from apps.shared.db.models import (
     TagKey,
     TagValue,
 )
+from apps.shared.infra.logging import get_logger
 from apps.shared.tag.repository import TagBindingRepository, TagKeyRepository
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.core.auth import get_current_user
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.auth.schemas import LoginRequest, LoginResponse
 from apps.tenant_app_service.auth.service import AuthService

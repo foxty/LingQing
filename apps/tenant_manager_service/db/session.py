@@ -5,7 +5,7 @@ from typing import AsyncGenerator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from apps.config import EnvConfig
-from apps.shared.db.url import build_postgres_asyncpg_url
+from apps.shared.infra.db.url import build_postgres_asyncpg_url
 
 
 def build_tenant_manager_db_url() -> str:

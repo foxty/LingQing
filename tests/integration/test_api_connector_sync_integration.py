@@ -6,7 +6,7 @@ import pytest
 
 from apps.shared.external_systems.api_connector.domain import RatePolicyDomain
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
-from apps.shared.db.models import Tenant, User
+from apps.shared.infra.db.models import Tenant, User
 from apps.shared.common.domain.actor import ActorContext
 
 

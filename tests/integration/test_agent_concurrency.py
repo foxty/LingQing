@@ -23,7 +23,7 @@ import pytest_asyncio
 from langchain_core.messages import AIMessage, HumanMessage
 from sqlalchemy import select
 
-from apps.shared.db.models import Agent, ChatThread, Tenant, User
+from apps.shared.infra.db.models import Agent, ChatThread, Tenant, User
 from apps.tenant_app_service.agents.agent_base import AgentBase
 from apps.tenant_app_service.chat.agent_run_port_adapter import ChatAgentRunPort
 from apps.tenant_app_service.chat.run_context_adapter import ChatRunContextAdapter
@@ -366,7 +366,7 @@ class TestAgentConcurrency:
 
         from uuid import uuid4
 
-        from apps.shared.db.models import AgentRunMessage
+        from apps.shared.infra.db.models import AgentRunMessage
         from apps.tenant_app_service.chat.infrastructure.persistence.agent_run_repository import AgentRunRepository
 
         # Add messages to each thread sequentially

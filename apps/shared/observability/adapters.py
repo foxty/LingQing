@@ -2,7 +2,7 @@
 
 from dataclasses import asdict
 
-from apps.shared.db.models import AgentMetricsEventDBModel
+from apps.shared.infra.db.models import AgentMetricsEventDBModel
 from apps.shared.observability.domain import MetricsContext, MetricsEvent, TokenUsage
 
 

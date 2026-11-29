@@ -28,7 +28,7 @@ from apps.shared.chart.data_processor import (
 from apps.shared.chart.enhancements import apply_chart_enhancements, parse_json_list
 from apps.shared.chart.normalize import normalize_plotly_chart_type
 from apps.shared.chart.types import ChartRenderResult, DistributionChartType, PlotlyChartType
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

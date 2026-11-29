@@ -6,7 +6,7 @@ import pytest
 from apps.shared.common.exceptions import ValidationError
 from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
 from apps.shared.external_systems.oauth.state import OAuthStateCodec
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 
 def test_oauth_state_round_trip_binds_actor_and_connector():

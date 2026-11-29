@@ -29,13 +29,13 @@ from apps.shared.common.exceptions import (
 )
 from apps.shared.common.pagination import PaginationRequest
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.db.models import Document, DocumentCollection, ResourceIndex
 from apps.shared.document.adapters import db_collection_to_domain, domain_collection_to_api
 from apps.shared.document.domain import DocumentCollectionDomain
 from apps.shared.document.repository import DocumentCollectionRepository
 from apps.shared.document.schemas import DocumentCollectionCreate, DocumentCollectionResponse, DocumentCollectionUpdate
 from apps.shared.document.sync_repository import DocumentSyncRepository
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.models import Document, DocumentCollection, ResourceIndex
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

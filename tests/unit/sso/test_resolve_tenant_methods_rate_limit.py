@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.core import rate_limit as rl
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
 from apps.tenant_app_service.sso.dtos import ResolveTenantMethodsRequest, ResolveTenantMethodsResponse
 from apps.tenant_app_service.sso.services import SsoAdminService
 

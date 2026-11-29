@@ -16,12 +16,12 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing_extensions import TypedDict
 
-from apps.shared.db.models import ScheduledTask, Tenant, User
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.models import ScheduledTask, Tenant, User
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.shared.tasks.domain import TASK_STATUS_PAUSED, TASK_STATUS_PENDING, SystemTaskConfig
 from apps.shared.tasks.scheduling import compute_next_run_at
 from apps.shared.tasks.system.definitions import SYSTEM_TASK_DEFINITIONS, SystemTaskDefinition
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

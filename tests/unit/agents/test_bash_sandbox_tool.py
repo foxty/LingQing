@@ -4,7 +4,7 @@ import os
 import pytest
 
 from apps.config import EnvConfig
-from apps.shared.sandbox.client import SandboxResult
+from apps.shared.infra.sandbox.client import SandboxResult
 from apps.tenant_app_service.agents.tools.bash_sandbox import run_bash_script
 from apps.tenant_app_service.agents.tools.tool_result import ToolResultStatus
 

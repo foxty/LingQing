@@ -7,13 +7,13 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
-from apps.shared.db.models import AclGrant, ResourceAcl, Tenant, User
+from apps.shared.infra.db.models import AclGrant, ResourceAcl, Tenant, User
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.external_systems.api_connector.domain import RatePolicyDomain
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
 from apps.shared.external_systems.credentials.repository import UserIntegrationCredentialRepository
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 
 @pytest.mark.asyncio

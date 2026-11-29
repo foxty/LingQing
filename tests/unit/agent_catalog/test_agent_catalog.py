@@ -8,7 +8,7 @@ from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.authz.ta_rbac import DEFAULT_ROLE_PERMISSIONS, ta_permission_implies
 from apps.shared.common.exceptions import AuthorizationError, ValidationError
 from apps.shared.core.policy_seed import seed_default_policies
-from apps.shared.db.models import AclGrant, DocumentCollection, Tenant, User
+from apps.shared.infra.db.models import AclGrant, DocumentCollection, Tenant, User
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import ABAC_ACTION_READ, RESOURCE_TYPE_DOCUMENT_COLLECTION
 from apps.tenant_app_service.agent_catalog.domain import (

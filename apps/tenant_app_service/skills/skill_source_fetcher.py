@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 import httpx
 
 from apps.shared.common.exceptions import ValidationError
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.skills.domain import (
     ALLOWED_SKILL_SOURCE_HOSTS,
     SkillSourceKind,

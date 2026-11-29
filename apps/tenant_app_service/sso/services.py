@@ -10,8 +10,8 @@ from apps.shared.common.exceptions import (
     ResourceNotFoundError,
     ValidationError,
 )
-from apps.shared.db.models import AuthProvider, Tenant
 from apps.shared.external_identity.identity_source_repository import IdentitySourceRepository
+from apps.shared.infra.db.models import AuthProvider, Tenant
 from apps.tenant_app_service.identity.repository import IdentityRepository
 from apps.tenant_app_service.sso.domain import (
     LOGIN_METHOD_NATIVE,

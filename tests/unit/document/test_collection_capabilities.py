@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from apps.shared.db.models import AbacPolicy, AclGrant, ResourceAcl, User
+from apps.shared.infra.db.models import AbacPolicy, AclGrant, ResourceAcl, User
 from apps.shared.document.collection_service import DocumentCollectionService
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import RESOURCE_TYPE_DOCUMENT_COLLECTION

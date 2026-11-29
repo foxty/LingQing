@@ -11,7 +11,7 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from apps.shared.db.models import DocumentSourceConnection, DocumentSyncConnector
+from apps.shared.infra.db.models import DocumentSourceConnection, DocumentSyncConnector
 from apps.shared.document.repository import DBDocumentRepository
 from apps.shared.document.sync_repository import DocumentSyncRepository
 from apps.shared.infra.external_files.port import ExternalFileEntry

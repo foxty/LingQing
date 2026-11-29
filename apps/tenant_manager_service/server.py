@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from apps.config import get_settings
 from apps.shared.core.exception_handlers import register_exception_handlers
 from apps.shared.core.request_context import RequestLoggingMiddleware
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_manager_service.routers import auth, health, tenants, users
 
 logger = get_logger(__name__)

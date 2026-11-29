@@ -9,8 +9,8 @@ from datetime import UTC, datetime, timedelta
 
 from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.common.exceptions import ValidationError
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 from apps.shared.infra.oauth.pkce import code_challenge
-from apps.shared.utils.field_cipher import FieldCipher
 
 STATE_TTL_MINUTES = 10
 

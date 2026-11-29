@@ -29,15 +29,15 @@ from apps.shared.common.exceptions import (
     ValidationError,
 )
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.db.models import (
+from apps.shared.infra.db.models import (
     ApiConnector,
     DataSource,
     DocumentCollection,
 )
+from apps.shared.infra.logging import get_logger
 from apps.shared.llm_providers.service import LLMProviderConfigService
 from apps.shared.observability.dtos import TenantUsageStatsDTO
 from apps.shared.observability.service import ObservabilityService
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agent_catalog.adapters import (
     capability_config_dto_for_response,
     db_agent_to_custom,

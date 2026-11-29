@@ -28,7 +28,8 @@ from apps.shared.common.domain.types import (
     RESOURCE_TYPE_DOCUMENT,
     IndexSourceType,
 )
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.shared.search.sync_service import ResourceIndexService
 from apps.shared.tasks.domain import TaskExecutionContext
 from apps.shared.tasks.system.handler_result import (
@@ -37,7 +38,6 @@ from apps.shared.tasks.system.handler_result import (
     system_task_partial,
     system_task_success,
 )
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

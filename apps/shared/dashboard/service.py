@@ -44,9 +44,9 @@ from apps.shared.dashboard.schemas import (
     DashboardFilterValueOverrideDTO,
 )
 from apps.shared.dashboard.types import ChartType, FilterType, TimePrecision, WidgetType
-from apps.shared.db.models import ChatThread
 from apps.shared.external_systems.data_source import DataSourceService
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.models import ChatThread
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

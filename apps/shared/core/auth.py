@@ -13,13 +13,13 @@ from apps.config import get_settings
 from apps.shared.auth.membership_access import login_blocked_reason
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.authz.ta_rbac import role_has_permission
-from apps.shared.db.base_repository import BaseRepository
-from apps.shared.db.models import TenantMembership, User
-from apps.shared.db.session import app_db_session, get_db
+from apps.shared.infra.db.base_repository import BaseRepository
+from apps.shared.infra.db.models import TenantMembership, User
+from apps.shared.infra.db.session import app_db_session, get_db
+from apps.shared.infra.logging import get_logger
 from apps.shared.schemas.tenant import TenantDTO, tenant_config_dict_to_dto
 from apps.shared.schemas.user import UserDTO
 from apps.shared.tenant.repository import TenantRepository
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

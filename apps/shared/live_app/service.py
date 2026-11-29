@@ -19,6 +19,7 @@ from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import InternalServiceError, ResourceNotFoundError, ValidationError
 from apps.shared.core.base_service import TenantAwareService
 from apps.shared.external_systems.data_source.repository import DataSourceRepository
+from apps.shared.infra.logging import get_logger
 from apps.shared.live_app.adapters import (
     db_live_app_to_domain,
     domain_live_app_list_to_dto,
@@ -61,7 +62,6 @@ from apps.shared.live_app.workspace import (
     sync_environment_from_commit,
     write_app_file,
 )
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

@@ -16,9 +16,9 @@ from apps.shared.common.exceptions import (
     ResourceNotFoundError,
 )
 from apps.shared.core.auth import require_permission
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
+from apps.shared.infra.logging import get_logger
 from apps.shared.schemas.user import UserDTO
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.chat.schemas import (
     ActiveRunResponse,
     AgentRunSummary,

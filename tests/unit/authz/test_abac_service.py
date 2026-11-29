@@ -13,7 +13,7 @@ from apps.shared.authz.schemas import (
 )
 from apps.shared.authz.service import AbacPolicyService
 from apps.shared.common.exceptions import ResourceNotFoundError
-from apps.shared.db.models import AbacPolicy
+from apps.shared.infra.db.models import AbacPolicy
 
 
 def _make_db_policy(**kwargs) -> AbacPolicy:

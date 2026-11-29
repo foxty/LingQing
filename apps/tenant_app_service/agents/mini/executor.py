@@ -8,8 +8,8 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.infra.llm.llm_model_resolver import create_chat_model
+from apps.shared.infra.logging import get_logger
 from apps.shared.llm_providers.service import LLMProviderConfigService
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext
 from apps.tenant_app_service.agents.metrics.agent_metrics_instrumentation import llm_call_tracker
 from apps.tenant_app_service.agents.mini.domain import MiniAgentConfig, MiniAgentResult

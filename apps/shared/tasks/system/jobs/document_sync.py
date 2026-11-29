@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from apps.config import get_file_storage
-from apps.shared.db.session import app_db_session
 from apps.shared.document.sync_repository import DocumentSyncRepository
 from apps.shared.document.sync_service import DocumentSyncService
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.shared.tasks.domain import TaskExecutionContext
 from apps.shared.tasks.system.handler_result import SystemTaskHandlerResult, system_task_success
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

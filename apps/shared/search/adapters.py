@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from apps.shared.db.models import ResourceIndex
+from apps.shared.infra.db.models import ResourceIndex
 from apps.shared.search.domain import ResourceIndexDomain, VectorStatus
 from apps.shared.search.schemas import ResourceIndexResponse
 

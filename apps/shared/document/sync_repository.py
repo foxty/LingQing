@@ -9,19 +9,19 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from apps.shared.db.models import (
-    DocumentExternalFile,
-    DocumentSourceConnection,
-    DocumentSourceOAuthState,
-    DocumentSyncConnector,
-)
 from apps.shared.document.sync_types import (
     CONNECTOR_ACTIVE,
     CONNECTOR_STOPPED,
     SENSITIVE_CONNECTION_CREDENTIAL_FIELDS,
     SOURCE_CONNECTION_REVOKED,
 )
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
+from apps.shared.infra.db.models import (
+    DocumentExternalFile,
+    DocumentSourceConnection,
+    DocumentSourceOAuthState,
+    DocumentSyncConnector,
+)
 
 _SOURCE_CONNECTION_LOAD = (
     selectinload(DocumentSyncConnector.source_connection).selectinload(

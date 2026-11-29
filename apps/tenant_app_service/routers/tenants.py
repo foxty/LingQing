@@ -6,10 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.core.auth import get_current_user, require_permission
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
+from apps.shared.infra.logging import get_logger
 from apps.shared.schemas.tenant import PortalBrandingDTO, UpdatePortalBrandingRequest
 from apps.shared.schemas.user import UserDTO
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.auth.password_validator import validate_password_complexity
 from apps.tenant_app_service.tenant import (
     SingleTenantService,

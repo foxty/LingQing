@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 
 from apps.shared.chart.embed import EMBEDDED_CHART_IDS_METADATA_KEY
-from apps.shared.db.models import Tenant, User
+from apps.shared.infra.db.models import Tenant, User
 from apps.shared.report.service import ReportService
 
 PNG = b"\x89PNG\r\n\x1a\nr"

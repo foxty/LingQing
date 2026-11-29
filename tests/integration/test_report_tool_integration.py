@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from apps.shared.common.exceptions import AuthorizationError
-from apps.shared.db.models import AclGrant
+from apps.shared.infra.db.models import AclGrant
 from apps.tenant_app_service.agents.tools import report
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult, ToolResultStatus
 from tests.integration.tool_integration_helpers import (
