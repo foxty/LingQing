@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from apps.shared.external_systems.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
+from apps.shared.common.secrets.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
+from apps.shared.common.secrets.secret_policy import JsonSecretPolicy, TemplateStripPolicy
+from apps.shared.common.secrets.sensitive_redaction import SecretLeafSpec
 from apps.shared.utils.field_cipher import FieldCipher
-from apps.shared.utils.secret_policy import JsonSecretPolicy, TemplateStripPolicy
-from apps.shared.utils.sensitive_redaction import SecretLeafSpec
 
 # Keep in sync with ``catalog_sync.METADATA_SYNC_CONFIG_KEY`` / ``user_oauth.USER_OAUTH_CONFIG_KEY``
 # (literal here to avoid import cycles with ``credentials``).
@@ -50,7 +50,7 @@ def prepare_data_source_config_for_storage(
     cipher: FieldCipher | None = None,
 ) -> dict[str, Any]:
     """Encrypt all integration-shaped secret leaves in persisted data-source config."""
-    from apps.shared.utils.secret_engines import encrypt_config
+    from apps.shared.common.secrets.engines import encrypt_config
 
     cipher = cipher or FieldCipher()
     return encrypt_config(config, DATA_SOURCE_CONFIG_POLICY, cipher=cipher)
@@ -64,7 +64,7 @@ def decrypt_data_source_config_from_storage(
     """Decrypt persisted data-source config for runtime (connections, resolver, domain mapping)."""
     if not config:
         return {}
-    from apps.shared.utils.secret_engines import decrypt_config
+    from apps.shared.common.secrets.engines import decrypt_config
 
     cipher = cipher or FieldCipher()
     return decrypt_config(config, DATA_SOURCE_CONFIG_POLICY, cipher=cipher)

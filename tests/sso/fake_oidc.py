@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from apps.shared.core.exceptions import AuthenticationError, ValidationError
+from apps.shared.common.exceptions import AuthenticationError, ValidationError
 from apps.shared.external_identity.domain import ExtractedIdentity
 from apps.tenant_app_service.sso.domain import ProviderConfig
 

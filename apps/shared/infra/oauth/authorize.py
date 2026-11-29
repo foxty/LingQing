@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 
 PROTECTED_AUTHORIZE_PARAMS = frozenset(
     {

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from apps.shared.domain.types import (
+from apps.shared.common.domain.types import (
     AUTHZ_ACTION_MANAGE,
     AUTHZ_ACTION_READ,
     AUTHZ_ACTION_WRITE,

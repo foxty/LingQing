@@ -4,9 +4,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.db.models import Tenant, User
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.external_systems.api_connector.domain import ExecutionRulesDomain, RatePolicyDomain
 from apps.shared.external_systems.api_connector.execution import ApiConnectorExecutionService
 from apps.shared.external_systems.api_connector.schemas import ApiOperationCallParameters

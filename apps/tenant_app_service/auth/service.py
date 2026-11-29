@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.config import get_settings
 from apps.shared.audit_event.context import AuditRequestContext
 from apps.shared.audit_event.recorder import TenantAuditRecorder
-from apps.shared.core.exceptions import (
+from apps.shared.common.exceptions import (
     AuthenticationError,
     ValidationError,
 )

@@ -38,8 +38,8 @@ from urllib.parse import urljoin
 
 import aiohttp
 
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.external_systems.api_connector.adapters import operation_entity_to_domain
 from apps.shared.external_systems.api_connector.constants import (
     AUTH_TYPE_CUSTOM,

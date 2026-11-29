@@ -8,7 +8,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.core.exceptions import AuthorizationError, DomainException, ValidationError
+from apps.shared.common.exceptions import AuthorizationError, DomainException, ValidationError
 from apps.shared.db.models import AgentIngressEndpoint
 from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agent_ingress.slack.access import resolve_eligible_slack_user_id

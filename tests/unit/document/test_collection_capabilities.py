@@ -6,8 +6,8 @@ import pytest
 
 from apps.shared.db.models import AbacPolicy, AclGrant, ResourceAcl, User
 from apps.shared.document.collection_service import DocumentCollectionService
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import RESOURCE_TYPE_DOCUMENT_COLLECTION
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import RESOURCE_TYPE_DOCUMENT_COLLECTION
 from tests.helpers.document_fixtures import create_document_collection, create_tenant_user
 
 

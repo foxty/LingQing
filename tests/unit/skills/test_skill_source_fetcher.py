@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 import httpx
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.tenant_app_service.skills.domain import SkillSourceKind, SkillSourceRef, parse_skill_source_url
 from apps.tenant_app_service.skills.skill_source_fetcher import SkillSourceFetcher
 

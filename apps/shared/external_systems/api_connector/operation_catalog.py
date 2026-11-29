@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.domain.types import RESOURCE_TYPE_API_CONNECTOR
+from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.external_systems.api_connector.domain import ApiOperationDomain
 from apps.shared.search.schemas import ResourceIndexCreateDTO
 from apps.shared.utils.logger import get_logger

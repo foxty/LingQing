@@ -1,7 +1,7 @@
 """User integration GET secret shaping for connection forms."""
 
 from apps.shared.external_systems.credentials.adapters import redact_user_integration_secrets_for_api
-from apps.shared.utils.secret_wire import is_display_mask
+from apps.shared.common.secrets.secret_wire import is_display_mask
 
 
 def test_redact_splits_public_vs_masked_paths():

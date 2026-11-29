@@ -2,7 +2,7 @@
 
 import pytest
 
-from apps.shared.utils.secret_wire import (
+from apps.shared.common.secrets.secret_wire import (
     API_SECRET_PLACEHOLDER,
     is_display_mask,
     is_unchanged_secret_on_wire,

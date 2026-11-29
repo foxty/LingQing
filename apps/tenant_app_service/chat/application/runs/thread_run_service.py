@@ -145,12 +145,12 @@ class ThreadRunService:
         Sets authoritative ``CANCELLED`` status here; stream teardown uses
         ``apply_run_closure(CANCELLED)`` which does not promote partial output.
         """
-        from apps.shared.core.exceptions import ValidationError
+        from apps.shared.common.exceptions import ValidationError
         from apps.tenant_app_service.chat.agent_run_execution_registry import cancel_local
 
         existing = await self.run_repo.get_run(self.tenant_id, run_id)
         if not existing:
-            from apps.shared.core.exceptions import ResourceNotFoundError
+            from apps.shared.common.exceptions import ResourceNotFoundError
 
             raise ResourceNotFoundError(f"Agent run {run_id} not found")
 

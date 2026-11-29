@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.document.sync_types import DocumentSourceProviderKey
 
 

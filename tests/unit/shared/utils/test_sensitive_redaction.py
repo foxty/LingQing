@@ -2,9 +2,9 @@
 
 from apps.shared.external_systems.api_connector.auth_config_secrets_policy import AUTH_CONFIG_ROOT
 from apps.shared.external_systems.data_source.config_secrets_policy import DATA_SOURCE_CONFIG_POLICY
-from apps.shared.external_systems.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
-from apps.shared.utils.secret_wire import mask_secret_for_display
-from apps.shared.utils.sensitive_redaction import collect_stored_secret_paths, redact_secret_leaves_for_get
+from apps.shared.common.secrets.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
+from apps.shared.common.secrets.secret_wire import mask_secret_for_display
+from apps.shared.common.secrets.sensitive_redaction import collect_stored_secret_paths, redact_secret_leaves_for_get
 
 
 def test_redact_data_source_specs_match_adapters():

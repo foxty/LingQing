@@ -1,6 +1,6 @@
 import pytest
 
-from apps.shared.utils.sql_utils import extract_table_references, split_sql_script_statements
+from apps.shared.common.sql_utils import extract_table_references, split_sql_script_statements
 
 
 def test_extract_table_references_basic_select():

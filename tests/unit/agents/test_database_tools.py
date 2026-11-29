@@ -5,7 +5,7 @@ import json
 import pandas as pd
 import pytest
 
-from apps.shared.core.exceptions import AuthorizationError
+from apps.shared.common.exceptions import AuthorizationError
 from apps.tenant_app_service.agents.tools.database import (
     _format_response,
     list_data_sources,
@@ -69,7 +69,7 @@ class TestFormatResponse:
 async def test_list_data_sources_includes_credential_fields(monkeypatch, runnable_config):
     from datetime import UTC, datetime
 
-    from apps.shared.domain.value_objects import DatabaseConnectionVO
+    from apps.shared.common.domain.value_objects import DatabaseConnectionVO
     from apps.shared.external_systems.data_source.domain import DataSourceDomain
 
     class _FakeSessionContext:

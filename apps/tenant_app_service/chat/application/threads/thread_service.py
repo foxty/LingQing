@@ -5,7 +5,7 @@
 
 from uuid import uuid4
 
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.chat.adapters import (
     chat_message_to_domain,
@@ -95,7 +95,7 @@ class ThreadService(ChatServiceBase):
         return [thread for thread in threads if thread.agent_id in allowed_agent_ids]
 
     async def _require_agent_readable(self, agent_id: int, actor: ActorContext) -> None:
-        from apps.shared.domain.types import ABAC_ACTION_READ
+        from apps.shared.common.domain.types import ABAC_ACTION_READ
         from apps.tenant_app_service.agent_catalog.domain import SYSTEM_AGENT_ONE_ID
         from apps.tenant_app_service.agent_catalog.services import AgentCatalogService
 

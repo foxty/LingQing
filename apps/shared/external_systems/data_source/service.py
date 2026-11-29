@@ -28,17 +28,19 @@ from apps.shared.authz.authz_query_builder import (
 )
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.authz.ta_rbac import role_has_permission
-from apps.shared.core.base_service import TenantAwareService
-from apps.shared.core.exceptions import AuthorizationError, ResourceNotFoundError, ValidationError
-from apps.shared.db.models import AssetMetadata, DataSource, ResourceIndex
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import (
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import (
     ABAC_ACTION_READ,
     ABAC_ACTION_WRITE,
     RESOURCE_TYPE_DATA_SOURCE,
     AbacAction,
 )
-from apps.shared.domain.value_objects import DataSourceType
+from apps.shared.common.domain.value_objects import DataSourceType
+from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError, ValidationError
+from apps.shared.common.pagination import PaginationRequest
+from apps.shared.common.sql_utils import extract_table_references, validate_read_only_sql
+from apps.shared.core.base_service import TenantAwareService
+from apps.shared.db.models import AssetMetadata, DataSource, ResourceIndex
 from apps.shared.external_systems.credentials.resolver import IntegrationCredentialResolver
 from apps.shared.external_systems.data_source.adapters import (
     db_data_source_to_domain,
@@ -74,8 +76,6 @@ from apps.shared.external_systems.domain.types import (
 from apps.shared.infra.analytics_db import create_db_manager_from_config
 from apps.shared.infra.analytics_db.manager_factory import get_db_manager_for_datasource
 from apps.shared.utils.logger import get_logger
-from apps.shared.utils.pagination import PaginationRequest
-from apps.shared.utils.sql_utils import extract_table_references, validate_read_only_sql
 
 from .repository import (
     AssetMetadataRepository,

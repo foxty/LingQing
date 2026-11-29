@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.tenant_app_service.routers.deps.time_range import (
     DEFAULT_USAGE_DAYS,
     MAX_USAGE_WINDOW_DAYS,

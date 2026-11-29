@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.tm_permissions import TenantManagerPermissions as Permissions
-from apps.shared.core.exceptions import AuthorizationError
+from apps.shared.common.exceptions import AuthorizationError
 from apps.tenant_manager_service.core.auth import get_current_tm_user, require_tm_permission
 from apps.tenant_manager_service.db.session import get_tenant_manager_db
 from apps.tenant_manager_service.repositories.user_repository import TenantManagerUserRepository

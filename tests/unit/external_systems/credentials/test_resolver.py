@@ -4,9 +4,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from apps.shared.core.exceptions import IntegrationNotConnectedError
+from apps.shared.common.exceptions import IntegrationNotConnectedError
 from apps.shared.db.models import DataSource, UserIntegrationCredential
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.external_systems.credentials.domain import (
     CREDENTIAL_MODE_USER,
     CREDENTIAL_STATUS_ACTIVE,

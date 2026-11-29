@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from apps.shared.core.exceptions import InternalServiceError
+from apps.shared.common.exceptions import InternalServiceError
 from apps.shared.external_systems.data_source.asset_metadata_service import AssetMetadataService
 
 

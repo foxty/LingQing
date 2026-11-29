@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 import pandas as pd
 import pytest
 
-from apps.shared.core.exceptions import ResourceNotFoundError
+from apps.shared.common.exceptions import ResourceNotFoundError
 from apps.shared.dashboard.domain import (
     DashboardConfig,
     DashboardDomain,

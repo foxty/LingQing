@@ -10,14 +10,14 @@ from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
-from apps.shared.core.auth import require_permission, require_permission_released, security
-from apps.shared.core.exceptions import (
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import (
     AuthorizationError,
     ResourceNotFoundError,
     ValidationError,
 )
+from apps.shared.core.auth import require_permission, require_permission_released, security
 from apps.shared.db.session import app_db_session, get_db
-from apps.shared.domain.actor import ActorContext
 from apps.shared.observability.service import ObservabilityService
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.chat.adapters import chat_thread_to_domain

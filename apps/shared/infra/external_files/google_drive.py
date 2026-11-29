@@ -11,7 +11,7 @@ from typing import Any
 import httpx
 
 from apps.config import AppConfig
-from apps.shared.core.exceptions import AuthenticationError, ValidationError
+from apps.shared.common.exceptions import AuthenticationError, ValidationError
 from apps.shared.infra.external_files.port import ExternalFileEntry
 from apps.shared.infra.oauth import (
     OAuth2TokenClient,

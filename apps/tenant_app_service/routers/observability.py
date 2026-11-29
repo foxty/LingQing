@@ -4,8 +4,8 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.core.auth import require_permission
-from apps.shared.core.exceptions import ValidationError
 from apps.shared.db.session import get_db
 from apps.shared.observability.dtos import TenantUsageStatsDTO
 from apps.shared.observability.service import ObservabilityService

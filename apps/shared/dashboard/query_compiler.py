@@ -6,9 +6,9 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.domain.value_objects import DataSourceType, SQLDialectStr
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.dashboard.domain import DashboardFilter, TimeRangeResolver
-from apps.shared.domain.value_objects import DataSourceType, SQLDialectStr
 
 PARAM_NAME_PATTERN = re.compile(r"(?<!:):([A-Za-z_][A-Za-z0-9_]*)")
 TIME_FILTER_PATTERN = re.compile(

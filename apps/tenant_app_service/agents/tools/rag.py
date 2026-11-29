@@ -13,18 +13,18 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
-from apps.shared.core.exceptions import DomainException
-from apps.shared.db.session import app_db_session
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import (
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import (
     RESOURCE_TYPE_API_CONNECTOR,
     RESOURCE_TYPE_ASSET,
     RESOURCE_TYPE_DOCUMENT,
     SearchableResourceType,
 )
+from apps.shared.common.exceptions import DomainException
+from apps.shared.common.pagination import PaginationRequest
+from apps.shared.db.session import app_db_session
 from apps.shared.search import SearchService
 from apps.shared.utils.logger import get_logger
-from apps.shared.utils.pagination import PaginationRequest
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult
 

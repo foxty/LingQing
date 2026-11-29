@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.external_identity.domain import (
     STATUS_ACTIVE,
     STATUS_PENDING,

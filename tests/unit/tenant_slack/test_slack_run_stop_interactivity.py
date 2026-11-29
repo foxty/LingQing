@@ -91,7 +91,7 @@ async def test_execute_agent_run_stop_already_finished_updates_thinking_message(
     endpoint = MagicMock()
     endpoint.tenant_id = 2
 
-    from apps.shared.core.exceptions import ValidationError
+    from apps.shared.common.exceptions import ValidationError
 
     with (
         patch(

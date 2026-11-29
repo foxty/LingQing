@@ -9,10 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.config import get_settings
 from apps.shared.audit_event.context import AuditRequestContext
 from apps.shared.authz.ta_rbac import get_effective_rbac
+from apps.shared.common.domain.types import RESOURCE_TYPE_USER
 from apps.shared.core.auth import get_current_user, set_access_token_cookie
 from apps.shared.core.rate_limit import rate_limiter
 from apps.shared.db.session import get_db
-from apps.shared.domain.types import RESOURCE_TYPE_USER
 from apps.shared.schemas.user import UserDTO
 from apps.shared.tag.adapters import domain_tag_value_to_api
 from apps.shared.tag.schemas import TagValueDTO

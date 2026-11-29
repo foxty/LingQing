@@ -1,6 +1,6 @@
 """Unit tests for Slack chat error user-facing messages."""
 
-from apps.shared.core.exceptions import AuthorizationError, ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError, ValidationError
 from apps.tenant_app_service.agent_ingress.slack.messages import slack_chat_error_message
 
 

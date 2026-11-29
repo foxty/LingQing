@@ -9,7 +9,7 @@ from typing import Any, Literal, NamedTuple, TypedDict
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import BaseTool
 
-from apps.shared.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
 from apps.tenant_app_service.skills.domain import SkillLocator, SkillType
 
 # Back-compat alias: SkillScope and SkillType share the same value space

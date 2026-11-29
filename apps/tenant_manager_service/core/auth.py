@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.config import get_settings
 from apps.shared.authz.tm_rbac import role_has_tm_permission
-from apps.shared.core.exceptions import AuthenticationError, AuthorizationError
+from apps.shared.common.exceptions import AuthenticationError, AuthorizationError
 from apps.tenant_manager_service.db.session import get_tenant_manager_db
 from apps.tenant_manager_service.repositories.user_repository import TenantManagerUserRepository
 from apps.tenant_manager_service.schemas import TMPrincipal

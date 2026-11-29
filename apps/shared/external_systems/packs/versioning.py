@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from apps.shared.core.exceptions import ResourceNotFoundError
+from apps.shared.common.exceptions import ResourceNotFoundError
 
 if TYPE_CHECKING:
     from apps.shared.external_systems.packs.loader import ApiConnectorPackCatalog

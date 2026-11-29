@@ -3,7 +3,7 @@
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from apps.shared.core.exceptions import (
+from apps.shared.common.exceptions import (
     AuthenticationError,
     AuthorizationError,
     DomainException,

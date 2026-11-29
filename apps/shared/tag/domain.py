@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from apps.shared.domain.base_domain_model import BaseDomainModel
-from apps.shared.domain.types import ResourceType
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.domain.types import ResourceType
 from apps.shared.tag.types import TagValueMode
 
 

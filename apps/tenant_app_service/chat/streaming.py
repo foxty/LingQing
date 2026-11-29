@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Callable
 
-from apps.shared.core.exceptions import DomainException
+from apps.shared.common.exceptions import DomainException
 
 # Keep bytes flowing during long LLM/tool gaps so proxies and browsers do not idle-close SSE.
 SSE_HEARTBEAT_INTERVAL_SECONDS = 20

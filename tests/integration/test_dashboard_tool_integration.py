@@ -9,7 +9,7 @@ import json
 import pytest
 from sqlalchemy import select
 
-from apps.shared.core.exceptions import AuthorizationError, ValidationError
+from apps.shared.common.exceptions import AuthorizationError, ValidationError
 from apps.shared.db.models import AclGrant as AclGrantModel
 from apps.shared.db.models import Agent, Artifact, ArtifactLink, ChatThread, Dashboard, Tenant, User
 from apps.tenant_app_service.agents.tools import dashboard_base, dashboard_filter, dashboard_widget

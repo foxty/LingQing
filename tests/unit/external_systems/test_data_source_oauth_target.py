@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.external_systems.data_source.user_oauth import (
     USER_CREDENTIAL_AUTH_OAUTH2,
     USER_OAUTH_CONFIG_KEY,

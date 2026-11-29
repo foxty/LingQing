@@ -4,11 +4,11 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.core.auth import require_permission
-from apps.shared.core.exceptions import ValidationError
 from apps.shared.core.transaction import transaction
 from apps.shared.db.session import get_db
-from apps.shared.domain.actor import ActorContext
 from apps.shared.observability.dtos import TenantUsageStatsDTO
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.agent_catalog.adapters import resolve_assignable_skills

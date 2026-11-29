@@ -9,14 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.artifact.schemas import ArtifactResponse
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
-from apps.shared.core.auth import require_permission
-from apps.shared.core.exceptions import (
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import (
     AuthorizationError,
     InternalServiceError,
     ResourceNotFoundError,
 )
+from apps.shared.core.auth import require_permission
 from apps.shared.db.session import get_db
-from apps.shared.domain.actor import ActorContext
 from apps.shared.schemas.user import UserDTO
 from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.chat.schemas import (

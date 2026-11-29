@@ -29,7 +29,7 @@ from typing import Any
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, project_root)
 
-from apps.shared.core.exceptions import DuplicateResourceError, ValidationError  # noqa: E402
+from apps.shared.common.exceptions import DuplicateResourceError, ValidationError  # noqa: E402
 from apps.shared.core.tag_seed import seed_default_tags  # noqa: E402
 from apps.shared.db.session import app_db_session  # noqa: E402
 from apps.shared.external_systems.data_source import (  # noqa: E402

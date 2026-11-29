@@ -2,11 +2,11 @@
 
 import pytest
 
-from apps.shared.core.exceptions import DuplicateResourceError, ValidationError
+from apps.shared.common.exceptions import DuplicateResourceError, ValidationError
 from apps.shared.document.repository import DBDocumentRepository
 from apps.shared.document.collection_service import DocumentCollectionService
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import ABAC_ACTION_READ, ABAC_ACTION_WRITE, RESOURCE_TYPE_DOCUMENT_COLLECTION
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import ABAC_ACTION_READ, ABAC_ACTION_WRITE, RESOURCE_TYPE_DOCUMENT_COLLECTION
 from tests.helpers.document_fixtures import create_document, create_document_collection, create_tenant_user
 
 
@@ -67,7 +67,7 @@ async def test_build_document_access_scope_index_parent_filter(async_db_session)
     from sqlalchemy import select
 
     from apps.shared.db.models import ResourceIndex
-    from apps.shared.domain.types import RESOURCE_TYPE_DOCUMENT
+    from apps.shared.common.domain.types import RESOURCE_TYPE_DOCUMENT
 
     tenant, owner = await create_tenant_user(async_db_session, tenant_name="t1b", username="u1b")
     await seed_collection_owner_policies(async_db_session, tenant.id, base_id=9100)
@@ -195,7 +195,7 @@ async def test_dedup_is_scoped_to_collection(async_db_session):
 async def test_require_collection_write_for_delete(async_db_session):
     tenant, owner = await create_tenant_user(async_db_session, tenant_name="t4", username="owner2")
     await seed_collection_owner_policies(async_db_session, tenant.id)
-    from apps.shared.core.exceptions import AuthorizationError
+    from apps.shared.common.exceptions import AuthorizationError
     from apps.shared.db.models import User
 
     other = User(username="viewer", email=None, hashed_password="hashed", role="member", tenant_id=tenant.id)
@@ -252,7 +252,7 @@ async def test_require_document_access_inherits_collection_read(async_db_session
 async def test_require_document_access_denied_when_collection_inaccessible(async_db_session):
     tenant, owner = await create_tenant_user(async_db_session, tenant_name="t7", username="doc-owner2")
     await seed_collection_owner_policies(async_db_session, tenant.id, base_id=9300)
-    from apps.shared.core.exceptions import AuthorizationError
+    from apps.shared.common.exceptions import AuthorizationError
     from apps.shared.db.models import User
 
     other = User(username="stranger", email=None, hashed_password="hashed", role="member", tenant_id=tenant.id)

@@ -6,12 +6,12 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from apps.shared.domain.types import (
+from apps.shared.common.domain.types import (
     RESOURCE_TYPE_API_CONNECTOR,
     RESOURCE_TYPE_ASSET,
     RESOURCE_TYPE_DOCUMENT,
 )
-from apps.shared.domain.value_objects import (
+from apps.shared.common.domain.value_objects import (
     AssetType,
     AssetTypeStr,
     DataSourceTypeStr,

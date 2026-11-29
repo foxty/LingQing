@@ -2,7 +2,7 @@
 
 import re
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 
 
 def validate_password_complexity(password: str) -> None:

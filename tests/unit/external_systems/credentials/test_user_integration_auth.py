@@ -2,8 +2,8 @@
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
-from apps.shared.domain.value_objects import DataSourceType
+from apps.shared.common.exceptions import ValidationError
+from apps.shared.common.domain.value_objects import DataSourceType
 from apps.shared.external_systems.api_connector.constants import AUTH_TYPE_BEARER, AUTH_TYPE_NONE
 from apps.shared.external_systems.credentials.domain import (
     USER_INTEGRATION_AUTH_DB_PASSWORD,

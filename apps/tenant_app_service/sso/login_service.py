@@ -13,7 +13,7 @@ from apps.shared.auth.membership_access import (
     LOGIN_BLOCKED_MEMBERSHIP_INACTIVE,
     login_blocked_reason,
 )
-from apps.shared.core.exceptions import (
+from apps.shared.common.exceptions import (
     AuthenticationError,
     ResourceNotFoundError,
 )

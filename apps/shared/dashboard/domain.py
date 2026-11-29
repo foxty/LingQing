@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
 from apps.shared.dashboard.types import (
     ChartType,
     ColorScaleType,
@@ -18,7 +19,6 @@ from apps.shared.dashboard.types import (
     TimePrecision,
     WidgetType,
 )
-from apps.shared.domain.base_domain_model import BaseDomainModel
 
 PARAM_KEY_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 

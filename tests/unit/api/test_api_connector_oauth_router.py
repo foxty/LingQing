@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from apps.shared.core.auth import get_current_user
 from apps.shared.core.exception_handlers import register_exception_handlers
 from apps.shared.db.session import get_db
-from apps.shared.domain.types import RESOURCE_TYPE_API_CONNECTOR
+from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.external_systems.oauth import OAuthCallbackOutcome
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service import integration_oauth_callback
@@ -135,7 +135,7 @@ def test_oauth_callback_provider_error_redirects_without_complete(oauth_router_a
 
 def test_oauth_callback_validation_error_rolls_back(oauth_router_app, monkeypatch):
     api, db = oauth_router_app
-    from apps.shared.core.exceptions import ValidationError
+    from apps.shared.common.exceptions import ValidationError
 
     class _FailFlow:
         def __init__(self, db_session):

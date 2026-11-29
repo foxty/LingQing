@@ -8,8 +8,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import RESOURCE_TYPE_DATA_SOURCE
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import RESOURCE_TYPE_DATA_SOURCE
 from apps.shared.external_systems.oauth.flow import DataSourceOAuthTarget, IntegrationOAuthFlow
 from apps.shared.external_systems.oauth.state import OAuthStateCodec
 from apps.shared.external_systems.data_source.user_oauth import (

@@ -96,7 +96,7 @@ def test_token_summary_accepts_last_30_days_explicit_bounds(client: TestClient, 
 
 def test_this_year_explicit_bounds_exceed_usage_cap():
     """Documents why usage UI omits the ``this_year`` preset."""
-    from apps.shared.core.exceptions import ValidationError
+    from apps.shared.common.exceptions import ValidationError
     from apps.tenant_app_service.routers.deps.time_range import resolve_usage_time_range
 
     end = datetime(2026, 11, 19, tzinfo=UTC)

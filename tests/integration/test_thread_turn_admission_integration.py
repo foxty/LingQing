@@ -19,7 +19,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from apps.shared.core.exceptions import ThreadBusyError
+from apps.shared.common.exceptions import ThreadBusyError
 from apps.shared.db.models import ChatMessage, ChatThread, ThreadMainMessage
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.agent_ingress.slack.messages import SlackMessageKey, slack_user_message

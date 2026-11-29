@@ -11,7 +11,7 @@ from apps.tenant_app_service.hitl.domain import (
     HITL_STATUS_REJECTED,
 )
 from apps.tenant_app_service.hitl.service import HitlApprovalService
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 
 
 def test_build_proposal_id_scopes_by_session():

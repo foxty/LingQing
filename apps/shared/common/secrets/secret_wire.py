@@ -58,4 +58,3 @@ def is_unchanged_secret_on_wire(value: Any) -> bool:
 
 # Backward-compatible alias used in merge helpers and tests.
 is_preserve_secret_value = is_unchanged_secret_on_wire
-

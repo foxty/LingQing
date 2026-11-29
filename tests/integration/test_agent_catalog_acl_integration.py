@@ -19,8 +19,8 @@ from apps.shared.external_systems.api_connector.domain import RatePolicyDomain
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
 from apps.shared.db.models import DataSource, DocumentCollection, Tenant, TenantMembership, User
 from apps.shared.db.session import get_db
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import (
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import (
     RESOURCE_TYPE_API_CONNECTOR,
     RESOURCE_TYPE_DATA_SOURCE,
     RESOURCE_TYPE_DOCUMENT_COLLECTION,

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
-from apps.shared.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
 
 
 class ArtifactType(StrEnum):

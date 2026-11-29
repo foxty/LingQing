@@ -7,8 +7,8 @@ import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from apps.shared.core.exceptions import ValidationError
-from apps.shared.domain.types import RESOURCE_TYPE_API_CONNECTOR
+from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.oauth.pkce import code_challenge
 from apps.shared.utils.field_cipher import FieldCipher
 

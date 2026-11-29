@@ -8,7 +8,7 @@ from urllib.parse import parse_qs
 
 import aiohttp
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.oauth.constants import TOKEN_AUTH_METHOD_CLIENT_SECRET_BASIC
 from apps.shared.infra.oauth.models import OAuthTokenEndpointConfig, OAuthTokenSet
 

@@ -4,7 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from apps.shared.domain.types import ResourceType
+from apps.shared.common.domain.types import ResourceType
 from apps.shared.tag.types import TagValueMode
 
 

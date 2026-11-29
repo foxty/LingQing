@@ -5,9 +5,9 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.db.session import app_db_session
-from apps.shared.domain.actor import ActorContext
 from apps.shared.live_app.service import LiveAppService
 from apps.shared.live_app.workspace import get_app_path
 from apps.shared.utils.logger import get_logger

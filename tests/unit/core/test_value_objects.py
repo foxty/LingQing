@@ -2,7 +2,7 @@
 
 import pytest
 
-from apps.shared.domain.value_objects import DatabaseConnectionVO, DataSourceType, resolve_sql_dialect
+from apps.shared.common.domain.value_objects import DatabaseConnectionVO, DataSourceType, resolve_sql_dialect
 
 
 @pytest.mark.parametrize(

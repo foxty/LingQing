@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.external_systems.packs.catalog import IntegrationPackCatalog
 from apps.shared.external_systems.packs.loader import ApiConnectorPackCatalog
 from apps.shared.external_systems.packs.schemas import ApiConnectorPackManifest

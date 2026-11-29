@@ -6,8 +6,8 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.external_systems.api_connector.constants import (
     AUTH_REQUIREMENT_REQUIRED,
     AUTH_TYPE_OAUTH2,

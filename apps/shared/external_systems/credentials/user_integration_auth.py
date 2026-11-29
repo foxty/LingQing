@@ -11,9 +11,9 @@ They must be equal for supported BYOT schemes; the user does not pick a differen
 
 from __future__ import annotations
 
-from apps.shared.core.exceptions import ValidationError
-from apps.shared.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
-from apps.shared.domain.value_objects import DataSourceType, DataSourceTypeStr
+from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
+from apps.shared.common.domain.value_objects import DataSourceType, DataSourceTypeStr
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.external_systems.credentials.domain import (
     AUTH_TYPE_API_KEY,
     AUTH_TYPE_BASIC,

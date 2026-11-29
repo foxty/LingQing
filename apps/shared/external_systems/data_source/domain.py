@@ -4,8 +4,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from apps.shared.domain.base_domain_model import BaseDomainModel
-from apps.shared.domain.value_objects import (
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.domain.value_objects import (
     AssetMetaVO,
     AssetType,
     AssetTypeStr,
@@ -289,7 +289,7 @@ class AssetMetadataDomain(BaseDomainModel):
         Returns:
             New AssetMetadataDomain instance
         """
-        from apps.shared.domain.value_objects import DataType
+        from apps.shared.common.domain.value_objects import DataType
 
         columns = [
             ColumnVO(

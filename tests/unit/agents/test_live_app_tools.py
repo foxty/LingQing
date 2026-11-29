@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.live_app.schemas import LiveAppDeploymentStateDTO, LiveAppListDTO, LiveAppRecordDTO
 from apps.tenant_app_service.agents.tools import live_app as live_app_tool
 from apps.tenant_app_service.agents.tools.tool_result import ToolResultStatus
@@ -207,7 +207,7 @@ async def test_list_live_apps_tool_returns_payload(monkeypatch, runnable_config)
 
 @pytest.mark.asyncio
 async def test_get_live_app_tool_maps_not_found(monkeypatch, runnable_config):
-    from apps.shared.core.exceptions import ResourceNotFoundError
+    from apps.shared.common.exceptions import ResourceNotFoundError
 
     async def _fake_get_app_for_actor(self, app_id: int, **kwargs):
         raise ResourceNotFoundError("Live app not found", details={"code": "APP_NOT_FOUND", "app_id": app_id})
@@ -631,7 +631,7 @@ async def test_patch_app_file_tool_validation_error(monkeypatch, runnable_config
 
 @pytest.mark.asyncio
 async def test_write_app_file_tool_maps_validation_error(monkeypatch, runnable_config):
-    from apps.shared.core.exceptions import ValidationError
+    from apps.shared.common.exceptions import ValidationError
 
     async def _fake_write_file(
         self, app_id: int, path: str, content: str, *, actor_user_id: int | None = None, **kwargs
@@ -678,7 +678,7 @@ async def test_list_db_migrations_tool_returns_payload(monkeypatch, runnable_con
 
 @pytest.mark.asyncio
 async def test_apply_db_migration_tool_maps_validation_error(monkeypatch, runnable_config):
-    from apps.shared.core.exceptions import ValidationError
+    from apps.shared.common.exceptions import ValidationError
 
     async def _fake_apply_migration(
         self, app_id: int, migration_name: str, *, actor_user_id: int | None = None, **kwargs
@@ -757,7 +757,7 @@ async def test_create_db_migration_tool_returns_success(monkeypatch, runnable_co
 
 @pytest.mark.asyncio
 async def test_remove_db_migration_tool_maps_validation_error(monkeypatch, runnable_config):
-    from apps.shared.core.exceptions import ValidationError
+    from apps.shared.common.exceptions import ValidationError
 
     async def _fake_remove_migration(
         self, app_id: int, migration_name: str, *, actor_user_id: int | None = None, **kwargs
@@ -859,7 +859,7 @@ async def test_promote_app_environment_tool_returns_success(monkeypatch, runnabl
 
 @pytest.mark.asyncio
 async def test_promote_app_environment_tool_maps_validation_error(monkeypatch, runnable_config):
-    from apps.shared.core.exceptions import ValidationError
+    from apps.shared.common.exceptions import ValidationError
 
     async def _fake_promote_environment(
         self,
@@ -907,7 +907,7 @@ async def test_list_app_commits_tool_returns_payload(monkeypatch, runnable_confi
 
 @pytest.mark.asyncio
 async def test_list_app_commits_tool_maps_validation_error(monkeypatch, runnable_config):
-    from apps.shared.core.exceptions import ValidationError
+    from apps.shared.common.exceptions import ValidationError
 
     async def _fake_list_commits(self, app_id: int, *, environment: str = "dev", limit: int = 20):
         raise ValidationError("dev only", details={"code": "APP_GIT_DEV_ONLY"})

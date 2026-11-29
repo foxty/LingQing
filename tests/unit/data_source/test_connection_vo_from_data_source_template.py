@@ -1,6 +1,6 @@
 """Unit tests for data-source connection template factory."""
 
-from apps.shared.domain.value_objects import DataSourceType
+from apps.shared.common.domain.value_objects import DataSourceType
 from apps.shared.external_systems.data_source.domain import connection_vo_from_data_source_template
 from apps.shared.external_systems.domain.types import CREDENTIAL_MODE_SHARED, CREDENTIAL_MODE_USER
 

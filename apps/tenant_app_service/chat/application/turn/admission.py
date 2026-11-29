@@ -11,7 +11,7 @@ import zlib
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.core.exceptions import ThreadBusyError
+from apps.shared.common.exceptions import ThreadBusyError
 from apps.tenant_app_service.chat.application.runs.thread_run_service import ThreadRunService
 
 

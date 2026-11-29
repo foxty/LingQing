@@ -11,7 +11,7 @@ from enum import StrEnum
 from typing import BinaryIO, Protocol
 from urllib.parse import urlparse
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 
 
 class SkillType(StrEnum):

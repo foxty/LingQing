@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.config import get_settings
-from apps.shared.core.exceptions import ThreadBusyError
+from apps.shared.common.exceptions import ThreadBusyError
 from apps.shared.db.models import AgentIngressEndpoint
 from apps.shared.external_identity import BindAction
 from apps.shared.schemas.user import UserDTO

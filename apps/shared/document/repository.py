@@ -7,12 +7,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
+from apps.shared.common.domain.types import RESOURCE_TYPE_DOCUMENT
 from apps.shared.db.base_repository import BaseRepository
 from apps.shared.db.models import Document, DocumentCollection, ResourceIndex
 from apps.shared.document.adapters import domain_collection_to_db_model, domain_document_to_db_model
 from apps.shared.document.domain import DocumentCollectionDomain, DocumentDomain
 from apps.shared.document.types import DocumentStatus, ParseIssueRow
-from apps.shared.domain.types import RESOURCE_TYPE_DOCUMENT
 from apps.shared.utils.logger import get_logger
 
 _ACTIVE_STATUSES = (DocumentStatus.PROCESSING.value, DocumentStatus.ACTIVE.value)

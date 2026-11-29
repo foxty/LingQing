@@ -84,7 +84,7 @@ class SkillService:
     def create_skill(
         self, tenant_id: int, user_id: int, skill_type: SkillType, zip_file: BinaryIO, created_by: str
     ) -> SkillInfo:
-        from apps.shared.core.exceptions import ValidationError
+        from apps.shared.common.exceptions import ValidationError
 
         if skill_type not in (SkillType.TENANT, SkillType.PERSONAL):
             raise ValidationError(f"Invalid skill type: {skill_type}. Must be 'tenant' or 'personal'")
@@ -142,7 +142,7 @@ class SkillService:
 
     def _check_name_available(self, tenant_id: int, user_id: int, name: str) -> None:
         """Validate skill name format and check for conflicts across all scopes."""
-        from apps.shared.core.exceptions import DuplicateResourceError, ValidationError
+        from apps.shared.common.exceptions import DuplicateResourceError, ValidationError
 
         # 1. Validate name format (business rule)
         try:
@@ -171,7 +171,7 @@ class SkillService:
         import tempfile
         import zipfile
 
-        from apps.shared.core.exceptions import ValidationError
+        from apps.shared.common.exceptions import ValidationError
 
         zip_file.seek(0)
         raw = zip_file.read()
@@ -213,7 +213,7 @@ class SkillService:
         return find_skill_md_base(members)
 
     def delete_skill(self, tenant_id: int, user_id: int, skill_type: SkillType, name: str) -> None:
-        from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
+        from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 
         if skill_type == SkillType.TENANT:
             skill_dir = self._repo.get_tenant_skill_dir(tenant_id, name)
@@ -229,7 +229,7 @@ class SkillService:
         self._resolver.clear_cache()
 
     def get_env_vars(self, tenant_id: int, user_id: int, scope: SkillType, skill_name: str) -> dict[str, str]:
-        from apps.shared.core.exceptions import ValidationError
+        from apps.shared.common.exceptions import ValidationError
 
         if scope == SkillType.TENANT:
             skill_dir = self._repo.get_tenant_skill_dir(tenant_id, skill_name)
@@ -242,7 +242,7 @@ class SkillService:
     def update_env_vars(
         self, tenant_id: int, user_id: int, scope: SkillType, skill_name: str, env_vars: dict[str, str]
     ) -> dict[str, str]:
-        from apps.shared.core.exceptions import ValidationError
+        from apps.shared.common.exceptions import ValidationError
 
         if scope == SkillType.TENANT:
             skill_dir = self._repo.get_tenant_skill_dir(tenant_id, skill_name)
@@ -251,14 +251,14 @@ class SkillService:
         else:
             raise ValidationError("Env vars are only supported for tenant and personal skills")
         config = self._config_store.update_env_vars(skill_dir, skill_name, env_vars)
-        from apps.shared.utils.secret_wire import mask_secret_for_display
+        from apps.shared.common.secrets.secret_wire import mask_secret_for_display
 
         return {key: mask_secret_for_display(value) for key, value in config.env_vars.items()}
 
     def toggle_enabled(
         self, tenant_id: int, user_id: int, scope: SkillType, skill_name: str, enabled: bool
     ) -> SkillInfo:
-        from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
+        from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 
         if scope == SkillType.TENANT:
             skill_dir = self._repo.get_tenant_skill_dir(tenant_id, skill_name)
@@ -273,7 +273,7 @@ class SkillService:
         return result
 
     def get_decrypted_env_vars(self, tenant_id: int, user_id: int, scope: SkillType, skill_name: str) -> dict[str, str]:
-        from apps.shared.core.exceptions import ValidationError
+        from apps.shared.common.exceptions import ValidationError
 
         if scope == SkillType.TENANT:
             skill_dir = self._repo.get_tenant_skill_dir(tenant_id, skill_name)

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from apps.shared.utils.sensitive_redaction import SecretLeafSpec
+    from apps.shared.common.secrets.sensitive_redaction import SecretLeafSpec
 
 
 @dataclass(frozen=True)

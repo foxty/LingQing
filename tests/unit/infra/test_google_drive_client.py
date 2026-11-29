@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from apps.shared.core.exceptions import AuthenticationError, ValidationError
+from apps.shared.common.exceptions import AuthenticationError, ValidationError
 from apps.shared.infra.external_files.google_drive import (
     GOOGLE_MIME_DOCUMENT,
     GOOGLE_MIME_SHORTCUT,

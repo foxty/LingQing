@@ -6,7 +6,7 @@ sandbox container. Both ``SkillResolver`` (multi-scope resolution) and
 inline.
 
 The container-side strings are the bind-mount points used by the
-sandbox controller (see ``apps/shared/sandbox/paths.py`` for the
+sandbox controller (see ``apps/shared/common/data_paths.py`` for the
 host-side helpers the controller relies on).
 """
 

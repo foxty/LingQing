@@ -8,8 +8,8 @@ from apps.shared.artifact.access import ArtifactAccessGuard
 from apps.shared.artifact.domain import ArtifactType
 from apps.shared.chart.embed import EMBEDDED_CHART_IDS_METADATA_KEY
 from apps.shared.chart.repository import ChartRepository
-from apps.shared.core.exceptions import AuthorizationError, ResourceNotFoundError
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError
 
 
 async def require_chart_read_access(

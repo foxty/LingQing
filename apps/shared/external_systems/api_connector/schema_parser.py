@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 import aiohttp
 import yaml
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.external_systems.api_connector.constants import (
     ALLOWED_HTTP_METHODS_LOWER,
     AUTH_REQUIREMENT_NONE,

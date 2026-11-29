@@ -12,9 +12,9 @@ from apps.shared.auth.membership_access import (
     LOGIN_BLOCKED_MEMBERSHIP_INACTIVE,
     login_blocked_reason,
 )
-from apps.shared.core.exceptions import ValidationError
-from apps.shared.domain.base_domain_model import BaseDomainModel
-from apps.shared.domain.membership import MembershipStatus, UserAccountStatus
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.domain.membership import MembershipStatus, UserAccountStatus
+from apps.shared.common.exceptions import ValidationError
 from apps.tenant_app_service.auth.user_display_preferences import normalize_datetime_format
 
 

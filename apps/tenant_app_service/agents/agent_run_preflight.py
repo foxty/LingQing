@@ -6,9 +6,9 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.core.exceptions import ValidationError
-from apps.shared.domain.actor import ActorContext
-from apps.shared.domain.types import ABAC_ACTION_READ
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.types import ABAC_ACTION_READ
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.tasks.domain import normalize_agent_run_task_config, parse_agent_run_task_config
 from apps.tenant_app_service.agent_catalog.domain import SYSTEM_AGENT_ONE_ID
 from apps.tenant_app_service.agent_catalog.services import AgentCatalogService

@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.tenant_app_service.chat.domain import AgentRun
 from apps.tenant_app_service.chat.domain import AgentRunDomain, AgentRunStatus
 

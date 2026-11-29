@@ -3,12 +3,12 @@
 import pandas as pd
 import pytest
 
-from apps.shared.core.exceptions import AuthorizationError
+from apps.shared.common.exceptions import AuthorizationError
 from apps.shared.dashboard.domain import DashboardWidget, WidgetPosition
 from apps.shared.dashboard.service import DashboardService
 from apps.shared.external_systems.data_source.repository import AssetMetadataRepository, DataSourceRepository
 from apps.shared.external_systems.data_source.service import DataSourceService
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from tests.helpers.data_source_fixtures import (
     create_asset,
     create_data_source,

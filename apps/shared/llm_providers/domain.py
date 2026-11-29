@@ -7,8 +7,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
 
-from apps.shared.core.exceptions import ValidationError
-from apps.shared.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.llm_providers.runtime_types import (
     ModelParams,
     ModelReasoningConfig,

@@ -5,7 +5,7 @@ import json
 import pytest
 
 from apps.shared.search.schemas import ResourceContextChunk
-from apps.shared.utils.pagination import PaginationRequest
+from apps.shared.common.pagination import PaginationRequest
 from apps.tenant_app_service.agents.tools.rag import (
     retrieve_resource_context,
     search_apis,

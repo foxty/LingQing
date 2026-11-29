@@ -7,7 +7,7 @@ from apps.shared.external_systems.api_connector.domain import RatePolicyDomain
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
 from apps.shared.authz.authz_query_builder import evaluate_resource_action
 from apps.shared.authz.service import AbacPolicyService
-from apps.shared.core.exceptions import AuthorizationError
+from apps.shared.common.exceptions import AuthorizationError
 from apps.shared.external_systems.data_source.asset_metadata_service import AssetMetadataService
 from apps.shared.external_systems.data_source.repository import AssetMetadataRepository, DataSourceRepository
 from apps.shared.external_systems.data_source.service import DataSourceService
@@ -23,7 +23,7 @@ from apps.shared.db.models import (
     Tenant,
     User,
 )
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 
 
 @pytest.mark.asyncio

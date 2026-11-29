@@ -9,7 +9,7 @@ from __future__ import annotations
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.config import get_settings
-from apps.shared.core.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.db.models import AgentIngressEndpoint
 from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort, SlackWebClient

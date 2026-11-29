@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.tenant_app_service.chat.domain.agent_run.policies import is_stale_active_run
 from apps.tenant_app_service.chat.domain.agent_run.state import AgentRunState
 from apps.tenant_app_service.chat.domain.agent_run.status import (

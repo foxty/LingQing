@@ -7,10 +7,10 @@ including database and user provisioning/deprovisioning.
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.config import EnvConfig
-from apps.shared.core.exceptions import InternalServiceError
+from apps.shared.common.domain.value_objects import DatabaseConnectionVO
+from apps.shared.common.exceptions import InternalServiceError
 from apps.shared.core.policy_seed import seed_default_policies
 from apps.shared.core.tag_seed import seed_default_tags
-from apps.shared.domain.value_objects import DatabaseConnectionVO
 from apps.shared.tasks.system.reconciler import reconcile_for_tenant
 from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.auth.repository import UserRepository

@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.db.models import ApiConnector, Tenant, User
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.external_systems.api_connector.adapters import connector_entity_to_domain
 from apps.shared.external_systems.api_connector.constants import OPERATION_STATUS_STALE
 from apps.shared.external_systems.api_connector.domain import BearerAuthConfig, OAuth2AuthConfig, RatePolicyDomain

@@ -9,6 +9,12 @@ from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 import apps.config
+from apps.shared.common.domain.types import (
+    RESOURCE_TYPE_API_CONNECTOR,
+    RESOURCE_TYPE_ASSET,
+    RESOURCE_TYPE_DOCUMENT,
+    SearchableResourceType,
+)
 from apps.shared.document.chunking import (
     DEFAULT_CHUNK_OVERLAP,
     DEFAULT_CHUNK_SIZE,
@@ -16,12 +22,6 @@ from apps.shared.document.chunking import (
 )
 from apps.shared.document.manifest import extract_text_from_blocks
 from apps.shared.document.types import DEFAULT_DOCUMENT_PARSER
-from apps.shared.domain.types import (
-    RESOURCE_TYPE_API_CONNECTOR,
-    RESOURCE_TYPE_ASSET,
-    RESOURCE_TYPE_DOCUMENT,
-    SearchableResourceType,
-)
 from apps.shared.infra.storage import FileStorage
 from apps.shared.search.publish.text import (
     extract_text_from_raw,

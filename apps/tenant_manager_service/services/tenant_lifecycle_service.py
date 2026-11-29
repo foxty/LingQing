@@ -2,7 +2,7 @@
 
 from uuid import uuid4
 
-from apps.shared.core.exceptions import DuplicateResourceError, ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import DuplicateResourceError, ResourceNotFoundError, ValidationError
 from apps.tenant_manager_service.repositories.tenant_repository import TenantManagerRepository
 
 

@@ -80,16 +80,16 @@ class CatalogSyncCredentials:
         incoming: dict[str, Any] | None,
     ) -> dict[str, Any]:
         """Merge admin PATCH payload; preserve stored secrets when client omits or sends placeholders."""
+        from apps.shared.common.secrets.engines import merge_config
         from apps.shared.external_systems.data_source.config_secrets_policy import DATA_SOURCE_CONFIG_POLICY
-        from apps.shared.utils.secret_engines import merge_config
 
         return merge_config(existing, incoming, DATA_SOURCE_CONFIG_POLICY)
 
 
 def strip_user_mode_connection_template(data: dict[str, Any]) -> dict[str, Any]:
     """Domain: persisted template for user-mode sources — endpoint fields only, not shared login."""
+    from apps.shared.common.secrets.engines import strip_template
     from apps.shared.external_systems.data_source.config_secrets_policy import DATA_SOURCE_CONFIG_POLICY
-    from apps.shared.utils.secret_engines import strip_template
 
     template = DATA_SOURCE_CONFIG_POLICY.template_strip
     if template is None:

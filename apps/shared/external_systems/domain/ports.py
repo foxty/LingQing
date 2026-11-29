@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Protocol
 
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 
 if TYPE_CHECKING:
     from apps.shared.external_systems.api_connector.domain import ApiConnectorCredentialSubject

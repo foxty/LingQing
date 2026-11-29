@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 import pandas as pd
 import pytest
 
-from apps.shared.core.exceptions import AuthorizationError, ValidationError
+from apps.shared.common.exceptions import AuthorizationError, ValidationError
 from apps.shared.dashboard.domain import (
     DashboardConfig,
     DashboardDomain,
@@ -17,7 +17,7 @@ from apps.shared.dashboard.domain import (
 )
 from apps.shared.dashboard.schemas import DashboardFilterValueOverrideDTO
 from apps.shared.dashboard.service import DashboardService, apply_filter_value_overrides
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 
 
 @pytest.mark.asyncio

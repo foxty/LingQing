@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol, runtime_checkable
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.oauth.constants import (
     TOKEN_AUTH_METHOD_CLIENT_SECRET_BASIC,
     TOKEN_AUTH_METHOD_CLIENT_SECRET_POST,

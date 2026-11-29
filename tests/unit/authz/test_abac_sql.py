@@ -24,7 +24,7 @@ from apps.shared.db.models import (
     Tenant,
     User,
 )
-from apps.shared.domain.types import (
+from apps.shared.common.domain.types import (
     RESOURCE_TYPE_AGENT,
     RESOURCE_TYPE_API_CONNECTOR,
     RESOURCE_TYPE_DATA_SOURCE,

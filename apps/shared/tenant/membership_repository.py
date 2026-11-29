@@ -5,8 +5,8 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.shared.common.domain.membership import MembershipStatus, UserAccountStatus
 from apps.shared.db.models import TenantMembership, User
-from apps.shared.domain.membership import MembershipStatus, UserAccountStatus
 
 
 class TenantMembershipRepository:

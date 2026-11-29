@@ -1,7 +1,7 @@
 """Tests for block-aware resource parser."""
 
 from apps.shared.document.manifest import build_blocks_document, build_manifest_pointer
-from apps.shared.domain.types import RESOURCE_TYPE_DOCUMENT
+from apps.shared.common.domain.types import RESOURCE_TYPE_DOCUMENT
 from apps.shared.search.publish import SearchContentBuilder, extract_text_from_raw
 
 

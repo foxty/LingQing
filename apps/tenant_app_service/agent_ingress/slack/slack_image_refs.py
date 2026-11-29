@@ -8,7 +8,7 @@ from enum import StrEnum
 from typing import Any
 from urllib.parse import urlparse
 
-from apps.shared.utils.markdown_images import MARKDOWN_IMAGE_RE
+from apps.shared.common.markdown_images import MARKDOWN_IMAGE_RE
 
 DOCUMENT_IMAGE_PATH = re.compile(
     r"^(?:/api)?/documents/(?P<document_id>\d+)/images/(?P<filename>[a-f0-9]{64}\.(?:png|jpe?g|gif))$",

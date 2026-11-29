@@ -5,10 +5,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.external_systems.data_source.service import DataSourceService
 from apps.shared.db.models import DataSource
-from apps.shared.domain.actor import ActorContext
+from apps.shared.common.domain.actor import ActorContext
 
 
 def _service(repo) -> DataSourceService:
@@ -73,7 +73,7 @@ async def test_get_db_manager_for_actor_resolves_via_resolver(monkeypatch):
     from datetime import UTC, datetime
 
     from apps.shared.external_systems.data_source.domain import DataSourceDomain
-    from apps.shared.domain.value_objects import DatabaseConnectionVO
+    from apps.shared.common.domain.value_objects import DatabaseConnectionVO
 
     def _fake_domain_with_connection(entity, connection):
         return DataSourceDomain(

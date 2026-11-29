@@ -18,7 +18,7 @@ from chromadb.api.models.Collection import Collection
 from langchain_core.embeddings import Embeddings
 
 from apps.config import EnvConfig
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.rag.backend import MetadataFilter, VectorGetResult, VectorRecord, VectorStoreBackend
 from apps.shared.infra.rag.chroma_embedding import LangChainEmbeddingFunction
 

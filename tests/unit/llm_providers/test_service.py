@@ -2,7 +2,7 @@
 
 import pytest
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.db.models import Tenant
 from apps.shared.llm_providers.domain import ModelProfileCategory
 from apps.shared.llm_providers.dtos import (
@@ -108,7 +108,7 @@ async def test_resolve_profile(async_db_session):
     assert resolved.model_id == "gpt-test"
     assert resolved.api_key == "plain-secret"
     assert resolved.params == {"temperature": 0.2}
-    from apps.shared.utils.secret_wire import mask_secret_for_display
+    from apps.shared.common.secrets.secret_wire import mask_secret_for_display
 
     assert mask_secret_for_display(resolved.api_key) == provider.api_key_masked
 

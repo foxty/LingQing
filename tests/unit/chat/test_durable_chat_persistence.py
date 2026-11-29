@@ -12,7 +12,7 @@ from uuid import uuid4
 import pytest
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.chat.domain import AgentRunDomain, AgentRunStatus
 from apps.tenant_app_service.chat.application import iter_prepared_chat_stream_committed

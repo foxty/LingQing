@@ -6,13 +6,15 @@ from collections.abc import Callable
 from copy import deepcopy
 from typing import Any
 
+from apps.shared.common.secrets.secret_merge import merge_dict_preserve_secrets
+from apps.shared.common.secrets.secret_policy import JsonSecretPolicy, TemplateStripPolicy
+from apps.shared.common.secrets.sensitive_redaction import redact_secret_leaves_for_get
 from apps.shared.utils.field_cipher import FieldCipher
-from apps.shared.utils.secret_merge import merge_dict_preserve_secrets
-from apps.shared.utils.secret_policy import JsonSecretPolicy, TemplateStripPolicy
-from apps.shared.utils.sensitive_redaction import redact_secret_leaves_for_get
 
 
-def encrypt_config(data: dict[str, Any], policy: JsonSecretPolicy, *, cipher: FieldCipher | None = None) -> dict[str, Any]:
+def encrypt_config(
+    data: dict[str, Any], policy: JsonSecretPolicy, *, cipher: FieldCipher | None = None
+) -> dict[str, Any]:
     cipher = cipher or FieldCipher()
     return cipher.encrypt_dict(data, sensitive_fields=set(policy.encrypt_leaves))
 

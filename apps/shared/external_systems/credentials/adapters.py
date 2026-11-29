@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from apps.shared.common.secrets.engines import redact_for_get
+from apps.shared.common.secrets.secret_wire import mask_secret_for_display
+from apps.shared.common.secrets.sensitive_redaction import config_has_secret_value
 from apps.shared.external_systems.credentials.user_secrets_policy import USER_BINDING_POLICY
-from apps.shared.utils.secret_engines import redact_for_get
-from apps.shared.utils.secret_wire import mask_secret_for_display
-from apps.shared.utils.sensitive_redaction import config_has_secret_value
 
 
 def _mask_secret_for_api_display(raw: Any) -> str | None:

@@ -7,7 +7,7 @@ Extends RelationalDBManager for uniform API and code reuse across all relational
 
 from pathlib import Path
 
-from apps.shared.domain.value_objects import DatabaseConnectionVO
+from apps.shared.common.domain.value_objects import DatabaseConnectionVO
 from apps.shared.infra.analytics_db.relational_db_manager import RelationalDBManager
 from apps.shared.utils.logger import get_logger
 

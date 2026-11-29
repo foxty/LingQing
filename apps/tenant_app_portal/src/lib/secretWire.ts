@@ -1,5 +1,5 @@
 /**
- * Wire + display contract for secrets (mirror apps/shared/utils/secret_wire.py).
+ * Wire + display contract for secrets (mirror apps/shared/common/secrets/secret_wire.py).
  * Keep vectors in sync with tests/unit/shared/utils/test_secret_wire.py.
  *
  * Merge (server): null/empty only — omit keys on PATCH when unchanged.

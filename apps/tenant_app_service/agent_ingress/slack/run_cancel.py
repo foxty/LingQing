@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from apps.tenant_app_service.chat.application.runs.cancel_flow import execute_cancel_agent_run
 from apps.tenant_app_service.chat.thread_run_service import ThreadRunService
 

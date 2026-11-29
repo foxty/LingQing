@@ -5,15 +5,15 @@ from __future__ import annotations
 from apps.shared.external_systems.data_source.config_secrets_policy import DATA_SOURCE_CONFIG_POLICY
 from apps.shared.utils.field_cipher import FieldCipher
 from apps.shared.external_systems.credentials.user_secrets_policy import USER_BINDING_POLICY
-from apps.shared.utils.secret_engines import (
+from apps.shared.common.secrets.engines import (
     decrypt_config,
     encrypt_config,
     merge_config,
     redact_for_get,
     strip_template,
 )
-from apps.shared.utils.secret_wire import is_display_mask
-from apps.shared.utils.secret_policy import TemplateStripPolicy
+from apps.shared.common.secrets.secret_wire import is_display_mask
+from apps.shared.common.secrets.secret_policy import TemplateStripPolicy
 
 
 def test_strip_template_respects_retain_subtrees():

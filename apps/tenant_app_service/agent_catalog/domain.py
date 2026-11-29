@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from apps.shared.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
 
 SYSTEM_AGENT_ONE_ID = -1
 SYSTEM_AGENT_ONE_NAME = "Agent One"

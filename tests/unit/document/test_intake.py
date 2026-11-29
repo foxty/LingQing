@@ -8,7 +8,7 @@ from unittest.mock import ANY, AsyncMock, MagicMock
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from apps.shared.core.exceptions import DuplicateResourceError
+from apps.shared.common.exceptions import DuplicateResourceError
 from apps.shared.document.intake import DocumentIntake, IntakeRequest
 
 

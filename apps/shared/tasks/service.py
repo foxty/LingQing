@@ -11,10 +11,11 @@ from apps.shared.artifact.lifecycle import ArtifactLifecycle
 from apps.shared.artifact.schemas import Artifact
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.authz.ta_rbac import role_has_permission
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError
+from apps.shared.common.pagination import PaginationRequest
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.core.exceptions import AuthorizationError, ResourceNotFoundError
 from apps.shared.db.models import ScheduledTask
-from apps.shared.domain.actor import ActorContext
 from apps.shared.tasks.adapters import scheduled_task_run_to_response_dto
 from apps.shared.tasks.domain import (
     TASK_STATUS_CANCELLED,
@@ -37,7 +38,6 @@ from apps.shared.tasks.repository import ScheduledTaskRepository
 from apps.shared.tasks.run_log_writer import RunLogWriter
 from apps.shared.tasks.scheduling import compute_next_run_at
 from apps.shared.tasks.schemas import ScheduledTaskCreateWithArtifactResult, ScheduledTaskRunResponseDTO
-from apps.shared.utils.pagination import PaginationRequest
 
 
 class ScheduledTaskService(TenantAwareService):
@@ -542,7 +542,7 @@ class ScheduledTaskService(TenantAwareService):
             ResourceNotFoundError: If task/run not found or log file missing
             ValueError: If stream is invalid or path resolution fails
         """
-        from apps.shared.core.exceptions import AuthorizationError
+        from apps.shared.common.exceptions import AuthorizationError
 
         if stream not in ("stdout", "stderr"):
             raise ValueError("stream must be 'stdout' or 'stderr'.")

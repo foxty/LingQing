@@ -129,7 +129,7 @@ def slack_identity_user_message(*, action: str, reason: str | None = None, local
 
 def slack_chat_error_message(exc: Exception, *, locale: str = DEFAULT_LOCALE) -> str:
     """User-facing copy when chat invocation fails."""
-    from apps.shared.core.exceptions import (
+    from apps.shared.common.exceptions import (
         AuthorizationError,
         ResourceNotFoundError,
         ThreadBusyError,

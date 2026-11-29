@@ -477,7 +477,7 @@ async def test_ingress_passes_turn_start_from_chat_turn_result():
 
 @pytest.mark.asyncio
 async def test_thread_busy_notice_has_no_duration_footer():
-    from apps.shared.core.exceptions import ThreadBusyError
+    from apps.shared.common.exceptions import ThreadBusyError
 
     endpoint = MagicMock()
     endpoint.id = 1

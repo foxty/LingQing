@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 from apps.config import parse_chroma_http_url
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 from tests.stub_embeddings import StubEmbeddings
 from apps.shared.infra.rag.chroma_backend import (
     HttpChromaBackend,

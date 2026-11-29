@@ -6,7 +6,7 @@ import pytest
 
 from apps.shared.external_systems.api_connector.schema_parser import SchemaSourceResolver
 from apps.shared.external_systems.api_connector.source_url_adapter import OpenApiSourceUrlAdapter
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 
 
 def test_github_blob_url_is_adapted_to_raw_url():

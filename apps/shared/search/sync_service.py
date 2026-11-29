@@ -18,12 +18,12 @@ from langchain_core.embeddings import Embeddings
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.shared.common.domain.types import (
+    SearchableResourceType,
+)
 from apps.shared.db.models import Document as DocumentModel
 from apps.shared.document.manifest import get_storage_uri, is_manifest_pointer, read_blocks_json
 from apps.shared.document.types import DEFAULT_DOCUMENT_PARSER
-from apps.shared.domain.types import (
-    SearchableResourceType,
-)
 from apps.shared.external_systems.data_source.repository import AssetMetadataRepository
 from apps.shared.infra.rag.index_payload import IndexRecordPayload, IndexUpsertPayload
 from apps.shared.infra.rag.metadata_keys import (
@@ -129,7 +129,7 @@ class ResourceIndexService:
         """Get resource index by type and ID."""
         record = await self._repo.get_by_resource(self.tenant_id, resource_type, resource_id)
         if not record:
-            from apps.shared.core.exceptions import ResourceNotFoundError
+            from apps.shared.common.exceptions import ResourceNotFoundError
 
             raise ResourceNotFoundError(f"Resource index not found: {resource_type}/{resource_id}")
         return domain_to_response(db_to_domain(record))

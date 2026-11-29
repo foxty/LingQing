@@ -7,13 +7,14 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Path, Request, stat
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
-from apps.shared.core.auth import get_current_user, require_permission, require_permission_released
-from apps.shared.core.exceptions import (
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import (
     AuthorizationError,
     DuplicateResourceError,
     ResourceNotFoundError,
     ValidationError,
 )
+from apps.shared.core.auth import get_current_user, require_permission, require_permission_released
 from apps.shared.dashboard.adapters import (
     chart_display_config_dto_to_domain,
     dashboard_config_dto_to_domain,
@@ -45,7 +46,6 @@ from apps.shared.dashboard.schemas import (
 )
 from apps.shared.dashboard.service import DashboardService, apply_filter_value_overrides
 from apps.shared.db.session import app_db_session, get_db
-from apps.shared.domain.actor import ActorContext
 from apps.shared.external_systems.data_source import AssetMetadataRepository, DataSourceRepository, DataSourceService
 from apps.shared.schemas.user import UserDTO
 from apps.shared.utils.logger import get_logger

@@ -11,7 +11,7 @@ from typing import Any
 from cryptography.fernet import Fernet, InvalidToken
 
 from apps.config import EnvConfig
-from apps.shared.core.exceptions import ValidationError
+from apps.shared.common.exceptions import ValidationError
 
 
 def strip_sensitive_fields(data: dict[str, Any], *, sensitive_keys: frozenset[str]) -> dict[str, Any]:
@@ -160,7 +160,7 @@ class FieldCipher:
             if isinstance(v, list):
                 return [_mask(item, key) for item in v]
             if isinstance(v, str) and key in sensitive_fields:
-                from apps.shared.utils.secret_wire import mask_secret_for_display
+                from apps.shared.common.secrets.secret_wire import mask_secret_for_display
 
                 return mask_secret_for_display(v)
             return v

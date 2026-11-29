@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from langchain_core.runnables import RunnableConfig
 
-from apps.shared.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.domain.base_domain_model import BaseDomainModel
 from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)

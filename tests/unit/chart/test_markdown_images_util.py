@@ -1,6 +1,6 @@
 """Tests for shared markdown image parsing."""
 
-from apps.shared.utils.markdown_images import iter_markdown_image_tuples
+from apps.shared.common.markdown_images import iter_markdown_image_tuples
 
 
 def test_iter_markdown_image_tuples_preserves_order():

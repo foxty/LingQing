@@ -59,7 +59,7 @@ async def test_registered_chart_png_loadable_for_slack_upload_block():
 
 @pytest.mark.asyncio
 async def test_chart_resource_fetch_honors_acl_denial():
-    from apps.shared.core.exceptions import AuthorizationError
+    from apps.shared.common.exceptions import AuthorizationError
 
     api_base = "http://127.0.0.1:8000"
     markdown = f"\n\n![Denied]({api_base}/charts/99/image.svg)\n\n"

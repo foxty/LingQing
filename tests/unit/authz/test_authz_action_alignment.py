@@ -1,6 +1,6 @@
 import pytest
 
-from apps.shared.domain.types import required_acl_permissions, to_abac_action
+from apps.shared.common.domain.types import required_acl_permissions, to_abac_action
 
 
 def test_manage_maps_to_write_for_abac():
