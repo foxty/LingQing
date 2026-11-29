@@ -21,6 +21,7 @@ class ModelParams(TypedDict, total=False):
     temperature: float
     max_tokens: int
     top_p: float
+    context_window: int
 
 
 class ThinkingEffortOption(TypedDict):

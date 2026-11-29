@@ -8,7 +8,9 @@ import ProviderFormDialog from '@/components/models-registry/ProviderFormDialog'
 import {
   catalogModelHasReasoningControl,
   defaultBadgesForProfile,
+  formatContextWindowTokens,
   presetDisplayName,
+  profileContextWindowTokens,
   profileReasoningControlBadge,
   summarizeConnectionTestMessage,
   unregisteredCatalogModels,
@@ -334,6 +336,7 @@ export default function SettingsProviderDetailPage() {
                   <TableHead className="h-10">{t(modelsRegistryKey('profileName'))}</TableHead>
                   <TableHead className="h-10">{t(modelsRegistryKey('modelId'))}</TableHead>
                   <TableHead className="h-10 w-28">{t(modelsRegistryKey('category'))}</TableHead>
+                  <TableHead className="h-10 w-24 text-right">{t(modelsRegistryKey('contextWindowCol'))}</TableHead>
                   <TableHead className="h-10 w-44">{t(modelsRegistryKey('runtimeDefaultCol'))}</TableHead>
                   <TableHead className="h-10 w-16 text-right">{t('common.operation')}</TableHead>
                 </TableRow>
@@ -359,6 +362,19 @@ export default function SettingsProviderDetailPage() {
                           ? t(modelsRegistryKey('categoryEmbedding'))
                           : t(modelsRegistryKey('categoryLlm'))}
                       </Badge>
+                    </TableCell>
+                    <TableCell className="py-2.5 text-right tabular-nums text-muted-foreground">
+                      {(() => {
+                        const tokens = profileContextWindowTokens(profile)
+                        if (!tokens) {
+                          return <span className="text-xs">—</span>
+                        }
+                        return (
+                          <span className="text-xs" title={String(tokens)}>
+                            {formatContextWindowTokens(tokens)}
+                          </span>
+                        )
+                      })()}
                     </TableCell>
                     <TableCell className="py-2.5 text-muted-foreground">
                       {(() => {

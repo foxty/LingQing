@@ -360,6 +360,7 @@ class AgentBase(ABC):
 
         run_id = (config.get("configurable") or {}).get("run_id")
         thinking_effort = config.get("configurable", {}).get("thinking_effort", "none")
+        model_profile_id = self.agent_config.model_profile_id()
 
         if run_id and runtime.thread_id:
             messages = await self._with_graph_db_session(
@@ -372,10 +373,9 @@ class AgentBase(ABC):
                     run_id=str(run_id),
                     tools=tools,
                     agent_run_port=resolve_agent_run_port(config),
+                    model_profile_id=model_profile_id,
                 ),
             )
-
-        model_profile_id = self.agent_config.model_profile_id()
         model_with_tools = await self._with_graph_db_session(
             config,
             lambda db: self._model_binding_manager.get_or_create(

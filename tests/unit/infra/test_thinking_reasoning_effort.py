@@ -62,7 +62,7 @@ def test_apply_reasoning_effort_max():
 
 
 def test_explicit_none_disables():
-    resolved = _resolved("system.ai.deepseek-v4-1-flash")
+    resolved = _resolved("system.ai.deepseek-v4-1-flash-1017")
     assert selection_disables_reasoning_on_wire("none", resolved) is True
     kwargs: dict = {}
     apply_thinking_to_chat_kwargs(kwargs, resolved=resolved, thinking_effort="none")

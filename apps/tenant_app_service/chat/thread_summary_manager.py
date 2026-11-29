@@ -9,7 +9,6 @@ from apps.tenant_app_service.agents.memory.memory_budget import (
     THREAD_SUMMARY_MAX_TOKENS,
     THREAD_SUMMARY_MIN_AGED_PAIRS,
     THREAD_SUMMARY_TURN_FIELD_CHARS,
-    thread_summary_context_pressure_tokens,
 )
 from apps.tenant_app_service.agents.token_counter import count_tokens
 from apps.tenant_app_service.chat.adapters import thread_summary_domain_to_db
@@ -17,8 +16,6 @@ from apps.tenant_app_service.chat.domain import (
     ThreadMainMessageDomain,
     ThreadSummaryDomain,
     aged_out_uncovered_turns,
-    context_pair_turns,
-    iter_thread_pair_turns,
     sort_timeline_trigger_anchored,
 )
 from apps.tenant_app_service.chat.infrastructure.persistence import (
@@ -39,35 +36,10 @@ def _clip(text: str) -> str:
     return text[:THREAD_SUMMARY_TURN_FIELD_CHARS] + "..."
 
 
-def _estimate_verbatim_tail_tokens(
-    rows: list[ThreadMainMessageDomain],
-    *,
-    through_trigger_message_id: str | None,
-) -> int:
-    """Rough token count for main-line pairs kept verbatim beside the thread summary."""
-    pair_turns = list(iter_thread_pair_turns(rows))
-    kept = context_pair_turns(
-        pair_turns,
-        through_trigger_message_id=through_trigger_message_id,
-        reserve_tail=DEFAULT_MAIN_TIMELINE_TURN_LIMIT,
-    )
-    chunks = [
-        f"{row.type}: {row.content}"
-        for turn in kept
-        for row in turn
-        if row.content
-    ]
-    if not chunks:
-        return 0
-    return count_tokens([SystemMessage(content=chunk) for chunk in chunks])
-
-
 def should_write_thread_summary_delta(
     *,
     delta: list[list[ThreadMainMessageDomain]],
     previous_summary: str | None,
-    main_rows: list[ThreadMainMessageDomain],
-    through_trigger_message_id: str | None,
 ) -> tuple[bool, str]:
     """Whether pending aged-out pairs should be merged now (vs left for the next run)."""
     if not delta:
@@ -80,14 +52,6 @@ def should_write_thread_summary_delta(
         summary_tokens = count_tokens([SystemMessage(content=previous_summary)])
         if summary_tokens > THREAD_SUMMARY_MAX_TOKENS:
             return True, "summary_over_max"
-
-        tail_tokens = _estimate_verbatim_tail_tokens(
-            main_rows,
-            through_trigger_message_id=through_trigger_message_id,
-        )
-        pressure = thread_summary_context_pressure_tokens()
-        if summary_tokens + tail_tokens >= pressure:
-            return True, "context_pressure"
 
     return False, "defer_batch"
 
@@ -108,7 +72,7 @@ class ThreadSummaryManager:
         """Create the next cumulative version when aged-out pairs should be folded.
 
         The check runs after every terminal run; the LLM runs only when batch or
-        context-pressure rules say so. A failed summarizer leaves the previous version.
+        summary-over-max rules say so. A failed summarizer leaves the previous version.
         """
         rows = sort_timeline_trigger_anchored(await self.main_repo.list_for_thread(thread_id))
         latest_rows = await self.repo.get_recent_summaries(thread_id, limit=1)
@@ -127,8 +91,6 @@ class ThreadSummaryManager:
         should_write, reason = should_write_thread_summary_delta(
             delta=delta,
             previous_summary=previous_text,
-            main_rows=rows,
-            through_trigger_message_id=watermark,
         )
         if not should_write:
             logger.info(

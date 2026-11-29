@@ -2,7 +2,9 @@
 
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+from apps.shared.llm_providers.runtime_types import ThinkingRequestMode
 
 
 class ModelCategory(StrEnum):
@@ -10,6 +12,36 @@ class ModelCategory(StrEnum):
 
     LLM = "llm"
     EMBEDDING = "embedding"
+
+
+class CatalogThinkingEffortOptionDTO(BaseModel):
+    """providers.yaml entry: ``{ name, value }`` or string wire value only."""
+
+    name: str | None = None
+    value: str
+
+
+class CatalogModelMetadataDTO(BaseModel):
+    """Known keys from ``providers.yaml`` ``llm_models[].metadata`` (extensible)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    context_window: int | None = Field(
+        default=None,
+        description="Total context tokens; copied to profile params.context_window on seed",
+    )
+    supports_thinking: bool | None = None
+    thinking_effort_options: list[str | CatalogThinkingEffortOptionDTO] | None = None
+    default_thinking_effort: str | None = None
+    exposes_thinking_content: bool | None = None
+
+
+class CatalogProviderMetadataDTO(BaseModel):
+    """Known keys from ``providers.yaml`` ``providers[].metadata`` (extensible)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    thinking_request_mode: ThinkingRequestMode | None = None
 
 
 class ProviderDTO(BaseModel):
@@ -30,7 +62,7 @@ class ModelDTO(BaseModel):
     name: str = Field(..., description="Model display name")
     model_id: str = Field(..., description="Model identifier sent to API")
     default_params: dict | None = Field(default=None, description="Default model parameters")
-    metadata: dict | None = Field(default=None, description="Model metadata like description, cost")
+    metadata: CatalogModelMetadataDTO | None = None
     category: str | None = Field(default=None, description="Model category when filtered")
 
 
@@ -43,7 +75,7 @@ class ProviderWithModelsDTO(BaseModel):
     type: str = Field(..., description="Provider type")
     api_base: str | None = Field(default=None, description="Default API base URL")
     api_base_env: str | None = Field(default=None, description="Environment variable for API base")
-    metadata: dict | None = Field(default=None, description="Provider preset metadata from catalog")
+    metadata: CatalogProviderMetadataDTO | None = None
     models: list[ModelDTO] = Field(default_factory=list, description="Available models for this provider")
 
 
@@ -57,7 +89,7 @@ class ProviderWithModelsByCategoryDTO(BaseModel):
     api_base: str | None = Field(default=None, description="Default API base URL")
     api_base_env: str | None = Field(default=None, description="Environment variable for API base")
     embedding_api_base: str | None = Field(default=None, description="Default Embedding API base URL")
-    metadata: dict | None = Field(default=None, description="Provider preset metadata from catalog")
+    metadata: CatalogProviderMetadataDTO | None = None
     models: list[ModelDTO] = Field(
         default_factory=list, description="Available models for this provider (filtered by category)"
     )

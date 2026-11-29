@@ -1,23 +1,15 @@
-"""Token and field budgets for agent harness and thread roll-up. Not environment flags."""
+"""Thread roll-up policy constants. In-run limits: ``apps.shared.llm_providers.context_limits``."""
 
-# Model output cap (``max_tokens``) is separate. This is the input window used
-# when a profile does not publish its own context length.
-DEFAULT_MODEL_INPUT_TOKEN_LIMIT = 128_000
-MODEL_OUTPUT_HEADROOM_TOKENS = 4_096
+from __future__ import annotations
+
 THREAD_SUMMARY_MAX_TOKENS = 2_000
 # Bound each aged-out turn field before it is sent to the thread summarizer.
 THREAD_SUMMARY_TURN_FIELD_CHARS = 4_000
-# Fold at least this many aged-out pair turns in one LLM call unless pressure forces earlier.
+# Fold at least this many aged-out pair turns in one LLM call unless summary is over max.
 THREAD_SUMMARY_MIN_AGED_PAIRS = 2
-# When summary + verbatim tail estimate exceeds this, flush pending delta even if batch is small.
-THREAD_SUMMARY_CONTEXT_PRESSURE_RATIO = 0.75
 
-
-def input_token_budget() -> int:
-    """Tokens available for the assembled prompt, leaving room for the model reply."""
-    return DEFAULT_MODEL_INPUT_TOKEN_LIMIT - MODEL_OUTPUT_HEADROOM_TOKENS
-
-
-def thread_summary_context_pressure_tokens() -> int:
-    """Estimated prompt size above which aged-out pairs should be folded into the summary."""
-    return int(input_token_budget() * THREAD_SUMMARY_CONTEXT_PRESSURE_RATIO)
+__all__ = [
+    "THREAD_SUMMARY_MAX_TOKENS",
+    "THREAD_SUMMARY_MIN_AGED_PAIRS",
+    "THREAD_SUMMARY_TURN_FIELD_CHARS",
+]

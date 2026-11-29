@@ -22,6 +22,32 @@ export function parseOptionalFloat(value: string): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined
 }
 
+export function profileContextWindowTokens(profile: LLMModelProfile): number | null {
+  const raw = profile.params?.context_window
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+    return Math.trunc(raw)
+  }
+  if (typeof raw === 'string' && raw.trim()) {
+    const parsed = Number.parseInt(raw.replace(/[,_]/g, ''), 10)
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return parsed
+    }
+  }
+  return null
+}
+
+export function formatContextWindowTokens(tokens: number): string {
+  if (tokens >= 1_000_000) {
+    const millions = tokens / 1_000_000
+    return millions % 1 === 0 ? `${millions}M` : `${millions.toFixed(1)}M`
+  }
+  if (tokens >= 1000) {
+    const thousands = tokens / 1000
+    return thousands % 1 === 0 ? `${thousands}k` : `${thousands.toFixed(1)}k`
+  }
+  return String(tokens)
+}
+
 export function parseOptionalInt(value: string): number | undefined {
   const trimmed = value.trim()
   if (!trimmed) {

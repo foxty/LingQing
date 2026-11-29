@@ -2636,6 +2636,129 @@
         ],
         "title": "Body_upload_document_documents_upload_post"
       },
+      "CatalogModelMetadataDTO": {
+        "properties": {
+          "context_window": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Window",
+            "description": "Total context tokens; copied to profile params.context_window on seed"
+          },
+          "supports_thinking": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supports Thinking"
+          },
+          "thinking_effort_options": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CatalogThinkingEffortOptionDTO"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thinking Effort Options"
+          },
+          "default_thinking_effort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Thinking Effort"
+          },
+          "exposes_thinking_content": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exposes Thinking Content"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "CatalogModelMetadataDTO",
+        "description": "Known keys from ``providers.yaml`` ``llm_models[].metadata`` (extensible)."
+      },
+      "CatalogProviderMetadataDTO": {
+        "properties": {
+          "thinking_request_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "omit",
+                  "extra_body_thinking",
+                  "reasoning_effort"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thinking Request Mode"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "CatalogProviderMetadataDTO",
+        "description": "Known keys from ``providers.yaml`` ``providers[].metadata`` (extensible)."
+      },
+      "CatalogThinkingEffortOptionDTO": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "title": "CatalogThinkingEffortOptionDTO",
+        "description": "providers.yaml entry: ``{ name, value }`` or string wire value only."
+      },
       "ChartDisplayConfigDTO": {
         "properties": {
           "title": {
@@ -6599,15 +6722,12 @@
           "metadata": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/CatalogModelMetadataDTO"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Metadata",
-            "description": "Model metadata like description, cost"
+            ]
           },
           "category": {
             "anyOf": [
@@ -6644,6 +6764,10 @@
           "top_p": {
             "type": "number",
             "title": "Top P"
+          },
+          "context_window": {
+            "type": "integer",
+            "title": "Context Window"
           }
         },
         "type": "object",
@@ -7212,15 +7336,12 @@
           "metadata": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/CatalogProviderMetadataDTO"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Metadata",
-            "description": "Provider preset metadata from catalog"
+            ]
           },
           "models": {
             "items": {
@@ -7296,15 +7417,12 @@
           "metadata": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/CatalogProviderMetadataDTO"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Metadata",
-            "description": "Provider preset metadata from catalog"
+            ]
           },
           "models": {
             "items": {
