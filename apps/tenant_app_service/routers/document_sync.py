@@ -8,8 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.config import get_file_storage, get_settings
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
-from apps.shared.core.auth import require_permission
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import AuthenticationError, ResourceNotFoundError, ValidationError
+from apps.shared.core.auth import require_permission
 from apps.shared.core.transaction import transaction
 from apps.shared.db.session import get_db
 from apps.shared.document.sync_schemas import (
@@ -21,7 +22,6 @@ from apps.shared.document.sync_schemas import (
     SyncConnectorResultResponse,
 )
 from apps.shared.document.sync_service import DocumentSyncService
-from apps.shared.common.domain.actor import ActorContext
 from apps.shared.infra.storage import FileStorage
 from apps.shared.schemas.user import UserDTO
 

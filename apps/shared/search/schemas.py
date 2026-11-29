@@ -9,7 +9,6 @@ from typing import Any, NotRequired, TypedDict
 
 from pydantic import BaseModel, Field
 
-from apps.shared.document.types import DEFAULT_DOCUMENT_PARSER
 from apps.shared.common.domain.types import (
     SEARCH_TARGET_API_CONNECTOR,
     SEARCH_TARGET_ASSET,
@@ -18,6 +17,7 @@ from apps.shared.common.domain.types import (
     IndexSourceType,
     SearchableResourceType,
 )
+from apps.shared.document.types import DEFAULT_DOCUMENT_PARSER
 from apps.shared.search.domain import VectorStatus
 
 # ==================== SearchTarget constants ====================

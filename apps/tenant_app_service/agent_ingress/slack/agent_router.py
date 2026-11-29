@@ -10,11 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.shared.audit_event.recorder import TenantAuditRecorder
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.authz.ta_rbac import role_has_permission
-from apps.shared.core.auth import get_current_user, require_permission
-from apps.shared.common.exceptions import AuthorizationError
-from apps.shared.db.session import get_db
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import ABAC_ACTION_READ, ABAC_ACTION_WRITE
+from apps.shared.common.exceptions import AuthorizationError
+from apps.shared.core.auth import get_current_user, require_permission
+from apps.shared.db.session import get_db
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.agent_catalog.domain import SYSTEM_AGENT_ONE_ID
 from apps.tenant_app_service.agent_catalog.services import AgentCatalogService

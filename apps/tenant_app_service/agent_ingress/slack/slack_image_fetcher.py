@@ -11,8 +11,8 @@ from apps.config import get_file_storage
 from apps.shared.chart.embed import chart_id_from_image_url
 from apps.shared.chart.service import ChartService
 from apps.shared.chart.storage import CHART_IMAGE_FORMAT_PNG
-from apps.shared.document.service import DocumentService
 from apps.shared.common.domain.actor import ActorContext
+from apps.shared.document.service import DocumentService
 from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agent_ingress.slack.slack_image_refs import SlackImageUploadSource
 

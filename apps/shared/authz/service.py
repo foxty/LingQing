@@ -4,11 +4,11 @@ from apps.shared.authz.adapters import db_abac_policy_to_domain
 from apps.shared.authz.domain import AbacPolicyDomain
 from apps.shared.authz.dsl import DslParseError, DslValidationError, build_attr_registry, parse_dsl, validate_expr
 from apps.shared.authz.repository import AbacPolicyRepository
-from apps.shared.core.base_service import TenantAwareService
+from apps.shared.common.domain.types import AbacAction, ResourceType
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.core.base_service import TenantAwareService
 from apps.shared.core.transaction import transaction
 from apps.shared.db.models import AbacPolicy
-from apps.shared.common.domain.types import AbacAction, ResourceType
 
 
 class AbacPolicyService(TenantAwareService):

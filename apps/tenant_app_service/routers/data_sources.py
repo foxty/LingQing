@@ -18,12 +18,12 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
-from apps.shared.core.auth import require_permission
-from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError, ValidationError
-from apps.shared.db.session import get_db
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import RESOURCE_TYPE_DATA_SOURCE
 from apps.shared.common.domain.value_objects import DataSourceTypeStr
+from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError, ValidationError
+from apps.shared.core.auth import require_permission
+from apps.shared.db.session import get_db
 from apps.shared.external_systems.application.wiring import data_source_service as wire_data_source_service
 from apps.shared.external_systems.credentials.dtos import (
     UserIntegrationConnectionResponse,

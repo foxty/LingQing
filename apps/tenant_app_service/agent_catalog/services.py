@@ -12,18 +12,6 @@ from apps.shared.audit_event.recorder import TenantAuditRecorder
 from apps.shared.authz.authz_query_builder import build_unified_resource_filter, evaluate_resource_action
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.authz.ta_rbac import role_has_permission
-from apps.shared.core.base_service import TenantAwareService
-from apps.shared.common.exceptions import (
-    AuthorizationError,
-    DuplicateResourceError,
-    ResourceNotFoundError,
-    ValidationError,
-)
-from apps.shared.db.models import (
-    ApiConnector,
-    DataSource,
-    DocumentCollection,
-)
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import (
     ABAC_ACTION_READ,
@@ -33,6 +21,18 @@ from apps.shared.common.domain.types import (
     RESOURCE_TYPE_DATA_SOURCE,
     RESOURCE_TYPE_DOCUMENT_COLLECTION,
     AuthzAction,
+)
+from apps.shared.common.exceptions import (
+    AuthorizationError,
+    DuplicateResourceError,
+    ResourceNotFoundError,
+    ValidationError,
+)
+from apps.shared.core.base_service import TenantAwareService
+from apps.shared.db.models import (
+    ApiConnector,
+    DataSource,
+    DocumentCollection,
 )
 from apps.shared.llm_providers.service import LLMProviderConfigService
 from apps.shared.observability.dtos import TenantUsageStatsDTO

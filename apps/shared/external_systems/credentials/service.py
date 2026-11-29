@@ -6,10 +6,10 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
-from apps.shared.common.exceptions import IntegrationNotConnectedError, ResourceNotFoundError
-from apps.shared.db.models import ApiConnector, DataSource, User
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
+from apps.shared.common.exceptions import IntegrationNotConnectedError, ResourceNotFoundError
+from apps.shared.db.models import ApiConnector, DataSource, User
 from apps.shared.external_systems.credentials.adapters import redact_user_integration_secrets_for_api
 from apps.shared.external_systems.credentials.dtos import (
     UserIntegrationConnectionResponse,

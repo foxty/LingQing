@@ -6,9 +6,9 @@ from typing import Any
 
 from apps.shared.common.secrets.byot_template_strip import CONNECTOR_AUTH_TEMPLATE_STRIP
 from apps.shared.common.secrets.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
-from apps.shared.utils.field_cipher import FieldCipher
 from apps.shared.common.secrets.secret_policy import JsonSecretPolicy
 from apps.shared.common.secrets.sensitive_redaction import SecretLeafSpec, collect_stored_secret_paths
+from apps.shared.utils.field_cipher import FieldCipher
 
 AUTH_CONFIG_ROOT = "auth_config"
 

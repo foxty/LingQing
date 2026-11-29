@@ -22,13 +22,13 @@ from time import perf_counter
 from typing import Any, Literal
 
 from apps.config import get_file_storage
-from apps.shared.db.session import app_db_session
 from apps.shared.common.domain.types import (
     RESOURCE_TYPE_API_CONNECTOR,
     RESOURCE_TYPE_ASSET,
     RESOURCE_TYPE_DOCUMENT,
     IndexSourceType,
 )
+from apps.shared.db.session import app_db_session
 from apps.shared.search.sync_service import ResourceIndexService
 from apps.shared.tasks.domain import TaskExecutionContext
 from apps.shared.tasks.system.handler_result import (

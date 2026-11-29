@@ -25,8 +25,8 @@ def prepare_user_binding_secrets_for_storage(
     *,
     cipher=None,
 ) -> dict:
-    from apps.shared.utils.field_cipher import FieldCipher
     from apps.shared.common.secrets.engines import encrypt_config
+    from apps.shared.utils.field_cipher import FieldCipher
 
     cipher = cipher or FieldCipher()
     return encrypt_config(secrets, USER_BINDING_POLICY, cipher=cipher)

@@ -7,10 +7,10 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from apps.config import get_settings
-from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
 from apps.shared.common.domain.value_objects import DataSourceType
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.external_systems.api_connector.domain import OAuth2AuthConfig
 from apps.shared.external_systems.api_connector.repository import ApiConnectorRepository
 from apps.shared.external_systems.credentials.domain import AUTH_TYPE_OAUTH2

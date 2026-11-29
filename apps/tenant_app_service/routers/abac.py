@@ -24,10 +24,10 @@ from apps.shared.authz.schemas import (
 )
 from apps.shared.authz.service import AbacPolicyService
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
-from apps.shared.core.auth import require_permission
-from apps.shared.common.exceptions import ValidationError
-from apps.shared.db.session import get_db
 from apps.shared.common.domain.types import AbacAction, ResourceType
+from apps.shared.common.exceptions import ValidationError
+from apps.shared.core.auth import require_permission
+from apps.shared.db.session import get_db
 from apps.shared.schemas.user import UserDTO
 
 router = APIRouter(prefix="/abac", tags=["abac"], include_in_schema=False)

@@ -7,9 +7,9 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.db.session import app_db_session
-from apps.shared.common.domain.actor import ActorContext
 from apps.shared.notification.domain import NotificationChannelType, is_valid_notification_channel
 from apps.shared.tasks.adapters import scheduled_task_to_response_payload
 from apps.shared.tasks.domain import (

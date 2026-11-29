@@ -13,19 +13,6 @@ from apps.shared.authz.authz_query_builder import (
 )
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.authz.ta_rbac import role_has_permission
-from apps.shared.core.base_service import TenantAwareService
-from apps.shared.common.exceptions import (
-    AuthorizationError,
-    DuplicateResourceError,
-    ResourceNotFoundError,
-    ValidationError,
-)
-from apps.shared.db.models import Document, DocumentCollection, ResourceIndex
-from apps.shared.document.adapters import db_collection_to_domain, domain_collection_to_api
-from apps.shared.document.domain import DocumentCollectionDomain
-from apps.shared.document.repository import DocumentCollectionRepository
-from apps.shared.document.schemas import DocumentCollectionCreate, DocumentCollectionResponse, DocumentCollectionUpdate
-from apps.shared.document.sync_repository import DocumentSyncRepository
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import (
     ABAC_ACTION_READ,
@@ -34,8 +21,21 @@ from apps.shared.common.domain.types import (
     RESOURCE_TYPE_DOCUMENT_COLLECTION,
     AbacAction,
 )
-from apps.shared.utils.logger import get_logger
+from apps.shared.common.exceptions import (
+    AuthorizationError,
+    DuplicateResourceError,
+    ResourceNotFoundError,
+    ValidationError,
+)
 from apps.shared.common.pagination import PaginationRequest
+from apps.shared.core.base_service import TenantAwareService
+from apps.shared.db.models import Document, DocumentCollection, ResourceIndex
+from apps.shared.document.adapters import db_collection_to_domain, domain_collection_to_api
+from apps.shared.document.domain import DocumentCollectionDomain
+from apps.shared.document.repository import DocumentCollectionRepository
+from apps.shared.document.schemas import DocumentCollectionCreate, DocumentCollectionResponse, DocumentCollectionUpdate
+from apps.shared.document.sync_repository import DocumentSyncRepository
+from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

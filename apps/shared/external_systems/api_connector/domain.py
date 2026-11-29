@@ -9,8 +9,8 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any, Literal, Mapping, Sequence, TypedDict
 
-from apps.shared.common.exceptions import ValidationError
 from apps.shared.common.domain.base_domain_model import BaseDomainModel
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.external_systems.api_connector.constants import (
     AUTH_REQUIREMENT_NONE,
     AUTH_REQUIREMENT_REQUIRED,

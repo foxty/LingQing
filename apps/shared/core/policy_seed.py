@@ -6,7 +6,6 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.repository import AbacPolicyRepository
-from apps.shared.db.models import AbacPolicy
 from apps.shared.common.domain.types import (
     ABAC_ACTION_READ,
     ABAC_ACTION_WRITE,
@@ -15,6 +14,7 @@ from apps.shared.common.domain.types import (
     RESOURCE_TYPE_DATA_SOURCE,
     RESOURCE_TYPE_DOCUMENT_COLLECTION,
 )
+from apps.shared.db.models import AbacPolicy
 
 DEFAULT_ABAC_POLICIES = [
     {

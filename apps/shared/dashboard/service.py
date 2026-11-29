@@ -12,7 +12,8 @@ from apps.shared.artifact.lifecycle import ArtifactLifecycle
 from apps.shared.artifact.schemas import Artifact
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.authz.ta_rbac import role_has_permission
-from apps.shared.core.base_service import TenantAwareService
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.domain.value_objects import SQLDialectStr, resolve_sql_dialect
 from apps.shared.common.exceptions import (
     AuthorizationError,
     DuplicateResourceError,
@@ -20,6 +21,9 @@ from apps.shared.common.exceptions import (
     SQLPreviewError,
     ValidationError,
 )
+from apps.shared.common.json_sanitizer import sanitize_json_data
+from apps.shared.common.sql_utils import validate_read_only_sql
+from apps.shared.core.base_service import TenantAwareService
 from apps.shared.core.transaction import transaction
 from apps.shared.dashboard.adapters import dashboard_config_to_dict
 from apps.shared.dashboard.domain import (
@@ -41,12 +45,8 @@ from apps.shared.dashboard.schemas import (
 )
 from apps.shared.dashboard.types import ChartType, FilterType, TimePrecision, WidgetType
 from apps.shared.db.models import ChatThread
-from apps.shared.common.domain.actor import ActorContext
-from apps.shared.common.domain.value_objects import SQLDialectStr, resolve_sql_dialect
 from apps.shared.external_systems.data_source import DataSourceService
-from apps.shared.common.json_sanitizer import sanitize_json_data
 from apps.shared.utils.logger import get_logger
-from apps.shared.common.sql_utils import validate_read_only_sql
 
 logger = get_logger(__name__)
 
