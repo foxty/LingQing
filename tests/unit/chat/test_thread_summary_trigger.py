@@ -180,23 +180,36 @@ def test_should_write_batches_at_min_aged_pairs():
     write, reason = should_write_thread_summary_delta(
         delta=delta,
         previous_summary=None,
-        main_rows=rows,
-        through_trigger_message_id=None,
     )
     assert write is True
     assert reason == "batch_threshold"
 
 
-def test_should_defer_single_aged_pair_without_pressure():
+def test_should_defer_single_aged_pair():
     rows = _pairs(5)
     delta = aged_out_uncovered_turns(rows, reserve_tail=4, through_trigger_message_id=None)
     assert len(delta) == 1
     write, reason = should_write_thread_summary_delta(
         delta=delta,
         previous_summary="short prior status",
-        main_rows=rows,
-        through_trigger_message_id=None,
     )
     assert write is False
     assert reason == "defer_batch"
+
+
+def test_should_write_when_summary_exceeds_max_tokens(monkeypatch):
+    rows = _pairs(5)
+    delta = aged_out_uncovered_turns(rows, reserve_tail=4, through_trigger_message_id=None)
+    assert len(delta) == 1
+
+    monkeypatch.setattr(
+        "apps.tenant_app_service.chat.thread_summary_manager.count_tokens",
+        lambda messages: 3000,
+    )
+    write, reason = should_write_thread_summary_delta(
+        delta=delta,
+        previous_summary="bloated prior status",
+    )
+    assert write is True
+    assert reason == "summary_over_max"
 

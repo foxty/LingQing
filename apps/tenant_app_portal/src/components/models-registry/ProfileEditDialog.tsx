@@ -85,6 +85,7 @@ export default function ProfileEditDialog({
   const [temperature, setTemperature] = useState('')
   const [maxTokens, setMaxTokens] = useState('')
   const [topP, setTopP] = useState('')
+  const [contextWindow, setContextWindow] = useState('')
   const [supportsThinking, setSupportsThinking] = useState(false)
   const [reasoningOptions, setReasoningOptions] = useState<ReasoningOptionDraft[]>([
     { value: '', name: '' },
@@ -118,6 +119,8 @@ export default function ProfileEditDialog({
     setTemperature(params.temperature != null ? String(params.temperature) : '')
     setMaxTokens(params.max_tokens != null ? String(params.max_tokens) : '')
     setTopP(params.top_p != null ? String(params.top_p) : '')
+    const cw = params.context_window
+    setContextWindow(cw != null ? String(cw) : '')
     setSupportsThinking(profile.reasoning_config?.supports_thinking === true)
     setReasoningOptions(profileReasoningOptionDrafts(profile))
     setDefaultThinkingEffort(profileDefaultThinkingEffort(profile))
@@ -139,6 +142,7 @@ export default function ProfileEditDialog({
     const temp = parseOptionalFloat(temperature)
     const max = parseOptionalInt(maxTokens)
     const top = parseOptionalFloat(topP)
+    const windowTokens = parseOptionalInt(contextWindow)
     if (temp !== undefined) {
       params.temperature = temp
     }
@@ -147,6 +151,9 @@ export default function ProfileEditDialog({
     }
     if (top !== undefined) {
       params.top_p = top
+    }
+    if (windowTokens !== undefined) {
+      params.context_window = windowTokens
     }
     return params
   }
@@ -375,6 +382,12 @@ export default function ProfileEditDialog({
                   if (model?.model_id) {
                     setModelId(model.model_id)
                   }
+                  const catalogWindow = model?.metadata?.context_window
+                  if (typeof catalogWindow === 'number' && catalogWindow > 0) {
+                    setContextWindow(String(catalogWindow))
+                  } else if (typeof catalogWindow === 'string' && catalogWindow.trim()) {
+                    setContextWindow(catalogWindow.trim())
+                  }
                   clearTestOnFieldChange()
                 }}
               >
@@ -420,7 +433,7 @@ export default function ProfileEditDialog({
             </div>
           ) : null}
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="space-y-2">
               <Label htmlFor="profile-edit-temperature">{t(modelsRegistryKey('paramTemperature'))}</Label>
               <Input
@@ -461,6 +474,24 @@ export default function ProfileEditDialog({
               />
             </div>
           </div>
+
+          {profile.category === 'llm' ? (
+            <div className="space-y-2">
+              <Label htmlFor="profile-edit-context-window">{t(modelsRegistryKey('paramContextWindow'))}</Label>
+              <Input
+                id="profile-edit-context-window"
+                inputMode="numeric"
+                className="tabular-nums"
+                placeholder="128000"
+                value={contextWindow}
+                onChange={(event) => {
+                  setContextWindow(event.target.value)
+                  clearTestOnFieldChange()
+                }}
+              />
+              <p className="text-xs text-muted-foreground">{t(modelsRegistryKey('paramContextWindowHint'))}</p>
+            </div>
+          ) : null}
 
           {profile.category === 'llm' ? (
             <div className="space-y-3">

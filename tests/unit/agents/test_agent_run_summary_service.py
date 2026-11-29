@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
+from apps.shared.llm_providers.context_limits import ContextLimits, MODEL_OUTPUT_HEADROOM_TOKENS
 from apps.tenant_app_service.agents.memory.agent_run_summary_service import (
     compact_prepared_messages,
     older_tool_round_prefix,
@@ -136,3 +137,40 @@ async def test_over_budget_latest_tool_round_is_left_verbatim(monkeypatch):
 
     port.upsert_in_run_summary.assert_not_called()
     assert [message.id for message in result] == ["trigger", "ai-1", "tool-1"]
+
+
+@pytest.mark.asyncio
+async def test_compact_uses_context_limits_threshold(monkeypatch):
+    """Profile-scoped limits gate compact; default 128K would not trigger here."""
+    port = _mock_context_port(existing=None)
+    port.summarize_run_prefix = AsyncMock(return_value="compressed")
+    call_count = 0
+
+    def _fake_count(*args, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        return 500 if call_count == 1 else 1
+
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agents.memory.agent_run_summary_service.count_tokens",
+        _fake_count,
+    )
+
+    human = HumanMessage(id="trigger", content="current ask")
+    prefix_ai = AIMessage(id="ai-1", content="search", tool_calls=[{"id": "c1", "name": "search", "args": {}}])
+    prefix_tool = ToolMessage(id="tool-1", content="big", tool_call_id="c1")
+    tail_ai = AIMessage(id="ai-2", content="fetch", tool_calls=[{"id": "c2", "name": "fetch", "args": {}}])
+
+    limits = ContextLimits(context_window=512, in_run_compact_threshold=512 - MODEL_OUTPUT_HEADROOM_TOKENS)
+    await compact_prepared_messages(
+        [human, prefix_ai, prefix_tool, tail_ai],
+        db=AsyncMock(),
+        tenant_id=1,
+        thread_id="thread-1",
+        run_id="run-1",
+        tools=[],
+        agent_run_port=port,
+        context_limits=limits,
+    )
+
+    port.summarize_run_prefix.assert_awaited_once()

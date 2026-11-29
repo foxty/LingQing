@@ -4,8 +4,9 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langchain_core.tools import BaseTool
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.shared.llm_providers.context_limits import ContextLimits, resolve_context_limits
+from apps.shared.llm_providers.service import LLMProviderConfigService
 from apps.shared.utils.logger import get_logger
-from apps.tenant_app_service.agents.memory.memory_budget import input_token_budget
 from apps.tenant_app_service.agents.ports.agent_run_port import AgentRunPort
 from apps.tenant_app_service.agents.token_counter import count_tokens
 
@@ -92,6 +93,17 @@ def _render_prefix(messages: list[BaseMessage]) -> str:
     return "\n".join(lines)
 
 
+async def _context_limits_for_profile(
+    db: AsyncSession,
+    tenant_id: int,
+    model_profile_id: int | None,
+) -> ContextLimits:
+    if model_profile_id is None:
+        return resolve_context_limits()
+    resolved = await LLMProviderConfigService(tenant_id, db).resolve_for_agent(model_profile_id, mini=False)
+    return resolve_context_limits(resolved.params)
+
+
 async def compact_prepared_messages(
     messages: list[BaseMessage],
     *,
@@ -101,6 +113,8 @@ async def compact_prepared_messages(
     run_id: str,
     tools: list[BaseTool] | None = None,
     agent_run_port: AgentRunPort | None = None,
+    model_profile_id: int | None = None,
+    context_limits: ContextLimits | None = None,
 ) -> list[BaseMessage]:
     """Apply an existing in-run summary, and extend it when the prompt is still over budget.
 
@@ -118,7 +132,11 @@ async def compact_prepared_messages(
                 summary_text=existing.summary_text,
                 cutoff_message_id=existing.cutoff_message_id,
             )
-        if count_tokens(view, tools=tools) <= input_token_budget():
+        if context_limits is not None:
+            limits = context_limits
+        else:
+            limits = await _context_limits_for_profile(db, tenant_id, model_profile_id)
+        if count_tokens(view, tools=tools) <= limits.in_run_compact_threshold:
             return view
 
         history, run = split_history_and_run(view)

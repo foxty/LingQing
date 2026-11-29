@@ -6,6 +6,7 @@ from typing import Any
 
 from apps.shared.infra.llm.model_profile import ModelProfile
 from apps.shared.infra.llm.provider_catalog import get_provider_catalog
+from apps.shared.llm_providers.context_window import parse_context_window
 from apps.shared.llm_providers.domain import LLMModelProfileDomain, ModelProfileCategory
 from apps.shared.llm_providers.reasoning_options import normalize_thinking_effort_options
 
@@ -49,6 +50,18 @@ def _default_thinking_effort_options(*, supports_thinking: bool, thinking_reques
     return ["low", "medium", "high"]
 
 
+def _merge_context_window_from_catalog_metadata(
+    params: dict[str, Any],
+    catalog_profile: ModelProfile | None,
+) -> None:
+    if catalog_profile is None:
+        return
+    metadata = catalog_profile.metadata or {}
+    limit = parse_context_window(metadata.get("context_window"))
+    if limit is not None:
+        params["context_window"] = limit
+
+
 def seed_params_from_catalog(
     profile: LLMModelProfileDomain,
     *,
@@ -61,13 +74,19 @@ def seed_params_from_catalog(
         model_id=profile.model_id,
         category=profile.category,
     )
+    params: dict[str, Any] | None = None
     if catalog_profile and catalog_profile.default_params:
-        return dict(catalog_profile.default_params)
-    if profile.category == ModelProfileCategory.LLM:
+        params = dict(catalog_profile.default_params)
+    elif profile.category == ModelProfileCategory.LLM:
         preset = get_provider_catalog().get_preset(provider_preset_key) if provider_preset_key else None
         if preset and preset.default_params:
-            return dict(preset.default_params)
-    return None
+            params = dict(preset.default_params)
+
+    if params is None:
+        params = {}
+    if profile.category == ModelProfileCategory.LLM:
+        _merge_context_window_from_catalog_metadata(params, catalog_profile)
+    return params if params else None
 
 
 def seed_reasoning_config_from_catalog(

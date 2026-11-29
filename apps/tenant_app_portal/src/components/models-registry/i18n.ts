@@ -77,6 +77,10 @@ const en = {
   paramTemperature: 'Temperature',
   paramMaxTokens: 'Max output',
   paramTopP: 'Top P',
+  paramContextWindow: 'Context window (tokens)',
+  paramContextWindowHint:
+    'Total input context for this model. Used to decide when in-run session compression runs (leaves room for max output).',
+  contextWindowCol: 'Context',
   reasoningOptions: 'Reasoning options',
   reasoningOptionsEmpty: 'No options yet — add at least one wire value.',
   reasoningOptionsHint:
@@ -168,6 +172,10 @@ const zh = {
   paramTemperature: 'Temperature',
   paramMaxTokens: '最大输出',
   paramTopP: 'Top P',
+  paramContextWindow: '上下文窗口（tokens）',
+  paramContextWindowHint:
+    '模型可接受的总输入上下文。用于决定何时触发运行中会话压缩（已为最大输出预留空间）。',
+  contextWindowCol: '上下文',
   reasoningOptions: '推理档位',
   reasoningOptionsEmpty: '暂无档位 — 请至少添加一个 wire 值。',
   reasoningOptionsHint:

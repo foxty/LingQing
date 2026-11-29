@@ -19,6 +19,7 @@ from apps.shared.db.models import Tenant
 from apps.shared.infra.llm.llm_model_resolver import create_chat_model, create_embeddings
 from apps.shared.infra.llm.provider_catalog import get_provider_catalog
 from apps.shared.llm_providers.catalog_dtos import ModelCategory
+from apps.shared.llm_providers.context_window import normalize_model_params
 from apps.shared.llm_providers.domain import (
     LLMDefaults,
     LLMModelProfileDomain,
@@ -156,6 +157,7 @@ class LLMProviderConfigService:
         params = dict(request.params) if request.params is not None else seed_params_from_catalog(
             draft, provider_preset_key=preset_key
         )
+        params = normalize_model_params(params)
         reasoning_config = (
             dict(request.reasoning_config)
             if request.reasoning_config is not None
@@ -198,7 +200,9 @@ class LLMProviderConfigService:
         if request.reset_runtime_from_catalog:
             provider = await self._require_provider(profile.provider_id)
             preset_key = provider.preset_key.strip() if provider.preset_key and provider.preset_key.strip() else None
-            params = seed_params_from_catalog(profile_for_catalog, provider_preset_key=preset_key)
+            params = normalize_model_params(
+                seed_params_from_catalog(profile_for_catalog, provider_preset_key=preset_key)
+            )
             reasoning_config = normalize_reasoning_config(
                 seed_reasoning_config_from_catalog(profile_for_catalog, provider_preset_key=preset_key)
             )
@@ -208,7 +212,7 @@ class LLMProviderConfigService:
             )
         else:
             if "params" in request.model_fields_set:
-                params = dict(request.params) if request.params is not None else None
+                params = normalize_model_params(dict(request.params) if request.params is not None else None)
             if "reasoning_config" in request.model_fields_set:
                 reasoning_config = dict(request.reasoning_config) if request.reasoning_config is not None else None
                 if isinstance(reasoning_config, dict):
