@@ -7,9 +7,9 @@ import json
 from collections.abc import AsyncIterator
 
 from apps.shared.common.exceptions import AuthorizationError
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.shared.schemas.user import UserDTO
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.chat.streaming import iter_sse_from_event_queue
 from apps.tenant_app_service.hitl.resume_service import HitlResumeService
 from apps.tenant_app_service.hitl.service import HitlApprovalService

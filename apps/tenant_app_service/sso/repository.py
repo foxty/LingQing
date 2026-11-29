@@ -11,14 +11,14 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import (
+from apps.shared.external_identity.repository import ExternalIdentityRepository
+from apps.shared.infra.crypto.field_cipher import FieldCipher
+from apps.shared.infra.db.models import (
     AuthProvider,
     SsoLoginState,
     SsoLoginTicket,
     Tenant,
 )
-from apps.shared.external_identity.repository import ExternalIdentityRepository
-from apps.shared.utils.field_cipher import FieldCipher
 
 _CLIENT_SECRET_FIELDS = {"client_secret"}
 

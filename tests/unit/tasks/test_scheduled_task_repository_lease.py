@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from apps.shared.db.models import ScheduledTask, Tenant, User
+from apps.shared.infra.db.models import ScheduledTask, Tenant, User
 from apps.shared.tasks.domain import (
     SCHEDULE_TYPE_CRON,
     TASK_STATUS_PENDING,

@@ -12,7 +12,7 @@ from typing import List, NamedTuple
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.domain import RETENTION_LONG_LIVED, PromptContextStats
 
 logger = get_logger(__name__)

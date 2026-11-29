@@ -10,10 +10,10 @@ from apps.config import AppConfig, get_file_storage
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.core.auth import require_permission
 from apps.shared.core.transaction import transaction
-from apps.shared.db.session import get_db
 from apps.shared.document.adapters import domain_document_to_api
 from apps.shared.document.schemas import DocumentInfo, DocumentParsedContent
 from apps.shared.document.service import DocumentService
+from apps.shared.infra.db.session import get_db
 from apps.shared.infra.storage import FileStorage
 from apps.shared.schemas.pagination import PaginatedResponse
 from apps.shared.schemas.user import UserDTO

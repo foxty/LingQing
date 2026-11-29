@@ -37,7 +37,7 @@ async def async_db_session():
     """
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-    from apps.shared.db.models import Base
+    from apps.shared.infra.db.models import Base
 
     engine = create_async_engine(
         "sqlite+aiosqlite:///:memory:",

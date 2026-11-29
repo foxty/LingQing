@@ -12,7 +12,7 @@
 - **Composition over Inheritance:** Prefer factory functions, strategies, explicit parameters over deep hierarchies.
 - **Tenant isolation:** Always scope repository/service operations by tenant.
 - **Imports:** Absolute `apps.*` only across applications; no relative imports across `apps/`.
-- **Logging:** Use `apps.shared.utils.logger.get_logger`; no `print`.
+- **Logging:** Use `apps.shared.infra.logging.get_logger`; no `print`.
 - **Time:** Use timezone-aware UTC (`datetime.now(timezone.utc)`).
 - **Execution:** Use `uv run <command>` for Python commands.
 - **Docs:** Do NOT create new docs unless explicitly asked.

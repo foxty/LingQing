@@ -14,9 +14,9 @@ from apps.shared.document.manifest import build_blocks_document
 from apps.shared.document.parsers.base import ParseSubmission
 from apps.shared.document.parsers.markdown_blocks import markdown_to_blocks
 from apps.shared.document.types import DocumentParserKey, ParseJobStatus
+from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage import FileStorage
 from apps.shared.infra.storage.paths import resolve_storage_ref
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

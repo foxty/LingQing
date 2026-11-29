@@ -9,7 +9,7 @@ from apps.shared.authz.authz_query_builder import (
     evaluate_resource_action,
     evaluate_single_expression,
 )
-from apps.shared.db.models import (
+from apps.shared.infra.db.models import (
     AbacPolicy,
     AclGrant,
     ApiConnector,

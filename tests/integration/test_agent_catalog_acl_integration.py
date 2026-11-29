@@ -17,8 +17,8 @@ from sqlalchemy.pool import NullPool
 from apps.shared.core.policy_seed import seed_default_policies
 from apps.shared.external_systems.api_connector.domain import RatePolicyDomain
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
-from apps.shared.db.models import DataSource, DocumentCollection, Tenant, TenantMembership, User
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.models import DataSource, DocumentCollection, Tenant, TenantMembership, User
+from apps.shared.infra.db.session import get_db
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import (
     RESOURCE_TYPE_API_CONNECTOR,

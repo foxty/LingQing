@@ -21,8 +21,8 @@ from apps.shared.common.data_paths import (
     get_tenant_skills_dir,
 )
 from apps.shared.common.exceptions import ResourceNotFoundError
-from apps.shared.utils.field_cipher import FieldCipher
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.crypto.field_cipher import FieldCipher
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.domain import (
     RETENTION_LONG_LIVED,
     RETENTION_TRANSIENT,

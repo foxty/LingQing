@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from langchain_core.runnables import RunnableConfig
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.session import app_db_session
 
 
 @asynccontextmanager

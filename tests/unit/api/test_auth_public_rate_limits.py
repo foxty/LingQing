@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.testclient import TestClient
 from apps.shared.core import rate_limit as rl
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.auth.schemas import InviteAcceptResponse
 from apps.tenant_app_service.auth.service import AuthService

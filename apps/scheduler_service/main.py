@@ -32,10 +32,10 @@ from uuid import uuid4
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from apps.config import get_settings
+from apps.shared.infra.logging import get_logger
 from apps.shared.tasks.domain import TASK_TYPE_AGENT_RUN
 from apps.shared.tasks.execution_service import ScheduledTaskExecutionService
 from apps.shared.tasks.system.reconciler import reconcile_all
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.tasks.agent_run_executor import execute_agent_run_task
 
 logger = get_logger(__name__)

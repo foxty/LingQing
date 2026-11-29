@@ -7,7 +7,6 @@ from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import ResourceNotFoundError
 from apps.shared.core.auth import require_permission
-from apps.shared.db.session import get_db
 from apps.shared.external_systems.api_connector.schemas import InstallPackAuthInput
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
 from apps.shared.external_systems.packs.loader import ApiConnectorPackCatalog
@@ -15,6 +14,7 @@ from apps.shared.external_systems.packs.schemas import (
     ApiConnectorPackListResponse,
     ApiConnectorPackSummary,
 )
+from apps.shared.infra.db.session import get_db
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.routers.integration_pack_schemas import (
     InstallApiConnectorPackRequest,

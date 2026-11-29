@@ -20,15 +20,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from apps.config import get_tenant_documents_path
-from apps.shared.db.session import app_db_session
 from apps.shared.document.manifest import (
     document_original_relative_key,
     is_document_original_storage_key,
     normalize_document_filename,
 )
 from apps.shared.document.repository import DBDocumentRepository
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage.paths import is_cloud_storage_ref, resolve_storage_ref
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.tenant.repository import TenantRepository
 
 logger = get_logger(__name__)

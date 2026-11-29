@@ -2,7 +2,7 @@
 
 from langchain_core.runnables import RunnableConfig
 
-from apps.shared.db.models import Agent, ChatThread, DataSource, User
+from apps.shared.infra.db.models import Agent, ChatThread, DataSource, User
 from tests.integration.helpers.runtime_seed import ensure_runtime_base_records, ensure_runtime_tenant
 
 

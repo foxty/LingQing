@@ -27,7 +27,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 from typing_extensions import NotRequired, TypedDict
 
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.agent_config import AgentConfig
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.domain import (
@@ -330,7 +330,7 @@ class AgentBase(ABC):
         db_session = config.get("configurable", {}).get("db_session")
         if db_session is not None:
             return await coro_factory(db_session)
-        from apps.shared.db.session import app_db_session
+        from apps.shared.infra.db.session import app_db_session
 
         async with app_db_session() as db:
             return await coro_factory(db)

@@ -18,9 +18,9 @@ from apps.shared.document.types import (
     DocumentBlock,
     ManifestPointer,
 )
+from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage import FileStorage
 from apps.shared.infra.storage.paths import normalize_storage_key, resolve_storage_ref
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

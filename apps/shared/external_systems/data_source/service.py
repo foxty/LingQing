@@ -40,7 +40,6 @@ from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundEr
 from apps.shared.common.pagination import PaginationRequest
 from apps.shared.common.sql_utils import extract_table_references, validate_read_only_sql
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.db.models import AssetMetadata, DataSource, ResourceIndex
 from apps.shared.external_systems.credentials.resolver import IntegrationCredentialResolver
 from apps.shared.external_systems.data_source.adapters import (
     db_data_source_to_domain,
@@ -75,7 +74,8 @@ from apps.shared.external_systems.domain.types import (
 )
 from apps.shared.infra.analytics_db import create_db_manager_from_config
 from apps.shared.infra.analytics_db.manager_factory import get_db_manager_for_datasource
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.models import AssetMetadata, DataSource, ResourceIndex
+from apps.shared.infra.logging import get_logger
 
 from .repository import (
     AssetMetadataRepository,

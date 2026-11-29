@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 from apps.shared.authz import DEFAULT_ROLE_PERMISSIONS
-from apps.shared.db.models import Tenant, TenantMembership, User
+from apps.shared.infra.db.models import Tenant, TenantMembership, User
 from apps.tenant_app_service.server import app
 
 # Test-only secret key (must match the one set in conftest.py)
@@ -65,7 +65,7 @@ async def rbac_test_setup(async_db_session: AsyncSession, mock_jwt_token):
 
     Also overrides the app's database dependency to use the test session.
     """
-    from apps.shared.db.session import get_db
+    from apps.shared.infra.db.session import get_db
 
     # Override app DB dependency with per-request sessions to avoid loop sharing
     # between pytest's async loop and TestClient's event loop.

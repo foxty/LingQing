@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import func, select
 
-from apps.shared.db.models import Agent, AgentRunMessage, ThreadMainMessage
+from apps.shared.infra.db.models import Agent, AgentRunMessage, ThreadMainMessage
 from apps.tenant_app_service.chat.application.runs.closure import TerminalHitlRejectInput
 from apps.tenant_app_service.chat.application.runs.terminal_hitl_reject import finalize_terminal_hitl_reject
 from apps.tenant_app_service.chat.domain import AgentRunStatus

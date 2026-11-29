@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import ResourceTagConfig, TagKey, TagValue
+from apps.shared.infra.db.models import ResourceTagConfig, TagKey, TagValue
 from apps.shared.tag.repository import (
     ResourceTagConfigRepository,
     TagKeyRepository,

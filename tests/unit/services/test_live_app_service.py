@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
-from apps.shared.db.models import DataSource, LiveApp, Tenant, User
+from apps.shared.infra.db.models import DataSource, LiveApp, Tenant, User
 from apps.shared.live_app.service import LiveAppService
 from apps.shared.live_app.workspace import LiveAppWriteLockTimeoutError, get_latest_commit_for_app_environment
 

@@ -7,9 +7,9 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import aliased
 
-from apps.shared.db.base_repository import BaseRepository
-from apps.shared.db.models import User, UserIntegrationCredential
 from apps.shared.external_systems.credentials.domain import CREDENTIAL_STATUS_ACTIVE, CREDENTIAL_STATUS_REVOKED
+from apps.shared.infra.db.base_repository import BaseRepository
+from apps.shared.infra.db.models import User, UserIntegrationCredential
 
 _PROVISIONED_UNSET = object()
 

@@ -11,7 +11,7 @@ from apps.shared.common.exceptions import AuthorizationError
 from apps.shared.external_systems.data_source.asset_metadata_service import AssetMetadataService
 from apps.shared.external_systems.data_source.repository import AssetMetadataRepository, DataSourceRepository
 from apps.shared.external_systems.data_source.service import DataSourceService
-from apps.shared.db.models import (
+from apps.shared.infra.db.models import (
     AbacPolicy,
     AclGrant,
     ApiConnector,

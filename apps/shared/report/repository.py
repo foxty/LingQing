@@ -6,7 +6,7 @@ from sqlalchemy.orm import joinedload
 
 from apps.shared.artifact.domain import ArtifactType
 from apps.shared.artifact.mixins import ArtifactAwareMixin
-from apps.shared.db.models import Report
+from apps.shared.infra.db.models import Report
 from apps.shared.report.adapters import db_report_to_domain
 from apps.shared.report.domain import ReportDomain
 

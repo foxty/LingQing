@@ -14,7 +14,7 @@ from typing import Any
 from slack_sdk.errors import SlackApiError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort, _slack_response_dict
 from apps.tenant_app_service.agent_ingress.slack.domain import (
     ensure_slack_reply_text,

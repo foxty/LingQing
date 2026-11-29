@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from typing import Final
 
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

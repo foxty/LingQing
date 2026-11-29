@@ -24,8 +24,8 @@ from apps.shared.external_identity import (
     IdentityBindingService,
 )
 from apps.shared.external_identity.identity_source_repository import IdentitySourceRepository
+from apps.shared.infra.logging import get_logger
 from apps.shared.infra.oauth import generate_nonce, generate_pkce
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.auth.repository import UserRepository
 from apps.tenant_app_service.auth.token import JwtTokenIssuer
 from apps.tenant_app_service.sso.domain import (

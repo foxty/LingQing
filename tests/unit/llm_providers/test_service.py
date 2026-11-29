@@ -3,7 +3,7 @@
 import pytest
 
 from apps.shared.common.exceptions import ValidationError
-from apps.shared.db.models import Tenant
+from apps.shared.infra.db.models import Tenant
 from apps.shared.llm_providers.domain import ModelProfileCategory
 from apps.shared.llm_providers.dtos import (
     CreateLLMModelProfileRequest,
@@ -13,7 +13,7 @@ from apps.shared.llm_providers.dtos import (
     UpdateLLMProviderRequest,
 )
 from apps.shared.llm_providers.service import LLMProviderConfigService
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 pytestmark = pytest.mark.asyncio
 

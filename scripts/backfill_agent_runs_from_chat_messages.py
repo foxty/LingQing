@@ -33,8 +33,8 @@ from sqlalchemy.engine import Connection
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from apps.config import EnvConfig
-from apps.shared.db.url import build_postgres_psycopg2_url
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.url import build_postgres_psycopg2_url
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

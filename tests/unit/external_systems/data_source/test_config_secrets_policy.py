@@ -5,7 +5,7 @@ from apps.shared.external_systems.data_source.config_secrets_policy import (
     decrypt_data_source_config_from_storage,
     prepare_data_source_config_for_storage,
 )
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 
 def test_prepare_and_decrypt_roundtrip_managed_postgres_password():

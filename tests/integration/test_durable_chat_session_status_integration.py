@@ -12,7 +12,7 @@ from jose import jwt
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from apps.shared.db.models import ChatThread, Tenant, TenantMembership, User
+from apps.shared.infra.db.models import ChatThread, Tenant, TenantMembership, User
 from apps.tenant_app_service.chat.domain import AgentRunStatus
 from apps.tenant_app_service.chat.infrastructure.persistence.agent_run_repository import AgentRunRepository
 from apps.tenant_app_service.chat.thread_service import ThreadService
@@ -42,7 +42,7 @@ def _token(user_id: int, username: str, role: str, tenant_id: int, tenant_name: 
 
 @pytest_asyncio.fixture
 async def durable_chat_setup(async_db_session: AsyncSession):
-    from apps.shared.db.session import get_db
+    from apps.shared.infra.db.session import get_db
 
     session_url = async_db_session.bind.engine.url.render_as_string(hide_password=False)
     test_engine = create_async_engine(session_url, future=True, poolclass=NullPool)

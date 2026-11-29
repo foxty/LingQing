@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from apps.shared.db.models import DataSource
+from apps.shared.infra.db.models import DataSource
 from apps.shared.external_systems.data_source.adapters import (
     db_data_source_to_public_api_response,
     redact_data_source_config_for_api,

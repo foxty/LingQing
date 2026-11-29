@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from apps.config import get_settings, get_static_path
 from apps.shared.core.exception_handlers import register_exception_handlers
 from apps.shared.core.request_context import RequestLoggingMiddleware
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agent_catalog.router import router as agents_router
 from apps.tenant_app_service.agent_ingress.slack.agent_router import router as slack_agent_router
 from apps.tenant_app_service.agent_ingress.slack.identity_router import router as slack_identity_router

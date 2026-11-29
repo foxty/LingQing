@@ -1,7 +1,7 @@
 import pytest
 
 from apps.shared.authz.acl import AclCheckInput, AclDecision, evaluate_acl_action
-from apps.shared.db.models import AclGrant, ResourceAcl, Tenant, User
+from apps.shared.infra.db.models import AclGrant, ResourceAcl, Tenant, User
 
 
 @pytest.mark.asyncio

@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from apps.shared.common.exceptions import DomainException, ThreadBusyError
+from apps.shared.infra.logging import get_logger
 from apps.shared.schemas.user import UserDTO
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agent_ingress.slack.messages import (
     SlackMessageKey,
     slack_chat_error_message,

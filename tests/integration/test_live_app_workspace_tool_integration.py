@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from apps.shared.db.models import AclGrant
+from apps.shared.infra.db.models import AclGrant
 from apps.tenant_app_service.agents.tools import live_app
 from apps.tenant_app_service.agents.tools.tool_result import ToolResultStatus
 from tests.integration.tool_integration_helpers import (

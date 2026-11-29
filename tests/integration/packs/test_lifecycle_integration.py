@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
-from apps.shared.db.models import (
+from apps.shared.infra.db.models import (
     AclGrant,
     ApiOperationIndex,
     ResourceAcl,
@@ -25,7 +25,7 @@ from apps.shared.external_systems.packs.loader import ApiConnectorPackCatalog
 from apps.shared.external_systems.api_connector.schemas import InstallPackAuthInput
 from apps.shared.external_systems.packs.versioning import build_pack_operation_upstream_key
 from apps.shared.search.sync_service import ResourceIndexService
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 
 @pytest.fixture

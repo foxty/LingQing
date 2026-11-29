@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
-from apps.shared.db.models import AgentRunMessage, Tenant, ThreadMainMessage, User
+from apps.shared.infra.db.models import AgentRunMessage, Tenant, ThreadMainMessage, User
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.chat.domain import AgentRunStatus
 from apps.tenant_app_service.chat.infrastructure.persistence.agent_run_repository import AgentRunRepository

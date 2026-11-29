@@ -11,7 +11,7 @@ from apps.shared.external_systems.api_connector.domain import ApiConnectorCreden
 from apps.shared.external_systems.credentials.resolver import IntegrationCredentialResolver
 from apps.shared.external_systems.domain.types import IntegrationPurpose
 from apps.shared.infra.oauth import OAuth2TokenClient, OAuthTokenSet
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 
 def test_merge_user_secrets_strips_shared_api_key_before_overlay():

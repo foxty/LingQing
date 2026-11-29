@@ -39,11 +39,11 @@ from apps.shared.document.schemas import (
 )
 from apps.shared.document.sync_repository import DocumentSyncRepository
 from apps.shared.document.types import DocumentImageFile
+from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage import FileStorage
 from apps.shared.infra.storage.paths import resolve_storage_ref
 from apps.shared.search.repository import ResourceIndexRepository
 from apps.shared.search.sync_service import ResourceIndexService
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

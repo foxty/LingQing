@@ -11,14 +11,15 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from apps.shared.db.models import TempTableMetadata
-from apps.shared.db.session import app_db_session
 from apps.shared.external_systems.data_source import (
     AssetMetadataRepository,
     DataSourceRepository,
     DataSourceService,
     TempTableRepository,
 )
+from apps.shared.infra.db.models import TempTableMetadata
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.shared.tasks.domain import TaskExecutionContext
 from apps.shared.tasks.system.handler_result import (
     SystemTaskHandlerResult,
@@ -26,7 +27,6 @@ from apps.shared.tasks.system.handler_result import (
     system_task_partial,
     system_task_success,
 )
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -160,7 +160,7 @@ async def cleanup_orphaned_temp_table_metadata(
 
             logger.info(f"[INFO] Checking {len(all_temp_meta)} temp table metadata record(s)")
 
-            from apps.shared.db.models import DataSource
+            from apps.shared.infra.db.models import DataSource
 
             for temp_meta in all_temp_meta:
                 # Check if data source exists

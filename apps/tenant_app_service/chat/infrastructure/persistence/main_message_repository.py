@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import ThreadMainMessage
+from apps.shared.infra.db.models import ThreadMainMessage
 from apps.tenant_app_service.chat.domain import ThreadMainMessageDomain
 
 

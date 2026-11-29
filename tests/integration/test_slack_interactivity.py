@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
-from apps.shared.db.models import ChatThread, MessageFeedback, ThreadMainMessage
+from apps.shared.infra.db.models import ChatThread, MessageFeedback, ThreadMainMessage
 from apps.shared.external_identity.repository import ExternalIdentityRepository
 from apps.tenant_app_service.agent_ingress.slack.feedback_blocks import ACTION_FEEDBACK_POSITIVE
 from apps.tenant_app_service.agent_ingress.slack.source_repository import SlackIdentitySourceRepository

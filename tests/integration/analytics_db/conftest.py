@@ -9,7 +9,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
 from apps.tenant_app_service.server import app
 from tests.integration.conftest import TEST_SECRET_KEY
 from tests.integration.helpers.analytics_provision import (

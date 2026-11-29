@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError, ValidationError
 from apps.shared.common.structured_export import CsvTableExporter
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.session import app_db_session
 from apps.tenant_app_service.chat.thread_service import ThreadService
 from apps.tenant_app_service.message_feedback.domain import (
     FEEDBACK_RATING_NEGATIVE,

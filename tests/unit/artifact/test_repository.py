@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from apps.shared.artifact.repository import ArtifactRepository
-from apps.shared.db.models import Artifact
+from apps.shared.infra.db.models import Artifact
 
 
 @pytest.fixture

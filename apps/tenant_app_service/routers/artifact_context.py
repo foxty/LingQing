@@ -7,7 +7,7 @@ from apps.shared.artifact.repository import ArtifactRepository
 from apps.shared.artifact.schemas import ArtifactResponse
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.core.auth import require_permission
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
 from apps.shared.schemas.user import UserDTO
 
 router = APIRouter(prefix="/artifacts", tags=["artifacts"])

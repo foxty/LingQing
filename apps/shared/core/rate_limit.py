@@ -14,7 +14,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse, Response
 
 from apps.shared.core.client_ip import client_ip_key
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

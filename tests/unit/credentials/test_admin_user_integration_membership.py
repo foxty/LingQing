@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from apps.shared.common.domain.membership import MembershipStatus, UserAccountStatus
-from apps.shared.db.models import Tenant, TenantMembership, User
+from apps.shared.infra.db.models import Tenant, TenantMembership, User
 from apps.shared.tenant.membership_repository import TenantMembershipRepository
 
 

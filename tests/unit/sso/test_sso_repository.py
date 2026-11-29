@@ -6,7 +6,7 @@ and break-glass admin counting. Uses the shared unit async_db_session fixture.
 
 import pytest
 
-from apps.shared.db.models import Tenant, TenantMembership, User
+from apps.shared.infra.db.models import Tenant, TenantMembership, User
 from apps.shared.external_identity.identity_source_repository import IdentitySourceRepository
 from apps.tenant_app_service.auth.repository import UserRepository
 from apps.tenant_app_service.identity.repository import IdentityRepository

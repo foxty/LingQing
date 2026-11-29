@@ -7,8 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
-from apps.shared.db.base_repository import BaseRepository
-from apps.shared.db.models import ApiConnector, ApiOperationIndex
 from apps.shared.external_systems.api_connector.constants import (
     CONNECTOR_STATUS_ACTIVE,
     OPERATION_SOURCE_IMPORTED,
@@ -18,7 +16,9 @@ from apps.shared.external_systems.api_connector.constants import (
     OPERATION_STATUS_STALE,
 )
 from apps.shared.external_systems.api_connector.domain import ConnectorExecutionLoad, OperationStatus
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
+from apps.shared.infra.db.base_repository import BaseRepository
+from apps.shared.infra.db.models import ApiConnector, ApiOperationIndex
 
 
 class ApiConnectorRepository(BaseRepository[ApiConnector]):

@@ -14,7 +14,7 @@ from apps.shared.chart.embed import embedded_chart_ids_from_markdown, merge_embe
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError
 from apps.shared.core.transaction import transaction
-from apps.shared.db.models import ChatThread
+from apps.shared.infra.db.models import ChatThread
 from apps.shared.report.adapters import domain_report_to_dto
 from apps.shared.report.repository import ReportRepository
 from apps.shared.report.schemas import ReportCreateWithArtifactResult, ReportDTO

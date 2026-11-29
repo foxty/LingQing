@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from apps.shared.core.auth import get_current_user
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.routers.deps.time_range import MAX_USAGE_WINDOW_DAYS
 from apps.tenant_app_service.server import app

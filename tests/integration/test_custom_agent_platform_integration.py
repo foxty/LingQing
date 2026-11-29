@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.core.policy_seed import seed_default_policies
-from apps.shared.db.models import Agent, Tenant, User
+from apps.shared.infra.db.models import Agent, Tenant, User
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.agents.runtime_capability import build_agent_capability_profile

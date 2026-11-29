@@ -5,8 +5,8 @@ from __future__ import annotations
 import asyncio
 import json
 
+from apps.shared.infra.logging import get_logger
 from apps.shared.schemas.user import UserDTO
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.chat.schemas import ChatRequest
 from apps.tenant_app_service.chat.streaming import PreparedChatStream, user_stream_error_sse_payload
 

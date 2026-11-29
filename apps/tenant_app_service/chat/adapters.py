@@ -1,7 +1,7 @@
 """Adapters for converting between domain models and DTOs."""
 
 from apps.shared.artifact.domain import ArtifactDomain
-from apps.shared.db.models import Artifact, ChatMessage, ChatThread, ThreadSummary
+from apps.shared.infra.db.models import Artifact, ChatMessage, ChatThread, ThreadSummary
 from apps.tenant_app_service.chat.domain import MessageDomain, ThreadDomain, ThreadSummaryDomain
 from apps.tenant_app_service.chat.schemas import ConversationHistoryResponse, Message
 from apps.tenant_app_service.hitl.utils import has_hitl_payload

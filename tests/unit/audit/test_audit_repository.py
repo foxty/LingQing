@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.audit_event.repository import EXPORT_MAX_ROWS, AuditEventRepository
-from apps.shared.db.models import AuditEvent, Tenant, User
+from apps.shared.infra.db.models import AuditEvent, Tenant, User
 from apps.tenant_app_service.auth.domain import UserRole
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort
 from apps.tenant_app_service.agent_ingress.slack.markdown_blocks import image_upload_block_for_src
 from apps.tenant_app_service.agent_ingress.slack.slack_image_fetcher import ImageFetcher, is_raster_image

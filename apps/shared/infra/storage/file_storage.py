@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 from apps.config import get_tenant_documents_path
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 
 from .base import FileStorage
 

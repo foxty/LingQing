@@ -36,7 +36,7 @@ from apps.shared.dashboard.schemas import (
     TableValueFormatDTO,
     WidgetPositionDTO,
 )
-from apps.shared.db import models as db_models
+from apps.shared.infra.db import models as db_models
 
 T = TypeVar("T", bound=BaseModel)
 

@@ -13,10 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.config import get_settings
 from apps.shared.common.exceptions import ThreadBusyError
-from apps.shared.db.models import AgentIngressEndpoint
 from apps.shared.external_identity import BindAction
+from apps.shared.infra.db.models import AgentIngressEndpoint
+from apps.shared.infra.logging import get_logger
 from apps.shared.schemas.user import UserDTO
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agent_ingress.slack.access import is_eligible_slack_identity, user_has_chat_access
 from apps.tenant_app_service.agent_ingress.slack.chat_turn_runner import run_slack_chat_turn
 from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort, SlackWebClient
@@ -239,7 +239,7 @@ class SlackIngressService:
 
     @staticmethod
     async def run_handle_message_background(event: SlackMessageEvent, endpoint_id: int) -> None:
-        from apps.shared.db.session import app_db_session
+        from apps.shared.infra.db.session import app_db_session
 
         try:
             async with app_db_session() as bg_db:

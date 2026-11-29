@@ -9,7 +9,7 @@ from typing import Any
 from apps.shared.common.secrets.secret_merge import merge_dict_preserve_secrets
 from apps.shared.common.secrets.secret_policy import JsonSecretPolicy, TemplateStripPolicy
 from apps.shared.common.secrets.sensitive_redaction import redact_secret_leaves_for_get
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 
 def encrypt_config(

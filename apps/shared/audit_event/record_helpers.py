@@ -41,7 +41,7 @@ from apps.shared.audit_event.recorder import (
     OUTCOME_SUCCESS,
     TenantAuditRecorder,
 )
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.session import app_db_session
 
 
 def identifier_hash(value: str) -> str:

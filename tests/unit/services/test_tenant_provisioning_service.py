@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import select
 
 from apps.tenant_app_service.tenant.provisioning_service import TenantProvisioningService
-from apps.shared.db.models import Tenant
+from apps.shared.infra.db.models import Tenant
 
 
 class _DummyProvisioningExecutor:

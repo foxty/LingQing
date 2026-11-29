@@ -9,7 +9,7 @@ from apps.shared.external_systems.data_source.config_secrets_policy import (
     prepare_data_source_config_for_storage,
 )
 from apps.shared.external_systems.data_source.service import DataSourceService
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 
 def _fake_entity(*, credential_mode="user", managed=False, config=None):

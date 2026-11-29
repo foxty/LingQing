@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from apps.shared.db.models import DocumentSourceProvider, Tenant, User
+from apps.shared.infra.db.models import DocumentSourceProvider, Tenant, User
 from apps.shared.document.source_provider_repository import DocumentSourceProviderRepository
 from apps.shared.document.sync_types import DEFAULT_DOCUMENT_SOURCE_PROVIDER
 

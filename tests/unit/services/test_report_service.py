@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from apps.shared.common.exceptions import AuthorizationError
-from apps.shared.db.models import Artifact, ResourceAcl, Tenant, User
+from apps.shared.infra.db.models import Artifact, ResourceAcl, Tenant, User
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.report.service import ReportService
 

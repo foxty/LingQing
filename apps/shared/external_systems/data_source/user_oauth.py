@@ -13,8 +13,8 @@ from apps.shared.external_systems.credentials.domain import (
     UserCredentialAuthTypeStr,
 )
 from apps.shared.external_systems.domain.types import CREDENTIAL_MODE_USER
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 from apps.shared.infra.oauth import TOKEN_AUTH_METHOD_CLIENT_SECRET_POST
-from apps.shared.utils.field_cipher import FieldCipher
 
 USER_CREDENTIAL_AUTH_TYPE_KEY = "user_credential_auth_type"
 USER_OAUTH_CONFIG_KEY = "user_oauth"

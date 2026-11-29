@@ -13,8 +13,8 @@ from uuid import uuid4
 from langchain_core.messages import AIMessage, HumanMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import ChatThread
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.models import ChatThread
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.langgraph_invoke import AgentInvokeOutcome
 from apps.tenant_app_service.chat.application.runs.closure import RunClosureRollup, apply_run_closure
 from apps.tenant_app_service.chat.application.runs.invoke_closure import closure_outcome_from_invoke

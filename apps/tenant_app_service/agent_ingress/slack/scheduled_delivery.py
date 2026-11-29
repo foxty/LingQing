@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.config import get_settings
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort, SlackWebClient
 from apps.tenant_app_service.agent_ingress.slack.feedback_delivery import (
     post_slack_reply_with_feedback,
@@ -48,7 +48,7 @@ async def deliver_scheduled_agent_run_to_slack(
 
     from sqlalchemy import select
 
-    from apps.shared.db.models import AgentIngressEndpoint
+    from apps.shared.infra.db.models import AgentIngressEndpoint
 
     result = await db_session.execute(select(AgentIngressEndpoint).where(AgentIngressEndpoint.id == link.endpoint_id))
     endpoint = result.scalar_one_or_none()

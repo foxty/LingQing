@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
 from apps.tenant_app_service.agent_ingress.slack.ingress_http import slack_events_ingress_http_response
 from apps.tenant_app_service.agent_ingress.slack.ingress_results import (
     SlackEventsIngressResultKind,

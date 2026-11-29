@@ -7,7 +7,7 @@ import pytest
 
 from apps.shared.common.exceptions import ValidationError
 from apps.shared.external_systems.data_source.service import DataSourceService
-from apps.shared.db.models import DataSource
+from apps.shared.infra.db.models import DataSource
 from apps.shared.common.domain.actor import ActorContext
 
 

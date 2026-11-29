@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.audit_event.event_types import TenantAuditEventType
-from apps.shared.db.models import AuditEvent, Tenant
+from apps.shared.infra.db.models import AuditEvent, Tenant
 from apps.tenant_app_service.audit.service import (
     AUDIT_EXPORT_HEADERS,
     AuditExportStats,

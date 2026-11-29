@@ -24,7 +24,7 @@ from apps.shared.external_identity.domain import (
     decide_bind,
 )
 from apps.shared.external_identity.repository import ExternalIdentityRepository
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

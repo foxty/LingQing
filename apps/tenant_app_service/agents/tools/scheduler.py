@@ -9,7 +9,8 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.shared.notification.domain import NotificationChannelType, is_valid_notification_channel
 from apps.shared.tasks.adapters import scheduled_task_to_response_payload
 from apps.shared.tasks.domain import (
@@ -28,7 +29,6 @@ from apps.shared.tasks.domain import (
 )
 from apps.shared.tasks.scheduling import compute_next_run_at, normalize_schedule_spec
 from apps.shared.tasks.service import ScheduledTaskService
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.tool_rbac import tool_rbac_denied
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult

@@ -9,7 +9,7 @@ from sqlalchemy import select
 from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError
 from apps.shared.external_systems.data_source.repository import AssetMetadataRepository, DataSourceRepository
 from apps.shared.external_systems.data_source.service import DataSourceService
-from apps.shared.db.models import AclGrant, AssetMetadata, ResourceAcl, ResourceIndex, User
+from apps.shared.infra.db.models import AclGrant, AssetMetadata, ResourceAcl, ResourceIndex, User
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import ABAC_ACTION_READ, RESOURCE_TYPE_ASSET
 from tests.helpers.data_source_fixtures import (

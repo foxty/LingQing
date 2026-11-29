@@ -7,7 +7,7 @@ from typing import Any
 from apps.shared.common.secrets.engines import strip_template
 from apps.shared.common.secrets.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
 from apps.shared.common.secrets.secret_policy import TemplateStripPolicy
-from apps.shared.utils.field_cipher import strip_sensitive_fields
+from apps.shared.infra.crypto.field_cipher import strip_sensitive_fields
 
 OAUTH2_ACTOR_TOKEN_STRIP_KEYS: frozenset[str] = frozenset({"token", "access_token", "refresh_token"})
 

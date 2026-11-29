@@ -1,6 +1,6 @@
 """Adapters for report domain conversions."""
 
-from apps.shared.db.models import Report
+from apps.shared.infra.db.models import Report
 from apps.shared.report.domain import ReportDomain, ReportFormat
 from apps.shared.report.schemas import ReportDTO
 

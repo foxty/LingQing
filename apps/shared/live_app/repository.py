@@ -6,7 +6,7 @@ from sqlalchemy.orm import selectinload
 
 from apps.shared.artifact.domain import ArtifactType
 from apps.shared.artifact.mixins import ArtifactAwareMixin
-from apps.shared.db.models import LiveApp
+from apps.shared.infra.db.models import LiveApp
 
 
 class LiveAppRepository(ArtifactAwareMixin):

@@ -65,7 +65,7 @@ class HttpChromaBackend(VectorStoreBackend):
         self.tenant_id = tenant_id
         self.embeddings = embeddings
         self.collection_name = f"{EnvConfig.CHROMA_COLLECTION_PREFIX}{tenant_id}"
-        from apps.shared.utils.logger import get_logger
+        from apps.shared.infra.logging import get_logger
 
         self._logger = get_logger(__name__)
         self._logger.info(

@@ -19,7 +19,7 @@ pytestmark = pytest.mark.asyncio
 
 
 async def _tenant_and_source(db):
-    from apps.shared.db.models import Tenant
+    from apps.shared.infra.db.models import Tenant
 
     tenant = Tenant(name=f"T-{uuid4().hex[:6]}", slug=f"t-{uuid4().hex[:6]}", status="active")
     db.add(tenant)
@@ -35,7 +35,7 @@ async def _tenant_and_source(db):
 
 
 async def _member(db, tenant_id: int, email: str):
-    from apps.shared.db.models import TenantMembership, User
+    from apps.shared.infra.db.models import TenantMembership, User
 
     user = User(
         username=f"u-{uuid4().hex[:6]}",

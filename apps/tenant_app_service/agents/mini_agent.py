@@ -10,7 +10,7 @@ Can be called from:
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.core import TenantAwareService
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext, AgentUserContext
 from apps.tenant_app_service.agents.mini import MiniAgentConfig, MiniAgentExecutor
 from apps.tenant_app_service.agents.system_agent_config import get_config_loader

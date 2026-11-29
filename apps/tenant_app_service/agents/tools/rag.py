@@ -22,9 +22,9 @@ from apps.shared.common.domain.types import (
 )
 from apps.shared.common.exceptions import DomainException
 from apps.shared.common.pagination import PaginationRequest
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.shared.search import SearchService
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult
 

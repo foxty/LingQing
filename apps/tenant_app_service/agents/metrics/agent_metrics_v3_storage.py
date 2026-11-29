@@ -16,9 +16,9 @@ from abc import ABC, abstractmethod
 from collections import defaultdict
 from datetime import datetime
 
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.shared.observability import EventType, MetricsEvent, SessionMetrics
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

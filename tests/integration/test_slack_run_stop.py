@@ -9,7 +9,7 @@ from uuid import uuid4
 
 import pytest
 
-from apps.shared.db.models import ChatThread
+from apps.shared.infra.db.models import ChatThread
 from apps.shared.external_identity.repository import ExternalIdentityRepository
 from apps.tenant_app_service.agent_ingress.slack import chat_turn_runner as chat_turn_runner_module
 from apps.tenant_app_service.agent_ingress.slack.domain import SlackMessageEvent

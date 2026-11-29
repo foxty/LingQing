@@ -9,9 +9,9 @@ from apps.config import get_file_storage
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.core.auth import require_permission
 from apps.shared.core.transaction import transaction
-from apps.shared.db.session import get_db
 from apps.shared.document.sync_schemas import GoogleDriveSourceConfigRequest, GoogleDriveSourceConfigResponse
 from apps.shared.document.sync_service import DocumentSyncService
+from apps.shared.infra.db.session import get_db
 from apps.shared.infra.storage import FileStorage
 from apps.shared.schemas.user import UserDTO
 

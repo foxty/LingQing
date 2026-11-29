@@ -1,0 +1,99 @@
+"""Filesystem text search helpers (grep under a rooted directory)."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Any
+
+DEFAULT_GREP_MAX_MATCHES = 100
+MAX_GREP_MAX_MATCHES = 500
+DEFAULT_GREP_MAX_FILE_BYTES = 512_000
+MAX_GREP_LINE_CHARS = 500
+
+
+def resolve_path_under_root(root: Path, relative_path: str, *, root_label: str = "root") -> Path:
+    """Resolve a relative path and ensure it stays under ``root``."""
+    rel_path = Path(relative_path)
+    if rel_path.is_absolute():
+        raise ValueError(f"Path '{relative_path}' must be relative to {root_label}")
+    root_resolved = root.resolve()
+    target = (root_resolved / rel_path).resolve()
+    if not str(target).startswith(str(root_resolved)):
+        raise ValueError(f"Path '{relative_path}' is outside {root_label}")
+    return target
+
+
+def list_relative_files(root: Path) -> list[str]:
+    """List file paths relative to ``root`` (sorted posix paths)."""
+    root_resolved = root.resolve()
+    files: list[str] = []
+    for path in root_resolved.rglob("*"):
+        if path.is_file():
+            files.append(path.relative_to(root_resolved).as_posix())
+    files.sort()
+    return files
+
+
+def grep_files_under_root(
+    root: Path,
+    relative_paths: Sequence[str],
+    pattern: str,
+    *,
+    resolve_relative: Callable[[Path, str], Path],
+    case_insensitive: bool = False,
+    max_matches: int = DEFAULT_GREP_MAX_MATCHES,
+    max_file_bytes: int = DEFAULT_GREP_MAX_FILE_BYTES,
+    max_line_chars: int = MAX_GREP_LINE_CHARS,
+    allowed_suffixes: frozenset[str] | None = None,
+) -> dict[str, Any]:
+    """Search UTF-8 file contents under ``root`` using a Python regex.
+
+    ``relative_paths`` are traversed in sorted order. Files outside ``allowed_suffixes``
+    (when set) are skipped. Oversized or unreadable files are skipped without failing.
+    """
+    raw = (pattern or "").strip()
+    if not raw:
+        raise ValueError("pattern must not be empty")
+
+    capped = min(max(1, int(max_matches)), MAX_GREP_MAX_MATCHES)
+    try:
+        rx = re.compile(raw, flags=re.IGNORECASE if case_insensitive else 0)
+    except re.error as e:
+        raise ValueError(f"Invalid regex: {e}") from e
+
+    matches: list[dict[str, Any]] = []
+    truncated = False
+    root_resolved = root.resolve()
+
+    for rel in sorted(relative_paths):
+        if truncated:
+            break
+        try:
+            file_path = resolve_relative(root_resolved, rel)
+        except ValueError:
+            continue
+        if allowed_suffixes is not None and file_path.suffix.lower() not in allowed_suffixes:
+            continue
+        try:
+            st = file_path.stat()
+        except OSError:
+            continue
+        if st.st_size > max_file_bytes:
+            continue
+        try:
+            text = file_path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for line_no, line in enumerate(text.splitlines(), start=1):
+            if rx.search(line):
+                line_out = line if len(line) <= max_line_chars else line[:max_line_chars] + "…"
+                matches.append({"path": rel, "line": line_no, "text": line_out})
+                if len(matches) >= capped:
+                    truncated = True
+                    break
+        if truncated:
+            break
+
+    return {"pattern": raw, "matches": matches, "truncated": truncated}

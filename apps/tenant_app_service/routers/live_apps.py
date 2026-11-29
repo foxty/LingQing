@@ -11,12 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.core.auth import get_current_user, require_permission
-from apps.shared.db.session import get_db
 from apps.shared.external_systems.api_connector.schemas import (
     ApiOperationCallRequest,
     ApiOperationCallResponse,
 )
 from apps.shared.external_systems.application.wiring import api_connector_execution_service
+from apps.shared.infra.db.session import get_db
 from apps.shared.live_app.schemas import (
     LiveAppListDTO,
     LiveAppMutateRequestDTO,

@@ -16,9 +16,11 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.common.secrets.secret_wire import mask_secret_for_display
-from apps.shared.db.models import Tenant
+from apps.shared.infra.crypto.field_cipher import FieldCipher
+from apps.shared.infra.db.models import Tenant
 from apps.shared.infra.llm.llm_model_resolver import create_chat_model, create_embeddings
 from apps.shared.infra.llm.provider_catalog import get_provider_catalog
+from apps.shared.infra.logging import get_logger
 from apps.shared.llm_providers.catalog_dtos import ModelCategory
 from apps.shared.llm_providers.context_window import normalize_model_params
 from apps.shared.llm_providers.domain import (
@@ -46,8 +48,6 @@ from apps.shared.llm_providers.runtime_config import (
     seed_provider_config_from_catalog,
     seed_reasoning_config_from_catalog,
 )
-from apps.shared.utils.field_cipher import FieldCipher
-from apps.shared.utils.logger import get_logger
 
 logger = get_logger(__name__)
 

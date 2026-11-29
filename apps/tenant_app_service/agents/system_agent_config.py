@@ -22,7 +22,7 @@ import yaml
 from langchain_core.tools import BaseTool
 
 import apps.tenant_app_service.agents.tools as tools_package
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.domain import AgentLoadedConfig
 from apps.tenant_app_service.agents.mini.domain import (
     Classification,

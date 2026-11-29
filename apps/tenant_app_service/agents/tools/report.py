@@ -5,9 +5,9 @@ from langchain_core.tools import tool
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.common.domain.actor import ActorContext
+from apps.shared.infra.logging import get_logger
 from apps.shared.report.domain import ReportFormat
 from apps.shared.report.service import ReportService
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.tool_rbac import tool_rbac_denied
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult

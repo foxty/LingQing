@@ -35,9 +35,9 @@ from typing import Any
 from langchain_core.messages import AIMessage
 
 from apps.config import EnvConfig
+from apps.shared.infra.logging import get_logger
 from apps.shared.observability.domain import format_model_label
 from apps.shared.observability.token_breakdown import parse_usage_breakdown
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext, PromptContextStats
 from apps.tenant_app_service.agents.metrics.agent_metrics_v3 import (
     CallStatus,

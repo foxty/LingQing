@@ -8,7 +8,7 @@ from uuid import uuid4
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import AgentRun as AgentRunRow
+from apps.shared.infra.db.models import AgentRun as AgentRunRow
 from apps.tenant_app_service.chat.domain.agent_run.state import AgentRunState
 from apps.tenant_app_service.chat.domain.agent_run.status import (
     ACTIVE_AGENT_RUN_STATUSES,

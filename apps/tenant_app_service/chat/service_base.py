@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.shared.artifact.repository import ArtifactRepository
 from apps.shared.common.exceptions import AuthorizationError
 from apps.shared.core.base_service import TenantAwareService
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agent_pool import get_agent_pool
 from apps.tenant_app_service.chat.infrastructure.persistence.thread_repository import ThreadRepository
 from apps.tenant_app_service.tenant.adapters import db_tenant_to_domain

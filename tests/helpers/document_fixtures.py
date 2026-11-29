@@ -1,6 +1,6 @@
 """Test helpers for document collection fixtures."""
 
-from apps.shared.db.models import Document, DocumentCollection, Tenant, User
+from apps.shared.infra.db.models import Document, DocumentCollection, Tenant, User
 
 
 async def create_tenant_user(session, *, tenant_name: str, username: str, role: str = "member"):

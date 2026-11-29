@@ -208,7 +208,7 @@ class EnvConfig:
     @classmethod
     def validate(cls):
         """Validate critical environment variables."""
-        from apps.shared.utils.logger import get_logger
+        from apps.shared.infra.logging import get_logger
 
         logger = get_logger(__name__)
         errors = []
@@ -292,8 +292,8 @@ def get_file_storage():
     if _file_storage_instance is not None:
         return _file_storage_instance
 
+    from apps.shared.infra.logging import get_logger
     from apps.shared.infra.storage.file_storage import LocalFileStorage, S3FileStorage
-    from apps.shared.utils.logger import get_logger
 
     logger = get_logger(__name__)
 

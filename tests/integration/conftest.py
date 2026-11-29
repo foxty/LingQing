@@ -302,7 +302,7 @@ def route_app_db_session_to_integration(pg_async_db_session, monkeypatch):
         yield pg_async_db_session
 
     for module_path in (
-        "apps.shared.db.session.app_db_session",
+        "apps.shared.infra.db.session.app_db_session",
         "apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter.app_db_session",
         "apps.tenant_app_service.chat.turn_db.app_db_session",
     ):
@@ -315,7 +315,7 @@ def route_app_db_session_to_integration(pg_async_db_session, monkeypatch):
 @pytest_asyncio.fixture
 async def sample_tenant_user_thread(pg_async_db_session):
     """Insert Tenant + User + ChatThread and return (thread, tenant_id, user_id)."""
-    from apps.shared.db.models import ChatThread, Tenant, User
+    from apps.shared.infra.db.models import ChatThread, Tenant, User
 
     tenant = Tenant(name="Integration Tenant", slug="integration-tenant", status="active")
     pg_async_db_session.add(tenant)
@@ -364,8 +364,8 @@ async def slack_test_setup(pg_async_db_session: AsyncSession, monkeypatch):
 
     from jose import jwt
 
-    from apps.shared.db.session import get_db
-    from apps.shared.db.models import Tenant, TenantMembership, User
+    from apps.shared.infra.db.session import get_db
+    from apps.shared.infra.db.models import Tenant, TenantMembership, User
     from apps.tenant_app_service.server import app
     from apps.tenant_app_service.agent_ingress.slack.client import SlackWebClient
     from apps.tenant_app_service.agent_ingress.slack.repository import SlackRepository
@@ -383,7 +383,7 @@ async def slack_test_setup(pg_async_db_session: AsyncSession, monkeypatch):
     from apps.tenant_app_service.agent_ingress.slack import ingress_router as ingress_router_module
 
     original_app_db_session = ingress_router_module.__dict__.get("app_db_session")
-    from apps.shared.db import session as _db_session_module
+    from apps.shared.infra.db import session as _db_session_module
 
     _db_session_module.app_db_session = fake_app_db_session
     from apps.tenant_app_service.chat.application import turn_flow as turn_flow_module
@@ -508,7 +508,7 @@ async def slack_test_setup(pg_async_db_session: AsyncSession, monkeypatch):
             # Allow the email domains used by test Slack users through the
             # tenant login-domain allowlist (empty list means deny-all).
             # Domain names are globally unique, so suffix them per tenant.
-            from apps.shared.db.models import TenantLoginDomain
+            from apps.shared.infra.db.models import TenantLoginDomain
 
             for base in ("test.local", "external.com"):
                 domain = f"{base}.{suffix}"

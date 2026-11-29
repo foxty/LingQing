@@ -5,7 +5,7 @@ import pytest
 from apps.shared.common.exceptions import ValidationError
 from apps.shared.external_systems.data_source.config_secrets_policy import DATA_SOURCE_CONFIG_POLICY
 from apps.shared.common.secrets.integration_secret_keys import INTEGRATION_SECRET_LEAF_KEYS
-from apps.shared.utils.field_cipher import FieldCipher, strip_sensitive_fields
+from apps.shared.infra.crypto.field_cipher import FieldCipher, strip_sensitive_fields
 
 
 class TestFieldCipherEncryptDecrypt:

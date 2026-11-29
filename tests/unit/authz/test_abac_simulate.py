@@ -12,7 +12,7 @@ async def test_simulate_allows_when_expression_matches(async_db_session):
     tenant, user = await create_tenant_user(async_db_session, tenant_name="tenant_sim_allow", username="sim_u1")
     collection = await create_document_collection(async_db_session, tenant_id=tenant.id, owner_id=user.id)
 
-    from apps.shared.db.models import TagBinding, TagKey, TagValue
+    from apps.shared.infra.db.models import TagBinding, TagKey, TagValue
 
     tag_key = TagKey(id=1, tenant_id=tenant.id, name="dept", description=None)
     async_db_session.add(tag_key)

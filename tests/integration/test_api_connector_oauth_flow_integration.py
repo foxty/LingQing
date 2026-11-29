@@ -12,8 +12,8 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from apps.shared.db.models import Tenant, User
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.models import Tenant, User
+from apps.shared.infra.db.session import get_db
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.external_systems.api_connector.domain import RatePolicyDomain
@@ -25,7 +25,7 @@ from apps.shared.external_systems.credentials.resolver import IntegrationCredent
 from apps.shared.external_systems.domain.types import USER_CONNECTION_CONNECTED
 from apps.shared.external_systems.oauth.flow import IntegrationOAuthFlow
 from apps.shared.infra.oauth import OAuth2TokenClient, OAuthTokenSet
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 from apps.tenant_app_service.server import app
 
 

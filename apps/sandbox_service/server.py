@@ -22,7 +22,7 @@ from apps.shared.common.data_paths import (
     get_tenant_skill_packages_dir,
     get_tenant_skills_dir,
 )
-from apps.shared.sandbox.schemas import (
+from apps.shared.infra.sandbox.schemas import (
     SandboxExecuteRequest,
     SandboxExecuteRequestContext,
     SandboxExecuteResponse,

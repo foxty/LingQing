@@ -4,7 +4,7 @@ import pytest
 import pytest_asyncio
 
 from apps.shared.artifact.repository import ArtifactRepository
-from apps.shared.db.models import Artifact, ArtifactLink, ChatThread
+from apps.shared.infra.db.models import Artifact, ArtifactLink, ChatThread
 
 pytestmark = pytest.mark.integration
 
@@ -276,7 +276,7 @@ class TestArtifactRepository:
 @pytest_asyncio.fixture
 async def sample_thread_with_user(async_db_session):
     """Create a sample ChatThread with tenant and user for testing."""
-    from apps.shared.db.models import Tenant, User
+    from apps.shared.infra.db.models import Tenant, User
 
     tenant = Tenant(
         name="Test Tenant",

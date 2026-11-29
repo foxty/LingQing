@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
 from apps.tenant_app_service.integration_oauth_callback import handle_integration_oauth_callback
 
 router = APIRouter(prefix="/integrations/oauth", tags=["integrations-oauth"])

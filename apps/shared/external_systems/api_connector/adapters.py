@@ -9,7 +9,6 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from apps.shared.db.models import ApiConnector, ApiOperationIndex
 from apps.shared.external_systems.api_connector.auth_config_secrets_policy import (
     decrypt_auth_config_from_storage,
     redact_auth_config_for_api,
@@ -47,7 +46,8 @@ from apps.shared.external_systems.api_connector.schemas import (
     ApiRatePolicySchema,
 )
 from apps.shared.external_systems.domain.types import effective_credential_mode
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
+from apps.shared.infra.db.models import ApiConnector, ApiOperationIndex
 
 
 def auth_config_to_dict(auth_config: Any) -> dict[str, Any]:

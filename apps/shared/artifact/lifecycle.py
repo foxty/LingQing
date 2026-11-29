@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.artifact.domain import ArtifactType
 from apps.shared.artifact.repository import ArtifactRepository
-from apps.shared.db.models import Artifact
+from apps.shared.infra.db.models import Artifact
 
 
 class ArtifactLifecycle:

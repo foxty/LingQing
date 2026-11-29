@@ -3,7 +3,7 @@
 import pytest
 
 from apps.shared.auth.membership_access import MembershipStatus, UserAccountStatus
-from apps.shared.db.models import Tenant, TenantMembership, User
+from apps.shared.infra.db.models import Tenant, TenantMembership, User
 from apps.tenant_app_service.sso.login_service import SsoLoginService
 
 pytestmark = pytest.mark.asyncio

@@ -16,7 +16,7 @@ from sqlalchemy.pool import NullPool
 from apps.shared.authz import DEFAULT_ROLE_PERMISSIONS
 from sqlalchemy import select
 
-from apps.shared.db.models import AssetMetadata, DataSource, Tenant, TenantMembership, User
+from apps.shared.infra.db.models import AssetMetadata, DataSource, Tenant, TenantMembership, User
 from apps.tenant_app_service.server import app
 
 TEST_SECRET_KEY = "test-secret-key"
@@ -55,7 +55,7 @@ def mock_jwt_token():
 @pytest_asyncio.fixture
 async def upload_csv_test_setup(async_db_session: AsyncSession, mock_jwt_token):
     """Setup tenant/users/tokens, managed data source, and DB override."""
-    from apps.shared.db.session import get_db
+    from apps.shared.infra.db.session import get_db
 
     session_url = async_db_session.bind.engine.url.render_as_string(hide_password=False)
     url = async_db_session.bind.engine.url

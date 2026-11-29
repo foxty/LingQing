@@ -16,7 +16,7 @@ from apps.shared.external_systems.data_source.user_oauth import (
     user_credential_auth_type_from_config,
     validate_databricks_user_oauth_settings,
 )
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 _CIPHER_KEY = "synthetic-ds-oauth-config-key"
 

@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.shared.external_systems.data_source.asset_metadata_service import AssetMetadataService
 from apps.shared.external_systems.data_source.domain import AssetMetadataDomain
 from apps.shared.external_systems.data_source.schemas import RAGSourceType
-from apps.shared.db.models import AssetMetadata, DataSource, Tenant, User
+from apps.shared.infra.db.models import AssetMetadata, DataSource, Tenant, User
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.tasks.domain import TaskExecutionContext
 from apps.shared.common.domain.value_objects import AssetMetaVO, AssetType, ColumnVO, DataType

@@ -12,7 +12,7 @@ from apps.shared.infra.analytics_db.errors import InvalidConfigurationError
 from apps.shared.infra.analytics_db.postgres_manager import PostgresManager
 from apps.shared.infra.analytics_db.relational_db_manager import RelationalDBManager
 from apps.shared.infra.analytics_db.sqlite_manager import SQLiteManager
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

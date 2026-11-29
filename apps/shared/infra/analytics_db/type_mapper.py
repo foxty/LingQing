@@ -1,7 +1,7 @@
 """SQL type normalization utility for mapping dialect-specific types to DataType enum."""
 
 from apps.shared.common.domain.value_objects import DataType
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

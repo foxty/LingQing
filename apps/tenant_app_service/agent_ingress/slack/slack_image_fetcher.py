@@ -13,7 +13,7 @@ from apps.shared.chart.service import ChartService
 from apps.shared.chart.storage import CHART_IMAGE_FORMAT_PNG
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.document.service import DocumentService
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agent_ingress.slack.slack_image_refs import SlackImageUploadSource
 
 logger = get_logger(__name__)

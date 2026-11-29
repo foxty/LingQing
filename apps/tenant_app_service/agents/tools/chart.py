@@ -11,7 +11,7 @@ from langchain_core.tools import tool
 
 from apps.shared.chart.renderer import render_chart
 from apps.shared.chart.types import AgentChartInputType
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.chart_support import (
     assert_data_source_allowed,

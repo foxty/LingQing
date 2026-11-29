@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import pytest
 
-from apps.shared.db.models import Tenant, User
+from apps.shared.infra.db.models import Tenant, User
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.external_systems.api_connector.domain import RatePolicyDomain

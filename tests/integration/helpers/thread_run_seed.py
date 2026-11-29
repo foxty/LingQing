@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import AgentRun, ChatThread
+from apps.shared.infra.db.models import AgentRun, ChatThread
 from apps.tenant_app_service.chat.domain import AgentRunStatus
 from apps.tenant_app_service.chat.infrastructure.persistence.agent_run_repository import AgentRunRepository
 from apps.tenant_app_service.chat.infrastructure.persistence.main_message_repository import MainMessageRepository
@@ -137,7 +137,7 @@ async def seed_session_run_with_run_messages(
             row.updated_at = created_at
             await session.flush()
 
-    from apps.shared.db.models import AgentRunMessage
+    from apps.shared.infra.db.models import AgentRunMessage
 
     for idx, spec in enumerate(run_messages):
         msg_ts = ts + timedelta(seconds=idx + 1)

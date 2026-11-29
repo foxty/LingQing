@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import LLMModelProfile, LLMProvider
+from apps.shared.infra.db.models import LLMModelProfile, LLMProvider
 from apps.shared.llm_providers.domain import (
     LLMModelProfileDomain,
     LLMProviderDomain,

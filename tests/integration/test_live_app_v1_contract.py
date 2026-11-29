@@ -19,8 +19,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 from apps.shared.core.auth import get_current_user
-from apps.shared.db.models import DataSource, Tenant, User
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.models import DataSource, Tenant, User
+from apps.shared.infra.db.session import get_db
 from apps.shared.live_app.service import LiveAppService
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.server import app

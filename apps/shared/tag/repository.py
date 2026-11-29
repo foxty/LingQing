@@ -5,8 +5,8 @@ from __future__ import annotations
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.base_repository import BaseRepository
-from apps.shared.db.models import ResourceTagConfig, TagBinding, TagKey, TagValue
+from apps.shared.infra.db.base_repository import BaseRepository
+from apps.shared.infra.db.models import ResourceTagConfig, TagBinding, TagKey, TagValue
 
 
 class TagKeyRepository(BaseRepository[TagKey]):

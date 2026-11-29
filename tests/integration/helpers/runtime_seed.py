@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import Agent, ChatThread, Tenant, User
+from apps.shared.infra.db.models import Agent, ChatThread, Tenant, User
 
 if TYPE_CHECKING:
     from apps.tenant_app_service.agents.domain import AgentRuntimeContext

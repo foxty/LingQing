@@ -6,10 +6,10 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
 from apps.shared.common.domain.value_objects import DataSourceType
-from apps.shared.db.base_repository import BaseRepository
-from apps.shared.db.models import AssetMetadata, DataSource
 from apps.shared.external_systems.data_source.domain import AssetMetadataDomain
 from apps.shared.external_systems.domain.types import CREDENTIAL_MODE_SHARED, CredentialModeStr
+from apps.shared.infra.db.base_repository import BaseRepository
+from apps.shared.infra.db.models import AssetMetadata, DataSource
 
 
 class DataSourceRepository(BaseRepository[DataSource]):

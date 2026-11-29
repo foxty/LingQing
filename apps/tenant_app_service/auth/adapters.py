@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from apps.shared.db import models as db_models
+from apps.shared.infra.db import models as db_models
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.auth.domain import UserAuthDomain, UserDomain, UserPreferences
 from apps.tenant_app_service.auth.schemas import (

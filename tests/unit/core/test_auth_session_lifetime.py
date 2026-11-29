@@ -9,7 +9,7 @@ from starlette.requests import Request
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.core import auth as auth_module
 from apps.shared.core.auth import get_current_user, require_permission, require_permission_released
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.session import get_db
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.routers.chat import chat, chat_stream, get_session_metrics
 from apps.tenant_app_service.routers.dashboard import query_dashboard_widget_data

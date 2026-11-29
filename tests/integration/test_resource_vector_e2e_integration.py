@@ -26,8 +26,8 @@ from sqlalchemy.pool import NullPool
 
 from apps.shared.core.auth import get_current_user
 from apps.shared.external_systems.data_source.schemas import RAGSourceType
-from apps.shared.db.models import DataSource, Document, DocumentCollection, Tenant, User
-from apps.shared.db.session import get_db
+from apps.shared.infra.db.models import DataSource, Document, DocumentCollection, Tenant, User
+from apps.shared.infra.db.session import get_db
 from apps.shared.tasks.domain import TaskExecutionContext
 from apps.shared.infra.rag.chroma_backend import get_vector_backend as build_vector_backend
 from apps.shared.infra.rag.rag_manager import RAGManager

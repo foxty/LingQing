@@ -4,8 +4,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
-from apps.shared.db.base_repository import BaseRepository
-from apps.shared.db.models import Agent
+from apps.shared.infra.db.base_repository import BaseRepository
+from apps.shared.infra.db.models import Agent
 
 
 class AgentCatalogRepository(BaseRepository[Agent]):

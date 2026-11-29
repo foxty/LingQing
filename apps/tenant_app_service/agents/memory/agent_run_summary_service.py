@@ -4,9 +4,9 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langchain_core.tools import BaseTool
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.shared.infra.logging import get_logger
 from apps.shared.llm_providers.context_limits import ContextLimits, resolve_context_limits
 from apps.shared.llm_providers.service import LLMProviderConfigService
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agents.ports.agent_run_port import AgentRunPort
 from apps.tenant_app_service.agents.token_counter import count_tokens
 

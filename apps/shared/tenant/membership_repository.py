@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.common.domain.membership import MembershipStatus, UserAccountStatus
-from apps.shared.db.models import TenantMembership, User
+from apps.shared.infra.db.models import TenantMembership, User
 
 
 class TenantMembershipRepository:

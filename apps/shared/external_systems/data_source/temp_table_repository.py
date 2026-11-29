@@ -5,8 +5,8 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.base_repository import BaseRepository
-from apps.shared.db.models import TempTableMetadata
+from apps.shared.infra.db.base_repository import BaseRepository
+from apps.shared.infra.db.models import TempTableMetadata
 
 
 class TempTableRepository(BaseRepository[TempTableMetadata]):

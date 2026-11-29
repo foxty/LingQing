@@ -6,10 +6,10 @@ import asyncio
 from dataclasses import dataclass
 from typing import AsyncIterator
 
-from apps.shared.db.models import Agent
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.models import Agent
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.shared.schemas.user import UserDTO
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.chat.schemas import ChatRequest, SimpleMessage
 from apps.tenant_app_service.chat.thread_run_service import ThreadRunService
 from apps.tenant_app_service.chat.turn_service import ChatTurnService

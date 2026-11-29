@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import AuditEvent, Tenant
+from apps.shared.infra.db.models import AuditEvent, Tenant
 from apps.shared.live_app.domain import LiveAppAuditEventType
 from apps.shared.live_app.service import LiveAppService
 

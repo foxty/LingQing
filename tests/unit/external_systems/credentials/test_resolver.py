@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from apps.shared.common.exceptions import IntegrationNotConnectedError
-from apps.shared.db.models import DataSource, UserIntegrationCredential
+from apps.shared.infra.db.models import DataSource, UserIntegrationCredential
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.external_systems.credentials.domain import (
     CREDENTIAL_MODE_USER,
@@ -16,7 +16,7 @@ from apps.shared.external_systems.credentials.domain import (
 from apps.shared.external_systems.credentials.resolver import IntegrationCredentialResolver
 from apps.shared.external_systems.data_source.config_secrets_policy import prepare_data_source_config_for_storage
 from apps.shared.external_systems.credentials.user_secrets_policy import prepare_user_binding_secrets_for_storage
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 
 
 @pytest.mark.asyncio

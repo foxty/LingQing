@@ -9,7 +9,7 @@ from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.common.exceptions import AuthenticationError, ResourceNotFoundError, ValidationError
 from apps.shared.external_systems.oauth import IntegrationOAuthFlow
 from apps.shared.external_systems.oauth.flow import append_oauth_error_hints
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

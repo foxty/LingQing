@@ -12,10 +12,10 @@ from langchain_core.tools import tool
 
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import AuthorizationError, ValidationError
-from apps.shared.db.session import app_db_session
 from apps.shared.external_systems.data_source import DataSourceService
 from apps.shared.external_systems.data_source.repository import AssetMetadataRepository, DataSourceRepository
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult
 

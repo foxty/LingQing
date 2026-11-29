@@ -5,12 +5,12 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import DocumentSourceProvider
 from apps.shared.document.sync_types import (
     DEFAULT_DOCUMENT_SOURCE_PROVIDER,
     SENSITIVE_PROVIDER_CONFIG_FIELDS,
 )
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
+from apps.shared.infra.db.models import DocumentSourceProvider
 
 
 class DocumentSourceProviderRepository:

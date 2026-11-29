@@ -6,7 +6,7 @@ are encrypted at rest and never appear in the decrypted response surface.
 
 import pytest
 
-from apps.shared.utils.field_cipher import FieldCipher
+from apps.shared.infra.crypto.field_cipher import FieldCipher
 from apps.tenant_app_service.agent_ingress.slack.dtos import SlackIntegrationResponse
 
 

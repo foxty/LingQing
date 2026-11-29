@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.db.models import TaskRun
+from apps.shared.infra.db.models import TaskRun
 
 
 class TaskRunRepository:

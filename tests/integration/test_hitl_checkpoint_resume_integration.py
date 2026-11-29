@@ -9,7 +9,7 @@ import pytest_asyncio
 from langchain_core.messages import AIMessage
 from sqlalchemy import select
 
-from apps.shared.db.models import Agent, AgentRunMessage, HitlApproval
+from apps.shared.infra.db.models import Agent, AgentRunMessage, HitlApproval
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.agent_pool import get_agent_pool
 from apps.tenant_app_service.agents.agent_base import AgentBase

@@ -7,8 +7,8 @@ from typing import Protocol
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 
-from apps.shared.db.models import AgentRunMessage, ChatMessage
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.models import AgentRunMessage, ChatMessage
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 

@@ -490,7 +490,7 @@ async def test_dispatch_sandbox_task_includes_input_params(monkeypatch):
     """Test that _dispatch_sandbox_task correctly passes input_params in the command."""
     from datetime import datetime, timezone
 
-    from apps.shared.sandbox.client import SandboxResult
+    from apps.shared.infra.sandbox.client import SandboxResult
     from apps.shared.tasks.domain import TASK_TYPE_SKILL_CALL, ScheduledTaskDomain
 
     domain_task = ScheduledTaskDomain(
@@ -551,7 +551,7 @@ async def test_dispatch_sandbox_task_without_input_params(monkeypatch):
     """Test that _dispatch_sandbox_task handles None input_params gracefully."""
     from datetime import datetime, timezone
 
-    from apps.shared.sandbox.client import SandboxResult
+    from apps.shared.infra.sandbox.client import SandboxResult
     from apps.shared.tasks.domain import TASK_TYPE_SKILL_CALL, ScheduledTaskDomain
 
     domain_task = ScheduledTaskDomain(
@@ -643,7 +643,7 @@ class _FakeSandboxClient:
         self.captured = {}
 
     async def execute(self, command, timeout_seconds, context, working_dir, app_root_subpath):
-        from apps.shared.sandbox.client import SandboxResult
+        from apps.shared.infra.sandbox.client import SandboxResult
 
         self.captured.update(
             command=command,
@@ -957,7 +957,7 @@ async def test_execute_liveapp_job_task_builds_runtime_context(monkeypatch):
         lambda tenant_id, app_id, environment="prod", create=True: "/tmp/fake_path",
     )
     monkeypatch.setattr(
-        "apps.shared.live_app.workspace._bootstrap_python_sdk",
+        "apps.shared.infra.live_app_sdk.bootstrap_python_sdk",
         lambda path: None,
     )
 
@@ -1042,7 +1042,7 @@ async def test_execute_liveapp_job_task_raises_when_app_not_found(monkeypatch):
         "apps.shared.live_app.workspace.get_app_path",
         lambda tenant_id, app_id, environment="prod", create=True: "/tmp/fake",
     )
-    monkeypatch.setattr("apps.shared.live_app.workspace._bootstrap_python_sdk", lambda p: None)
+    monkeypatch.setattr("apps.shared.infra.live_app_sdk.bootstrap_python_sdk", lambda p: None)
 
     class FakeLiveAppRepo:
         def __init__(self, session):

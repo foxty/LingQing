@@ -5,7 +5,7 @@ import json
 import pytest
 from sqlalchemy import select
 
-from apps.shared.db.models import AclGrant, ScheduledTask
+from apps.shared.infra.db.models import AclGrant, ScheduledTask
 from apps.tenant_app_service.agents.tools import scheduler
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult, ToolResultStatus
 from tests.integration.tool_integration_helpers import (

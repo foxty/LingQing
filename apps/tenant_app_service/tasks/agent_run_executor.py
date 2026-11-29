@@ -6,11 +6,11 @@ from sqlalchemy import update
 
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import ValidationError
-from apps.shared.db.models import ScheduledTask
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.models import ScheduledTask
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 from apps.shared.tasks.domain import ScheduledTaskDomain, normalize_agent_run_task_config, parse_agent_run_task_config
 from apps.shared.tasks.execution_service import TaskExecutionResult
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.agent_ingress.slack.scheduled_delivery import (
     SLACK_SCHEDULED_FAILURE_MESSAGE,
     deliver_scheduled_agent_run_to_slack,

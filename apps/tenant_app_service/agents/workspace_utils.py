@@ -18,12 +18,12 @@ from typing import List
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.common.exceptions import ResourceNotFoundError
-from apps.shared.db.session import app_db_session
 from apps.shared.external_systems.data_source.adapters import db_data_source_to_domain
 from apps.shared.external_systems.data_source.domain import DataSourceDomain
 from apps.shared.external_systems.data_source.repository import DataSourceRepository
 from apps.shared.infra.analytics_db import get_db_manager_for_datasource
-from apps.shared.utils.logger import get_logger
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -265,7 +265,7 @@ async def register_temp_table(
         table_name: Temporary table name
         meta_info: Additional metadata (source info, row count, etc.)
     """
-    from apps.shared.db.models import TempTableMetadata
+    from apps.shared.infra.db.models import TempTableMetadata
 
     temp_table_meta = TempTableMetadata(
         tenant_id=tenant_id,

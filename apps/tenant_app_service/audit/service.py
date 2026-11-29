@@ -18,8 +18,8 @@ from apps.shared.audit_event.recorder import (
 )
 from apps.shared.audit_event.repository import DEFAULT_PAGE_SIZE, AuditEventRepository
 from apps.shared.common.structured_export import CsvTableExporter
-from apps.shared.db.models import AuditEvent
-from apps.shared.db.session import app_db_session
+from apps.shared.infra.db.models import AuditEvent
+from apps.shared.infra.db.session import app_db_session
 from apps.shared.schemas.pagination import PaginatedResponse
 from apps.tenant_app_service.audit.schemas import AuditEventItem, AuditEventListResponse
 

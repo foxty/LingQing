@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
-from apps.shared.db.models import AgentRun, AgentRunMessage, Base, ChatMessage, ChatThread
+from apps.shared.infra.db.models import AgentRun, AgentRunMessage, Base, ChatMessage, ChatThread
 from apps.tenant_app_service.agents.agent_base import AgentBase
 from apps.tenant_app_service.chat.conversation_memory_manager import ConversationMemoryManager
 

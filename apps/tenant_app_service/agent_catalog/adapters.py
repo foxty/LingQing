@@ -1,6 +1,6 @@
 """Boundary adapters for the custom agent catalog."""
 
-from apps.shared.db.models import Agent
+from apps.shared.infra.db.models import Agent
 from apps.tenant_app_service.agent_catalog.domain import AgentCapabilityProfile, AssignableSkill, CustomAgent
 from apps.tenant_app_service.agent_catalog.dtos import AgentCapabilityConfigDTO
 from apps.tenant_app_service.agents.custom_agent_loaded_config import resolved_max_loop_iterations

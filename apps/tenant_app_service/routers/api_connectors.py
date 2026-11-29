@@ -9,7 +9,6 @@ from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.core.auth import require_permission
-from apps.shared.db.session import get_db
 from apps.shared.external_systems.api_connector.adapters import auth_config_to_dict, operation_domain_to_response
 from apps.shared.external_systems.api_connector.domain import OperationStatus
 from apps.shared.external_systems.api_connector.schemas import (
@@ -40,12 +39,13 @@ from apps.shared.external_systems.credentials.dtos import (
 from apps.shared.external_systems.credentials.service import UserIntegrationCredentialService
 from apps.shared.external_systems.oauth import IntegrationOAuthFlow
 from apps.shared.external_systems.packs.loader import ApiConnectorPackCatalog
+from apps.shared.infra.db.session import get_db
+from apps.shared.infra.logging import get_logger
 from apps.shared.schemas.pagination import PaginatedResponse
 from apps.shared.schemas.user import UserDTO
 from apps.shared.tag.adapters import domain_tag_value_to_api
 from apps.shared.tag.schemas import TagBindingCreateRequest, TagValueDTO
 from apps.shared.tag.service import TagService
-from apps.shared.utils.logger import get_logger
 from apps.tenant_app_service.routers.integration_pack_schemas import SyncPackResponse
 
 logger = get_logger(__name__)
