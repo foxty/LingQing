@@ -9,8 +9,8 @@ from apps.shared.db.models import ApiConnector, Tenant, User
 from apps.shared.domain.actor import ActorContext
 from apps.shared.external_systems.api_connector.adapters import connector_entity_to_domain
 from apps.shared.external_systems.api_connector.constants import OPERATION_STATUS_STALE
-from apps.shared.external_systems.api_connector.domain import OAuth2AuthConfig, RatePolicyDomain
-from apps.shared.external_systems.api_connector.schemas import InstallPackOAuthInput
+from apps.shared.external_systems.api_connector.domain import BearerAuthConfig, OAuth2AuthConfig, RatePolicyDomain
+from apps.shared.external_systems.api_connector.schemas import InstallPackAuthInput
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
 from apps.shared.external_systems.packs.loader import ApiConnectorPackCatalog
 from apps.shared.external_systems.packs.versioning import build_pack_operation_upstream_key
@@ -28,10 +28,16 @@ async def _install_pack(
     return await service.install_integration_pack_for_actor(
         actor=actor,
         manifest=manifest,
-        oauth=InstallPackOAuthInput(
+        install_auth=InstallPackAuthInput(
             client_id=oauth_fields.get("client_id"),
             client_secret=oauth_fields.get("client_secret"),
             redirect_uri=oauth_fields.get("redirect_uri"),
+            api_key=oauth_fields.get("api_key"),
+            token=oauth_fields.get("token"),
+            username=oauth_fields.get("username"),
+            password=oauth_fields.get("password"),
+            base_url=oauth_fields.get("base_url"),
+            connector_name=oauth_fields.get("connector_name"),
         ),
     )
 
@@ -68,7 +74,7 @@ async def _seed_tenant_admin(async_db_session, *, slug: str) -> tuple[Tenant, Us
 
 
 @pytest.mark.asyncio
-async def test_pack_install_is_idempotent(async_db_session, tmp_path: Path):
+async def test_pack_install_creates_new_connector_each_time(async_db_session, tmp_path: Path):
     (tmp_path / "test-pack.yaml").write_text(
         """
 pack_id: test-api-user
@@ -112,15 +118,22 @@ operations:
     assert len(ops) == 1
     assert ops[0].upstream_key == build_pack_operation_upstream_key("test_search_items")
 
-    connector.agent_instructions = "stale instructions"
-    await async_db_session.flush()
-    repeated_connector, repeated_summary = await _install_pack(service, catalog, actor=actor, pack_id="test-api-user")
+    repeated_connector, repeated_summary = await _install_pack(
+        service,
+        catalog,
+        actor=actor,
+        pack_id="test-api-user",
+        client_id="synthetic-client-2",
+        client_secret="synthetic-secret-2",
+        connector_name="Test API User 2",
+    )
 
-    assert created_connector.id == repeated_connector.id
+    assert repeated_connector.id != created_connector.id
     assert repeated_connector.pack_ref == "test-api-user@1"
-    assert repeated_connector.agent_instructions == "Use focused searches and keep calls read-only."
+    assert repeated_connector.name == "Test API User 2"
     assert repeated_connector.installed_pack_version == "1.0.0"
     assert repeated_summary is not None
+    assert repeated_summary.added == 1
 
 
 @pytest.mark.asyncio
@@ -331,6 +344,29 @@ operations:
 
     assert sync_summary.scopes_changed is True
     assert sync_summary.scopes_expanded is True
+
+
+@pytest.mark.asyncio
+async def test_grafana_pack_install_persists_bearer_and_base_url(async_db_session):
+    tenant, _user, actor = await _seed_tenant_admin(async_db_session, slug="grafana-pack-install")
+    catalog = ApiConnectorPackCatalog()
+    service = ApiConnectorService(tenant.id, async_db_session)
+    created_connector, summary = await _install_pack(
+        service,
+        catalog,
+        actor=actor,
+        pack_id="grafana",
+        token="glsa_synthetic_token",
+        base_url="https://grafana.synthetic.test/api",
+    )
+
+    assert summary.added == 8
+    assert created_connector.auth_type == "bearer"
+    assert created_connector.credential_mode == "shared"
+    assert created_connector.base_url == "https://grafana.synthetic.test/api"
+    row = await service.connector_repo.get_by_id_and_tenant(created_connector.id, tenant.id)
+    domain = connector_entity_to_domain(row, cipher=service.cipher)
+    assert isinstance(domain.auth_config, BearerAuthConfig)
 
 
 @pytest.mark.asyncio

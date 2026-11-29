@@ -40,7 +40,7 @@ def packs_app(monkeypatch):
         tenant_id=1,
         owner_id=1,
         owner_name="admin",
-        name="Slack (user)",
+        name="Slack",
         description="Search Slack",
         base_url="https://slack.com/api",
         auth_type="oauth2",
@@ -79,8 +79,12 @@ def packs_app(monkeypatch):
             manifest_row = MagicMock()
             manifest_row.pack_id = "slack-user"
             manifest_row.version = "1.1.0"
-            manifest_row.connector.name = "Slack (user)"
+            manifest_row.connector.name = "Slack"
             manifest_row.connector.description = "Search Slack"
+            manifest_row.connector.auth_type = "oauth2"
+            manifest_row.connector.credential_mode = "user"
+            manifest_row.connector.base_url_overridable = False
+            manifest_row.icon_key = "slack"
             return [manifest_row]
 
         def get(self, pack_id: str):
@@ -91,8 +95,8 @@ def packs_app(monkeypatch):
         def __init__(self, tenant_id, db_session):
             self.tenant_id = tenant_id
 
-        async def install_integration_pack_for_actor(self, *, actor, manifest, oauth):
-            return await install(actor=actor, manifest=manifest, oauth=oauth)
+        async def install_integration_pack_for_actor(self, *, actor, manifest, install_auth):
+            return await install(actor=actor, manifest=manifest, install_auth=install_auth)
 
     monkeypatch.setattr(integration_packs, "ApiConnectorPackCatalog", _FakeCatalog)
     monkeypatch.setattr(integration_packs, "ApiConnectorService", _FakeConnectorService)
@@ -107,6 +111,7 @@ def test_list_packs_returns_catalog(packs_app):
     body = response.json()
     assert body["items"][0]["pack_id"] == "slack-user"
     assert body["items"][0]["version"] == "1.1.0"
+    assert body["items"][0]["icon_key"] == "slack"
 
 
 def test_install_pack_returns_connector_and_summary(packs_app):
@@ -128,5 +133,5 @@ def test_install_pack_returns_connector_and_summary(packs_app):
     assert body["connector"]["credential_mode"] == "user"
     assert body["sync_summary"]["added"] == 1
     install.assert_awaited_once()
-    oauth = install.await_args.kwargs["oauth"]
-    assert oauth.client_id == "synthetic-client"
+    install_auth = install.await_args.kwargs["install_auth"]
+    assert install_auth.client_id == "synthetic-client"

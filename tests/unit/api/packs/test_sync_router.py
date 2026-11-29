@@ -41,7 +41,7 @@ def sync_pack_app(monkeypatch):
         tenant_id=1,
         owner_id=1,
         owner_name="admin",
-        name="Slack (user)",
+        name="Slack",
         description=None,
         base_url="https://slack.com/api",
         auth_type="oauth2",

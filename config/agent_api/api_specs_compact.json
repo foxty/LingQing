@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-11-28T15:21:34.127137+00:00",
+  "generated_at": "2026-11-29T09:35:55.328361+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -744,13 +744,45 @@
               }
             ],
             "title": "Description"
+          },
+          "auth_type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "api_key",
+              "bearer",
+              "basic",
+              "custom",
+              "oauth2"
+            ],
+            "title": "Auth Type"
+          },
+          "credential_mode": {
+            "type": "string",
+            "enum": [
+              "shared",
+              "user"
+            ],
+            "title": "Credential Mode"
+          },
+          "base_url_overridable": {
+            "type": "boolean",
+            "title": "Base Url Overridable",
+            "default": false
+          },
+          "icon_key": {
+            "type": "string",
+            "title": "Icon Key"
           }
         },
         "type": "object",
         "required": [
           "pack_id",
           "version",
-          "name"
+          "name",
+          "auth_type",
+          "credential_mode",
+          "icon_key"
         ],
         "title": "ApiConnectorPackSummary"
       },
@@ -6126,6 +6158,78 @@
               }
             ],
             "title": "Redirect Uri"
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "connector_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connector Name"
           }
         },
         "type": "object",

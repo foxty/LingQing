@@ -12,6 +12,12 @@ class InstallApiConnectorPackRequest(BaseModel):
     client_id: str | None = Field(default=None, min_length=1)
     client_secret: str | None = Field(default=None, min_length=1)
     redirect_uri: str | None = None
+    api_key: str | None = Field(default=None, min_length=1)
+    token: str | None = Field(default=None, min_length=1)
+    username: str | None = Field(default=None, min_length=1)
+    password: str | None = None
+    base_url: str | None = Field(default=None, min_length=1)
+    connector_name: str | None = Field(default=None, min_length=1, max_length=255)
 
 
 class InstallApiConnectorPackResponse(BaseModel):

@@ -68,11 +68,23 @@ export interface ApiConnectorUpdateRequest {
   status?: string
 }
 
+export type ApiConnectorPackAuthType =
+  | 'none'
+  | 'api_key'
+  | 'bearer'
+  | 'basic'
+  | 'custom'
+  | 'oauth2'
+
 export interface ApiConnectorPackSummary {
   pack_id: string
   version: string
   name: string
   description: string | null
+  auth_type: ApiConnectorPackAuthType
+  credential_mode: 'shared' | 'user'
+  base_url_overridable: boolean
+  icon_key: string
 }
 
 export interface ApiOperation {
@@ -309,6 +321,12 @@ export async function installApiConnectorPack(body: {
   client_id?: string
   client_secret?: string
   redirect_uri?: string
+  api_key?: string
+  token?: string
+  username?: string
+  password?: string
+  base_url?: string
+  connector_name?: string
 }): Promise<{ connector: ApiConnector; sync_summary: SyncApiConnectorPackSummary | null }> {
   const response = await api.post<{
     connector: ApiConnector

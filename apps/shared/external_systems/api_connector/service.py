@@ -79,7 +79,7 @@ from apps.shared.external_systems.api_connector.schema_parser import OpenApiPars
 from apps.shared.external_systems.api_connector.schemas import (
     ApiConnectorResponse,
     ApiOperationStatsResponse,
-    InstallPackOAuthInput,
+    InstallPackAuthInput,
     PackSyncSummaryDTO,
     SyncSchemaSummaryDTO,
 )
@@ -615,9 +615,9 @@ class ApiConnectorService:
         *,
         actor: ActorContext,
         manifest: ApiConnectorPackManifest,
-        oauth: InstallPackOAuthInput,
+        install_auth: InstallPackAuthInput,
     ) -> tuple[ApiConnectorResponse, PackSyncSummaryDTO]:
-        return await install_integration_pack(self, actor=actor, manifest=manifest, oauth=oauth)
+        return await install_integration_pack(self, actor=actor, manifest=manifest, install_auth=install_auth)
 
     async def sync_installed_pack_for_connector_for_actor(
         self,

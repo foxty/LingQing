@@ -2,6 +2,9 @@
 
 from pathlib import Path
 
+import pytest
+
+from apps.shared.core.exceptions import ValidationError
 from apps.shared.external_systems.packs.catalog import IntegrationPackCatalog
 from apps.shared.external_systems.packs.loader import ApiConnectorPackCatalog
 from apps.shared.external_systems.packs.schemas import ApiConnectorPackManifest
@@ -142,3 +145,74 @@ def test_api_connector_catalog_satisfies_integration_pack_catalog_port():
     catalog: IntegrationPackCatalog[ApiConnectorPackManifest] = ApiConnectorPackCatalog()
     manifest = catalog.get("slack-user")
     assert manifest.pack_id == "slack-user"
+
+
+def test_pack_manifest_icon_key_derives_from_pack_id():
+    catalog = ApiConnectorPackCatalog()
+    assert catalog.get("slack-user").icon_key == "slack"
+    assert catalog.get("google-calendar-user").icon_key == "google-calendar"
+    assert catalog.get("grafana").icon_key == "grafana"
+
+    for manifest in catalog.list():
+        assert manifest.icon_key.strip(), manifest.pack_id
+
+
+def test_builtin_grafana_pack_uses_bearer_and_overridable_base_url():
+    manifest = ApiConnectorPackCatalog().get("grafana")
+
+    assert manifest.connector.auth_type == "bearer"
+    assert manifest.connector.credential_mode == "shared"
+    assert manifest.connector.base_url_overridable is True
+    assert manifest.oauth is None
+    assert {op.operation_id for op in manifest.operations} == {
+        "grafana_search",
+        "grafana_get_dashboard",
+        "grafana_list_datasources",
+        "grafana_get_datasource",
+        "grafana_alert_rules",
+        "grafana_active_alerts",
+        "grafana_list_annotations",
+        "grafana_ds_query",
+    }
+
+
+def test_builtin_newrelic_pack_uses_api_key_header():
+    manifest = ApiConnectorPackCatalog().get("newrelic")
+
+    assert manifest.connector.auth_type == "api_key"
+    assert manifest.api_key is not None
+    assert manifest.api_key.key_name == "Api-Key"
+    assert manifest.connector.base_url_overridable is True
+    assert {op.operation_id for op in manifest.operations} == {
+        "newrelic_list_accounts",
+        "newrelic_entity_search",
+        "newrelic_nrql_query",
+        "newrelic_issues_list",
+        "newrelic_nerdgraph",
+    }
+
+
+def test_non_oauth_pack_manifest_rejects_oauth_section(tmp_path: Path):
+    (tmp_path / "bad-pack.yaml").write_text(
+        """
+pack_id: bad-pack
+version: 1.0.0
+connector:
+  name: Bad
+  base_url: https://api.example.test
+  auth_type: bearer
+oauth:
+  authorize_url: https://auth.example.test/authorize
+  token_url: https://auth.example.test/token
+operations:
+  - method: GET
+    path: /health
+    operation_id: bad_health
+    summary: Health
+    request_schema: {type: object}
+    response_schema: {type: object}
+""",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValidationError):
+        ApiConnectorPackCatalog(tmp_path).get("bad-pack")

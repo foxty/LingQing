@@ -243,10 +243,18 @@ class SyncSchemaSummaryDTO(BaseModel):
     unchanged: int
 
 
-class InstallPackOAuthInput(BaseModel):
+class InstallPackAuthInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     client_id: str | None = None
     client_secret: str | None = None
     redirect_uri: str | None = None
+    api_key: str | None = None
+    token: str | None = None
+    username: str | None = None
+    password: str | None = None
+    base_url: str | None = None
+    connector_name: str | None = None
 
 
 class PackSyncSummaryDTO(BaseModel):

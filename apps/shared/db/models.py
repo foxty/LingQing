@@ -1468,8 +1468,8 @@ class ApiConnector(Base):
     __tablename__ = "api_connectors"
     __table_args__ = (
         UniqueConstraint("tenant_id", "name", name="uq_api_connectors_tenant_name"),
-        UniqueConstraint("tenant_id", "pack_ref", name="uq_api_connectors_tenant_pack_ref"),
         Index("idx_api_connectors_tenant_status", "tenant_id", "status"),
+        Index("idx_api_connectors_tenant_pack_ref", "tenant_id", "pack_ref"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

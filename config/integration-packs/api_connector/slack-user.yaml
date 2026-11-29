@@ -22,7 +22,7 @@ agent_instructions: |
   or channel name when lookup is ambiguous.
 
 connector:
-  name: Slack (user)
+  name: Slack
   description: Search and read Slack conversations with the connected user's permissions.
   base_url: https://slack.com/api
   credential_mode: user

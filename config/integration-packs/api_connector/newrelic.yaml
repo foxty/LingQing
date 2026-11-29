@@ -1,0 +1,131 @@
+pack_id: newrelic
+version: 1.0.0
+
+agent_instructions: |
+  Use NerdGraph for APM and incident diagnosis — not a single generic query. Prefer focused tools:
+  - newrelic_list_accounts to resolve account IDs first when unknown.
+  - newrelic_entity_search to find services, hosts, or APM apps by name or domain.
+  - newrelic_nrql_query for throughput, errors, latency, JVM/infra, and custom events (short time
+    windows; LIMIT clauses; avoid SELECT *).
+  - newrelic_issues_list for open issues / incidents tied to alert conditions.
+  - newrelic_nerdgraph for other read-only GraphQL when no bundled operation fits.
+  Start with the smallest account scope and narrowest time range; widen only on user request. US uses
+  api.newrelic.com; EU uses api.eu.newrelic.com. Read-only queries only — no mutations. On GraphQL
+  errors, shorten the query and return messages from the errors array. User API key (NRAK) required.
+
+connector:
+  name: New Relic
+  description: NRQL, entities, issues, and alerts via NerdGraph (user API key).
+  base_url: https://api.newrelic.com
+  base_url_overridable: true
+  credential_mode: shared
+  auth_type: api_key
+
+api_key:
+  key_name: Api-Key
+
+execution_rules:
+  default_request_encoding: json
+
+operations:
+  - method: POST
+    path: /graphql
+    operation_id: newrelic_list_accounts
+    summary: List accessible New Relic accounts (use before NRQL or entity search).
+    description: |
+      Example query: `{ actor { accounts { id name } } }`
+    request_schema:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string }
+                variables: { type: object, additionalProperties: true }
+    response_schema:
+      type: object
+
+  - method: POST
+    path: /graphql
+    operation_id: newrelic_entity_search
+    summary: Search entities (APM apps, hosts, services, workloads) by name or domain.
+    description: |
+      Example: entitySearch with query "" and type filters; paginate with cursor.
+    request_schema:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string }
+                variables:
+                  type: object
+                  additionalProperties: true
+                  description: e.g. accountId, query string, entityTypes, cursor
+    response_schema:
+      type: object
+
+  - method: POST
+    path: /graphql
+    operation_id: newrelic_nrql_query
+    summary: Run read-only NRQL for metrics, transactions, errors, and infrastructure signals.
+    description: |
+      Example: `actor { account(id: $accountId) { nrql(query: $nrql) { results } } }`
+    request_schema:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string }
+                variables:
+                  type: object
+                  additionalProperties: true
+                  description: accountId, nrql query string, timeout if needed
+    response_schema:
+      type: object
+
+  - method: POST
+    path: /graphql
+    operation_id: newrelic_issues_list
+    summary: List open or recent issues / incidents for triage (alert-related).
+    description: |
+      Use issues, aiIssues, or related actor.account issue APIs for the account in variables.
+    request_schema:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string }
+                variables:
+                  type: object
+                  additionalProperties: true
+                  description: accountId, time window, cursor, filters
+    response_schema:
+      type: object
+
+  - method: POST
+    path: /graphql
+    operation_id: newrelic_nerdgraph
+    summary: General read-only NerdGraph GraphQL (fallback when no focused operation applies).
+    request_schema:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string }
+                variables: { type: object, additionalProperties: true }
+    response_schema:
+      type: object
