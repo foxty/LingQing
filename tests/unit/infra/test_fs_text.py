@@ -70,6 +70,14 @@ def test_resolve_path_under_root_and_list_files(tmp_path: Path) -> None:
         resolve_path_under_root(root, "../../etc/passwd", root_label="ws")
 
 
+def test_write_utf8_file_atomic_roundtrip(tmp_path: Path) -> None:
+    from apps.shared.infra.fs_text import write_utf8_file_atomic
+
+    target = tmp_path / "out" / "hello.txt"
+    write_utf8_file_atomic(target, "line\n")
+    assert target.read_text(encoding="utf-8") == "line\n"
+
+
 def test_grep_rejects_empty_or_invalid_pattern(tmp_path: Path) -> None:
     root = tmp_path / "ws"
     root.mkdir()

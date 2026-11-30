@@ -310,9 +310,8 @@ async def run_bash_script(
     DO NOT run any skill script without calling `load_skill(skill_name=...)` first.
     Running skill scripts without loading the skill bypasses the skill lifecycle and is not allowed.
 
-    Important: For live app operations, always prefer the dedicated skill tools (read_app_file,
-    write_app_file, list_app_files, grep_app_files, etc.). Only fall back to this tool when no
-    dedicated tool covers the task.
+    Prefer registered file/list/grep/read/write tools over shell for structured file work when the
+    agent has them enabled; use this tool for scripts, packages, git, and other shell workflows.
 
     Context-aware execution:
     - When with_context contains app_context: {app_id, environment}, validates app exists,

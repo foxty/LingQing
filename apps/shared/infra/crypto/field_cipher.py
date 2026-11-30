@@ -5,22 +5,12 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-from copy import deepcopy
 from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken
 
 from apps.config import EnvConfig
 from apps.shared.common.exceptions import ValidationError
-
-
-def strip_sensitive_fields(data: dict[str, Any], *, sensitive_keys: frozenset[str]) -> dict[str, Any]:
-    """Remove top-level secret keys from a config dict (caller supplies key names from secret policies)."""
-    cleaned = deepcopy(data)
-    for key in list(cleaned.keys()):
-        if key in sensitive_keys:
-            del cleaned[key]
-    return cleaned
 
 
 class FieldCipher:

@@ -11,7 +11,8 @@ platform:
     - Use enabled tools only; validate inputs before calling them.
 
     ## Workspace
-    - Each user session has a persistent `/workspace` directory accessible via `run_bash_script`.
+    - Each user has a persistent host workspace (same tree as bash sandbox `/workspace`).
+    - For files under that tree, use enabled workspace file tools (not shell) when they fit the task.
     - Workspace structure:
       - `.env` - Environment variables for skills and scripts
       - `skills/` - User custom skill configurations
@@ -53,6 +54,30 @@ platform:
         mode: always
     run_bash_script:
       limit: 20
+    list_user_workspace_files:
+      limit: 15
+      result_retention: long_lived
+      cacheable: true
+    grep_user_workspace:
+      limit: 15
+      result_retention: long_lived
+      cacheable: true
+    read_user_workspace_file:
+      limit: 20
+      result_retention: long_lived
+      cacheable: true
+    write_user_workspace_file:
+      limit: 20
+      cache_invalidates:
+        - list_user_workspace_files
+        - read_user_workspace_file
+        - grep_user_workspace
+    patch_user_workspace_file:
+      limit: 20
+      cache_invalidates:
+        - list_user_workspace_files
+        - read_user_workspace_file
+        - grep_user_workspace
     load_skill:
       limit: 10
     read_skill_file:
@@ -104,6 +129,11 @@ system_agents:
     default_tools:
       - hitl_test_echo
       - run_bash_script
+      - list_user_workspace_files
+      - grep_user_workspace
+      - read_user_workspace_file
+      - write_user_workspace_file
+      - patch_user_workspace_file
       - load_skill
       - unload_skill
       - read_skill_file
