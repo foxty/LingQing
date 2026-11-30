@@ -13,6 +13,7 @@ from apps.tenant_app_service.agents.tools.tool_result import ToolResult
 
 logger = get_logger(__name__)
 
+
 @tool
 async def list_user_workspace_files(config: RunnableConfig) -> ToolResult:
     """List files under the current user's persistent workspace directory.
@@ -72,9 +73,8 @@ async def grep_user_workspace(
 async def read_user_workspace_file(path: str, config: RunnableConfig) -> ToolResult:
     """Read one file from the user's workspace by relative path.
 
-    Path is relative to the current user's workspace root (same tree as bash sandbox
-    /workspace). Do not pass a leading slash; reuse paths from list_user_workspace_files
-    or grep.
+    Path is relative to the workspace root (same tree as bash sandbox ``/workspace``).
+    Leading ``/`` is stripped server-side; prefer paths from list or grep (e.g. ``notes.md``).
 
     Args:
         path: Relative file path (for example ``notes.md`` or ``src/main.js``).
@@ -99,8 +99,7 @@ async def read_user_workspace_file(path: str, config: RunnableConfig) -> ToolRes
 async def write_user_workspace_file(path: str, content: str, config: RunnableConfig) -> ToolResult:
     """Write a file in the user's workspace (full content replace, atomic write).
 
-    Path is relative to the workspace root (no leading slash). A leading ``/`` is
-    accepted and stripped server-side; prefer paths like ``notes.md``.
+    Path is relative to the workspace root; leading ``/`` is stripped server-side.
 
     Args:
         path: Relative file path (for example ``notes.md``).
@@ -132,7 +131,7 @@ async def patch_user_workspace_file(
     """Replace exactly one occurrence of ``old_text`` with ``new_text`` in a workspace file.
 
     More token-efficient than write for small edits. ``old_text`` must match byte-for-byte
-    and occur exactly once. Path is relative to the workspace root (no leading slash).
+    and occur exactly once. Path is relative to the workspace root; leading ``/`` is stripped.
 
     Args:
         path: Relative file path (for example ``src/main.js``).

@@ -10,17 +10,22 @@ from apps.shared.common.exceptions import ValidationError
 from apps.shared.user_workspace.service import UserWorkspaceService
 
 
+def _data_root(tmp_path: Path) -> str:
+    return str(tmp_path / "data")
+
+
+def _workspace_root(tmp_path: Path, *, tenant_id: int, user_id: int) -> Path:
+    return Path(_data_root(tmp_path)) / "tenants" / f"tenant_{tenant_id}" / "workspace" / f"user_{user_id}"
+
+
 def _service(tmp_path: Path, *, tenant_id: int, user_id: int) -> UserWorkspaceService:
     """Avoid ``for_actor`` + ``EnvConfig`` — other tests can mutate env/config in full suite runs."""
-    data_root = str(tmp_path / "data")
-    return UserWorkspaceService(tenant_id=tenant_id, user_id=user_id, data_root=data_root)
+    return UserWorkspaceService(tenant_id=tenant_id, user_id=user_id, data_root=_data_root(tmp_path))
 
 
 def test_list_grep_read_user_workspace(tmp_path: Path) -> None:
-    data_root = str(tmp_path / "data")
     service = _service(tmp_path, tenant_id=2, user_id=9)
-    # Bootstrap a file under workspace/user_9/
-    root = Path(data_root) / "tenants" / "tenant_2" / "workspace" / "user_9"
+    root = _workspace_root(tmp_path, tenant_id=2, user_id=9)
     root.mkdir(parents=True, exist_ok=True)
     (root / "notes.md").write_text("findme token\n", encoding="utf-8")
 
@@ -59,8 +64,7 @@ def test_patch_rejects_missing_text(tmp_path: Path) -> None:
 
 
 def test_patch_rejects_ambiguous_match(tmp_path: Path) -> None:
-    data_root = str(tmp_path / "data")
-    root = Path(data_root) / "tenants" / "tenant_1" / "workspace" / "user_1"
+    root = _workspace_root(tmp_path, tenant_id=1, user_id=1)
     root.mkdir(parents=True, exist_ok=True)
     (root / "dup.txt").write_text("aa aa\n", encoding="utf-8")
 

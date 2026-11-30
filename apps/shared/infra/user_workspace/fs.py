@@ -92,7 +92,7 @@ def grep_workspace_files(
     max_file_bytes: int = DEFAULT_GREP_MAX_FILE_BYTES,
 ) -> dict:
     root = workspace_root(data_root, tenant_id, user_id, create=True)
-    files = list_workspace_files(data_root, tenant_id, user_id)
+    files = list_relative_files(root)
     return grep_files_under_root(
         root,
         files,

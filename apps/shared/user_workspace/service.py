@@ -10,8 +10,11 @@ from apps.shared.user_workspace.domain import normalize_workspace_relative_path
 _PATH_ERROR_CODE = "USER_WORKSPACE_INVALID_PATH"
 
 
-def _raise_workspace_path_value_error(exc: ValueError) -> None:
-    raise ValidationError(str(exc), details={"code": _PATH_ERROR_CODE}) from exc
+def _resolve_relative_path(path: str) -> str:
+    try:
+        return normalize_workspace_relative_path(path)
+    except ValueError as e:
+        raise ValidationError(str(e), details={"code": _PATH_ERROR_CODE}) from e
 
 
 class UserWorkspaceService:
@@ -52,40 +55,31 @@ class UserWorkspaceService:
             ) from e
 
     def read_file(self, path: str) -> str:
-        try:
-            relative_path = normalize_workspace_relative_path(path)
-            return workspace_fs.read_workspace_file(
-                self.data_root,
-                self.tenant_id,
-                self.user_id,
-                relative_path,
-            )
-        except ValueError as e:
-            _raise_workspace_path_value_error(e)
+        relative_path = _resolve_relative_path(path)
+        return workspace_fs.read_workspace_file(
+            self.data_root,
+            self.tenant_id,
+            self.user_id,
+            relative_path,
+        )
 
     def write_file(self, path: str, content: str) -> dict[str, str]:
-        try:
-            relative_path = normalize_workspace_relative_path(path)
-            return workspace_fs.write_workspace_file(
-                self.data_root,
-                self.tenant_id,
-                self.user_id,
-                relative_path,
-                content,
-            )
-        except ValueError as e:
-            _raise_workspace_path_value_error(e)
+        relative_path = _resolve_relative_path(path)
+        return workspace_fs.write_workspace_file(
+            self.data_root,
+            self.tenant_id,
+            self.user_id,
+            relative_path,
+            content,
+        )
 
     def patch_file(self, path: str, old_text: str, new_text: str) -> dict[str, str]:
-        try:
-            relative_path = normalize_workspace_relative_path(path)
-            return workspace_fs.patch_workspace_file(
-                self.data_root,
-                self.tenant_id,
-                self.user_id,
-                relative_path,
-                old_text,
-                new_text,
-            )
-        except ValueError as e:
-            _raise_workspace_path_value_error(e)
+        relative_path = _resolve_relative_path(path)
+        return workspace_fs.patch_workspace_file(
+            self.data_root,
+            self.tenant_id,
+            self.user_id,
+            relative_path,
+            old_text,
+            new_text,
+        )
