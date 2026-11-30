@@ -11,11 +11,13 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from apps.config import get_tenant_live_app_path, get_tenant_live_apps_root
+from apps.shared.common.path_scope import DEFAULT_LIST_MAX_FILES, normalize_relative_path_prefix
 from apps.shared.infra.fs_text import (
     DEFAULT_GREP_MAX_FILE_BYTES,
     DEFAULT_GREP_MAX_MATCHES,
     grep_files_under_root,
     list_relative_files,
+    list_scoped_relative_files,
     resolve_path_under_root,
 )
 from apps.shared.infra.live_app_sdk import bootstrap_python_sdk
@@ -238,15 +240,39 @@ def read_entry(
     return entry_path.read_text(encoding="utf-8")
 
 
-def list_app_files(
+def list_all_app_file_paths(
     tenant_id: int,
     app_id: int,
     *,
     environment: str = DEFAULT_LIVE_APP_ENVIRONMENT,
 ) -> list[str]:
-    """List app files relative to app root."""
+    """List all app file paths relative to app root (uncapped; for migrations, grep, promote)."""
     app_path = get_app_path(tenant_id, app_id, environment=environment, create=True)
     return list_relative_files(app_path)
+
+
+def list_app_files(
+    tenant_id: int,
+    app_id: int,
+    *,
+    environment: str = DEFAULT_LIVE_APP_ENVIRONMENT,
+    path_prefix: str = "",
+    name_glob: str | None = None,
+    max_files: int = DEFAULT_LIST_MAX_FILES,
+) -> dict[str, Any]:
+    """List app files with optional subdir prefix, basename glob, and cap."""
+    normalized_env = _normalize_environment(environment)
+    app_path = get_app_path(tenant_id, app_id, environment=normalized_env, create=True)
+    prefix = normalize_relative_path_prefix(path_prefix, root_label="live app workspace")
+    if prefix:
+        _resolve_app_relative_path(app_path, prefix)
+    return list_scoped_relative_files(
+        app_path,
+        path_prefix=path_prefix,
+        name_glob=name_glob,
+        max_files=max_files,
+        root_label="live app workspace",
+    )
 
 
 def grep_app_files(
@@ -266,7 +292,7 @@ def grep_app_files(
     """
     normalized_env = _normalize_environment(environment)
     app_path = get_app_path(tenant_id, app_id, environment=normalized_env, create=True)
-    files = list_app_files(tenant_id, app_id, environment=normalized_env)
+    files = list_all_app_file_paths(tenant_id, app_id, environment=normalized_env)
     result = grep_files_under_root(
         app_path,
         files,

@@ -1723,7 +1723,7 @@ async def test_promote_environment_dry_run_skips_writes_and_returns_preview(asyn
         "apps.shared.live_app.service.list_app_files_at_commit",
         lambda **_: ["entry.html", "migrations/001_init.up.sql"],
     )
-    monkeypatch.setattr("apps.shared.live_app.service.list_app_files", lambda **_: ["src/stale.js"])
+    monkeypatch.setattr("apps.shared.live_app.service.list_all_app_file_paths", lambda **_: ["src/stale.js"])
     monkeypatch.setattr(
         "apps.shared.live_app.service.sync_environment_from_commit",
         lambda **_: (_ for _ in ()).throw(
@@ -2185,7 +2185,7 @@ async def test_diff_environments_returns_changed_files(async_db_session, monkeyp
     service = LiveAppService.create(tenant_id=tenant.id, db_session=async_db_session)
     monkeypatch.setattr("apps.shared.live_app.service.ensure_entry_file", lambda **_: None)
     monkeypatch.setattr(
-        "apps.shared.live_app.service.list_app_files",
+        "apps.shared.live_app.service.list_all_app_file_paths",
         lambda **kwargs: ["entry.html", "src/main.js"]
         if kwargs["environment"] == "dev"
         else ["entry.html", "src/main.js", "src/new.js"],

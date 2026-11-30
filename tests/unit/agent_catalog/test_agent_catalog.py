@@ -75,7 +75,14 @@ def test_derive_tool_names_from_skills_and_context():
         api_connector_ids=[],
         platform_capabilities=[PLATFORM_CAPABILITY_WORKSPACE],
     )
-    assert workspace == ["run_bash_script"]
+    assert workspace == [
+        "run_bash_script",
+        "list_user_workspace_files",
+        "grep_user_workspace",
+        "read_user_workspace_file",
+        "write_user_workspace_file",
+        "patch_user_workspace_file",
+    ]
 
     api_tools = derive_tool_names(
         skills=[],

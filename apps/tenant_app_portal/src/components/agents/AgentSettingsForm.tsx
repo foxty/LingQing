@@ -62,7 +62,8 @@ const agentFormResources = {
     platformReports: 'Reports',
     platformReportsHint: 'Create and update file-backed reports.',
     platformWorkspace: 'Workspace',
-    platformWorkspaceHint: 'Run sandbox scripts and use /workspace (needed for some script-based skills).',
+    platformWorkspaceHint:
+      'Bash sandbox plus bounded workspace file tools (/workspace; needed for script-based skills).',
     skills: 'Skills',
     skillsHelp: 'Packages loaded with load_skill during conversation.',
     knowledge: 'Knowledge bases',
@@ -105,7 +106,8 @@ const agentFormResources = {
     platformReports: '报告',
     platformReportsHint: '创建和更新基于文件的报告。',
     platformWorkspace: '工作区',
-    platformWorkspaceHint: '在沙箱中运行脚本并使用 /workspace（部分脚本类技能需要）。',
+    platformWorkspaceHint:
+      '沙箱脚本与有界的工作区文件工具（/workspace；部分脚本类技能需要）。',
     skills: '技能',
     skillsHelp: '对话中通过 load_skill 加载的技能包。',
     knowledge: '知识库',
