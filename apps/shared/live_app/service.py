@@ -54,6 +54,7 @@ from apps.shared.live_app.workspace import (
     has_uncommitted_changes,
     init_app_repo,
     is_commit_in_app_environment_history,
+    list_all_app_file_paths,
     list_app_commits_for_environment,
     list_app_files,
     list_app_files_at_commit,
@@ -165,9 +166,18 @@ class LiveAppService(TenantAwareService):
         app_id: int,
         actor: ActorContext,
         environment: str = DEFAULT_LIVE_APP_ENVIRONMENT,
+        path_prefix: str = "",
+        name_glob: str | None = None,
+        max_files: int = 200,
     ) -> dict:
         await self.require_read_access(app_id=app_id, actor=actor)
-        return await self.list_files(app_id=app_id, environment=environment)
+        return await self.list_files(
+            app_id=app_id,
+            environment=environment,
+            path_prefix=path_prefix,
+            name_glob=name_glob,
+            max_files=max_files,
+        )
 
     async def grep_files_for_actor(
         self,
@@ -575,7 +585,15 @@ class LiveAppService(TenantAwareService):
             "html": html,
         }
 
-    async def list_files(self, app_id: int, *, environment: str = DEFAULT_LIVE_APP_ENVIRONMENT) -> dict:
+    async def list_files(
+        self,
+        app_id: int,
+        *,
+        environment: str = DEFAULT_LIVE_APP_ENVIRONMENT,
+        path_prefix: str = "",
+        name_glob: str | None = None,
+        max_files: int = 200,
+    ) -> dict:
         live_app = await self.repo.get_for_tenant(app_id=app_id, tenant_id=self.tenant_id)
         if not live_app:
             raise ResourceNotFoundError(f"Live app {app_id} not found")
@@ -587,8 +605,18 @@ class LiveAppService(TenantAwareService):
             entry_file=live_app.entry_file,
             environment=normalized_env,
         )
-        files = list_app_files(tenant_id=self.tenant_id, app_id=app_id, environment=normalized_env)
-        return {"app_id": live_app.id, "environment": normalized_env, "files": files}
+        try:
+            listing = list_app_files(
+                tenant_id=self.tenant_id,
+                app_id=app_id,
+                environment=normalized_env,
+                path_prefix=path_prefix,
+                name_glob=name_glob,
+                max_files=max_files,
+            )
+        except ValueError as e:
+            raise ValidationError(str(e), details={"code": "LIVE_APP_LIST_INVALID_PATH"}) from e
+        return {"app_id": live_app.id, "environment": normalized_env, **listing}
 
     async def read_file(self, app_id: int, path: str, *, environment: str = DEFAULT_LIVE_APP_ENVIRONMENT) -> dict:
         live_app = await self.repo.get_for_tenant(app_id=app_id, tenant_id=self.tenant_id)
@@ -1436,7 +1464,7 @@ class LiveAppService(TenantAwareService):
                 logger.warning("Failed to check uncommitted changes for app %s", app_id, exc_info=True)
 
         target_files = set(
-            list_app_files(
+            list_all_app_file_paths(
                 tenant_id=self.tenant_id,
                 app_id=app_id,
                 environment=normalized_to_env,
@@ -1535,8 +1563,10 @@ class LiveAppService(TenantAwareService):
                 },
             )
 
-        from_files = list_app_files(tenant_id=self.tenant_id, app_id=app_id, environment=normalized_from_env)
-        to_files = list_app_files(tenant_id=self.tenant_id, app_id=app_id, environment=normalized_to_env)
+        from_files = list_all_app_file_paths(
+            tenant_id=self.tenant_id, app_id=app_id, environment=normalized_from_env
+        )
+        to_files = list_all_app_file_paths(tenant_id=self.tenant_id, app_id=app_id, environment=normalized_to_env)
         from_set = set(from_files)
         to_set = set(to_files)
         shared_paths = sorted(from_set & to_set)
@@ -1752,7 +1782,7 @@ class LiveAppService(TenantAwareService):
         return rows
 
     def _collect_local_migrations(self, *, app_id: int, environment: str) -> list[LiveAppMigration]:
-        files = list_app_files(tenant_id=self.tenant_id, app_id=app_id, environment=environment)
+        files = list_all_app_file_paths(tenant_id=self.tenant_id, app_id=app_id, environment=environment)
         migration_paths = [
             path for path in files if path.startswith("migrations/") and path.endswith(_MIGRATION_UP_SUFFIX)
         ]

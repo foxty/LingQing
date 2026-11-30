@@ -29,7 +29,14 @@ SCHEDULER_TOOLS = (
     "cancel_scheduled_task",
 )
 REPORT_TOOLS = ("create_report", "get_report", "update_report")
-WORKSPACE_TOOLS = ("run_bash_script",)
+WORKSPACE_TOOLS = (
+    "run_bash_script",
+    "list_user_workspace_files",
+    "grep_user_workspace",
+    "read_user_workspace_file",
+    "write_user_workspace_file",
+    "patch_user_workspace_file",
+)
 PLATFORM_CAPABILITY_WORKSPACE = "workspace"
 PLATFORM_CAPABILITY_TOOLS: dict[str, tuple[str, ...]] = {
     PLATFORM_CAPABILITY_WORKSPACE: WORKSPACE_TOOLS,

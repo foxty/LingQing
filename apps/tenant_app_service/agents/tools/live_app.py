@@ -208,13 +208,23 @@ async def get_live_app(app_id: int, config: RunnableConfig) -> ToolResult:
 
 
 @tool
-async def list_app_files(app_id: int, config: RunnableConfig, environment: str = "dev") -> ToolResult:
-    """List all files under a live app workspace.
+async def list_app_files(
+    app_id: int,
+    config: RunnableConfig,
+    environment: str = "dev",
+    path_prefix: str = "",
+    name_glob: str | None = None,
+    max_files: int = 200,
+) -> ToolResult:
+    """List files under a live app workspace (optional subdir scope and basename glob).
 
     Args:
         app_id: Target live app identifier.
         config: Agent runtime config carrying tenant/user/thread context.
         environment: App environment to inspect ("dev", "test", or "prod").
+        path_prefix: List only under this relative directory (empty = whole tree).
+        name_glob: Optional shell glob on basename (e.g. ``*.js``).
+        max_files: Max paths returned (server cap 500); see ``truncated`` in the result.
     """
     try:
         runtime = extract_runtime_context(config)
@@ -225,10 +235,16 @@ async def list_app_files(app_id: int, config: RunnableConfig, environment: str =
                 app_id=app_id,
                 actor=actor,
                 environment=environment,
+                path_prefix=path_prefix,
+                name_glob=name_glob,
+                max_files=max_files,
             )
             return ToolResult.success(result)
     except ResourceNotFoundError:
         return ToolResult.error_result("Live app not found", code="LIVE_APP_NOT_FOUND")
+    except ValidationError as e:
+        code = e.details.get("code", "LIVE_APP_LIST_VALIDATION_ERROR")
+        return ToolResult.error_result(e.message, code=code)
     except Exception as e:
         logger.exception("Failed to list live app files")
         return ToolResult.error_result(f"Failed to list app files: {e}", code="LIVE_APP_LIST_FILES_FAILED")

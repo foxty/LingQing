@@ -14,6 +14,7 @@ from apps.shared.live_app.workspace import (
     grep_app_files,
     has_uncommitted_changes,
     init_app_repo,
+    list_all_app_file_paths,
     list_app_files,
     read_app_file,
     read_entry,
@@ -149,7 +150,9 @@ def test_read_write_list_app_files(monkeypatch, tmp_path: Path):
     write_app_file(tenant_id=77, app_id=707, relative_path="src/components/table.js", content="export const t = 1;")
     content = read_app_file(tenant_id=77, app_id=707, relative_path="src/components/table.js")
     assert content == "export const t = 1;"
-    files = list_app_files(tenant_id=77, app_id=707)
+    listing = list_app_files(tenant_id=77, app_id=707, path_prefix="src")
+    assert "src/components/table.js" in listing["files"]
+    files = list_all_app_file_paths(tenant_id=77, app_id=707)
     assert "src/components/table.js" in files
 
     grep_result = grep_app_files(tenant_id=77, app_id=707, pattern=r"export\s+const")

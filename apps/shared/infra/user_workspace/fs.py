@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fnmatch
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -15,6 +14,7 @@ from apps.shared.infra.fs_text import (
     DEFAULT_GREP_MAX_MATCHES,
     grep_files_under_root,
     list_relative_files,
+    list_scoped_relative_files,
     resolve_path_under_root,
     write_utf8_file_atomic,
 )
@@ -24,7 +24,6 @@ from apps.shared.user_workspace.domain import (
     DEFAULT_READ_MAX_BYTES,
     DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS,
     DEFAULT_WRITE_MAX_BYTES,
-    MAX_LIST_MAX_FILES,
     normalize_workspace_path_prefix,
 )
 
@@ -95,26 +94,13 @@ def list_workspace_files(
     root = workspace_root(data_root, tenant_id, user_id, create=True)
     if prefix:
         _resolve_relative(root, prefix)  # traversal guard for prefix
-    glob_pattern = (name_glob or "").strip() or None
-    cap = min(max(1, int(max_files)), MAX_LIST_MAX_FILES)
-
-    matched: list[str] = []
-    for rel in list_relative_files(root):
-        if prefix and not (rel == prefix or rel.startswith(f"{prefix}/")):
-            continue
-        if glob_pattern is not None and not fnmatch.fnmatch(Path(rel).name, glob_pattern):
-            continue
-        matched.append(rel)
-
-    truncated = len(matched) > cap
-    files = matched[:cap]
-    return {
-        "files": files,
-        "path_prefix": prefix,
-        "name_glob": glob_pattern,
-        "truncated": truncated,
-        "total_matched": len(matched),
-    }
+    return list_scoped_relative_files(
+        root,
+        path_prefix=path_prefix,
+        name_glob=name_glob,
+        max_files=max_files,
+        root_label="user workspace",
+    )
 
 
 def grep_workspace_files(

@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
+import fnmatch
 import re
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
+
+from apps.shared.common.path_scope import (
+    DEFAULT_LIST_MAX_FILES,
+    MAX_LIST_MAX_FILES,
+    normalize_relative_path_prefix,
+)
 
 DEFAULT_GREP_MAX_MATCHES = 100
 MAX_GREP_MAX_MATCHES = 500
@@ -42,6 +49,37 @@ def list_relative_files(root: Path) -> list[str]:
             files.append(path.relative_to(root_resolved).as_posix())
     files.sort()
     return files
+
+
+def list_scoped_relative_files(
+    root: Path,
+    *,
+    path_prefix: str = "",
+    name_glob: str | None = None,
+    max_files: int = DEFAULT_LIST_MAX_FILES,
+    root_label: str = "root",
+) -> dict[str, Any]:
+    """List paths under ``root`` with optional subdir prefix, basename glob, and cap."""
+    prefix = normalize_relative_path_prefix(path_prefix, root_label=root_label)
+    glob_pattern = (name_glob or "").strip() or None
+    cap = min(max(1, int(max_files)), MAX_LIST_MAX_FILES)
+
+    matched: list[str] = []
+    for rel in list_relative_files(root):
+        if prefix and not (rel == prefix or rel.startswith(f"{prefix}/")):
+            continue
+        if glob_pattern is not None and not fnmatch.fnmatch(Path(rel).name, glob_pattern):
+            continue
+        matched.append(rel)
+
+    truncated = len(matched) > cap
+    return {
+        "files": matched[:cap],
+        "path_prefix": prefix,
+        "name_glob": glob_pattern,
+        "truncated": truncated,
+        "total_matched": len(matched),
+    }
 
 
 def grep_files_under_root(
