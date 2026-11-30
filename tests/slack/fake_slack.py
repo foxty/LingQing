@@ -27,6 +27,7 @@ class FakeSlackClient:
         self.opened_conversations: list[dict[str, Any]] = []
         self.uploaded_files: list[dict[str, Any]] = []
         self.canvases: list[dict[str, Any]] = []
+        self.canvas_contents: dict[str, str] = {}
         self.canvas_grants: list[dict[str, Any]] = []
         self.auth_test_results: dict[str, dict[str, Any]] = {}
         self.users: dict[str, dict[str, Any]] = {}
@@ -131,6 +132,18 @@ class FakeSlackClient:
 
     async def file_permalink(self, *, bot_token: str, file_id: str) -> str | None:
         return f"https://slack.example/files/{file_id}"
+
+    async def get_canvas_markdown(
+        self,
+        *,
+        bot_token: str,
+        canvas_id: str,
+        bot_user_id: str | None = None,
+    ) -> str | None:
+        content = self.canvas_contents.get(canvas_id)
+        if content is None:
+            return None
+        return content
 
     # ---------- Test helpers ----------
 

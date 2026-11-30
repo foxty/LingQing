@@ -328,3 +328,198 @@ def test_plain_dm_unchanged():
     assert parsed is not None
     assert parsed.text == "hello"
     assert parsed.incomplete_forward_context is False
+
+
+def test_dm_with_top_level_table_block_without_text():
+    event = {
+        "type": "message",
+        "channel": "D123",
+        "user": "U123",
+        "text": "",
+        "ts": "1700000000.000100",
+        "channel_type": "im",
+        "blocks": [
+            {
+                "type": "table",
+                "rows": [
+                    [
+                        {"type": "raw_text", "text": "Name"},
+                        {"type": "raw_text", "text": "Qty"},
+                    ],
+                    [
+                        {"type": "raw_text", "text": "Widget"},
+                        {"type": "raw_number", "number": 3},
+                    ],
+                ],
+            }
+        ],
+    }
+    assert is_processable_message_event(event) is True
+    assembly = assemble_slack_inbound_message(event)
+    assert assembly.is_processable is True
+    assert "| Name | Qty |" in assembly.content
+    assert "| Widget | 3 |" in assembly.content
+    parsed = parse_message_event(event, event_id="EvTable")
+    assert parsed is not None
+    assert "| Widget | 3 |" in parsed.text
+
+
+def test_dm_prefers_blocks_when_plain_text_is_notification_fallback():
+    event = {
+        "type": "message",
+        "channel": "D123",
+        "user": "U123",
+        "text": "Q1 results",
+        "ts": "1700000000.000100",
+        "channel_type": "im",
+        "blocks": [
+            {
+                "type": "rich_text",
+                "elements": [
+                    {
+                        "type": "rich_text_section",
+                        "elements": [
+                            {"type": "text", "text": "Q1 results"},
+                            {"type": "text", "text": " — see table below"},
+                        ],
+                    }
+                ],
+            },
+            {
+                "type": "table",
+                "rows": [
+                    [
+                        {"type": "raw_text", "text": "A"},
+                        {"type": "raw_text", "text": "B"},
+                    ]
+                ],
+            },
+        ],
+    }
+    assembly = assemble_slack_inbound_message(event)
+    assert "Q1 results — see table below" in assembly.content
+    assert "| A | B |" in assembly.content
+
+
+def test_forward_attachment_level_blocks_without_message_blocks():
+    event = {
+        "type": "message",
+        "channel": "D123",
+        "user": "U123",
+        "text": "",
+        "ts": "1700000000.000100",
+        "channel_type": "im",
+        "attachments": [
+            {
+                "is_share": True,
+                "author_id": "U_ORIG",
+                "author_name": "Pat",
+                "channel_id": "C_SRC",
+                "ts": "1.0",
+                "text": "",
+                "blocks": [
+                    {
+                        "type": "section",
+                        "text": {"type": "mrkdwn", "text": "Body from attachment.blocks"},
+                    }
+                ],
+            }
+        ],
+    }
+    assembly = assemble_slack_inbound_message(event)
+    assert assembly.is_processable is True
+    assert "Body from attachment.blocks" in assembly.content
+    assert "[Forwarded message]" in assembly.content
+
+
+def test_rich_text_extras_in_forwarded_message_blocks():
+    event = {
+        "type": "message",
+        "channel": "D123",
+        "user": "U123",
+        "text": "review",
+        "ts": "1700000000.000100",
+        "channel_type": "im",
+        "attachments": [
+            {
+                "is_share": True,
+                "author_id": "U_ORIG",
+                "author_name": "Pat",
+                "channel_id": "C_SRC",
+                "ts": "1.0",
+                "text": "",
+                "message_blocks": [
+                    {
+                        "message": {
+                            "blocks": [
+                                {
+                                    "type": "rich_text",
+                                    "elements": [
+                                        {
+                                            "type": "rich_text_list",
+                                            "elements": [
+                                                {
+                                                    "type": "rich_text_section",
+                                                    "elements": [{"type": "text", "text": "todo"}],
+                                                }
+                                            ],
+                                        }
+                                    ],
+                                }
+                            ]
+                        }
+                    }
+                ],
+            }
+        ],
+    }
+    assembly = assemble_slack_inbound_message(event)
+    assert "• todo" in assembly.content
+    assert "review" in assembly.content
+
+
+def test_forward_with_table_blocks_in_message_blocks():
+    event = {
+        "type": "message",
+        "channel": "D123",
+        "user": "U123",
+        "text": "",
+        "ts": "1700000000.000100",
+        "channel_type": "im",
+        "attachments": [
+            _forward_attachment(
+                text="",
+                message_blocks=[
+                    {
+                        "message": {
+                            "blocks": [
+                                {
+                                    "type": "table",
+                                    "rows": [
+                                        [
+                                            {"type": "raw_text", "text": "Col1"},
+                                            {"type": "rich_text", "elements": [
+                                                {
+                                                    "type": "rich_text_section",
+                                                    "elements": [
+                                                        {"type": "text", "text": "Col2"},
+                                                        {
+                                                            "type": "link",
+                                                            "url": "https://example.com",
+                                                            "text": "link",
+                                                        },
+                                                    ],
+                                                }
+                                            ]},
+                                        ]
+                                    ],
+                                }
+                            ]
+                        }
+                    }
+                ],
+            )
+        ],
+    }
+    assembly = assemble_slack_inbound_message(event)
+    assert "| Col1 | Col2link |" in assembly.content

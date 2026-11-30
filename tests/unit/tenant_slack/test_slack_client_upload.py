@@ -5,7 +5,24 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from slack_sdk.errors import SlackApiError
 
-from apps.tenant_app_service.agent_ingress.slack.client import wait_for_slack_file_ready
+from apps.tenant_app_service.agent_ingress.slack.client import (
+    _slack_response_dict,
+    wait_for_slack_file_ready,
+)
+
+
+def test_slack_response_dict_from_slack_response_object():
+    """Regression: dict(SlackResponse) raises; use .data / .get instead."""
+
+    class _SlackResponse:
+        def __init__(self, data: dict[str, str]) -> None:
+            self.data = data
+
+        def get(self, key: str, default=None):
+            return self.data.get(key, default)
+
+    exc = SlackApiError("api error", _SlackResponse({"error": "canvas_not_found", "ok": False}))
+    assert _slack_response_dict(exc) == {"error": "canvas_not_found", "ok": False}
 
 
 @pytest.mark.asyncio

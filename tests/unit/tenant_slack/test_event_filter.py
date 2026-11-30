@@ -75,6 +75,24 @@ def test_accepts_forward_only_dm_without_top_level_text():
     assert is_processable_message_event(event) is True
 
 
+def test_accepts_dm_with_top_level_blocks_only():
+    event = _dm_event(
+        text="",
+        blocks=[
+            {
+                "type": "rich_text",
+                "elements": [
+                    {
+                        "type": "rich_text_section",
+                        "elements": [{"type": "text", "text": "block-only hello"}],
+                    }
+                ],
+            }
+        ],
+    )
+    assert is_processable_message_event(event) is True
+
+
 def test_parse_message_event_returns_dm():
     parsed = parse_message_event(_dm_event(), event_id="Ev123")
     assert parsed is not None
@@ -216,6 +234,60 @@ def test_parse_app_mention_event_returns_channel_mention():
     assert parsed.source == "app_mention"
     assert parsed.channel_type == "channel"
     assert parsed.text == "<@UBOT> summarize this"
+
+
+def test_parse_app_mention_event_merges_blocks_and_forwarded_table():
+    event = {
+        "type": "app_mention",
+        "channel": "C123",
+        "user": "U123",
+        "text": "<@UBOT>",
+        "ts": "1700000000.000100",
+        "channel_type": "channel",
+        "blocks": [
+            {
+                "type": "rich_text",
+                "elements": [
+                    {
+                        "type": "rich_text_section",
+                        "elements": [{"type": "text", "text": "Channel table ask"}],
+                    }
+                ],
+            }
+        ],
+        "attachments": [
+            {
+                "is_share": True,
+                "author_id": "U_PEER",
+                "author_name": "Peer",
+                "channel_id": "C_PEER",
+                "ts": "2.0",
+                "text": "",
+                "message_blocks": [
+                    {
+                        "message": {
+                            "blocks": [
+                                {
+                                    "type": "table",
+                                    "rows": [
+                                        [
+                                            {"type": "raw_text", "text": "M"},
+                                            {"type": "raw_text", "text": "N"},
+                                        ]
+                                    ],
+                                }
+                            ]
+                        }
+                    }
+                ],
+            }
+        ],
+    }
+    parsed = parse_app_mention_event(event, event_id="EvMBlocks")
+    assert parsed is not None
+    assert "Channel table ask" in parsed.text
+    assert "| M | N |" in parsed.text
+    assert "[Forwarded message]" in parsed.text
 
 
 def test_parse_thread_reply_event_accepts_channel_follow_up():

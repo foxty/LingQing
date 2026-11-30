@@ -15,12 +15,15 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from apps.tenant_app_service.agent_ingress.slack.inbound_message_context import (
-    assemble_slack_inbound_message,
-    slack_inbound_has_processable_content,
-)
+from apps.tenant_app_service.agent_ingress.slack.inbound_message_context import slack_inbound_has_processable_content
 from apps.tenant_app_service.agent_ingress.slack.messages import (
     SLACK_EMPTY_REPLY_FALLBACK,
+)
+from apps.tenant_app_service.agent_ingress.slack.slack_inbound_media import SlackInboundMediaRef
+from apps.tenant_app_service.agent_ingress.slack.slack_inbound_preprocess import (
+    SlackInboundExtract,
+    extract_slack_inbound_from_payload,
+    slack_extract_is_processable,
 )
 
 SLACK_SIGNATURE_MAX_AGE_SECONDS = 60 * 5  # 5 minutes
@@ -113,6 +116,8 @@ class SlackMessageEvent:
     source: str = "dm"
     bot_user_id: str | None = None
     incomplete_forward_context: bool = False
+    canvas_file_ids: tuple[str, ...] = ()
+    media_refs: tuple[SlackInboundMediaRef, ...] = ()
 
 
 class SlackIngressAdmissionOutcome(enum.StrEnum):
@@ -266,6 +271,38 @@ def is_processable_message_event(event: dict) -> bool:
     return event.get("type") == SlackEventType.APP_MENTION
 
 
+def _slack_message_event_from_extract(
+    event: dict,
+    extracted: SlackInboundExtract,
+    *,
+    event_id: str | None,
+    source: str,
+    bot_user_id: str | None,
+    text: str | None = None,
+    thread_ts: str | None = None,
+) -> SlackMessageEvent | None:
+    user_id = event.get("user") or ""
+    channel_id = event.get("channel") or ""
+    ts = event.get("ts") or ""
+    if not (user_id and channel_id and ts):
+        return None
+    return SlackMessageEvent(
+        event_id=event_id or event.get("event_id") or ts,
+        team_id=event.get("team") or "",
+        user_id=user_id,
+        channel_id=channel_id,
+        text=text if text is not None else extracted.content,
+        ts=ts,
+        thread_ts=thread_ts if thread_ts is not None else event.get("thread_ts"),
+        channel_type=event.get("channel_type"),
+        source=source,
+        bot_user_id=bot_user_id,
+        incomplete_forward_context=extracted.incomplete_forward_context,
+        canvas_file_ids=extracted.canvas_file_ids,
+        media_refs=extracted.media_refs,
+    )
+
+
 def parse_message_event(
     event: dict,
     event_id: str | None = None,
@@ -280,27 +317,15 @@ def parse_message_event(
         return None
     if event.get("channel_type") and event["channel_type"] != "im":
         return None
-    assembled = assemble_slack_inbound_message(event, bot_user_id=bot_user_id)
-    if not assembled.is_processable:
+    extracted = extract_slack_inbound_from_payload(event, bot_user_id=bot_user_id)
+    if not slack_extract_is_processable(extracted):
         return None
-    team_id = event.get("team") or ""
-    user_id = event.get("user") or ""
-    channel_id = event.get("channel") or ""
-    ts = event.get("ts") or ""
-    if not (user_id and channel_id and ts):
-        return None
-    return SlackMessageEvent(
-        event_id=event_id or event.get("event_id") or ts,
-        team_id=team_id,
-        user_id=user_id,
-        channel_id=channel_id,
-        text=assembled.content,
-        ts=ts,
-        thread_ts=event.get("thread_ts"),
-        channel_type=event.get("channel_type"),
+    return _slack_message_event_from_extract(
+        event,
+        extracted,
+        event_id=event_id,
         source="dm",
         bot_user_id=bot_user_id,
-        incomplete_forward_context=assembled.incomplete_context,
     )
 
 
@@ -356,25 +381,15 @@ def parse_app_mention_event(
         return None
     if not is_processable_message_event(event):
         return None
-    assembled = assemble_slack_inbound_message(event, bot_user_id=bot_user_id)
-    agent_text = assembled.content if assembled.is_processable else (event.get("text") or "")
-    user_id = event.get("user") or ""
-    channel_id = event.get("channel") or ""
-    ts = event.get("ts") or ""
-    if not (user_id and channel_id and ts):
-        return None
-    return SlackMessageEvent(
-        event_id=event_id or event.get("event_id") or ts,
-        team_id=event.get("team") or "",
-        user_id=user_id,
-        channel_id=channel_id,
-        text=agent_text,
-        ts=ts,
-        thread_ts=event.get("thread_ts"),
-        channel_type=event.get("channel_type"),
+    extracted = extract_slack_inbound_from_payload(event, bot_user_id=bot_user_id)
+    agent_text = extracted.content if slack_extract_is_processable(extracted) else (event.get("text") or "")
+    return _slack_message_event_from_extract(
+        event,
+        extracted,
+        event_id=event_id,
         source="app_mention",
         bot_user_id=bot_user_id,
-        incomplete_forward_context=assembled.incomplete_context,
+        text=agent_text,
     )
 
 
@@ -491,30 +506,20 @@ def parse_thread_reply_event(
     thread_ts = event.get("thread_ts")
     if not thread_ts or channel_type not in SHARED_CHANNEL_TYPES:
         return None
-    assembled = assemble_slack_inbound_message(event, bot_user_id=bot_user_id)
-    if not assembled.is_processable:
+    extracted = extract_slack_inbound_from_payload(event, bot_user_id=bot_user_id)
+    if not slack_extract_is_processable(extracted):
         return None
-    user_id = event.get("user") or ""
-    channel_id = event.get("channel") or ""
     text = event.get("text") or ""
     # @bot in a thread is delivered as both app_mention and message; handle via app_mention only.
     if message_has_leading_user_mention(text):
         return None
-    ts = event.get("ts") or ""
-    if not (user_id and channel_id and ts):
-        return None
-    return SlackMessageEvent(
-        event_id=event_id or event.get("event_id") or ts,
-        team_id=event.get("team") or "",
-        user_id=user_id,
-        channel_id=channel_id,
-        text=assembled.content,
-        ts=ts,
-        thread_ts=thread_ts,
-        channel_type=channel_type,
+    return _slack_message_event_from_extract(
+        event,
+        extracted,
+        event_id=event_id,
         source="thread_reply",
         bot_user_id=bot_user_id,
-        incomplete_forward_context=assembled.incomplete_context,
+        thread_ts=thread_ts,
     )
 
 
@@ -790,6 +795,7 @@ SLACK_BOT_SCOPES: tuple[str, ...] = (
     "groups:read",
     "files:read",
     "files:write",
+    "canvases:read",
     "canvases:write",
 )
 

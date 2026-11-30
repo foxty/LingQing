@@ -421,12 +421,20 @@ async def slack_test_setup(pg_async_db_session: AsyncSession, monkeypatch):
     async def _fake_conversations_open(self, *, bot_token, users):
         return await fake_slack.conversations_open(bot_token=bot_token, users=users)
 
+    async def _fake_get_canvas_markdown(self, *, bot_token, canvas_id, bot_user_id=None):
+        return await fake_slack.get_canvas_markdown(
+            bot_token=bot_token,
+            canvas_id=canvas_id,
+            bot_user_id=bot_user_id,
+        )
+
     SlackWebClient.auth_test = _fake_auth_test  # type: ignore
     SlackWebClient.users_info = _fake_users_info  # type: ignore
     SlackWebClient.chat_post_message = _fake_chat_post_message  # type: ignore
     SlackWebClient.chat_post_ephemeral = _fake_chat_post_ephemeral  # type: ignore
     SlackWebClient.chat_update = _fake_chat_update  # type: ignore
     SlackWebClient.conversations_open = _fake_conversations_open  # type: ignore
+    SlackWebClient.get_canvas_markdown = _fake_get_canvas_markdown  # type: ignore
 
     def _create_token(user_id, username, role, tenant_id, tenant_name):
         expire = datetime.now(timezone.utc) + timedelta(hours=24)
