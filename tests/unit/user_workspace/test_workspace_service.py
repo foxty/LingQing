@@ -1,0 +1,75 @@
+"""Tests for user workspace service (application layer, real filesystem)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from apps.shared.common.exceptions import ValidationError
+from apps.shared.user_workspace.service import UserWorkspaceService
+
+
+def _service(tmp_path: Path, *, tenant_id: int, user_id: int) -> UserWorkspaceService:
+    """Avoid ``for_actor`` + ``EnvConfig`` — other tests can mutate env/config in full suite runs."""
+    data_root = str(tmp_path / "data")
+    return UserWorkspaceService(tenant_id=tenant_id, user_id=user_id, data_root=data_root)
+
+
+def test_list_grep_read_user_workspace(tmp_path: Path) -> None:
+    data_root = str(tmp_path / "data")
+    service = _service(tmp_path, tenant_id=2, user_id=9)
+    # Bootstrap a file under workspace/user_9/
+    root = Path(data_root) / "tenants" / "tenant_2" / "workspace" / "user_9"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "notes.md").write_text("findme token\n", encoding="utf-8")
+
+    files = service.list_files()
+    assert "notes.md" in files
+
+    grep_result = service.grep_files(r"findme")
+    assert grep_result["matches"][0]["path"] == "notes.md"
+
+    content = service.read_file("notes.md")
+    assert "findme" in content
+
+
+def test_read_file_accepts_leading_slash_path(tmp_path: Path) -> None:
+    service = _service(tmp_path, tenant_id=5, user_id=5)
+    service.write_file("dir/inside.txt", "ok\n")
+    assert service.read_file("/dir/inside.txt") == "ok\n"
+
+
+def test_write_and_patch_user_workspace(tmp_path: Path) -> None:
+    service = _service(tmp_path, tenant_id=3, user_id=7)
+
+    service.write_file("notes.md", "alpha beta gamma\n")
+    assert service.read_file("notes.md") == "alpha beta gamma\n"
+
+    service.patch_file("notes.md", "beta", "BETA")
+    assert service.read_file("notes.md") == "alpha BETA gamma\n"
+
+
+def test_patch_rejects_missing_text(tmp_path: Path) -> None:
+    service = _service(tmp_path, tenant_id=4, user_id=4)
+    service.write_file("once.txt", "solo\n")
+    with pytest.raises(ValidationError, match="not found") as exc:
+        service.patch_file("once.txt", "missing", "x")
+    assert exc.value.details.get("code") == "USER_WORKSPACE_PATCH_TEXT_NOT_FOUND"
+
+
+def test_patch_rejects_ambiguous_match(tmp_path: Path) -> None:
+    data_root = str(tmp_path / "data")
+    root = Path(data_root) / "tenants" / "tenant_1" / "workspace" / "user_1"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "dup.txt").write_text("aa aa\n", encoding="utf-8")
+
+    service = _service(tmp_path, tenant_id=1, user_id=1)
+    with pytest.raises(ValidationError, match="exactly once"):
+        service.patch_file("dup.txt", "aa", "bb")
+
+
+def test_grep_rejects_invalid_pattern(tmp_path: Path) -> None:
+    service = UserWorkspaceService(tenant_id=1, user_id=1, data_root=str(tmp_path))
+    with pytest.raises(ValidationError, match="Invalid regex"):
+        service.grep_files("(")

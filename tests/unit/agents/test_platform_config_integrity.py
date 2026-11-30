@@ -30,3 +30,5 @@ def test_load_agent_one_materializes_tool_limits():
     assert by_name["search_documents"]["limit"] == 10
     assert by_name["retrieve_resource_context"]["limit"] == 10
     assert by_name["run_bash_script"]["limit"] == 20
+    assert by_name["read_user_workspace_file"]["limit"] == 20
+    assert "list_user_workspace_files" in by_name

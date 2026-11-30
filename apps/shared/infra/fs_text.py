@@ -25,6 +25,14 @@ def resolve_path_under_root(root: Path, relative_path: str, *, root_label: str =
     return target
 
 
+def write_utf8_file_atomic(file_path: Path, content: str) -> None:
+    """Write UTF-8 text via a temp file in the same directory, then atomically replace the target."""
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = file_path.with_suffix(file_path.suffix + ".tmp")
+    temp_path.write_text(content, encoding="utf-8")
+    temp_path.replace(file_path)
+
+
 def list_relative_files(root: Path) -> list[str]:
     """List file paths relative to ``root`` (sorted posix paths)."""
     root_resolved = root.resolve()

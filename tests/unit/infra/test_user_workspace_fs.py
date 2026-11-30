@@ -1,0 +1,88 @@
+"""Unit tests for user workspace filesystem operations (infra layer)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from apps.shared.common.exceptions import ValidationError
+from apps.shared.infra.user_workspace.fs import (
+    patch_workspace_file,
+    read_workspace_file,
+    user_workspace_write_lock,
+    write_workspace_file,
+)
+from apps.shared.user_workspace.domain import ALLOWED_USER_WORKSPACE_SUFFIXES
+
+_DATA_ROOT_KEY = "data_root"
+
+
+def _data_root(tmp_path: Path) -> str:
+    return str(tmp_path / _DATA_ROOT_KEY)
+
+
+def test_path_traversal_rejected(tmp_path: Path) -> None:
+    data_root = _data_root(tmp_path)
+    with pytest.raises(ValueError, match="outside user workspace"):
+        write_workspace_file(data_root, 1, 10, "../../escape.txt", "nope")
+
+
+def test_write_rejects_invalid_suffix(tmp_path: Path) -> None:
+    data_root = _data_root(tmp_path)
+    with pytest.raises(ValidationError, match="not allowed"):
+        write_workspace_file(data_root, 1, 10, "notes.asp", "bad")
+    assert ".asp" not in ALLOWED_USER_WORKSPACE_SUFFIXES
+
+
+def test_write_rejects_oversized_content(tmp_path: Path) -> None:
+    data_root = _data_root(tmp_path)
+    with pytest.raises(ValidationError, match="exceeds max size") as exc:
+        write_workspace_file(data_root, 1, 10, "big.txt", "x" * 20, max_bytes=10)
+    assert exc.value.details.get("size", 0) > 10
+
+
+def test_write_respects_per_user_lock(tmp_path: Path) -> None:
+    data_root = _data_root(tmp_path)
+    with user_workspace_write_lock(5, 50, timeout_seconds=1.0):
+        with pytest.raises(ValidationError, match="write lock") as exc:
+            write_workspace_file(
+                data_root,
+                5,
+                50,
+                "blocked.md",
+                "x",
+                lock_timeout_seconds=0.01,
+            )
+        assert exc.value.details.get("code") == "USER_WORKSPACE_WRITE_LOCK_TIMEOUT"
+
+
+def test_user_workspace_paths_are_isolated(tmp_path: Path) -> None:
+    data_root = _data_root(tmp_path)
+    write_workspace_file(data_root, 1, 100, "secret.txt", "only-mine\n")
+    with pytest.raises(ValidationError, match="not found"):
+        read_workspace_file(data_root, 1, 101, "secret.txt")
+
+
+def test_patch_text_not_found_raises_code(tmp_path: Path) -> None:
+    data_root = _data_root(tmp_path)
+    write_workspace_file(data_root, 2, 20, "code.js", "hello\n")
+    with pytest.raises(ValidationError, match="not found") as exc:
+        patch_workspace_file(data_root, 2, 20, "code.js", "missing", "x")
+    assert exc.value.details.get("code") == "USER_WORKSPACE_PATCH_TEXT_NOT_FOUND"
+
+
+def test_patch_not_unique_raises_code(tmp_path: Path) -> None:
+    data_root = _data_root(tmp_path)
+    write_workspace_file(data_root, 2, 21, "dup.txt", "aa aa\n")
+    with pytest.raises(ValidationError, match="exactly once") as exc:
+        patch_workspace_file(data_root, 2, 21, "dup.txt", "aa", "bb")
+    assert exc.value.details.get("code") == "USER_WORKSPACE_PATCH_NOT_UNIQUE"
+
+
+def test_patch_roundtrip(tmp_path: Path) -> None:
+    data_root = _data_root(tmp_path)
+    write_workspace_file(data_root, 3, 30, "edit.md", "before AFTER after\n")
+    out = patch_workspace_file(data_root, 3, 30, "edit.md", "AFTER", "done")
+    assert out.get("patched") is True
+    assert read_workspace_file(data_root, 3, 30, "edit.md") == "before done after\n"
