@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from apps.shared.common.path_scope import (
+from apps.shared.common.path_scope import (  # noqa: F401 — domain re-exports
     DEFAULT_LIST_MAX_FILES,
     MAX_LIST_MAX_FILES,
     normalize_relative_path_prefix,
