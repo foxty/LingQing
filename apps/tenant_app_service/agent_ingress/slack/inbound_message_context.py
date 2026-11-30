@@ -5,10 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-_FORWARDED_HEADER = "[Forwarded message]"
-_ATTACHMENT_ONLY_NOTE = (
-    "(Forwarded attachment only — file/image content is not included in this version.)"
+from apps.tenant_app_service.agent_ingress.slack.slack_inbound_block_text import (
+    merge_slack_plain_and_blocks,
+    text_from_slack_message_blocks,
 )
+
+_FORWARDED_HEADER = "[Forwarded message]"
+_ATTACHMENT_ONLY_NOTE = "(Forwarded attachment only — file/image content is not included in this version.)"
 
 
 @dataclass(frozen=True)
@@ -21,15 +24,14 @@ class SlackInboundAssembly:
 
 
 def slack_inbound_has_processable_content(event: dict[str, Any]) -> bool:
-    """True when the event carries a user comment and/or extractable forwarded context."""
-    if not isinstance(event, dict):
-        return False
-    user_comment = (event.get("text") or "").strip()
-    if user_comment:
-        return True
-    if _shared_attachments(event):
-        return True
-    return False
+    """True when the event carries extractable content (see ``extract_slack_inbound_from_payload``)."""
+    # Local import avoids preprocess ↔ assemble import cycle.
+    from apps.tenant_app_service.agent_ingress.slack.slack_inbound_preprocess import (
+        extract_slack_inbound_from_payload,
+        slack_extract_is_processable,
+    )
+
+    return slack_extract_is_processable(extract_slack_inbound_from_payload(event))
 
 
 def assemble_slack_inbound_message(
@@ -41,7 +43,7 @@ def assemble_slack_inbound_message(
     if not isinstance(event, dict):
         return SlackInboundAssembly(content="", incomplete_context=False, is_processable=False)
 
-    user_comment = (event.get("text") or "").strip()
+    user_comment = merge_slack_plain_and_blocks(event)
     forward_sections: list[str] = []
     incomplete = False
 
@@ -61,13 +63,10 @@ def assemble_slack_inbound_message(
         parts.append("\n\n".join(forward_sections))
 
     content = "\n\n".join(parts).strip()
-    if not content:
-        return SlackInboundAssembly(content="", incomplete_context=False, is_processable=False)
-
     return SlackInboundAssembly(
         content=content,
         incomplete_context=incomplete,
-        is_processable=True,
+        is_processable=bool(content),
     )
 
 
@@ -162,22 +161,21 @@ def _attachment_metadata_lines(attachment: dict[str, Any]) -> list[str]:
 def _attachment_metadata_incomplete(attachment: dict[str, Any], metadata_lines: list[str]) -> bool:
     if not metadata_lines:
         return True
-    has_author = bool(
-        attachment.get("author_name") or attachment.get("author_subname") or attachment.get("author_id")
-    )
+    has_author = bool(attachment.get("author_name") or attachment.get("author_subname") or attachment.get("author_id"))
     has_source = bool(attachment.get("channel_id") or attachment.get("from_url"))
     has_time = bool(attachment.get("ts"))
     return not has_author and not has_source and not has_time
 
 
 def _attachment_body(attachment: dict[str, Any]) -> tuple[str, bool]:
-    text = (attachment.get("text") or "").strip()
-    if text:
-        return text, False
+    """Prefer structured ``message_blocks`` / ``blocks`` over shallow attachment ``text``."""
+    from_messages = text_from_slack_message_blocks(attachment.get("message_blocks"))
+    if from_messages:
+        return from_messages, False
 
-    from_blocks = _text_from_message_blocks(attachment.get("message_blocks"))
-    if from_blocks:
-        return from_blocks, False
+    merged = merge_slack_plain_and_blocks(attachment)
+    if merged:
+        return merged, False
 
     fallback = (attachment.get("fallback") or "").strip()
     if fallback:
@@ -188,78 +186,6 @@ def _attachment_body(attachment: dict[str, Any]) -> tuple[str, bool]:
         return title, True
 
     return "", False
-
-
-def _text_from_message_blocks(message_blocks: Any) -> str:
-    if not isinstance(message_blocks, list):
-        return ""
-    parts: list[str] = []
-    for entry in message_blocks:
-        if not isinstance(entry, dict):
-            continue
-        message = entry.get("message")
-        if not isinstance(message, dict):
-            continue
-        blocks = message.get("blocks")
-        extracted = ""
-        if isinstance(blocks, list) and blocks:
-            extracted = _text_from_blocks(blocks)
-        if not extracted:
-            plain = message.get("text")
-            if isinstance(plain, str) and plain.strip():
-                extracted = plain.strip()
-        if extracted:
-            parts.append(extracted)
-    return "\n".join(parts).strip()
-
-
-def _text_from_blocks(blocks: list[Any]) -> str:
-    lines: list[str] = []
-    for block in blocks:
-        if not isinstance(block, dict):
-            continue
-        block_type = block.get("type")
-        if block_type == "rich_text":
-            line = _rich_text_elements(block.get("elements"))
-            if line:
-                lines.append(line)
-        elif block_type == "section":
-            text_obj = block.get("text")
-            if isinstance(text_obj, dict):
-                text = text_obj.get("text")
-                if isinstance(text, str) and text.strip():
-                    lines.append(text.strip())
-    return "\n".join(lines).strip()
-
-
-def _rich_text_elements(elements: Any) -> str:
-    if not isinstance(elements, list):
-        return ""
-    parts: list[str] = []
-    for element in elements:
-        if not isinstance(element, dict):
-            continue
-        element_type = element.get("type")
-        if element_type == "rich_text_section":
-            for item in element.get("elements") or []:
-                if isinstance(item, dict) and item.get("type") == "text":
-                    text = item.get("text")
-                    if isinstance(text, str) and text:
-                        parts.append(text)
-        elif element_type == "rich_text_list":
-            for sub in element.get("elements") or []:
-                line = _rich_text_elements([sub])
-                if line:
-                    parts.append(f"• {line}")
-        elif element_type == "rich_text_quote":
-            quote = _rich_text_elements(element.get("elements"))
-            if quote:
-                parts.append(f"> {quote}")
-        elif element_type == "rich_text_preformatted":
-            pre = _rich_text_elements(element.get("elements"))
-            if pre:
-                parts.append(f"```\n{pre}\n```")
-    return "".join(parts).strip()
 
 
 def _attachment_has_attachment_clues(attachment: dict[str, Any]) -> bool:

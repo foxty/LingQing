@@ -19,13 +19,30 @@ logger = get_logger(__name__)
 
 
 def _slack_response_dict(exc: SlackApiError) -> dict[str, Any]:
+    """Normalize ``SlackApiError.response`` (dict, str, or SlackResponse) to a plain dict."""
     response = exc.response
     if isinstance(response, dict):
         return response
     if isinstance(response, str):
         return {"error": response}
+    if response is None:
+        return {}
+    data = getattr(response, "data", None)
+    if isinstance(data, dict):
+        return data
     getter = getattr(response, "get", None)
-    return dict(response) if callable(getter) else {}
+    if callable(getter):
+        payload: dict[str, Any] = {}
+        for key in ("error", "needed", "ok"):
+            try:
+                value = getter(key)
+            except (TypeError, KeyError, AttributeError):
+                value = None
+            if value is not None:
+                payload[key] = value
+        if payload:
+            return payload
+    return {"error": str(exc)}
 
 
 class SlackClientPort(Protocol):
@@ -112,6 +129,16 @@ class SlackClientPort(Protocol):
 
     async def file_permalink(self, *, bot_token: str, file_id: str) -> str | None:
         """Return a Slack file permalink suitable for Canvas markdown."""
+        ...
+
+    async def get_canvas_markdown(
+        self,
+        *,
+        bot_token: str,
+        canvas_id: str,
+        bot_user_id: str | None = None,
+    ) -> str | None:
+        """Return canvas body as markdown via ``canvases.getContent`` (requires ``canvases:read``)."""
         ...
 
 
@@ -229,12 +256,30 @@ class SlackWebClient:
         user_id: str | None = None,
     ) -> None:
         client = AsyncWebClient(token=bot_token)
-        if user_id:
-            await client.canvases_access_set(canvas_id=canvas_id, access_level="read", user_ids=[user_id])
-            return
-        if not channel_id:
-            raise SlackApiError("canvas access target missing", {"error": "invalid_arguments"})
-        await client.canvases_access_set(canvas_id=canvas_id, access_level="read", channel_ids=[channel_id])
+        try:
+            if user_id:
+                await client.canvases_access_set(
+                    canvas_id=canvas_id,
+                    access_level="read",
+                    user_ids=[user_id],
+                )
+                return
+            if not channel_id:
+                raise SlackApiError("canvas access target missing", {"error": "invalid_arguments"})
+            await client.canvases_access_set(
+                canvas_id=canvas_id,
+                access_level="read",
+                channel_ids=[channel_id],
+            )
+        except SlackApiError as exc:
+            payload = _slack_response_dict(exc)
+            error = payload.get("error")
+            logger.warning(
+                "Slack canvases.access.set failed canvas_id=%s error=%s",
+                canvas_id,
+                error or exc,
+            )
+            raise
 
     async def canvas_permalink(self, *, bot_token: str, canvas_id: str) -> str:
         client = AsyncWebClient(token=bot_token)
@@ -244,6 +289,40 @@ class SlackWebClient:
         if not permalink:
             raise SlackApiError("canvas permalink missing", data)
         return str(permalink)
+
+    async def get_canvas_markdown(
+        self,
+        *,
+        bot_token: str,
+        canvas_id: str,
+        bot_user_id: str | None = None,
+    ) -> str | None:
+        client = AsyncWebClient(token=bot_token)
+        try:
+            resp = await client.canvases_getContent(canvas_id=canvas_id, content_type="markdown")
+        except SlackApiError as exc:
+            payload = _slack_response_dict(exc)
+            error = payload.get("error")
+            if error == "canvas_not_found":
+                await _log_canvas_not_found_diagnostic(
+                    client,
+                    canvas_id=canvas_id,
+                    bot_user_id=bot_user_id,
+                )
+            elif error == "missing_scope":
+                logger.warning(
+                    "Slack canvases.getContent missing_scope canvas_id=%s "
+                    "(reinstall the Slack app with canvases:read on the bot)",
+                    canvas_id,
+                )
+            else:
+                logger.warning("Slack canvases.getContent failed for %s: %s", canvas_id, exc)
+            return None
+        data = dict(resp.data or {})
+        content = data.get("content")
+        if isinstance(content, str) and content.strip():
+            return content
+        return None
 
     async def file_permalink(self, *, bot_token: str, file_id: str) -> str | None:
         client = AsyncWebClient(token=bot_token)
@@ -303,6 +382,40 @@ async def wait_for_slack_file_ready(
         )
     else:
         logger.warning("Timed out waiting for Slack file %s to become ready", file_id)
+
+
+async def _log_canvas_not_found_diagnostic(
+    client: AsyncWebClient,
+    *,
+    canvas_id: str,
+    bot_user_id: str | None,
+) -> None:
+    """Clarify canvas_not_found: Slack means invisible to this bot token, not always wrong id."""
+    try:
+        resp = await client.files_info(file=canvas_id)
+        file_obj = dict(resp.data or {}).get("file") or {}
+        creator = file_obj.get("canvas_creator_id") or file_obj.get("user")
+        same_bot = creator == bot_user_id if creator and bot_user_id else None
+        logger.warning(
+            "Slack canvases.getContent canvas_not_found canvas_id=%s "
+            "files.info_visible=True filetype=%s creator=%s ingress_bot_user=%s same_app_bot=%s "
+            "(if same_app_bot is False the canvas was created by another user/app; "
+            "if True but still blocked, reinstall Slack app with canvases:read or re-share canvas)",
+            canvas_id,
+            file_obj.get("filetype"),
+            creator,
+            bot_user_id,
+            same_bot,
+        )
+    except SlackApiError as exc:
+        payload = _slack_response_dict(exc)
+        logger.warning(
+            "Slack canvases.getContent canvas_not_found canvas_id=%s files.info_visible=False "
+            "files_error=%s ingress_bot_user=%s",
+            canvas_id,
+            payload.get("error"),
+            bot_user_id,
+        )
 
 
 def _file_id(data: dict[str, Any]) -> str:

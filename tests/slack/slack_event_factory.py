@@ -17,10 +17,12 @@ def make_message_event(
     thread_ts: str | None = None,
     ts: str | None = None,
     channel_type: str = "im",
+    blocks: list | None = None,
+    attachments: list | None = None,
 ) -> dict:
     """Build a Slack message event payload (the inner `event` object)."""
     suffix = uuid4().hex[:8]
-    return {
+    event = {
         "type": "message",
         "user": user_id or f"U_test_{suffix}",
         "channel": channel_id or f"D_test_{suffix}",
@@ -30,6 +32,11 @@ def make_message_event(
         "channel_type": channel_type,
         "team": team_id,
     }
+    if blocks is not None:
+        event["blocks"] = blocks
+    if attachments is not None:
+        event["attachments"] = attachments
+    return event
 
 
 def make_app_mention_event(
@@ -41,10 +48,12 @@ def make_app_mention_event(
     thread_ts: str | None = None,
     ts: str | None = None,
     channel_type: str = "channel",
+    blocks: list | None = None,
+    attachments: list | None = None,
 ) -> dict:
     """Build a Slack app_mention event payload."""
     suffix = uuid4().hex[:8]
-    return {
+    event = {
         "type": "app_mention",
         "user": user_id or f"U_test_{suffix}",
         "channel": channel_id or f"C_test_{suffix}",
@@ -54,6 +63,11 @@ def make_app_mention_event(
         "channel_type": channel_type,
         "team": team_id,
     }
+    if blocks is not None:
+        event["blocks"] = blocks
+    if attachments is not None:
+        event["attachments"] = attachments
+    return event
 
 
 def make_channel_thread_reply_event(

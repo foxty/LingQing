@@ -20,6 +20,7 @@ class SlackMessageKey(enum.StrEnum):
     CHAT_PERMISSION_DENIED = "chat_permission_denied"
     EMPTY_MENTION_MESSAGE = "empty_mention_message"
     FORWARDED_CONTEXT_INCOMPLETE = "forwarded_context_incomplete"
+    CANVAS_CONTEXT_INCOMPLETE = "canvas_context_incomplete"
     LINKED_ACCOUNT_NOT_FOUND = "linked_account_not_found"
     IDENTITY_PENDING = "identity_pending"
     IDENTITY_DENIAL_GENERIC = "identity_denial_generic"
@@ -55,6 +56,11 @@ _CATALOG: dict[str, dict[SlackMessageKey, str]] = {
         SlackMessageKey.FORWARDED_CONTEXT_INCOMPLETE: (
             "Some forwarded message details could not be read completely. "
             "I'll use whatever context Slack provided."
+        ),
+        SlackMessageKey.CANVAS_CONTEXT_INCOMPLETE: (
+            "Some canvas content could not be loaded. Share the canvas into this conversation "
+            "(use Slack's share-to-DM/channel action), ensure the bot was reinstalled with "
+            "canvases:read, or paste/export the text. I'll use whatever was included in your message."
         ),
         SlackMessageKey.LINKED_ACCOUNT_NOT_FOUND: ("Your linked account could not be found."),
         SlackMessageKey.IDENTITY_PENDING: (

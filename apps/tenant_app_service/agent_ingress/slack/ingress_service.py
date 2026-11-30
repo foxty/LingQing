@@ -31,7 +31,6 @@ from apps.tenant_app_service.agent_ingress.slack.domain import (
     slack_event_team_mismatch,
     slack_mapping_thread_ts,
     slack_reply_thread_ts,
-    strip_bot_mention,
 )
 from apps.tenant_app_service.agent_ingress.slack.feedback_delivery import (
     SlackTurnDelivery,
@@ -57,6 +56,7 @@ from apps.tenant_app_service.agent_ingress.slack.messages import (
 )
 from apps.tenant_app_service.agent_ingress.slack.repository import SlackRepository
 from apps.tenant_app_service.agent_ingress.slack.run_control_blocks import build_thinking_placeholder_blocks
+from apps.tenant_app_service.agent_ingress.slack.slack_inbound_preprocess import preprocess_slack_inbound_for_chat
 from apps.tenant_app_service.agent_ingress.slack.webhook_auth import (
     SlackWebhookAuthFailure,
     authenticate_slack_webhook,
@@ -345,7 +345,13 @@ class SlackIngressService:
         # Slack→chat thread mapping first so FK inserts can see chat_threads.
         await self.db.commit()
 
-        message_text = strip_bot_mention(event.text, event.bot_user_id) if event.source == "app_mention" else event.text
+        preprocessed = await preprocess_slack_inbound_for_chat(
+            event,
+            client=self.client,
+            bot_token=bot_token,
+        )
+        message_text = preprocessed.message_text
+
         if not message_text.strip():
             await self._post_user_notice(
                 bot_token,
@@ -353,6 +359,13 @@ class SlackIngressService:
                 slack_user_message(SlackMessageKey.EMPTY_MENTION_MESSAGE),
             )
             return
+
+        if preprocessed.canvas_incomplete:
+            await self._post_user_notice(
+                bot_token,
+                event,
+                slack_user_message(SlackMessageKey.CANVAS_CONTEXT_INCOMPLETE),
+            )
 
         if event.incomplete_forward_context:
             await self._post_user_notice(
