@@ -27,6 +27,19 @@ ALLOWED_USER_WORKSPACE_SUFFIXES: frozenset[str] = frozenset(
 DEFAULT_READ_MAX_BYTES = 512_000
 DEFAULT_WRITE_MAX_BYTES = 512_000
 DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS = 2.0
+DEFAULT_LIST_MAX_FILES = 200
+MAX_LIST_MAX_FILES = 500
+
+
+def normalize_workspace_path_prefix(path_prefix: str) -> str:
+    """Normalize optional list scope (empty string = workspace root)."""
+    raw = (path_prefix or "").strip().replace("\\", "/").strip("/")
+    if not raw:
+        return ""
+    parts = [part for part in raw.split("/") if part and part != "."]
+    if ".." in parts:
+        raise ValueError("path_prefix must stay within user workspace")
+    return "/".join(parts)
 
 
 def normalize_workspace_relative_path(path: str) -> str:

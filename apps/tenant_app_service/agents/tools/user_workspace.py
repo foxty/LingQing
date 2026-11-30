@@ -15,11 +15,23 @@ logger = get_logger(__name__)
 
 
 @tool
-async def list_user_workspace_files(config: RunnableConfig) -> ToolResult:
-    """List files under the current user's persistent workspace directory.
+async def list_user_workspace_files(
+    config: RunnableConfig,
+    path_prefix: str = "",
+    name_glob: str | None = None,
+    max_files: int = 200,
+) -> ToolResult:
+    """List workspace files with optional subdir scope and basename glob (capped).
 
-    Returns relative paths (for example ``notes.md``, ``scripts/run.sh``) suitable for
-    read, write, and patch tools.
+    Use ``path_prefix`` to scope to a subdirectory (e.g. ``scripts``, ``threads/abc``).
+    Use ``name_glob`` for shell-style basename filters (e.g. ``*.js``, ``a*.md``).
+    Prefer this over ``run_bash_script`` for discovery: bounded output and path policy.
+    For content search use ``grep_user_workspace``; for a known path use ``read_*``.
+
+    Args:
+        path_prefix: List only under this relative directory (empty = whole workspace).
+        name_glob: Optional glob on file basename only (not full path).
+        max_files: Max paths returned (server cap 500); ``truncated`` when more match.
     """
     try:
         runtime = extract_runtime_context(config)
@@ -27,7 +39,13 @@ async def list_user_workspace_files(config: RunnableConfig) -> ToolResult:
             tenant_id=runtime.user.tenant_id,
             user_id=runtime.user.user_id,
         )
-        return ToolResult.success({"files": service.list_files()})
+        return ToolResult.success(
+            service.list_files(
+                path_prefix=path_prefix,
+                name_glob=name_glob,
+                max_files=max_files,
+            )
+        )
     except Exception as e:
         logger.exception("Failed to list user workspace files")
         return ToolResult.error_result(str(e), code="USER_WORKSPACE_LIST_FAILED")

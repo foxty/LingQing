@@ -5,7 +5,11 @@ from __future__ import annotations
 from apps.config import EnvConfig
 from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.user_workspace import fs as workspace_fs
-from apps.shared.user_workspace.domain import normalize_workspace_relative_path
+from apps.shared.user_workspace.domain import (
+    DEFAULT_LIST_MAX_FILES,
+    normalize_workspace_path_prefix,
+    normalize_workspace_relative_path,
+)
 
 _PATH_ERROR_CODE = "USER_WORKSPACE_INVALID_PATH"
 
@@ -29,8 +33,25 @@ class UserWorkspaceService:
     def for_actor(cls, *, tenant_id: int, user_id: int) -> UserWorkspaceService:
         return cls(tenant_id=tenant_id, user_id=user_id, data_root=EnvConfig.DATA_ROOT_PATH)
 
-    def list_files(self) -> list[str]:
-        return workspace_fs.list_workspace_files(self.data_root, self.tenant_id, self.user_id)
+    def list_files(
+        self,
+        *,
+        path_prefix: str = "",
+        name_glob: str | None = None,
+        max_files: int = DEFAULT_LIST_MAX_FILES,
+    ) -> dict:
+        try:
+            normalize_workspace_path_prefix(path_prefix)
+        except ValueError as e:
+            raise ValidationError(str(e), details={"code": _PATH_ERROR_CODE}) from e
+        return workspace_fs.list_workspace_files(
+            self.data_root,
+            self.tenant_id,
+            self.user_id,
+            path_prefix=path_prefix,
+            name_glob=name_glob,
+            max_files=max_files,
+        )
 
     def grep_files(
         self,

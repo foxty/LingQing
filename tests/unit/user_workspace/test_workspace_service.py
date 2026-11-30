@@ -29,8 +29,9 @@ def test_list_grep_read_user_workspace(tmp_path: Path) -> None:
     root.mkdir(parents=True, exist_ok=True)
     (root / "notes.md").write_text("findme token\n", encoding="utf-8")
 
-    files = service.list_files()
-    assert "notes.md" in files
+    listing = service.list_files()
+    assert "notes.md" in listing["files"]
+    assert listing["truncated"] is False
 
     grep_result = service.grep_files(r"findme")
     assert grep_result["matches"][0]["path"] == "notes.md"
@@ -71,6 +72,24 @@ def test_patch_rejects_ambiguous_match(tmp_path: Path) -> None:
     service = _service(tmp_path, tenant_id=1, user_id=1)
     with pytest.raises(ValidationError, match="exactly once"):
         service.patch_file("dup.txt", "aa", "bb")
+
+
+def test_list_files_prefix_glob_and_cap(tmp_path: Path) -> None:
+    service = _service(tmp_path, tenant_id=6, user_id=6)
+    service.write_file("scripts/a.js", "// a\n")
+    service.write_file("scripts/b.js", "// b\n")
+    service.write_file("notes.md", "# n\n")
+
+    scoped = service.list_files(path_prefix="scripts")
+    assert set(scoped["files"]) == {"scripts/a.js", "scripts/b.js"}
+
+    js_only = service.list_files(name_glob="*.js")
+    assert set(js_only["files"]) == {"scripts/a.js", "scripts/b.js"}
+
+    capped = service.list_files(max_files=1)
+    assert len(capped["files"]) == 1
+    assert capped["truncated"] is True
+    assert capped["total_matched"] >= 3
 
 
 def test_grep_rejects_invalid_pattern(tmp_path: Path) -> None:

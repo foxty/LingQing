@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import fnmatch
 import threading
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 from apps.shared.common.data_paths import get_tenant_bash_workspace_dir
 from apps.shared.common.exceptions import ValidationError
@@ -18,9 +20,12 @@ from apps.shared.infra.fs_text import (
 )
 from apps.shared.user_workspace.domain import (
     ALLOWED_USER_WORKSPACE_SUFFIXES,
+    DEFAULT_LIST_MAX_FILES,
     DEFAULT_READ_MAX_BYTES,
     DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS,
     DEFAULT_WRITE_MAX_BYTES,
+    MAX_LIST_MAX_FILES,
+    normalize_workspace_path_prefix,
 )
 
 # In-process write serialization per (tenant_id, user_id), not per file. User workspace is
@@ -76,9 +81,40 @@ def _resolve_relative(root: Path, relative_path: str) -> Path:
     return resolve_path_under_root(root, relative_path, root_label="user workspace")
 
 
-def list_workspace_files(data_root: str, tenant_id: int, user_id: int) -> list[str]:
+def list_workspace_files(
+    data_root: str,
+    tenant_id: int,
+    user_id: int,
+    *,
+    path_prefix: str = "",
+    name_glob: str | None = None,
+    max_files: int = DEFAULT_LIST_MAX_FILES,
+) -> dict[str, Any]:
+    """List workspace paths with optional subdir prefix, basename glob, and cap."""
+    prefix = normalize_workspace_path_prefix(path_prefix)
     root = workspace_root(data_root, tenant_id, user_id, create=True)
-    return list_relative_files(root)
+    if prefix:
+        _resolve_relative(root, prefix)  # traversal guard for prefix
+    glob_pattern = (name_glob or "").strip() or None
+    cap = min(max(1, int(max_files)), MAX_LIST_MAX_FILES)
+
+    matched: list[str] = []
+    for rel in list_relative_files(root):
+        if prefix and not (rel == prefix or rel.startswith(f"{prefix}/")):
+            continue
+        if glob_pattern is not None and not fnmatch.fnmatch(Path(rel).name, glob_pattern):
+            continue
+        matched.append(rel)
+
+    truncated = len(matched) > cap
+    files = matched[:cap]
+    return {
+        "files": files,
+        "path_prefix": prefix,
+        "name_glob": glob_pattern,
+        "truncated": truncated,
+        "total_matched": len(matched),
+    }
 
 
 def grep_workspace_files(
