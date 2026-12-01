@@ -25,6 +25,7 @@ from apps.shared.infra.sandbox.client import (
     SandboxValidationError,
     _build_non_zero_exit_message,
 )
+from apps.shared.infra.sandbox.policy import sandbox_working_dir_error
 from apps.shared.live_app.service import LiveAppService
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.tool_result import ToolError, ToolResult, ToolResultStatus
@@ -62,7 +63,11 @@ class BashSandboxSchema(BaseModel):
     timeout_seconds: int | None = Field(default=None, ge=1, le=600, description="Execution timeout in seconds.")
     working_dir: str = Field(
         default="/workspace",
-        description="Sandbox working directory (/workspace or /app_root when app_context is provided).",
+        description=(
+            "Process cwd in the sandbox container: only '/workspace' (default) or '/app_root'. "
+            "Do not pass skill paths or subdirs here; use `cd <path> &&` in command instead. "
+            "When with_context.app_context is set, working_dir is forced to /app_root."
+        ),
     )
     with_context: BashSandboxContext | None = Field(
         default=None,
@@ -298,6 +303,13 @@ async def run_bash_script(
     In the default sandbox runner image, available tools include:
     `bash`, coreutils, Python 3, `git`, `node`, and `npm`.
 
+    Working directory (critical):
+    - ``working_dir`` is the container **mount root** for the shell process, not “where I want to run”.
+    - Allowed values: ``/workspace`` (default) or ``/app_root`` (only when ``with_context.app_context`` is set).
+    - To run under any other path (skills, ``/workspace/threads/...``), keep ``working_dir='/workspace'`` and put
+      the directory in the command: ``cd /skills-tenant/<skill> && ./scripts/foo.sh``.
+    - Invalid ``working_dir`` values return ``SANDBOX_INVALID_WORKDIR`` with a retry hint (do not rely on silent fixes).
+
     Skill scripts are available at scope-specific paths inside the sandbox:
     - Builtin skills: `/skills/<skill_name>/`
     - Tenant skills: `/skills-tenant/<skill_name>/`
@@ -313,10 +325,11 @@ async def run_bash_script(
     Prefer registered file/list/grep/read/write tools over shell for structured file work when the
     agent has them enabled; use this tool for scripts, packages, git, and other shell workflows.
 
-    Context-aware execution:
-    - When with_context contains app_context: {app_id, environment}, validates app exists,
-      applies safety checks, and automatically binds /app_root to the app workspace.
-    - Dangerous command patterns are blocked in app context mode.
+    Live app file tools (read/write/grep on an app repo) use the HTTP API with ``app_id``; they do not
+    mount the sandbox. To run shell commands **inside** a live app workspace, pass
+    ``with_context`` with ``app_context: {app_id, environment}`` — the tool validates the app,
+    mounts it at ``/app_root``, sets ``working_dir`` to ``/app_root``, and blocks dangerous commands.
+    You do not need to pass ``working_dir='/app_root'`` manually when ``app_context`` is present.
     """
     try:
         # Extract runtime context
@@ -326,10 +339,9 @@ async def run_bash_script(
         parsed_context = _parse_context_parameter(with_context)
 
         # Determine execution parameters
-        final_working_dir = working_dir
         app_root_subpath: str | None = None
 
-        # Handle app context
+        # Handle app context (binds /app_root; overrides working_dir)
         if parsed_context and parsed_context.app_context:
             app_ctx = parsed_context.app_context
 
@@ -339,6 +351,15 @@ async def run_bash_script(
             # Validate app exists and get mount path
             app_root_subpath = await _validate_app_context(runtime, app_ctx.app_id, app_ctx.environment)
             final_working_dir = "/app_root"
+        else:
+            wd_error = sandbox_working_dir_error(working_dir)
+            if wd_error:
+                raise SandboxValidationError(
+                    code="SANDBOX_INVALID_WORKDIR",
+                    message=wd_error,
+                    metadata={"ok": False, "retriable": True},
+                )
+            final_working_dir = (working_dir or "/workspace").strip()
 
         # Build execution context for client (identity/tracing only)
         execution_context = SandboxExecutionContext(

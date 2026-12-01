@@ -15,12 +15,30 @@ class _FakeSandboxClient:
     def __init__(self, sandbox_result: SandboxResult):
         self._result = sandbox_result
         self.close_count = 0
+        self.last_execute: dict | None = None
 
     async def execute(self, command, timeout_seconds, context, working_dir, app_root_subpath, extra_env_vars=None):
+        self.last_execute = {
+            "command": command,
+            "working_dir": working_dir,
+            "app_root_subpath": app_root_subpath,
+        }
         return self._result
 
     async def close(self):
         self.close_count += 1
+
+
+@pytest.mark.asyncio
+async def test_run_bash_script_rejects_unsupported_working_dir(runnable_config):
+    result = await run_bash_script.coroutine(
+        command="./scripts/new-deck.sh",
+        working_dir="/skills-tenant/html-ppt",
+        config=runnable_config,
+    )
+    assert result.status == ToolResultStatus.ERROR
+    assert result.error.code == "SANDBOX_INVALID_WORKDIR"
+    assert "cd <directory>" in result.error.message
 
 
 @pytest.mark.asyncio
@@ -194,7 +212,6 @@ async def test_run_bash_script_rejects_invalid_app_root_subpath(monkeypatch, run
 
 @pytest.mark.asyncio
 async def test_run_bash_script_rejects_app_root_workdir_without_subpath(runnable_config):
-    # Test that working_dir="/app_root" without app context fails
     result = await run_bash_script.coroutine(
         command="echo hello",
         working_dir="/app_root",
@@ -202,6 +219,7 @@ async def test_run_bash_script_rejects_app_root_workdir_without_subpath(runnable
     )
     assert result.status == ToolResultStatus.ERROR
     assert result.error.code == "SANDBOX_INVALID_WORKDIR"
+    assert "app_context" in result.error.message
 
 
 @pytest.mark.asyncio
@@ -221,8 +239,12 @@ async def test_run_bash_script_with_app_context_success(monkeypatch, runnable_co
         command_hash="abc123",
     )
 
+    client_holder: dict = {}
+
     def _client_factory(*args, **kwargs):
-        return _FakeSandboxClient(fake_result)
+        client = _FakeSandboxClient(fake_result)
+        client_holder["client"] = client
+        return client
 
     monkeypatch.setattr("apps.tenant_app_service.agents.tools.bash_sandbox.SandboxClient", _client_factory)
 
@@ -238,11 +260,13 @@ async def test_run_bash_script_with_app_context_success(monkeypatch, runnable_co
 
     result = await run_bash_script.coroutine(
         command="ls -la",
+        working_dir="/skills-tenant/html-ppt",
         with_context=BashSandboxContext(app_context=AppContext(app_id=123, environment="dev")),
         config=runnable_config,
     )
     data = json.loads(result.content)
 
+    assert client_holder["client"].last_execute["working_dir"] == "/app_root"
     assert result.status == ToolResultStatus.SUCCESS
     assert data["exit_code"] == 0
     assert data["stdout"] == "app output"

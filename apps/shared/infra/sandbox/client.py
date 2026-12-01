@@ -15,6 +15,7 @@ import aiohttp
 
 from apps.config import EnvConfig
 from apps.shared.infra.logging import get_logger
+from apps.shared.infra.sandbox.policy import sandbox_working_dir_error
 from apps.shared.infra.sandbox.schemas import (
     SandboxExecuteRequest,
     SandboxExecuteRequestContext,
@@ -521,12 +522,23 @@ class SandboxClient:
             )
         resolved_timeout = default_timeout
 
+        wd_error = sandbox_working_dir_error(working_dir)
+        if wd_error:
+            raise SandboxValidationError(
+                code="SANDBOX_INVALID_WORKDIR",
+                message=wd_error,
+                metadata={"ok": False, "retriable": True},
+            )
+
         # Validate working_dir/app_root_subpath consistency
         if working_dir == "/app_root" and not app_root_subpath:
             raise SandboxValidationError(
                 code="SANDBOX_INVALID_WORKDIR",
-                message="working_dir '/app_root' requires app_root_subpath.",
-                metadata={"ok": False, "retriable": False},
+                message=(
+                    "working_dir '/app_root' requires app_context in run_bash_script "
+                    "(with_context.app_context) so the app workspace can be mounted."
+                ),
+                metadata={"ok": False, "retriable": True},
             )
 
         # Build request
