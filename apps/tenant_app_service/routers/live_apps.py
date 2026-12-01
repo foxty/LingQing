@@ -1,6 +1,5 @@
 """Live app runtime routes."""
 
-import mimetypes
 from functools import lru_cache
 from pathlib import Path
 from uuid import uuid4
@@ -10,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.mime import guess_media_type
 from apps.shared.core.auth import get_current_user, require_permission
 from apps.shared.external_systems.api_connector.schemas import (
     ApiOperationCallRequest,
@@ -101,11 +101,6 @@ def _api_meta() -> dict:
         "request_id": str(uuid4()),
         "api_version": "v1",
     }
-
-
-def _asset_media_type(path: str) -> str:
-    guessed, _ = mimetypes.guess_type(path)
-    return guessed or "application/octet-stream"
 
 
 _NO_CACHE_ENVIRONMENTS = frozenset({"dev", "test"})
@@ -386,6 +381,6 @@ async def get_live_app_asset(
     )
     return Response(
         content=file_payload["content"],
-        media_type=_asset_media_type(asset_path),
+        media_type=guess_media_type(asset_path),
         headers=_app_cache_headers(environment),
     )

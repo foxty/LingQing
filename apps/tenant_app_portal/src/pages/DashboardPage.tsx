@@ -9,7 +9,7 @@ import FilterEditor from '@/components/dashboard/FilterEditor'
 import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
 import WidgetEditor from '@/components/dashboard/WidgetEditor'
 import { Button } from '@/components/ui/button'
-import { ResizeHandle } from '@/components/ui/ResizeHandle'
+import { defaultPanelInitialWidth, ResizeHandle, useResizablePane } from '@/components/resizable'
 import {
   useCreateDashboardFilter,
   useDashboard,
@@ -24,7 +24,6 @@ import {
   collectDataSourceIdsFromDashboard,
   useDataSourceSelectOptions,
 } from '@/hooks/useDataSources'
-import { useResizable } from '@/hooks/useResizable'
 import { ACL_SHARE_RESOURCE_TYPES } from '@/lib/aclSharesApi'
 import type { DashboardConfig, DashboardFilter } from '@/lib/dashboardApi'
 import { getDashboardPeriodLabel } from '@/lib/dashboardPeriod'
@@ -91,18 +90,17 @@ export default function DashboardEmbedPage() {
   const [draftConfig, setDraftConfig] = useState<DashboardConfig | null>(null)
   const [isEditing, setIsEditing] = useState(true)
   const [isDragging, setIsDragging] = useState(false)
-  const [editorWidth, setEditorWidth] = useState(360)
+  const [editorWidth, setEditorWidth] = useState(defaultPanelInitialWidth)
   const [shareDialogOpen, setShareDialogOpen] = useState(false)
 
   const {
-    isDragging: isEditorDragging,
-    handleMouseDown: handleEditorMouseDown,
+    width: editorPanelWidth,
+    isWidthDragging: isEditorDragging,
+    onWidthHandleMouseDown: handleEditorMouseDown,
     containerRef: editorContainerRef,
-  } = useResizable(editorWidth, {
-    minWidth: 280,
-    maxWidth: 640,
+  } = useResizablePane({
+    width: editorWidth,
     onWidthChange: setEditorWidth,
-    direction: 'left',
   })
 
   useEffect(() => {
@@ -366,11 +364,15 @@ export default function DashboardEmbedPage() {
         <div
           ref={editorContainerRef}
           className="relative shrink-0"
-          style={{ width: `${editorWidth}px`, willChange: isEditorDragging ? 'width' : 'auto' }}
+          style={{
+            width: `${editorPanelWidth}px`,
+            willChange: isEditorDragging ? 'width' : 'auto',
+            contain: 'layout style paint',
+          }}
         >
           <div
             className="sticky top-3 z-30"
-            style={{ height: 'calc(100vh - 24px)', width: `${editorWidth}px` }}
+            style={{ height: 'calc(100vh - 24px)', width: `${editorPanelWidth}px` }}
           >
             <WidgetEditor
               dashboardId={dashboardId}
@@ -395,11 +397,15 @@ export default function DashboardEmbedPage() {
         <div
           ref={editorContainerRef}
           className="relative shrink-0"
-          style={{ width: `${editorWidth}px`, willChange: isEditorDragging ? 'width' : 'auto' }}
+          style={{
+            width: `${editorPanelWidth}px`,
+            willChange: isEditorDragging ? 'width' : 'auto',
+            contain: 'layout style paint',
+          }}
         >
           <div
             className="sticky top-3 z-30"
-            style={{ height: 'calc(100vh - 24px)', width: `${editorWidth}px` }}
+            style={{ height: 'calc(100vh - 24px)', width: `${editorPanelWidth}px` }}
           >
             <FilterEditor
               filter={(selectedFilterDraft ?? selectedFilter)!}

@@ -1,0 +1,168 @@
+"""Publish workspace HTML as a durable report."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from apps.config import EnvConfig
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import ValidationError
+from apps.shared.infra.db.models import Tenant, User
+from apps.shared.report.domain import REPORT_METADATA_STORAGE, REPORT_STORAGE_WORKSPACE
+from apps.shared.report.service import ReportService
+
+
+@pytest.mark.asyncio
+async def test_publish_workspace_report_creates_pointer(async_db_session, tmp_path: Path, monkeypatch):
+    data_root = str(tmp_path / "data")
+    monkeypatch.setattr(EnvConfig, "DATA_ROOT_PATH", data_root)
+
+    tenant = Tenant(name="tenant_ws_report", slug="tenant_ws_report", config=None)
+    async_db_session.add(tenant)
+    await async_db_session.flush()
+
+    owner = User(
+        username="ws_report_owner",
+        email=None,
+        hashed_password="hashed",
+        role="member",
+        tenant_id=tenant.id,
+    )
+    async_db_session.add(owner)
+    await async_db_session.flush()
+
+    workspace = (
+        Path(data_root) / "tenants" / f"tenant_{tenant.id}" / "workspace" / f"user_{owner.id}"
+    )
+    workspace.mkdir(parents=True, exist_ok=True)
+    entry = workspace / "presentations" / "deck"
+    entry.mkdir(parents=True, exist_ok=True)
+    (entry / "index.html").write_text("<html><body>Deck</body></html>", encoding="utf-8")
+
+    service = ReportService.create(tenant_id=tenant.id, db_session=async_db_session)
+    actor = ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role=owner.role)
+
+    result = await service.publish_workspace_for_actor(
+        actor=actor,
+        title="Q4 Deck",
+        entry_path="presentations/deck/index.html",
+    )
+
+    assert result.report.title == "Q4 Deck"
+    assert result.report.report_metadata[REPORT_METADATA_STORAGE] == REPORT_STORAGE_WORKSPACE
+    assert result.artifact is not None
+
+    payload, _path = await service.read_workspace_asset_for_actor(
+        report_id=result.report.id,
+        asset_path="index.html",
+        actor=actor,
+    )
+    assert b"Deck" in payload
+    assert result.report.report_metadata.get("entry_asset_path") == "index.html"
+
+
+@pytest.mark.asyncio
+async def test_publish_workspace_rejects_duplicate_entry(async_db_session, tmp_path: Path, monkeypatch):
+    data_root = str(tmp_path / "data_dup")
+    monkeypatch.setattr(EnvConfig, "DATA_ROOT_PATH", data_root)
+
+    tenant = Tenant(name="tenant_ws_dup", slug="tenant_ws_dup", config=None)
+    async_db_session.add(tenant)
+    await async_db_session.flush()
+
+    owner = User(
+        username="ws_dup_owner",
+        email=None,
+        hashed_password="hashed",
+        role="member",
+        tenant_id=tenant.id,
+    )
+    async_db_session.add(owner)
+    await async_db_session.flush()
+
+    workspace = (
+        Path(data_root) / "tenants" / f"tenant_{tenant.id}" / "workspace" / f"user_{owner.id}" / "deck"
+    )
+    workspace.mkdir(parents=True, exist_ok=True)
+    (workspace / "index.html").write_text("<html></html>", encoding="utf-8")
+
+    service = ReportService.create(tenant_id=tenant.id, db_session=async_db_session)
+    actor = ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role=owner.role)
+
+    await service.publish_workspace_for_actor(
+        actor=actor,
+        title="First",
+        entry_path="deck/index.html",
+    )
+
+    with pytest.raises(ValidationError) as exc:
+        await service.publish_workspace_for_actor(
+            actor=actor,
+            title="Second",
+            entry_path="deck/index.html",
+        )
+    assert exc.value.details.get("code") == "REPORT_WORKSPACE_ALREADY_PUBLISHED"
+    assert exc.value.details.get("report_id") is not None
+
+
+@pytest.mark.asyncio
+async def test_publish_workspace_rejects_non_html_entry(async_db_session, tmp_path: Path, monkeypatch):
+    tenant = Tenant(name="tenant_ws_report_html", slug="tenant_ws_report_html", config=None)
+    async_db_session.add(tenant)
+    await async_db_session.flush()
+
+    owner = User(
+        username="ws_report_owner_html",
+        email=None,
+        hashed_password="hashed",
+        role="member",
+        tenant_id=tenant.id,
+    )
+    async_db_session.add(owner)
+    await async_db_session.flush()
+
+    service = ReportService.create(tenant_id=tenant.id, db_session=async_db_session)
+    actor = ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role=owner.role)
+
+    with pytest.raises(ValidationError):
+        await service.publish_workspace_for_actor(
+            actor=actor,
+            title="Not HTML",
+            entry_path="notes/readme.md",
+        )
+
+
+@pytest.mark.asyncio
+async def test_read_workspace_asset_rejects_inline_report(async_db_session):
+    tenant = Tenant(name="tenant_inline_ws", slug="tenant_inline_ws", config=None)
+    async_db_session.add(tenant)
+    await async_db_session.flush()
+
+    owner = User(
+        username="inline_owner",
+        email=None,
+        hashed_password="hashed",
+        role="member",
+        tenant_id=tenant.id,
+    )
+    async_db_session.add(owner)
+    await async_db_session.flush()
+
+    service = ReportService.create(tenant_id=tenant.id, db_session=async_db_session)
+    actor = ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role=owner.role)
+
+    created = await service.create_report(
+        title="Inline",
+        content="# Hello",
+        owner_id=owner.id,
+        format="markdown",
+    )
+
+    with pytest.raises(ValidationError, match="not workspace-backed"):
+        await service.read_workspace_asset_for_actor(
+            report_id=created.report.id,
+            asset_path="index.html",
+            actor=actor,
+        )

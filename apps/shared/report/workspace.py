@@ -1,0 +1,100 @@
+"""Workspace-backed report path resolution and validation."""
+
+from __future__ import annotations
+
+from pathlib import PurePosixPath
+
+from apps.shared.common.exceptions import ValidationError
+from apps.shared.report.domain import (
+    REPORT_METADATA_BASE_PATH,
+    REPORT_METADATA_ENTRY_PATH,
+    REPORT_METADATA_STORAGE,
+    REPORT_STORAGE_WORKSPACE,
+)
+from apps.shared.user_workspace.domain import normalize_workspace_relative_path
+
+REPORT_METADATA_ENTRY_ASSET_PATH = "entry_asset_path"
+
+
+def _normalize_dir_path(path: str) -> str:
+    cleaned = (path or "").strip().replace("\\", "/").strip("/")
+    if not cleaned:
+        return ""
+    parts = [part for part in cleaned.split("/") if part and part != "."]
+    if ".." in parts:
+        raise ValidationError("base_path must stay within the user workspace.")
+    return "/".join(parts)
+
+
+def workspace_base_path_from_entry(entry_path: str) -> str:
+    """Directory containing the entry file (posix, no trailing slash)."""
+    normalized = normalize_workspace_relative_path(entry_path)
+    parent = PurePosixPath(normalized).parent.as_posix()
+    return parent if parent != "." else ""
+
+
+def entry_asset_relative_path(entry_path: str, base_path: str) -> str:
+    """Path of the entry file relative to ``base_path`` (for workspace asset URLs)."""
+    entry = normalize_workspace_relative_path(entry_path)
+    base = _normalize_dir_path(base_path)
+    if base and entry.startswith(f"{base}/"):
+        return entry[len(base) + 1 :]
+    return PurePosixPath(entry).name
+
+
+def resolve_path_under_base(*, base_path: str, requested_path: str) -> str:
+    """Resolve ``requested_path`` under ``base_path`` with traversal checks."""
+    base = _normalize_dir_path(base_path)
+    rel = normalize_workspace_relative_path(requested_path)
+    if base:
+        combined = f"{base}/{rel}" if rel else base
+    else:
+        combined = rel
+    parts = [part for part in combined.split("/") if part and part != "."]
+    if ".." in parts:
+        raise ValidationError("Asset path must stay within the published base path.")
+    return "/".join(parts)
+
+
+def require_workspace_html_entry_path(entry_path: str) -> str:
+    """Normalize and ensure publish entry is an HTML file under the workspace."""
+    entry = normalize_workspace_relative_path(entry_path)
+    if not entry.lower().endswith(".html"):
+        raise ValidationError(
+            "Workspace report entry must be an .html file.",
+            details={"code": "REPORT_WORKSPACE_ENTRY_NOT_HTML", "path": entry},
+        )
+    return entry
+
+
+def build_workspace_report_metadata(
+    *,
+    entry_path: str,
+    summary: str | None = None,
+) -> dict:
+    entry = require_workspace_html_entry_path(entry_path)
+    base_path = workspace_base_path_from_entry(entry)
+    meta: dict = {
+        REPORT_METADATA_STORAGE: REPORT_STORAGE_WORKSPACE,
+        REPORT_METADATA_ENTRY_PATH: entry,
+        REPORT_METADATA_BASE_PATH: base_path,
+        REPORT_METADATA_ENTRY_ASSET_PATH: entry_asset_relative_path(entry, base_path),
+    }
+    if summary:
+        meta["summary"] = summary
+    return meta
+
+
+def parse_workspace_report_metadata(report_metadata: dict | None) -> tuple[str, str]:
+    """Return ``(entry_path, base_path)`` for a workspace-backed report."""
+    meta = report_metadata or {}
+    entry = meta.get(REPORT_METADATA_ENTRY_PATH)
+    if not entry or not isinstance(entry, str):
+        raise ValidationError(
+            "Workspace report is missing entry_path in metadata.",
+            details={"code": "REPORT_WORKSPACE_INVALID_METADATA"},
+        )
+    base = meta.get(REPORT_METADATA_BASE_PATH)
+    if not base or not isinstance(base, str):
+        base = workspace_base_path_from_entry(entry)
+    return normalize_workspace_relative_path(entry), _normalize_dir_path(base)

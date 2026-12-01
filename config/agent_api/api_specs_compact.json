@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-11-29T09:35:55.328361+00:00",
+  "generated_at": "2026-12-01T04:49:12.788732+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -7546,6 +7546,83 @@
         "title": "ProviderWithModelsDTO",
         "description": "Provider with its available models."
       },
+      "PublishWorkspaceReportRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "entry_path": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Entry Path",
+            "description": "Relative path to HTML entry under user workspace"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id",
+            "description": "Optional thread to link artifact"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary",
+            "description": "Optional short summary stored on the report row"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "entry_path"
+        ],
+        "title": "PublishWorkspaceReportRequest",
+        "description": "Publish a workspace HTML entry as a durable report."
+      },
+      "PublishWorkspaceReportResponse": {
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/ReportResponse"
+          },
+          "report_url": {
+            "type": "string",
+            "title": "Report Url"
+          },
+          "artifact_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifact Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report",
+          "report_url"
+        ],
+        "title": "PublishWorkspaceReportResponse",
+        "description": "Response after publishing a workspace-backed report."
+      },
       "ReportFormat": {
         "type": "string",
         "enum": [
@@ -10133,6 +10210,58 @@
         ],
         "title": "WidgetPositionDTO",
         "description": "Widget position in grid layout."
+      },
+      "WorkspacePublishStatusResponse": {
+        "properties": {
+          "entry_path": {
+            "type": "string",
+            "title": "Entry Path"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published"
+          },
+          "report_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Id"
+          },
+          "report_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Url"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_path",
+          "published"
+        ],
+        "title": "WorkspacePublishStatusResponse",
+        "description": "Whether a workspace entry path is already published as a report."
       }
     },
     "securitySchemes": {
@@ -10243,7 +10372,9 @@
     "GET_/observability/tenant/token-events": "get_tenant_token_events_observability_tenant_token_events_get",
     "GET_/observability/tenant/token-summary": "get_tenant_token_summary_observability_tenant_token_summary_get",
     "GET_/reports": "list_my_reports_reports_get",
+    "GET_/reports/workspace-publish-status": "workspace_publish_status_reports_workspace_publish_status_get",
     "GET_/reports/{report_id}": "get_report_reports__report_id__get",
+    "GET_/reports/{report_id}/workspace/{asset_path}": "get_report_workspace_asset_reports__report_id__workspace__asset_path__get",
     "GET_/scheduled-tasks": "list_scheduled_tasks_scheduled_tasks_get",
     "GET_/scheduled-tasks/{task_id}": "get_scheduled_task_scheduled_tasks__task_id__get",
     "GET_/scheduled-tasks/{task_id}/runs": "list_scheduled_task_runs_scheduled_tasks__task_id__runs_get",
@@ -10253,6 +10384,8 @@
     "GET_/skills/{name}": "get_skill_skills__name__get",
     "GET_/skills/{scope}/{name}/env-vars": "list_env_vars_skills__scope___name__env_vars_get",
     "GET_/threads/{thread_id}/feedback": "get_thread_feedback_threads__thread_id__feedback_get",
+    "GET_/user-workspace/files": "list_user_workspace_files_user_workspace_files_get",
+    "GET_/user-workspace/preview/{asset_path}": "preview_user_workspace_file_user_workspace_preview__asset_path__get",
     "PATCH_/admin/system-tasks/{task_id}/pause": "pause_system_task_admin_system_tasks__task_id__pause_patch",
     "PATCH_/admin/system-tasks/{task_id}/resume": "resume_system_task_admin_system_tasks__task_id__resume_patch",
     "PATCH_/admin/system-tasks/{task_id}/run": "run_system_task_admin_system_tasks__task_id__run_patch",
@@ -10321,6 +10454,7 @@
     "POST_/llm-config/registry/profiles/{profile_id}/test": "test_registry_profile_connection_llm_config_registry_profiles__profile_id__test_post",
     "POST_/llm-config/registry/providers": "create_registry_provider_llm_config_registry_providers_post",
     "POST_/llm-config/registry/providers/{provider_id}/test": "test_registry_provider_connection_llm_config_registry_providers__provider_id__test_post",
+    "POST_/reports/publish-workspace": "publish_workspace_report_reports_publish_workspace_post",
     "POST_/skills": "create_skill_skills_post",
     "POST_/skills/import": "import_skill_skills_import_post",
     "PUT_/agents/{agent_id}": "update_agent_agents__agent_id__put",
@@ -13454,6 +13588,45 @@
         "idempotent": true
       }
     },
+    "get_report_workspace_asset_reports__report_id__workspace__asset_path__get": {
+      "operation_key": "GET_/reports/{report_id}/workspace/{asset_path}",
+      "method": "GET",
+      "path": "/reports/{report_id}/workspace/{asset_path}",
+      "summary": "Get Report Workspace Asset",
+      "description": "Serve a file for a workspace-backed report (paths relative to published base_path).",
+      "request": {
+        "path_params": [
+          {
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Report Id"
+            },
+            "description": ""
+          },
+          {
+            "name": "asset_path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Path"
+            },
+            "description": ""
+          }
+        ]
+      },
+      "response": {
+        "success_status": "200",
+        "error_statuses": [
+          "422"
+        ]
+      },
+      "constraints": {
+        "side_effect": false,
+        "idempotent": true
+      }
+    },
     "get_scheduled_task_scheduled_tasks__task_id__get": {
       "operation_key": "GET_/scheduled-tasks/{task_id}",
       "method": "GET",
@@ -16264,6 +16437,78 @@
         "idempotent": true
       }
     },
+    "list_user_workspace_files_user_workspace_files_get": {
+      "operation_key": "GET_/user-workspace/files",
+      "method": "GET",
+      "path": "/user-workspace/files",
+      "summary": "List User Workspace Files",
+      "description": "List files in the current user's workspace (for workbench viewer).",
+      "request": {
+        "query_params": [
+          {
+            "name": "path_prefix",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Optional subdirectory scope",
+              "default": "",
+              "title": "Path Prefix"
+            },
+            "description": "Optional subdirectory scope"
+          },
+          {
+            "name": "name_glob",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Basename glob filter",
+              "title": "Name Glob"
+            },
+            "description": "Basename glob filter"
+          },
+          {
+            "name": "max_files",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 200,
+              "title": "Max Files"
+            },
+            "description": ""
+          },
+          {
+            "name": "immediate",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "When true, list only direct children of path_prefix (workbench explorer).",
+              "default": true,
+              "title": "Immediate"
+            },
+            "description": "When true, list only direct children of path_prefix (workbench explorer)."
+          }
+        ]
+      },
+      "response": {
+        "success_status": "200",
+        "error_statuses": [
+          "422"
+        ]
+      },
+      "constraints": {
+        "side_effect": false,
+        "idempotent": true
+      }
+    },
     "mark_all_notifications_read_notifications_read_all_patch": {
       "operation_key": "PATCH_/notifications/read-all",
       "method": "PATCH",
@@ -16474,6 +16719,68 @@
         "success_status": "200",
         "success_schema": {
           "$ref": "#/components/schemas/SlackIntegrationResponse"
+        },
+        "error_statuses": [
+          "422"
+        ]
+      },
+      "constraints": {
+        "side_effect": true,
+        "idempotent": false
+      }
+    },
+    "preview_user_workspace_file_user_workspace_preview__asset_path__get": {
+      "operation_key": "GET_/user-workspace/preview/{asset_path}",
+      "method": "GET",
+      "path": "/user-workspace/preview/{asset_path}",
+      "summary": "Preview User Workspace File",
+      "description": "Serve one workspace file to the browser for owner-only iframe preview.",
+      "request": {
+        "path_params": [
+          {
+            "name": "asset_path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Path"
+            },
+            "description": ""
+          }
+        ]
+      },
+      "response": {
+        "success_status": "200",
+        "error_statuses": [
+          "422"
+        ]
+      },
+      "constraints": {
+        "side_effect": false,
+        "idempotent": true
+      }
+    },
+    "publish_workspace_report_reports_publish_workspace_post": {
+      "operation_key": "POST_/reports/publish-workspace",
+      "method": "POST",
+      "path": "/reports/publish-workspace",
+      "summary": "Publish Workspace Report",
+      "description": "",
+      "request": {
+        "body_schema": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishWorkspaceReportRequest"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "response": {
+        "success_status": "201",
+        "success_schema": {
+          "$ref": "#/components/schemas/PublishWorkspaceReportResponse"
         },
         "error_statuses": [
           "422"
@@ -18981,6 +19288,41 @@
       },
       "constraints": {
         "side_effect": true,
+        "idempotent": true
+      }
+    },
+    "workspace_publish_status_reports_workspace_publish_status_get": {
+      "operation_key": "GET_/reports/workspace-publish-status",
+      "method": "GET",
+      "path": "/reports/workspace-publish-status",
+      "summary": "Workspace Publish Status",
+      "description": "",
+      "request": {
+        "query_params": [
+          {
+            "name": "entry_path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Workspace HTML entry path",
+              "title": "Entry Path"
+            },
+            "description": "Workspace HTML entry path"
+          }
+        ]
+      },
+      "response": {
+        "success_status": "200",
+        "success_schema": {
+          "$ref": "#/components/schemas/WorkspacePublishStatusResponse"
+        },
+        "error_statuses": [
+          "422"
+        ]
+      },
+      "constraints": {
+        "side_effect": false,
         "idempotent": true
       }
     }

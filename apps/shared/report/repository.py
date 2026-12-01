@@ -8,7 +8,12 @@ from apps.shared.artifact.domain import ArtifactType
 from apps.shared.artifact.mixins import ArtifactAwareMixin
 from apps.shared.infra.db.models import Report
 from apps.shared.report.adapters import db_report_to_domain
-from apps.shared.report.domain import ReportDomain
+from apps.shared.report.domain import (
+    REPORT_METADATA_ENTRY_PATH,
+    REPORT_METADATA_STORAGE,
+    REPORT_STORAGE_WORKSPACE,
+    ReportDomain,
+)
 
 
 class ReportRepository(ArtifactAwareMixin):
@@ -119,6 +124,34 @@ class ReportRepository(ArtifactAwareMixin):
         await self.db.flush()
         await self.db.refresh(report)
         return db_report_to_domain(report)
+
+    async def find_workspace_report_by_entry_path(
+        self,
+        *,
+        tenant_id: int,
+        owner_id: int,
+        entry_path: str,
+    ) -> ReportDomain | None:
+        """Most recent workspace-backed report for this owner and HTML entry path.
+
+        ``entry_path`` must already be normalized by the application layer.
+        """
+        metadata = Report.report_metadata
+        stmt = (
+            select(Report)
+            .where(
+                Report.tenant_id == tenant_id,
+                Report.owner_id == owner_id,
+                metadata[REPORT_METADATA_STORAGE].as_string() == REPORT_STORAGE_WORKSPACE,
+                metadata[REPORT_METADATA_ENTRY_PATH].as_string() == entry_path,
+            )
+            .options(joinedload(Report.owner_user))
+            .order_by(Report.created_at.desc())
+            .limit(1)
+        )
+        result = await self.db.execute(stmt)
+        report = result.scalar_one_or_none()
+        return db_report_to_domain(report) if report else None
 
     async def delete_by_id(self, report_id: int, tenant_id: int) -> bool:
         stmt = delete(Report).where(Report.id == report_id, Report.tenant_id == tenant_id)

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
 import { useNotification } from '@/hooks/useNotification'
 import { useReportDetail } from '@/hooks/useReports'
+import { normalizeReportMetadata } from '@/lib/reportsApi'
 import { ACL_SHARE_RESOURCE_TYPES } from '@/lib/aclSharesApi'
 import { useFormatUserDateTime } from '@/hooks/useUserDateTimeFormat'
 import { preprocessMarkdown } from '@/lib/utils'
@@ -47,6 +48,7 @@ import { isValidElement, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useParams } from 'react-router-dom'
 import DOMPurify from 'dompurify'
+import { isWorkspaceReport, reportWorkspaceEntryUrl } from '@/lib/reportWorkspaceUrl'
 
 function normalizeTitle(value: string): string {
   return value.trim().replace(/\s+/g, ' ').toLowerCase()
@@ -104,7 +106,30 @@ function createMarkdownComponents(pageTitle: string) {
   }
 }
 
-function renderReportContent(content: string, format: string, pageTitle: string) {
+function renderWorkspaceReport(reportId: number, metadata?: Record<string, unknown>) {
+  const src = reportWorkspaceEntryUrl(reportId, metadata)
+  return (
+    <div className="min-h-[480px] w-full overflow-hidden rounded-md border">
+      <iframe
+        src={src}
+        title="workspace-report"
+        className="h-[min(80vh,720px)] w-full border-0"
+        sandbox="allow-scripts allow-same-origin allow-forms"
+      />
+    </div>
+  )
+}
+
+function renderReportContent(
+  content: string,
+  format: string,
+  pageTitle: string,
+  reportId: number,
+  metadata?: Record<string, unknown>
+) {
+  if (isWorkspaceReport(metadata)) {
+    return renderWorkspaceReport(reportId, metadata)
+  }
   switch (format.toLowerCase()) {
     case 'html':
       // Sanitize HTML to prevent XSS attacks (defense in depth - backend also sanitizes)
@@ -239,6 +264,7 @@ export default function ReportPage() {
   }
 
   const report = query.data
+  const reportMetadata = normalizeReportMetadata(report)
   const reportOwner = report.owner_username ?? report.owner_id
   const canCopyMarkdownContent = report.format.toLowerCase() === 'markdown'
   const isOwner = !!user?.username && report.owner_username === user.username
@@ -283,7 +309,7 @@ export default function ReportPage() {
             </div>
           )}
         </header>
-        {renderReportContent(report.content, report.format, report.title)}
+        {renderReportContent(report.content, report.format, report.title, report.id, reportMetadata)}
       </article>
 
       <ResourceAclShareDialog

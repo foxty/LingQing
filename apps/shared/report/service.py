@@ -10,14 +10,27 @@ from apps.shared.artifact.schemas import Artifact
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.authz.ta_rbac import role_has_permission
 from apps.shared.chart.access import validate_embedded_chart_ids
-from apps.shared.chart.embed import embedded_chart_ids_from_markdown, merge_embedded_chart_ids_metadata
+from apps.shared.chart.embed import embedded_chart_ids_from_content, merge_embedded_chart_ids_metadata
 from apps.shared.common.domain.actor import ActorContext
-from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError
+from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError, ValidationError
 from apps.shared.core.transaction import transaction
 from apps.shared.infra.db.models import ChatThread
 from apps.shared.report.adapters import domain_report_to_dto
+from apps.shared.report.domain import (
+    REPORT_STORAGE_WORKSPACE,
+    is_workspace_report,
+    report_format_str,
+)
 from apps.shared.report.repository import ReportRepository
 from apps.shared.report.schemas import ReportCreateWithArtifactResult, ReportDTO
+from apps.shared.report.workspace import (
+    build_workspace_report_metadata,
+    parse_workspace_report_metadata,
+    require_workspace_html_entry_path,
+    resolve_path_under_base,
+)
+from apps.shared.user_workspace.domain import normalize_workspace_relative_path
+from apps.shared.user_workspace.service import UserWorkspaceService
 
 
 class ReportService:
@@ -54,6 +67,43 @@ class ReportService:
             role_key=actor.user_role,
             permission=TenantAppPermissions.ARTIFACTS_MANAGE,
         )
+
+    async def _workspace_report_for_entry(self, *, owner_id: int, entry_path: str):
+        normalized = normalize_workspace_relative_path(entry_path)
+        return await self.report_repo.find_workspace_report_by_entry_path(
+            tenant_id=self.tenant_id,
+            owner_id=owner_id,
+            entry_path=normalized,
+        )
+
+    async def _assert_thread_owned_by(self, thread_id: str | None, owner_id: int) -> None:
+        if not thread_id:
+            return
+        thread_result = await self.db.execute(select(ChatThread).where(ChatThread.id == thread_id))
+        thread = thread_result.scalar_one_or_none()
+        if not thread or thread.tenant_id != self.tenant_id:
+            raise ResourceNotFoundError(f"Thread {thread_id} not found")
+        if thread.user_id != owner_id:
+            raise AuthorizationError("Access denied")
+
+    async def _link_report_artifact(
+        self,
+        *,
+        report_dto: ReportDTO,
+        owner_id: int,
+        thread_id: str | None,
+        artifact_metadata: dict,
+    ) -> Artifact:
+        await self._assert_thread_owned_by(thread_id, owner_id)
+        linked = await self.artifacts.link_on_create(
+            resource_id=report_dto.id,
+            owner_id=owner_id,
+            title=report_dto.title,
+            url=f"/reports/{report_dto.id}/embed",
+            thread_id=thread_id,
+            metadata=artifact_metadata,
+        )
+        return Artifact.create_report(linked)
 
     async def require_read_access(self, *, report_id: int, actor: ActorContext) -> None:
         await self._report_guard(actor).require_read(resource_id=report_id)
@@ -119,7 +169,8 @@ class ReportService:
 
         merged_metadata = report_metadata
         if content is not None:
-            chart_ids = embedded_chart_ids_from_markdown(content)
+            content_format = report_format_str(format if format is not None else report.format)
+            chart_ids = embedded_chart_ids_from_content(content, format=content_format)
             await validate_embedded_chart_ids(
                 db=self.db,
                 tenant_id=self.tenant_id,
@@ -127,7 +178,11 @@ class ReportService:
                 chart_ids=chart_ids,
             )
             base_meta = report_metadata if report_metadata is not None else report.report_metadata
-            merged_metadata = merge_embedded_chart_ids_metadata(content, base_meta)
+            merged_metadata = merge_embedded_chart_ids_metadata(
+                content,
+                base_meta,
+                format=content_format,
+            )
 
         updated = await self.report_repo.update_report(
             report_id,
@@ -148,7 +203,7 @@ class ReportService:
         thread_id: str | None = None,
         report_metadata: dict | None = None,
     ) -> ReportCreateWithArtifactResult:
-        meta = merge_embedded_chart_ids_metadata(content, report_metadata)
+        meta = merge_embedded_chart_ids_metadata(content, report_metadata, format=format)
         report = await self.report_repo.create_report(
             tenant_id=self.tenant_id,
             owner_id=owner_id,
@@ -160,27 +215,137 @@ class ReportService:
         )
 
         report_dto = domain_report_to_dto(report)
-
-        artifact: Artifact | None = None
-        if thread_id:
-            thread_result = await self.db.execute(select(ChatThread).where(ChatThread.id == thread_id))
-            thread = thread_result.scalar_one_or_none()
-            if not thread or thread.tenant_id != self.tenant_id:
-                raise ResourceNotFoundError(f"Thread {thread_id} not found")
-            if thread.user_id != owner_id:
-                raise AuthorizationError("Access denied")
-
-        artifact = await self.artifacts.link_on_create(
-            resource_id=report_dto.id,
+        artifact_dto = await self._link_report_artifact(
+            report_dto=report_dto,
             owner_id=owner_id,
-            title=report_dto.title,
-            url=f"/reports/{report_dto.id}/embed",
             thread_id=thread_id,
-            metadata={"report_id": report_dto.id, "format": report_dto.format},
+            artifact_metadata={"report_id": report_dto.id, "format": report_dto.format},
         )
-        artifact_dto = Artifact.create_report(artifact)
 
         return ReportCreateWithArtifactResult(report=report_dto, artifact=artifact_dto)
+
+    @transaction
+    async def publish_workspace_for_actor(
+        self,
+        *,
+        actor: ActorContext,
+        title: str,
+        entry_path: str,
+        thread_id: str | None = None,
+        summary: str | None = None,
+    ) -> ReportCreateWithArtifactResult:
+        """Publish a workspace HTML entry file as a durable workspace-backed report.
+
+        One report per ``entry_path`` per owner; duplicates are rejected (use status API / open in UI).
+        """
+        owner_id = actor.user_id
+        normalized_entry = require_workspace_html_entry_path(entry_path)
+        existing = await self._workspace_report_for_entry(
+            owner_id=owner_id,
+            entry_path=normalized_entry,
+        )
+        if existing:
+            raise ValidationError(
+                "This workspace file is already published as a report.",
+                details={
+                    "code": "REPORT_WORKSPACE_ALREADY_PUBLISHED",
+                    "report_id": existing.id,
+                    "report_url": f"/reports/{existing.id}",
+                },
+            )
+
+        workspace = UserWorkspaceService.for_actor(tenant_id=self.tenant_id, user_id=owner_id)
+        try:
+            entry_content = workspace.read_file(normalized_entry)
+        except ValidationError as e:
+            raise ResourceNotFoundError(f"Workspace entry not found: {normalized_entry}") from e
+
+        chart_ids = embedded_chart_ids_from_content(entry_content, format="html")
+        await validate_embedded_chart_ids(
+            db=self.db,
+            tenant_id=self.tenant_id,
+            actor=actor,
+            chart_ids=chart_ids,
+        )
+
+        ws_meta = build_workspace_report_metadata(entry_path=normalized_entry, summary=summary)
+        meta = merge_embedded_chart_ids_metadata(entry_content, ws_meta, format="html")
+        body = (summary or "").strip()
+
+        report = await self.report_repo.create_report(
+            tenant_id=self.tenant_id,
+            owner_id=owner_id,
+            title=title,
+            content=body,
+            format="html",
+            source_thread_id=thread_id,
+            report_metadata=meta,
+        )
+        report_dto = domain_report_to_dto(report)
+
+        format_value = report_format_str(report_dto.format)
+        artifact_dto = await self._link_report_artifact(
+            report_dto=report_dto,
+            owner_id=owner_id,
+            thread_id=thread_id,
+            artifact_metadata={
+                "report_id": report_dto.id,
+                "format": format_value,
+                "storage": REPORT_STORAGE_WORKSPACE,
+            },
+        )
+        return ReportCreateWithArtifactResult(report=report_dto, artifact=artifact_dto)
+
+    async def workspace_publish_status_for_actor(
+        self,
+        *,
+        actor: ActorContext,
+        entry_path: str,
+    ) -> dict[str, object]:
+        """Return whether the current user already published this workspace entry."""
+        normalized_entry = require_workspace_html_entry_path(entry_path)
+        existing = await self._workspace_report_for_entry(
+            owner_id=actor.user_id,
+            entry_path=normalized_entry,
+        )
+        if not existing:
+            return {"entry_path": normalized_entry, "published": False}
+        return {
+            "entry_path": normalized_entry,
+            "published": True,
+            "report_id": existing.id,
+            "report_url": f"/reports/{existing.id}",
+            "title": existing.title,
+        }
+
+    async def read_workspace_asset_for_actor(
+        self,
+        *,
+        report_id: int,
+        asset_path: str,
+        actor: ActorContext,
+    ) -> tuple[bytes, str]:
+        """Load bytes for a workspace-backed report asset after ACL checks."""
+        await self.require_read_access(report_id=report_id, actor=actor)
+        report = await self._get_report(report_id)
+        if report.tenant_id != self.tenant_id:
+            raise ResourceNotFoundError(f"Report {report_id} not found")
+
+        if not is_workspace_report(report.report_metadata):
+            raise ValidationError(
+                "Report is not workspace-backed.",
+                details={"code": "REPORT_NOT_WORKSPACE"},
+            )
+
+        _entry_path, base_path = parse_workspace_report_metadata(report.report_metadata)
+        full_path = resolve_path_under_base(base_path=base_path, requested_path=asset_path)
+
+        workspace = UserWorkspaceService.for_owner(tenant_id=self.tenant_id, owner_id=report.owner_id)
+        try:
+            payload = workspace.read_file_bytes(full_path)
+        except ValidationError as e:
+            raise ResourceNotFoundError(f"Report asset not found: {asset_path}") from e
+        return payload, full_path
 
     async def _get_report(self, report_id: int) -> ReportDTO:
         report = await self.report_repo.get_by_id(report_id)

@@ -42,9 +42,17 @@ def set_access_token_cookie(response, token: str) -> None:
         max_age=max_age,
         path="/",
     )
-# Allow cookie auth fallback for read-only render routes and static asset files.
-_COOKIE_AUTH_RENDER_PATH = re.compile(
-    r"^(/api)?/apps/\d+/[A-Za-z0-9_-]+/(entry|embed|.+\.[A-Za-z0-9]+)$"
+# Allow cookie auth fallback for browser navigation (iframes, img/script/link) without Bearer.
+_COOKIE_AUTH_GET_PATHS: tuple[re.Pattern[str], ...] = (
+    # Live app entry, embed, and static assets under /apps/{id}/{env}/...
+    re.compile(r"^(/api)?/apps/\d+/[A-Za-z0-9_-]+/(entry|embed|.+\.[A-Za-z0-9]+)$"),
+    # Workbench workspace explorer iframe preview (owner).
+    re.compile(r"^(/api)?/user-workspace/preview/.+$"),
+    # Published workspace-backed report assets (ACL in handler).
+    re.compile(r"^(/api)?/reports/\d+/workspace/.+$"),
+    # Chart and document images referenced from markdown or HTML.
+    re.compile(r"^(/api)?/charts/\d+/image\.[a-zA-Z0-9]+$"),
+    re.compile(r"^(/api)?/documents/\d+/images/.+$"),
 )
 # Allow cookie auth for v1 data API routes used by the embedded SDK.
 _COOKIE_AUTH_DATA_PATH = re.compile(
@@ -53,10 +61,10 @@ _COOKIE_AUTH_DATA_PATH = re.compile(
 
 
 def _allow_cookie_auth(request: Request) -> bool:
-    """Allow cookie fallback on live-app render pages and embedded SDK data routes."""
+    """Allow cookie fallback on allowlisted read/render routes (natural browser loads)."""
     path = request.url.path
     method = request.method.upper()
-    if method == "GET" and _COOKIE_AUTH_RENDER_PATH.match(path):
+    if method == "GET" and any(pattern.match(path) for pattern in _COOKIE_AUTH_GET_PATHS):
         return True
     if method == "POST" and _COOKIE_AUTH_DATA_PATH.match(path):
         return True

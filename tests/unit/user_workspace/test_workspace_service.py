@@ -92,6 +92,32 @@ def test_list_files_prefix_glob_and_cap(tmp_path: Path) -> None:
     assert capped["total_matched"] >= 3
 
 
+def test_list_files_with_glob_uses_recursive_flat_paths(tmp_path: Path) -> None:
+    service = _service(tmp_path, tenant_id=8, user_id=8)
+    service.write_file("threads/sales-deck/index.html", "<html></html>")
+    service.write_file("notes.md", "# n\n")
+
+    listing = service.list_files(name_glob="*.html", immediate=True)
+    assert listing["mode"] == "search"
+    assert listing["files"] == ["threads/sales-deck/index.html"]
+    assert "folders" not in listing
+
+    empty = service.list_files(name_glob="asdfa", immediate=True)
+    assert empty["files"] == []
+
+
+def test_list_files_immediate_returns_top_level_folders(tmp_path: Path) -> None:
+    service = _service(tmp_path, tenant_id=7, user_id=7)
+    service.write_file("threads/sales-deck/index.html", "<html></html>")
+    service.write_file("notes.md", "# n\n")
+
+    listing = service.list_files(immediate=True)
+    assert listing["mode"] == "browse"
+    assert "threads" in listing["folders"]
+    assert "notes.md" in listing["files"]
+    assert listing["truncated"] is False
+
+
 def test_grep_rejects_invalid_pattern(tmp_path: Path) -> None:
     service = UserWorkspaceService(tenant_id=1, user_id=1, data_root=str(tmp_path))
     with pytest.raises(ValidationError, match="Invalid regex"):
