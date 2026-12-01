@@ -9,7 +9,7 @@ import FilterEditor from '@/components/dashboard/FilterEditor'
 import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
 import WidgetEditor from '@/components/dashboard/WidgetEditor'
 import { Button } from '@/components/ui/button'
-import { ResizeHandle, useResizablePane } from '@/components/resizable'
+import { defaultPanelInitialWidth, ResizeHandle, useResizablePane } from '@/components/resizable'
 import {
   useCreateDashboardFilter,
   useDashboard,
@@ -90,10 +90,11 @@ export default function DashboardEmbedPage() {
   const [draftConfig, setDraftConfig] = useState<DashboardConfig | null>(null)
   const [isEditing, setIsEditing] = useState(true)
   const [isDragging, setIsDragging] = useState(false)
-  const [editorWidth, setEditorWidth] = useState(360)
+  const [editorWidth, setEditorWidth] = useState(defaultPanelInitialWidth)
   const [shareDialogOpen, setShareDialogOpen] = useState(false)
 
   const {
+    width: editorPanelWidth,
     isWidthDragging: isEditorDragging,
     onWidthHandleMouseDown: handleEditorMouseDown,
     containerRef: editorContainerRef,
@@ -363,11 +364,15 @@ export default function DashboardEmbedPage() {
         <div
           ref={editorContainerRef}
           className="relative shrink-0"
-          style={{ width: `${editorWidth}px`, willChange: isEditorDragging ? 'width' : 'auto' }}
+          style={{
+            width: `${editorPanelWidth}px`,
+            willChange: isEditorDragging ? 'width' : 'auto',
+            contain: 'layout style paint',
+          }}
         >
           <div
             className="sticky top-3 z-30"
-            style={{ height: 'calc(100vh - 24px)', width: `${editorWidth}px` }}
+            style={{ height: 'calc(100vh - 24px)', width: `${editorPanelWidth}px` }}
           >
             <WidgetEditor
               dashboardId={dashboardId}
@@ -392,11 +397,15 @@ export default function DashboardEmbedPage() {
         <div
           ref={editorContainerRef}
           className="relative shrink-0"
-          style={{ width: `${editorWidth}px`, willChange: isEditorDragging ? 'width' : 'auto' }}
+          style={{
+            width: `${editorPanelWidth}px`,
+            willChange: isEditorDragging ? 'width' : 'auto',
+            contain: 'layout style paint',
+          }}
         >
           <div
             className="sticky top-3 z-30"
-            style={{ height: 'calc(100vh - 24px)', width: `${editorWidth}px` }}
+            style={{ height: 'calc(100vh - 24px)', width: `${editorPanelWidth}px` }}
           >
             <FilterEditor
               filter={(selectedFilterDraft ?? selectedFilter)!}
