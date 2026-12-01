@@ -37,8 +37,7 @@ i18n.addResourceBundle('zh', 'translation', {
 }, true, true)
 import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
 import { Button } from '@/components/ui/button'
-import { ResizeHandle } from '@/components/ui/ResizeHandle'
-import { useResizable } from '@/hooks/useResizable'
+import { ResizeHandle, useResizablePane } from '@/components/resizable'
 import type { AclShareResourceType } from '@/lib/aclSharesApi'
 import { useFormatUserDateTime } from '@/hooks/useUserDateTimeFormat'
 import { Artifact } from '@/types'
@@ -134,12 +133,14 @@ export default function ArtifactsPanel({
   const currentArtifact = selectedArtifact
   const shareTarget = currentArtifact ? getArtifactShareTarget(currentArtifact) : null
 
-  // Use resizable hook for drag-to-resize functionality
-  const { isDragging, handleMouseDown, containerRef } = useResizable(width, {
-    minWidth: 200,
-    maxWidth: 1000,
+  const {
+    width: panelWidth,
+    isWidthDragging: isDragging,
+    onWidthHandleMouseDown: handleMouseDown,
+    containerRef,
+  } = useResizablePane({
+    width,
     onWidthChange,
-    direction: 'left',
   })
 
   return (
@@ -147,7 +148,7 @@ export default function ArtifactsPanel({
       ref={containerRef}
       className="flex flex-col bg-background border-l h-full select-none relative"
       style={{
-        width: `${width}px`,
+        width: `${panelWidth}px`,
         willChange: isDragging ? 'width' : 'auto',
         contain: 'layout style paint',
       }}

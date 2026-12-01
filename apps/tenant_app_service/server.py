@@ -60,6 +60,7 @@ from apps.tenant_app_service.routers import (
     tags,
     tenants,
     threads,
+    user_workspace,
     users,
 )
 from apps.tenant_app_service.sso.router import router as sso_router
@@ -151,6 +152,7 @@ app.include_router(tags.router)
 app.include_router(abac.router)
 app.include_router(observability.router)
 app.include_router(reports.router)
+app.include_router(user_workspace.router)
 app.include_router(notifications.router)
 app.include_router(admin_system_tasks.router)
 app.include_router(audit.router)

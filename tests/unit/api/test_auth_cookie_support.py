@@ -2,6 +2,8 @@
 
 from types import SimpleNamespace
 
+import pytest
+
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -137,6 +139,45 @@ def test_get_current_user_rejects_deactivated_membership(monkeypatch):
     assert response.status_code == 401
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/user-workspace/preview/decks/demo/index.html",
+        "/user-workspace/preview/decks/demo/index.html",
+        "/api/reports/42/workspace/assets/chart.png",
+        "/reports/99/workspace/index.html",
+        "/api/charts/7/image.svg",
+        "/charts/7/image.png",
+        "/api/documents/3/images/page-1.png",
+        "/documents/3/images/fig.jpg",
+    ],
+)
+def test_get_current_user_supports_cookie_fallback_for_browser_asset_routes(path, monkeypatch):
+    async def _fake_get_by_id(self, record_id: int):
+        if record_id == 7:
+            return _fake_user()
+        if record_id == 9:
+            return _fake_tenant()
+        return None
+
+    monkeypatch.setattr("apps.shared.core.auth.jwt.decode", lambda *args, **kwargs: _fake_token_payload())
+    monkeypatch.setattr("apps.shared.core.auth.BaseRepository.get_by_id", _fake_get_by_id)
+
+    app = FastAPI()
+    app.dependency_overrides[get_db] = _fake_db
+
+    async def handler(current_user: UserDTO = Depends(get_current_user)):
+        return {"id": current_user.id, "tenant_id": current_user.tenant_id}
+
+    app.add_api_route(path, handler, methods=["GET"])
+
+    client = TestClient(app)
+    client.cookies.set("access_token", "cookie-jwt-token")
+    response = client.get(path)
+    assert response.status_code == 200, path
+    assert response.json()["id"] == 7
+
+
 def test_get_current_user_rejects_cookie_fallback_on_non_preview_routes(monkeypatch):
     async def _empty_db():
         yield object()
@@ -155,6 +196,25 @@ def test_get_current_user_rejects_cookie_fallback_on_non_preview_routes(monkeypa
     response = client.get("/me")
     assert response.status_code == 401
     assert response.json()["detail"] == "Not authenticated"
+
+
+def test_get_current_user_rejects_cookie_on_user_workspace_files_list(monkeypatch):
+    async def _empty_db():
+        yield object()
+
+    monkeypatch.setattr("apps.shared.core.auth.jwt.decode", lambda *args, **kwargs: _fake_token_payload())
+
+    app = FastAPI()
+    app.dependency_overrides[get_db] = _empty_db
+
+    @app.get("/api/user-workspace/files")
+    async def files(current_user: UserDTO = Depends(get_current_user)):
+        return {"id": current_user.id}
+
+    client = TestClient(app)
+    client.cookies.set("access_token", "cookie-jwt-token")
+    response = client.get("/api/user-workspace/files")
+    assert response.status_code == 401
 
 
 def test_login_rate_limited_by_ip(monkeypatch):

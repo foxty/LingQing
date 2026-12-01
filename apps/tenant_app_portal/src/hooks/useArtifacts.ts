@@ -3,6 +3,7 @@
  * Handles loading, displaying, and updating artifacts
  */
 
+import { defaultPanelInitialWidth } from '@/components/resizable'
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { listThreadArtifacts } from '@/lib/threadsApi'
 import { Artifact } from '@/types'
@@ -38,12 +39,7 @@ const STORAGE_KEY_PREFIX = 'selectedArtifact_'
 export function useArtifacts(threadId: string | null): UseArtifactsReturn {
   const [artifacts, setArtifacts] = useState<Artifact[]>([])
   const [selectedArtifact, setSelectedArtifact] = useState<Artifact | null>(null)
-  const [artifactsPanelWidth, setArtifactsPanelWidth] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return Math.min(Math.max(window.innerWidth * 0.42, 360), 900)
-    }
-    return 400;
-  })
+  const [artifactsPanelWidth, setArtifactsPanelWidth] = useState(defaultPanelInitialWidth)
   const [loading, setLoading] = useState(false)
   const artifactsRef = useRef<Artifact[]>([])
 

@@ -11,8 +11,10 @@ from apps.shared.infra.fs_text import (
     DEFAULT_GREP_MAX_MATCHES,
     grep_files_under_root,
     list_relative_files,
+    list_scoped_relative_files,
     resolve_path_under_root,
 )
+from apps.shared.user_workspace.domain import relative_path_matches_glob
 
 
 def _resolve_under(root: Path, rel: str) -> Path:
@@ -57,6 +59,26 @@ def test_grep_skips_suffix_and_oversized(tmp_path: Path) -> None:
         max_matches=DEFAULT_GREP_MAX_MATCHES,
     )
     assert result["matches"] == [{"path": "ok.py", "line": 1, "text": "needle"}]
+
+
+def test_relative_path_matches_glob_basename_substring_and_pattern(tmp_path: Path) -> None:
+    assert relative_path_matches_glob("threads/sales-deck/index.html", "*.html")
+    assert relative_path_matches_glob("threads/sales-deck/index.html", "sales-deck")
+    assert not relative_path_matches_glob("threads/sales-deck/index.html", "asdfa")
+    assert relative_path_matches_glob("threads/sales-deck/index.html", "*deck*")
+
+
+def test_list_scoped_relative_files_search_returns_flat_paths(tmp_path: Path) -> None:
+    root = tmp_path / "ws"
+    (root / "threads" / "sales-deck").mkdir(parents=True)
+    (root / "threads" / "sales-deck" / "index.html").write_text("<html></html>", encoding="utf-8")
+    (root / "notes.md").write_text("# x", encoding="utf-8")
+
+    html_hits = list_scoped_relative_files(root, name_glob="*.html", max_files=50)
+    assert html_hits["files"] == ["threads/sales-deck/index.html"]
+
+    none_hits = list_scoped_relative_files(root, name_glob="asdfa", max_files=50)
+    assert none_hits["files"] == []
 
 
 def test_resolve_path_under_root_and_list_files(tmp_path: Path) -> None:

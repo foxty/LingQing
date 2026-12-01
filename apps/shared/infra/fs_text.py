@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fnmatch
 import re
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -13,6 +12,7 @@ from apps.shared.common.path_scope import (
     MAX_LIST_MAX_FILES,
     normalize_relative_path_prefix,
 )
+from apps.shared.user_workspace.domain import relative_path_matches_glob
 
 DEFAULT_GREP_MAX_MATCHES = 100
 MAX_GREP_MAX_MATCHES = 500
@@ -68,7 +68,7 @@ def list_scoped_relative_files(
     for rel in list_relative_files(root):
         if prefix and not (rel == prefix or rel.startswith(f"{prefix}/")):
             continue
-        if glob_pattern is not None and not fnmatch.fnmatch(Path(rel).name, glob_pattern):
+        if glob_pattern is not None and not relative_path_matches_glob(rel, glob_pattern):
             continue
         matched.append(rel)
 

@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-11-28T14:27:13.014630+00:00",
+  "generated_at": "2026-12-01T04:49:12.788732+00:00",
   "operations": [
     {
       "operation_key": "DELETE_/acl-shares/{resource_type}/{resource_id}/shares/{user_id}",
@@ -503,8 +503,18 @@
       "risk_level": "read"
     },
     {
+      "operation_key": "GET_/reports/workspace-publish-status",
+      "summary": "Workspace Publish Status",
+      "risk_level": "read"
+    },
+    {
       "operation_key": "GET_/reports/{report_id}",
       "summary": "Get Report",
+      "risk_level": "read"
+    },
+    {
+      "operation_key": "GET_/reports/{report_id}/workspace/{asset_path}",
+      "summary": "Get Report Workspace Asset",
       "risk_level": "read"
     },
     {
@@ -550,6 +560,16 @@
     {
       "operation_key": "GET_/threads/{thread_id}/feedback",
       "summary": "Get Thread Feedback",
+      "risk_level": "read"
+    },
+    {
+      "operation_key": "GET_/user-workspace/files",
+      "summary": "List User Workspace Files",
+      "risk_level": "read"
+    },
+    {
+      "operation_key": "GET_/user-workspace/preview/{asset_path}",
+      "summary": "Preview User Workspace File",
       "risk_level": "read"
     },
     {
@@ -890,6 +910,11 @@
     {
       "operation_key": "POST_/llm-config/registry/providers/{provider_id}/test",
       "summary": "Test Registry Provider Connection",
+      "risk_level": "write"
+    },
+    {
+      "operation_key": "POST_/reports/publish-workspace",
+      "summary": "Publish Workspace Report",
       "risk_level": "write"
     },
     {

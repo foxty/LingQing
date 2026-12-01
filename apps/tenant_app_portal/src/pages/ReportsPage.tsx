@@ -14,11 +14,12 @@ import { useDeleteReport, useReports } from '@/hooks/useReports'
 import { ACL_SHARE_RESOURCE_TYPES } from '@/lib/aclSharesApi'
 import { actionRules, canDeleteOwnedArtifact } from '@/lib/permissionRules'
 import { useFormatUserDateTime } from '@/hooks/useUserDateTimeFormat'
-import type { Report } from '@/lib/reportsApi'
+import { normalizeReportMetadata, type Report } from '@/lib/reportsApi'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
 import { useConfirmation } from '@/hooks/useConfirmation'
+import { isWorkspaceReport } from '@/lib/reportWorkspaceUrl'
 import { FileText, Share2, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
@@ -33,6 +34,7 @@ i18n.addResourceBundle('en', 'translation', {
     updatedCol: 'Last Updated',
     actionsCol: 'Actions',
     share: 'Share',
+    workspaceBadge: 'Interactive',
     confirmDeleteTitle: 'Delete report',
     confirmDelete: 'Are you sure you want to delete "{{title}}"?',
   }
@@ -49,6 +51,7 @@ i18n.addResourceBundle('zh', 'translation', {
     updatedCol: '最后更新',
     actionsCol: '操作',
     share: '分享',
+    workspaceBadge: '交互式',
     confirmDeleteTitle: '删除报告',
     confirmDelete: '确定要删除"{{title}}"吗？',
   }
@@ -117,6 +120,11 @@ export default function ReportsPage() {
                     <Link to={`/reports/${report.id}`} className="hover:underline">
                       {report.title}
                     </Link>
+                    {isWorkspaceReport(normalizeReportMetadata(report)) ? (
+                      <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        {t('reports.workspaceBadge')}
+                      </span>
+                    ) : null}
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {report.owner_username ?? report.owner_id ?? '—'}

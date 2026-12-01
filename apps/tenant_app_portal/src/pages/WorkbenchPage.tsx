@@ -1,4 +1,5 @@
 import ArtifactsPanel from '@/components/artifacts/ArtifactsPanel'
+import WorkspacePanel from '@/components/workspace/WorkspacePanel'
 import ChatArea from '@/components/chat/ChatArea'
 import '@/components/chat/workbenchChatI18n'
 import ThreadSelector from '@/components/workbench/ThreadSelector'
@@ -24,7 +25,7 @@ import {
 } from '@/components/ui/select'
 import { useAgents } from '@/hooks/useAgents'
 import { SYSTEM_AGENT_ONE_ID } from '@/lib/agentsApi'
-import { PanelRight } from 'lucide-react'
+import { FolderOpen, PanelRight } from 'lucide-react'
 
 i18n.addResourceBundle('en', 'translation', {
   workbench: {
@@ -36,6 +37,7 @@ i18n.addResourceBundle('en', 'translation', {
       'The previous turn is still finishing on the server. Wait a moment, then send again.',
     authRequired: 'Your session expired. Sign in again and retry.',
     openArtifacts: 'Open artifacts',
+    openWorkspace: 'Workspace files',
     artifactReady: 'New artifact ready',
     viewArtifact: 'View',
     untitledThread: 'Conversation',
@@ -51,12 +53,15 @@ i18n.addResourceBundle('zh', 'translation', {
     threadBusy: '上一轮仍在服务器上收尾，请稍候再发送。',
     authRequired: '登录已过期，请重新登录后再试。',
     openArtifacts: '打开产物',
+    openWorkspace: '工作区文件',
     artifactReady: '新产物已就绪',
     viewArtifact: '查看',
     untitledThread: '对话',
     selectAgent: '智能体',
   },
 }, true, true)
+
+type WorkbenchRightPanel = 'closed' | 'artifacts' | 'workspace'
 
 export default function WorkbenchPage() {
   const { t } = useTranslation()
@@ -71,10 +76,10 @@ export default function WorkbenchPage() {
   const [selectedAgentId, setSelectedAgentId] = useState<number>(
     Number(searchParams.get('agent')) || preferences.lastAgentId || SYSTEM_AGENT_ONE_ID
   )
-  const [artifactsPanelVisible, setArtifactsPanelVisible] = useState(false)
+  const [rightPanel, setRightPanel] = useState<WorkbenchRightPanel>('closed')
   const [departedThreadId, setDepartedThreadId] = useState<string | null>(null)
   const initialMessageSentRef = useRef(false)
-  const artifactsPanelVisibleRef = useRef(false)
+  const rightPanelRef = useRef<WorkbenchRightPanel>('closed')
   const artifactsPanelDismissedForThreadRef = useRef(false)
   const { showInfoWithAction } = useNotification()
   const isDeepLinkThread = Boolean(threadIdParam) && threadIdParam !== departedThreadId
@@ -130,30 +135,40 @@ export default function WorkbenchPage() {
   } = useArtifacts(currentThreadId)
 
   useEffect(() => {
-    artifactsPanelVisibleRef.current = artifactsPanelVisible
-  }, [artifactsPanelVisible])
+    rightPanelRef.current = rightPanel
+  }, [rightPanel])
 
   useEffect(() => {
     artifactsPanelDismissedForThreadRef.current = false
-    setArtifactsPanelVisible(false)
+    setRightPanel('closed')
   }, [currentThreadId])
 
   const setArtifactsPanelVisibleFromChat = useCallback((visible: boolean) => {
     if (visible) {
       artifactsPanelDismissedForThreadRef.current = false
+      setRightPanel('artifacts')
+    } else {
+      setRightPanel('closed')
     }
-    setArtifactsPanelVisible(visible)
   }, [])
 
   const handleOpenArtifactsPanel = useCallback(() => {
     artifactsPanelDismissedForThreadRef.current = false
-    setArtifactsPanelVisible(true)
+    setRightPanel('artifacts')
     restoreSelectionFromStorage()
   }, [restoreSelectionFromStorage])
 
   const handleCollapseArtifactsPanel = useCallback(() => {
     artifactsPanelDismissedForThreadRef.current = true
-    setArtifactsPanelVisible(false)
+    setRightPanel('closed')
+  }, [])
+
+  const handleOpenWorkspacePanel = useCallback(() => {
+    setRightPanel('workspace')
+  }, [])
+
+  const handleCollapseWorkspacePanel = useCallback(() => {
+    setRightPanel('closed')
   }, [])
 
   const chatHistoryEnabled =
@@ -188,13 +203,13 @@ export default function WorkbenchPage() {
     artifactsAutoOpen: preferences.artifactsAutoOpen,
     thinkingEffort: preferences.thinkingEffort,
     isArtifactsPanelDismissedForThread: () => artifactsPanelDismissedForThreadRef.current,
-    isArtifactsPanelVisible: () => artifactsPanelVisibleRef.current,
+    isArtifactsPanelVisible: () => rightPanelRef.current === 'artifacts',
     onNewArtifactsWhilePanelClosed: (newArtifacts) => {
       const primary = newArtifacts[0]
       if (!primary) return
       showInfoWithAction(t('workbench.artifactReady'), t('workbench.viewArtifact'), () => {
         artifactsPanelDismissedForThreadRef.current = false
-        setArtifactsPanelVisible(true)
+        setRightPanel('artifacts')
         selectArtifact(primary)
       })
     },
@@ -241,7 +256,9 @@ export default function WorkbenchPage() {
   const agentAccessRevoked =
     agentsLoaded && !agentsFailed && selectedAgentId > 0 && !agents.some((agent) => agent.id === selectedAgentId)
   const sessionTitle = currentThread?.title || t('workbench.untitledThread')
-  const isArtifactSplit = artifacts.length > 0 && artifactsPanelVisible
+  const isRightPanelOpen = rightPanel !== 'closed'
+  const showArtifactsPanel = rightPanel === 'artifacts' && artifacts.length > 0
+  const showWorkspacePanel = rightPanel === 'workspace'
   const displayThreadLoadError = routeThreadLoadError ?? threadLoadError
   const displayHistoryLoading = (historyLoading || routeThreadResolving) && !displayThreadLoadError
 
@@ -399,7 +416,7 @@ export default function WorkbenchPage() {
   return (
     <div id="workbench" className="flex h-full overflow-hidden">
       <div className="flex-1 flex overflow-hidden">
-        <div className={`flex flex-col overflow-hidden flex-1 ${isArtifactSplit ? 'min-w-[16rem]' : ''}`}>
+        <div className={`flex flex-col overflow-hidden flex-1 ${isRightPanelOpen ? 'min-w-[16rem]' : ''}`}>
           <div className="flex items-center gap-2 px-3 py-1.5 border-b min-h-11">
             <Select
               value={String(selectedAgentId)}
@@ -429,19 +446,33 @@ export default function WorkbenchPage() {
               onCreateThread={handleNewThread}
               onDeleteThread={handleDeleteThread}
             />
-            {artifacts.length > 0 && !artifactsPanelVisible ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="ml-auto h-9 shrink-0 px-2"
-                onClick={handleOpenArtifactsPanel}
-                title={t('workbench.openArtifacts')}
-                aria-label={t('workbench.openArtifacts')}
-              >
-                <PanelRight className="h-4 w-4" />
-                <span className="ml-1.5 tabular-nums text-xs text-muted-foreground">{artifacts.length}</span>
-              </Button>
-            ) : null}
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+              {rightPanel !== 'workspace' ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 px-2"
+                  onClick={handleOpenWorkspacePanel}
+                  title={t('workbench.openWorkspace')}
+                  aria-label={t('workbench.openWorkspace')}
+                >
+                  <FolderOpen className="h-4 w-4" />
+                </Button>
+              ) : null}
+              {artifacts.length > 0 && rightPanel !== 'artifacts' ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 px-2"
+                  onClick={handleOpenArtifactsPanel}
+                  title={t('workbench.openArtifacts')}
+                  aria-label={t('workbench.openArtifacts')}
+                >
+                  <PanelRight className="h-4 w-4" />
+                  <span className="ml-1.5 tabular-nums text-xs text-muted-foreground">{artifacts.length}</span>
+                </Button>
+              ) : null}
+            </div>
           </div>
 
           <ChatArea
@@ -488,7 +519,19 @@ export default function WorkbenchPage() {
         </div>
       </div>
 
-      {isArtifactSplit ? (
+      {showWorkspacePanel ? (
+        <WorkspacePanel
+          width={artifactsPanelWidth}
+          onWidthChange={updatePanelWidth}
+          onCollapse={handleCollapseWorkspacePanel}
+          threadId={currentThreadId}
+          onPublished={() => {
+            void reloadArtifacts()
+            handleOpenArtifactsPanel()
+          }}
+        />
+      ) : null}
+      {showArtifactsPanel ? (
         <ArtifactsPanel
           artifacts={artifacts}
           selectedArtifact={selectedArtifact}

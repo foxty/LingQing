@@ -40,6 +40,7 @@ import AgentDetailPage from './pages/AgentDetailPage'
 import AgentFeedbackPage from './pages/AgentFeedbackPage'
 import UserProfilePage from './pages/UserProfilePage'
 import WorkbenchPage from './pages/WorkbenchPage'
+import NotFoundPage from './pages/NotFoundPage'
 
 function ProtectedRoute({
   children,
@@ -285,6 +286,14 @@ function App() {
           }
         />
         <Route
+          path="/reports/:reportId/*"
+          element={
+            <ProtectedRoute>
+              <NotFoundPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/profile"
           element={
             <ProtectedRoute>
@@ -336,7 +345,14 @@ function App() {
           />
           <Route path="subscription" element={<SettingsSubscriptionTab />} />
         </Route>
-        <Route path="*" element={<DefaultRedirect />} />
+        <Route
+          path="*"
+          element={
+            <ProtectedRoute>
+              <NotFoundPage />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
     </BrowserRouter>
   )

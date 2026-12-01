@@ -36,6 +36,15 @@ class ReportCreateWithArtifactResult:
     artifact: Artifact | None = None
 
 
+class PublishWorkspaceReportRequest(BaseModel):
+    """Publish a workspace HTML entry as a durable report."""
+
+    title: str = Field(..., min_length=1, max_length=500)
+    entry_path: str = Field(..., min_length=1, description="Relative path to HTML entry under user workspace")
+    thread_id: str | None = Field(None, description="Optional thread to link artifact")
+    summary: str | None = Field(None, max_length=2000, description="Optional short summary stored on the report row")
+
+
 class ReportResponse(BaseModel):
     """Report API response."""
 
@@ -51,3 +60,21 @@ class ReportResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     owner_username: str | None = None
+
+
+class PublishWorkspaceReportResponse(BaseModel):
+    """Response after publishing a workspace-backed report."""
+
+    report: ReportResponse
+    report_url: str
+    artifact_id: int | None = None
+
+
+class WorkspacePublishStatusResponse(BaseModel):
+    """Whether a workspace entry path is already published as a report."""
+
+    entry_path: str
+    published: bool
+    report_id: int | None = None
+    report_url: str | None = None
+    title: str | None = None

@@ -16,6 +16,30 @@ class ReportFormat(StrEnum):
 
 VALID_REPORT_FORMATS = {ReportFormat.MARKDOWN, ReportFormat.HTML}
 
+REPORT_STORAGE_INLINE = "inline"
+REPORT_STORAGE_WORKSPACE = "workspace"
+
+REPORT_METADATA_STORAGE = "storage"
+REPORT_METADATA_ENTRY_PATH = "entry_path"
+REPORT_METADATA_BASE_PATH = "base_path"
+
+
+def report_storage_profile(report_metadata: dict | None) -> str:
+    """Return ``inline`` or ``workspace`` from report metadata."""
+    meta = report_metadata or {}
+    storage = meta.get(REPORT_METADATA_STORAGE, REPORT_STORAGE_INLINE)
+    if storage == REPORT_STORAGE_WORKSPACE:
+        return REPORT_STORAGE_WORKSPACE
+    return REPORT_STORAGE_INLINE
+
+
+def is_workspace_report(report_metadata: dict | None) -> bool:
+    return report_storage_profile(report_metadata) == REPORT_STORAGE_WORKSPACE
+
+
+def report_format_str(value: ReportFormat | str) -> str:
+    return value.value if hasattr(value, "value") else str(value)
+
 
 @dataclass
 class ReportDomain(BaseDomainModel):

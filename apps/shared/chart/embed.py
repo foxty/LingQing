@@ -8,6 +8,8 @@ from urllib.parse import urlparse
 from apps.config import EnvConfig
 from apps.shared.common.markdown_images import iter_markdown_image_tuples
 
+_HTML_IMG_SRC_RE = re.compile(r"""<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
+
 CHART_RESOURCE_IMAGE_PATH = re.compile(
     r"^(?:/api)?/charts/(?P<chart_id>\d+)/image\.(?:svg|png)$",
     re.IGNORECASE,
@@ -55,7 +57,33 @@ def embedded_chart_ids_from_markdown(markdown: str) -> list[int]:
     return ids
 
 
-def merge_embedded_chart_ids_metadata(content: str, metadata: dict | None) -> dict:
+def embedded_chart_ids_from_html(html: str) -> list[int]:
+    ids: list[int] = []
+    seen: set[int] = set()
+    for match in _HTML_IMG_SRC_RE.finditer(html):
+        chart_id = chart_id_from_image_url(match.group(1))
+        if chart_id is not None and chart_id not in seen:
+            seen.add(chart_id)
+            ids.append(chart_id)
+    return ids
+
+
+def embedded_chart_ids_from_content(content: str, *, format: str = "markdown") -> list[int]:
+    normalized = (format or "markdown").lower()
+    if normalized == "html":
+        markdown_ids = embedded_chart_ids_from_markdown(content)
+        html_ids = embedded_chart_ids_from_html(content)
+        seen: set[int] = set()
+        merged: list[int] = []
+        for chart_id in markdown_ids + html_ids:
+            if chart_id not in seen:
+                seen.add(chart_id)
+                merged.append(chart_id)
+        return merged
+    return embedded_chart_ids_from_markdown(content)
+
+
+def merge_embedded_chart_ids_metadata(content: str, metadata: dict | None, *, format: str = "markdown") -> dict:
     merged = dict(metadata or {})
-    merged[EMBEDDED_CHART_IDS_METADATA_KEY] = embedded_chart_ids_from_markdown(content)
+    merged[EMBEDDED_CHART_IDS_METADATA_KEY] = embedded_chart_ids_from_content(content, format=format)
     return merged
