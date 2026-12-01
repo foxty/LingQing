@@ -39,9 +39,8 @@ from apps.tenant_app_service.agents.domain import (
     ToolCallCounts,
 )
 from apps.tenant_app_service.agents.hitl_message import is_hitl_approval_request
-from apps.tenant_app_service.agents.memory.agent_run_summary_service import compact_prepared_messages
+from apps.tenant_app_service.agents.memory.prompt_context import PromptContextBuilder
 from apps.tenant_app_service.agents.message_content import ensure_visible_ai_content
-from apps.tenant_app_service.agents.message_preparer import MessagePreparer
 from apps.tenant_app_service.agents.metrics import llm_call_tracker
 from apps.tenant_app_service.agents.model_binding_manager import ModelBindingManager
 from apps.tenant_app_service.agents.ports.agent_run_port import AgentRunPort
@@ -83,7 +82,7 @@ class AgentBase(ABC):
         self._model_binding_manager = ModelBindingManager(self.agent_config, self.logger)
 
         # Components for message and tool handling
-        self.message_preparer = MessagePreparer(self.agent_config.agent_name)
+        self._context_builder = PromptContextBuilder(self.agent_config)
         self.tool_executor = ToolExecutor(
             self.agent_config,
             self.agent_config.agent_name,
@@ -233,8 +232,12 @@ class AgentBase(ABC):
 
         run_id = configurable.get("run_id")
         run_port = self._require_agent_run_port(config)
+        # Identity keys for chat-owned load/persist (tenant, thread, run, agent).
         scope = self._run_scope(config, runtime, self.agent_config.agent_id)
-        historical_messages = await run_port.load_prompt_context(scope)
+        historical_messages = await run_port.load_prompt_context(
+            scope,
+            load_limits=self._context_builder.thread_history_load_limits(),
+        )
 
         historical_messages = await run_port.hydrate_prompt_messages(
             historical_messages,
@@ -350,32 +353,28 @@ class AgentBase(ABC):
         if finalize_message is not None:
             system_messages.append(finalize_message)
 
-        messages, removed_message_ids, prompt_context_stats = await self.message_preparer.prepare_for_llm(
-            current_messages, system_messages, config
-        )
-        self.logger.info("Prompt context stats: %s", asdict(prompt_context_stats))
-
         finalize_text_only = self._is_finalize_text_only(state, loop_count)
         tools = [] if finalize_text_only else self.agent_config.get_tools(loaded_skills, runtime)
 
-        run_id = (config.get("configurable") or {}).get("run_id")
-        thinking_effort = config.get("configurable", {}).get("thinking_effort", "none")
+        configurable = config.get("configurable") or {}
+        thinking_effort = configurable.get("thinking_effort", "none")
         model_profile_id = self.agent_config.model_profile_id()
+        run_id = configurable.get("run_id")
+        agent_run_port = resolve_agent_run_port(config) if run_id else None
 
-        if run_id and runtime.thread_id:
-            messages = await self._with_graph_db_session(
-                config,
-                lambda db: compact_prepared_messages(
-                    messages,
-                    db=db,
-                    tenant_id=runtime.tenant.tenant_id,
-                    thread_id=runtime.thread_id,
-                    run_id=str(run_id),
-                    tools=tools,
-                    agent_run_port=resolve_agent_run_port(config),
-                    model_profile_id=model_profile_id,
-                ),
-            )
+        messages, removed_message_ids, prompt_context_stats = await self._with_graph_db_session(
+            config,
+            lambda db: self._context_builder.prepare_for_llm_turn(
+                conversation_messages=current_messages,
+                system_messages=system_messages,
+                config=config,
+                db=db,
+                runtime=runtime,
+                tools=tools,
+                agent_run_port=agent_run_port,
+            ),
+        )
+        self.logger.info("Prompt context stats: %s", asdict(prompt_context_stats))
         model_with_tools = await self._with_graph_db_session(
             config,
             lambda db: self._model_binding_manager.get_or_create(

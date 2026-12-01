@@ -12,7 +12,7 @@ from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.chat.domain import AgentRunStatus
 from apps.tenant_app_service.chat.infrastructure.persistence.agent_run_repository import AgentRunRepository
 from apps.tenant_app_service.chat.application.turn_flow import run_non_stream_chat_turn
-from apps.tenant_app_service.chat.agent_run_port_adapter import ChatAgentRunPort
+from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter import ChatAgentRunPort
 from apps.tenant_app_service.chat.schemas import ChatRequest, SimpleMessage
 from tests.integration.helpers.agent_runtime_stub import patch_agent_base_stub_llm, patch_turn_session_end_noop
 from tests.integration.test_thread_turn_admission_integration import _chat_post_body

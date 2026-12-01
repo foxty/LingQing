@@ -11,7 +11,67 @@ from apps.tenant_app_service.agents.memory.agent_run_summary_service import (
     older_tool_round_prefix,
     splice_run_summary,
 )
+from apps.tenant_app_service.agents.memory.transcript_split import (
+    effective_in_run_compact_threshold,
+    split_pinned_and_run_transcript,
+)
 from apps.tenant_app_service.agents.ports.agent_run_context_port import RunSummaryRecord
+
+
+def test_split_long_term_and_run_uses_trigger_not_last_human():
+    messages = [
+        SystemMessage(content="thread summary", additional_kwargs={"summary_type": "thread_summary"}),
+        HumanMessage(id="h-old", content="old ask"),
+        AIMessage(id="ai-old", content="old answer"),
+        HumanMessage(id="trigger", content="current ask"),
+        AIMessage(id="ai-run", content="working"),
+    ]
+    pinned, run_transcript = split_pinned_and_run_transcript(messages, trigger_message_id="trigger")
+    assert pinned[-1].id == "trigger"
+    assert pinned[1].id == "h-old"
+    assert [m.id for m in run_transcript] == ["ai-run"]
+
+
+def test_split_long_term_falls_back_when_trigger_missing():
+    messages = [
+        HumanMessage(id="h1", content="only human"),
+        AIMessage(id="ai-1", content="answer"),
+    ]
+    pinned, run_transcript = split_pinned_and_run_transcript(messages, trigger_message_id="missing")
+    assert pinned == messages[:1]
+    assert run_transcript == messages[1:]
+
+
+def test_splice_respects_explicit_trigger_when_later_human_exists():
+    """Regression: last-human split would treat a follow-up human in run as boundary."""
+    history = [
+        HumanMessage(id="trigger", content="scorecard"),
+        AIMessage(id="ai-1", content="ok"),
+        HumanMessage(id="h-in-run", content="clarify"),
+    ]
+    run_ai = AIMessage(
+        id="ai-2",
+        content="tool",
+        tool_calls=[{"id": "c1", "name": "sql", "args": {}}],
+    )
+    messages = history + [run_ai]
+
+    spliced = splice_run_summary(
+        messages,
+        summary_text="compressed",
+        cutoff_message_id=None,
+        trigger_message_id="trigger",
+    )
+    assert spliced[0].id == "trigger"
+    assert spliced[1].additional_kwargs.get("summary_type") == "agent_run_summary"
+    assert spliced[2].id == "ai-1"
+    assert spliced[3].id == "h-in-run"
+
+
+def test_effective_compact_threshold_uses_soft_cap():
+    limits = ContextLimits(context_window=128_000, in_run_compact_threshold=128_000 - MODEL_OUTPUT_HEADROOM_TOKENS)
+    assert effective_in_run_compact_threshold(limits, soft_token_budget=24_000) == 24_000
+    assert effective_in_run_compact_threshold(limits, soft_token_budget=None) == limits.in_run_compact_threshold
 
 
 def _mock_context_port(*, existing: RunSummaryRecord | None = None) -> AsyncMock:
@@ -143,7 +203,7 @@ async def test_over_budget_latest_tool_round_is_left_verbatim(monkeypatch):
 async def test_compact_uses_context_limits_threshold(monkeypatch):
     """Profile-scoped limits gate compact; default 128K would not trigger here."""
     port = _mock_context_port(existing=None)
-    port.summarize_run_prefix = AsyncMock(return_value="compressed")
+    port.generate_in_run_summary = AsyncMock(return_value="compressed")
     call_count = 0
 
     def _fake_count(*args, **kwargs):
@@ -173,4 +233,4 @@ async def test_compact_uses_context_limits_threshold(monkeypatch):
         context_limits=limits,
     )
 
-    port.summarize_run_prefix.assert_awaited_once()
+    port.generate_in_run_summary.assert_awaited_once()

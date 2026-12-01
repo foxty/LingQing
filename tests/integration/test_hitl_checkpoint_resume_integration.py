@@ -148,7 +148,9 @@ async def test_hitl_pause_approve_resume_executes_tool(pg_async_db_session, samp
     try:
         compiled = await pool.get_or_create_agent(_hitl_agent_config(agent_id=thread.agent_id))
 
-        from apps.tenant_app_service.chat.agent_run_port_adapter import chat_agent_run_port_for_run
+        from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter import (
+            chat_agent_run_port_for_run,
+        )
 
         graph_config = {
             "configurable": {

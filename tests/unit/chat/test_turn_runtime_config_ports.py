@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 from apps.shared.schemas.user import UserDTO
-from apps.tenant_app_service.chat.agent_run_port_adapter import ChatAgentRunPort
+from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter import ChatAgentRunPort
 from apps.tenant_app_service.chat.schemas import ChatRequest, SimpleMessage
 from apps.tenant_app_service.chat.turn_service import ChatTurnService
 from apps.tenant_app_service.tenant.domain import TenantConfig, TenantDomain

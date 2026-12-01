@@ -16,6 +16,7 @@ Agents must not import chat or hitl modules; only these ports and harness helper
 
 from apps.tenant_app_service.agents.ports.agent_run_context_port import AgentRunContextPort, RunSummaryRecord
 from apps.tenant_app_service.agents.ports.agent_run_port import AgentRunPort
+from apps.tenant_app_service.agents.ports.prompt_context_port import PromptContextPort
 from apps.tenant_app_service.agents.ports.resolve_agent_run_port import resolve_agent_run_port
 from apps.tenant_app_service.agents.ports.run_lifecycle import AgentRunLifecycle
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
@@ -26,6 +27,7 @@ __all__ = [
     "AgentRunLifecycle",
     "AgentRunPort",
     "AgentRunScope",
+    "PromptContextPort",
     "RunSummaryRecord",
     "ToolHitlDecision",
     "resolve_agent_run_port",

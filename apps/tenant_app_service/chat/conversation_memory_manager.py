@@ -455,12 +455,12 @@ class ConversationMemoryManager:
         exclude_trigger_message_id: str | None,
         through_trigger_message_id: str | None = None,
     ) -> list[BaseMessage]:
+        from apps.tenant_app_service.agents.memory.prompt_defaults import DEFAULT_MAIN_TIMELINE_TURN_LIMIT
         from apps.tenant_app_service.chat.domain import (
             exclude_trigger_human_from_main_rows,
             select_main_pairs_with_watermark,
             sort_timeline_trigger_anchored,
         )
-        from apps.tenant_app_service.chat.service_base import DEFAULT_MAIN_TIMELINE_TURN_LIMIT
 
         main_rows = await self.main_message_repo.list_for_thread(self.thread_id)
         main_rows = sort_timeline_trigger_anchored(main_rows)

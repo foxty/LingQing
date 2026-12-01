@@ -141,7 +141,7 @@ Do not paste tool transcripts.
         content = (result.content or "").strip()
         return content or None
 
-    async def summarize_run_prefix(
+    async def generate_in_run_summary(
         self,
         *,
         thread_id: str,
@@ -149,7 +149,7 @@ Do not paste tool transcripts.
         previous_summary: str | None,
         prefix_text: str,
     ) -> str | None:
-        """Compress the older prefix of the current run so the next step still fits."""
+        """Compress older run transcript (before latest tool round) for ``agent_run_summaries``."""
         user_prompt = f"""Compress the earlier steps of this agent run so the model can continue.
 
 Previous compress:
