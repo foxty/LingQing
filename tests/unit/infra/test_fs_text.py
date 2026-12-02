@@ -42,6 +42,24 @@ def test_grep_finds_match_and_truncates(tmp_path: Path) -> None:
     assert len(result["matches"]) == 1
 
 
+def test_grep_skips_non_utf8_text(tmp_path: Path) -> None:
+    root = tmp_path / "ws"
+    root.mkdir()
+    # emulate macOS .DS_Store (extensionless, allowed suffix "")
+    (root / ".DS_Store").write_bytes(bytes([0xFF] * 1200))
+    (root / "deck.html").write_text('<div class="slide"></div>\n', encoding="utf-8")
+
+    result = grep_files_under_root(
+        root,
+        [".DS_Store", "deck.html"],
+        'class="slide"',
+        resolve_relative=_resolve_under,
+        allowed_suffixes=frozenset({".html", ""}),
+        max_matches=DEFAULT_GREP_MAX_MATCHES,
+    )
+    assert result["matches"] == [{"path": "deck.html", "line": 1, "text": '<div class="slide"></div>'}]
+
+
 def test_grep_skips_suffix_and_oversized(tmp_path: Path) -> None:
     root = tmp_path / "ws"
     root.mkdir()

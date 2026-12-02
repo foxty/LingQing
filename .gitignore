@@ -151,3 +151,4 @@ tests/integration/artifacts/
 .cursor/
 .cline/
 .idea/
+.integration_sandbox_data/

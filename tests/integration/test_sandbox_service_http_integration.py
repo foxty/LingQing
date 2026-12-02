@@ -152,6 +152,16 @@ async def test_execute_bash_http_includes_app_root_mount_when_requested(
     assert "dst=/app_root" in docker_cmd_text
 
 
+def test_execute_bash_http_rejects_invalid_working_dir(sandbox_server_module) -> None:
+    client = TestClient(sandbox_server_module.app)
+    response = client.post(
+        "/execute/bash",
+        json=_build_request_payload(working_dir="/skills-tenant/html-ppt"),
+    )
+    assert response.status_code == 400
+    assert "working_dir must be" in response.json()["detail"]
+
+
 @pytest.mark.asyncio
 async def test_execute_bash_http_returns_500_when_installer_fails(
     monkeypatch: pytest.MonkeyPatch, sandbox_server_module

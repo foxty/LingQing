@@ -22,6 +22,7 @@ from apps.shared.common.data_paths import (
     get_tenant_skill_packages_dir,
     get_tenant_skills_dir,
 )
+from apps.shared.infra.sandbox.policy import SANDBOX_ALLOWED_WORKING_DIRS
 from apps.shared.infra.sandbox.schemas import (
     SandboxExecuteRequest,
     SandboxExecuteRequestContext,
@@ -125,7 +126,7 @@ def _first_line(text: str) -> str:
 def _validate_request(req: SandboxExecuteRequest) -> None:
     if len(req.command) > MAX_COMMAND_CHARS:
         raise HTTPException(status_code=400, detail=f"Command too long (>{MAX_COMMAND_CHARS} chars).")
-    if req.working_dir not in {"/workspace", "/app_root"}:
+    if req.working_dir not in SANDBOX_ALLOWED_WORKING_DIRS:
         raise HTTPException(status_code=400, detail="working_dir must be '/workspace' or '/app_root'.")
     if req.working_dir == "/app_root" and not req.request_context.app_root_subpath:
         raise HTTPException(status_code=400, detail="working_dir '/app_root' requires app_root_subpath.")

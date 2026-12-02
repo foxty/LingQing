@@ -130,7 +130,7 @@ def grep_files_under_root(
             continue
         try:
             text = file_path.read_text(encoding="utf-8")
-        except OSError:
+        except (OSError, UnicodeDecodeError):
             continue
         for line_no, line in enumerate(text.splitlines(), start=1):
             if rx.search(line):
