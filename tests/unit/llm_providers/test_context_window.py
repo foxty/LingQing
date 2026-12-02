@@ -9,10 +9,7 @@ from apps.shared.llm_providers.context_window import (
 )
 from apps.shared.llm_providers.domain import LLMModelProfileDomain, ModelProfileCategory, ModelProfileSource
 from apps.shared.llm_providers.runtime_config import seed_params_from_catalog
-from apps.shared.llm_providers.context_limits import (
-    MODEL_OUTPUT_HEADROOM_TOKENS,
-    resolve_context_limits,
-)
+from apps.shared.llm_providers.context_window import resolve_context_limits
 
 
 def test_parse_context_window_accepts_int_and_strings():
@@ -27,10 +24,9 @@ def test_context_window_tokens_uses_profile_override():
     assert context_window_tokens({}) == 128_000
 
 
-def test_resolve_context_limits_reserves_output_headroom():
+def test_resolve_context_limits_reads_window_from_profile():
     limits = resolve_context_limits({"context_window": 200_000})
     assert limits.context_window == 200_000
-    assert limits.in_run_compact_threshold == 200_000 - MODEL_OUTPUT_HEADROOM_TOKENS
 
 
 def test_seed_params_from_catalog_includes_context_window():

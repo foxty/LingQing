@@ -14,6 +14,7 @@ from typing import Protocol
 from langchain_core.messages import BaseMessage
 from langchain_core.runnables import RunnableConfig
 
+from apps.tenant_app_service.agents.memory.in_run_compact_meta import InRunCompactEvent
 from apps.tenant_app_service.agents.memory.prompt_defaults import PromptLoadLimits
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
 
@@ -56,6 +57,7 @@ class AgentRunContextPort(Protocol):
         summary_text: str,
         cutoff_message_id: str | None,
         through_agent_run_message_id: int | None,
+        compact_event: InRunCompactEvent | None = None,
     ) -> None: ...
 
     async def resolve_run_message_db_id(self, message_id: str, run_id: str) -> int | None: ...

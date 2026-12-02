@@ -107,3 +107,6 @@ async def test_compact_persists_in_run_summary_row(
     assert row is not None
     assert row.summary_text == "compressed prefix"
     assert row.cutoff_message_id == "tool-old"
+    assert row.compact_meta is not None
+    assert row.compact_meta["compact_count"] == 1
+    assert row.compact_meta["last"]["prefix_message_count"] == 2

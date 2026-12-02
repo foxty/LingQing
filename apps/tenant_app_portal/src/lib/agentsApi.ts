@@ -54,6 +54,20 @@ export function filterAgentSkillIds(
   return out
 }
 
+/** Mirrors backend ``memory.runtime.in_run_summary`` (``agents.yaml`` shape). */
+export interface InRunSummaryMemoryConfig {
+  input_budget_ratio?: number | null
+  soft_token_budget?: number | null
+}
+
+export interface AgentMemoryRuntimeConfig {
+  in_run_summary?: InRunSummaryMemoryConfig | null
+}
+
+export interface AgentMemoryConfig {
+  runtime?: AgentMemoryRuntimeConfig | null
+}
+
 export interface AgentCapabilityConfig {
   default_tools: string[]
   skills: string[]
@@ -64,6 +78,91 @@ export interface AgentCapabilityConfig {
   model_profile_id?: number | null
   /** Effective value from GET; omit or null on write to inherit platform default. */
   max_loop_iterations?: number | null
+  memory?: AgentMemoryConfig | null
+}
+
+export interface AgentPlatformDefaults {
+  in_run_input_budget_ratio: number
+}
+
+export function inRunSummaryFromConfig(config: AgentCapabilityConfig): InRunSummaryMemoryConfig {
+  return config.memory?.runtime?.in_run_summary ?? {}
+}
+
+export function withInRunSummaryPatch(
+  config: AgentCapabilityConfig,
+  patch: InRunSummaryMemoryConfig
+): AgentCapabilityConfig {
+  const prior = inRunSummaryFromConfig(config)
+  const merged: InRunSummaryMemoryConfig = { ...prior, ...patch }
+  if (patch.input_budget_ratio === null) {
+    delete merged.input_budget_ratio
+  }
+  if (patch.soft_token_budget === null) {
+    delete merged.soft_token_budget
+  }
+  const hasRatio = merged.input_budget_ratio != null
+  const hasSoft = merged.soft_token_budget != null
+  if (!hasRatio && !hasSoft) {
+    const next = { ...config }
+    delete next.memory
+    return next
+  }
+  return {
+    ...config,
+    memory: {
+      runtime: {
+        in_run_summary: {
+          ...(hasRatio ? { input_budget_ratio: merged.input_budget_ratio } : {}),
+          ...(hasSoft ? { soft_token_budget: merged.soft_token_budget } : {}),
+        },
+      },
+    },
+  }
+}
+
+const IN_RUN_RATIO_MIN = 0.05
+const IN_RUN_RATIO_MAX = 1
+
+export function formatInRunBudgetRatioInput(value: number | null | undefined): string {
+  if (value === null || value === undefined) {
+    return ''
+  }
+  return String(value)
+}
+
+export function parseInRunBudgetRatioInput(raw: string): number | null | undefined {
+  const trimmed = raw.trim()
+  if (!trimmed) {
+    return null
+  }
+  const parsed = Number(trimmed)
+  if (!Number.isFinite(parsed)) {
+    return undefined
+  }
+  if (parsed < IN_RUN_RATIO_MIN || parsed > IN_RUN_RATIO_MAX) {
+    return undefined
+  }
+  return parsed
+}
+
+export function formatInRunSoftBudgetInput(value: number | null | undefined): string {
+  if (value === null || value === undefined) {
+    return ''
+  }
+  return String(value)
+}
+
+export function parseInRunSoftBudgetInput(raw: string): number | null | undefined {
+  const trimmed = raw.trim()
+  if (!trimmed) {
+    return null
+  }
+  const parsed = Number(trimmed)
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    return undefined
+  }
+  return parsed
 }
 
 /** Align with backend ``MAX_LOOP_ITERATIONS_UPPER``. */
@@ -124,6 +223,7 @@ export interface CatalogAgent {
   description: string | null
   system_prompt: string
   config: AgentCapabilityConfig
+  platform_defaults?: AgentPlatformDefaults | null
   tags: string[]
   example_questions: string[]
   status: string
@@ -156,12 +256,16 @@ export type AgentFormFieldErrors = {
   name?: string
   systemPrompt?: string
   maxLoopIterations?: string
+  inRunSummaryInputBudgetRatio?: string
+  inRunSummarySoftTokenBudget?: string
 }
 
 const AGENT_WRITE_FIELD_LOC: Record<string, keyof AgentFormFieldErrors> = {
   name: 'name',
   system_prompt: 'systemPrompt',
   'config.max_loop_iterations': 'maxLoopIterations',
+  'config.memory.runtime.in_run_summary.input_budget_ratio': 'inRunSummaryInputBudgetRatio',
+  'config.memory.runtime.in_run_summary.soft_token_budget': 'inRunSummarySoftTokenBudget',
 }
 
 export function validateAgentFormFields(
@@ -190,7 +294,13 @@ export function validateAgentFormFields(
 }
 
 export function hasAgentFormFieldErrors(errors: AgentFormFieldErrors): boolean {
-  return Boolean(errors.name || errors.systemPrompt || errors.maxLoopIterations)
+  return Boolean(
+    errors.name ||
+      errors.systemPrompt ||
+      errors.maxLoopIterations ||
+      errors.inRunSummaryInputBudgetRatio ||
+      errors.inRunSummarySoftTokenBudget
+  )
 }
 
 export function getAgentFormFieldErrors(err: unknown): AgentFormFieldErrors {

@@ -11,6 +11,10 @@ from apps.tenant_app_service.agents.domain import (
     SkillConfig,
     ToolConfig,
 )
+from apps.tenant_app_service.agents.memory.in_run_budget import (
+    InRunSummaryBudget,
+    parse_in_run_summary_budget,
+)
 from apps.tenant_app_service.agents.memory.prompt_defaults import (
     DEFAULT_MAIN_TIMELINE_TURN_LIMIT,
     DEFAULT_PROMPT_RUN_TAIL_MESSAGE_GROUPS,
@@ -132,24 +136,9 @@ class AgentConfig:
         except (TypeError, ValueError):
             return DEFAULT_PROMPT_RUN_TAIL_MESSAGE_GROUPS
 
-    @property
-    def in_run_summary_soft_token_budget(self) -> int | None:
-        """Optional early gate for in-run summary (``memory.runtime.in_run_summary.soft_token_budget``)."""
-        memory = self.get_config().get("memory") or {}
-        runtime = memory.get("runtime") if isinstance(memory, dict) else {}
-        if not isinstance(runtime, dict):
-            return None
-        in_run = runtime.get("in_run_summary")
-        if not isinstance(in_run, dict):
-            return None
-        value = in_run.get("soft_token_budget")
-        if value is None:
-            return None
-        try:
-            parsed = int(value)
-        except (TypeError, ValueError):
-            return None
-        return parsed if parsed > 0 else None
+    def in_run_summary_budget(self) -> InRunSummaryBudget:
+        """In-run compact gate (fixed tokens or ``input_budget_ratio``; default ratio 0.75)."""
+        return parse_in_run_summary_budget(self.get_config())
 
     # === System Prompt (Runtime Skill-Aware) ===
 

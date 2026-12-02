@@ -10,7 +10,11 @@ from __future__ import annotations
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
 from apps.shared.infra.logging import get_logger
-from apps.shared.llm_providers.context_limits import ContextLimits
+from apps.shared.llm_providers.context_window import ContextLimits
+from apps.tenant_app_service.agents.memory.in_run_budget import (
+    InRunSummaryBudget,
+    resolve_in_run_compact_threshold,
+)
 
 logger = get_logger(__name__)
 
@@ -71,9 +75,10 @@ def split_pinned_and_run_transcript(
 def effective_in_run_compact_threshold(
     limits: ContextLimits,
     *,
-    soft_token_budget: int | None,
+    budget: InRunSummaryBudget,
 ) -> int:
-    """Hard profile threshold, optionally capped by a lower soft budget."""
-    if soft_token_budget is None or soft_token_budget <= 0:
-        return limits.in_run_compact_threshold
-    return min(limits.in_run_compact_threshold, soft_token_budget)
+    """Resolve compact trigger from agent budget and profile context window."""
+    return resolve_in_run_compact_threshold(
+        context_window=limits.context_window,
+        budget=budget,
+    )

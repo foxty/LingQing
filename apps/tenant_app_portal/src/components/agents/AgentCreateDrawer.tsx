@@ -36,7 +36,8 @@ export default function AgentCreateDrawer({
 }: AgentCreateDrawerProps) {
   const { t } = useTranslation()
   const createMutation = useCreateAgent()
-  const { skills, llmProfiles, platformMaxLoopIterations } = useAgentFormOptions(open)
+  const { skills, llmProfiles, platformMaxLoopIterations, platformDefaultInRunInputBudgetRatio } =
+    useAgentFormOptions(open)
 
   const [formName, setFormName] = useState('')
   const [formPrompt, setFormPrompt] = useState('')
@@ -116,6 +117,7 @@ export default function AgentCreateDrawer({
             formResourceKey={open ? 'create' : 'closed'}
             llmProfiles={llmProfiles}
             platformMaxLoopIterations={platformMaxLoopIterations}
+            platformDefaultInRunInputBudgetRatio={platformDefaultInRunInputBudgetRatio}
             saving={createMutation.isPending}
             showActions={false}
             onNameChange={(value) => {

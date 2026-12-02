@@ -122,7 +122,7 @@ class PromptContextBuilder:
             model_profile_id=self._agent_config.model_profile_id(),
             context_limits=None,
             trigger_message_id=trigger_message_id,
-            in_run_summary_soft_token_budget=self._agent_config.in_run_summary_soft_token_budget,
+            in_run_summary_budget=self._agent_config.in_run_summary_budget(),
         )
 
         stats = _merge_prompt_stats(

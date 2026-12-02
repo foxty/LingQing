@@ -79,4 +79,8 @@ def build_custom_agent_loaded_config(
         document[key] = value  # type: ignore[literal-required]
     if domain.profile.model_profile_id is not None:
         document["model_profile_id"] = domain.profile.model_profile_id
+    if domain.profile.memory is not None:
+        raw_memory = domain.profile.memory.to_raw()
+        if raw_memory:
+            document["memory"] = raw_memory
     return document

@@ -593,6 +593,13 @@ class AgentCatalogService(TenantAwareService):
         from apps.tenant_app_service.agents.platform_tools import extract_default_tool_names
 
         tool_names = extract_default_tool_names(yaml_config.get("default_tools"))
+        from apps.tenant_app_service.agent_catalog.dtos import AgentMemoryConfigDTO, AgentPlatformDefaultsDTO
+        from apps.tenant_app_service.agents.memory.in_run_budget import DEFAULT_INPUT_BUDGET_RATIO
+
+        memory_raw = yaml_config.get("memory")
+        memory_dto = (
+            AgentMemoryConfigDTO.model_validate(memory_raw) if isinstance(memory_raw, dict) else None
+        )
         return AgentResponse(
             id=SYSTEM_AGENT_ONE_ID,
             name=yaml_config.get("name") or SYSTEM_AGENT_ONE_NAME,
@@ -601,6 +608,10 @@ class AgentCatalogService(TenantAwareService):
             config=AgentCapabilityConfigDTO(
                 default_tools=tool_names,
                 max_loop_iterations=effective_max_loop_iterations(None),
+                memory=memory_dto,
+            ),
+            platform_defaults=AgentPlatformDefaultsDTO(
+                in_run_input_budget_ratio=DEFAULT_INPUT_BUDGET_RATIO,
             ),
             tags=list(yaml_config.get("tags") or []),
             example_questions=list(yaml_config.get("example_questions") or []),

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.infra.db.session import app_db_session
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext, ToolConfig
+from apps.tenant_app_service.agents.memory.in_run_compact_meta import InRunCompactEvent
 from apps.tenant_app_service.agents.memory.prompt_defaults import (
     DEFAULT_MAIN_TIMELINE_TURN_LIMIT,
     PromptLoadLimits,
@@ -122,6 +123,7 @@ class ChatAgentRunPort:
         summary_text: str,
         cutoff_message_id: str | None,
         through_agent_run_message_id: int | None,
+        compact_event: InRunCompactEvent | None = None,
     ) -> None:
         async def _upsert(db: AsyncSession) -> None:
             await AgentRunSummaryRepository(db).upsert(
@@ -131,6 +133,7 @@ class ChatAgentRunPort:
                 summary_text=summary_text,
                 cutoff_message_id=cutoff_message_id,
                 through_agent_run_message_id=through_agent_run_message_id,
+                compact_event=compact_event,
             )
 
         await self._with_db(_upsert)

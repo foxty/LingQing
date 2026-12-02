@@ -2,7 +2,7 @@
 
 from apps.shared.infra.db.models import Agent
 from apps.tenant_app_service.agent_catalog.domain import AgentCapabilityProfile, AssignableSkill, CustomAgent
-from apps.tenant_app_service.agent_catalog.dtos import AgentCapabilityConfigDTO
+from apps.tenant_app_service.agent_catalog.dtos import AgentCapabilityConfigDTO, AgentMemoryConfigDTO
 from apps.tenant_app_service.agents.custom_agent_loaded_config import resolved_max_loop_iterations
 from apps.tenant_app_service.agents.system_agent_config import get_config_loader
 from apps.tenant_app_service.skills.domain import SkillType
@@ -22,6 +22,15 @@ def normalize_max_loop_for_storage(value: int | None) -> int | None:
     return value
 
 
+def _memory_config_dto(profile: AgentCapabilityProfile) -> AgentMemoryConfigDTO | None:
+    if profile.memory is None:
+        return None
+    raw = profile.memory.to_raw()
+    if not raw:
+        return None
+    return AgentMemoryConfigDTO.model_validate(raw)
+
+
 def capability_config_dto_for_response(
     profile: AgentCapabilityProfile,
     *,
@@ -31,6 +40,7 @@ def capability_config_dto_for_response(
         **profile.to_config(),
         "default_tools": default_tools,
         "max_loop_iterations": effective_max_loop_iterations(profile),
+        "memory": _memory_config_dto(profile),
     }
     return AgentCapabilityConfigDTO(**payload)
 
