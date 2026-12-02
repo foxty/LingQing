@@ -1,6 +1,7 @@
 import ConnectionTestFeedback from '@/components/ConnectionTestFeedback'
 import { IntegrationSecretField } from '@/components/integration/IntegrationSecretField'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
@@ -30,6 +31,7 @@ import {
   upsertMyApiConnectorConnection,
   upsertUserApiConnectorConnection,
 } from '@/lib/apiConnectorApi'
+import { stashIntegrationOAuthReturn } from '@/lib/integrationOAuthReturn'
 import {
   deleteMyDataSourceConnection,
   deleteUserDataSourceConnection,
@@ -135,6 +137,7 @@ export default function MyIntegrationConnectionPanel({
   compact = false,
 }: Props) {
   const { t } = useTranslation()
+  const location = useLocation()
   const queryClient = useQueryClient()
   const { showError, showSuccess } = useNotification()
   const { startOAuth, starting } = useIntegrationOAuth(resourceKind)
@@ -392,6 +395,11 @@ export default function MyIntegrationConnectionPanel({
 
   const startOAuthConnection = async () => {
     try {
+      stashIntegrationOAuthReturn({
+        path: `${location.pathname}${location.search}`,
+        resourceKind,
+        resourceId,
+      })
       const result = await startOAuth(resourceId)
       window.location.assign(result.authorization_url)
     } catch (err: unknown) {

@@ -477,6 +477,7 @@ export default function WorkbenchPage() {
 
           <ChatArea
             messages={displayMessages}
+            wideChatMeasure={!isRightPanelOpen}
             isStreaming={isStreaming}
             isBusy={showWorkingIndicator}
             streamingContent={isStreaming ? streamingContent : ''}

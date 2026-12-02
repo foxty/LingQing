@@ -1,4 +1,7 @@
-import { Paperclip, User } from 'lucide-react'
+import EntityAvatar from '@/components/EntityAvatar'
+import { formatUserInitials } from '@/lib/userDisplay'
+import { useAuth } from '@/hooks/useAuth'
+import { Paperclip } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import './aiTurnMessageI18n'
 import { Message } from '@/types'
@@ -8,12 +11,16 @@ import { formatChatTimestamp } from '@/lib/dateTime'
 import CollapsibleMessageBody from './CollapsibleMessageBody'
 import ContextChip from './ContextChip'
 import CopyIconButton, { useCopyToClipboard } from '@/components/CopyIconButton'
+import { cn } from '@/lib/utils'
+import { getChatBubbleMaxWidthClass } from './aiTurnMessageUtils'
 
 interface HumanMessageProps {
   message: Message
+  wideChatMeasure?: boolean
 }
 
-export default function HumanMessage({ message }: HumanMessageProps) {
+export default function HumanMessage({ message, wideChatMeasure = false }: HumanMessageProps) {
+  const { user } = useAuth()
   const { t, i18n } = useTranslation()
   const timeZone = usePreferredTimezone()
   const dateTimeFormat = usePreferredDateTimeFormat()
@@ -30,12 +37,15 @@ export default function HumanMessage({ message }: HumanMessageProps) {
     : ''
 
   return (
-    <div className="flex items-start space-x-3 flex-row-reverse space-x-reverse">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-        <User className="h-4 w-4" />
-      </div>
+    <div className="flex items-start gap-3 flex-row-reverse">
+      <EntityAvatar variant="user" label={formatUserInitials(user?.username ?? '')} />
       <div className="flex min-w-0 flex-1 flex-col items-end space-y-1">
-        <div className="ml-auto w-fit min-w-[9rem] max-w-[min(92%,42rem)] rounded-lg bg-primary px-4 py-2 text-primary-foreground">
+        <div
+          className={cn(
+            'ml-auto w-fit min-w-[9rem] rounded-lg bg-primary px-4 py-2 text-primary-foreground',
+            getChatBubbleMaxWidthClass(wideChatMeasure),
+          )}
+        >
           {contextResources && contextResources.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mb-2">
               {contextResources.map((resource) => (

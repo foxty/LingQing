@@ -1,12 +1,14 @@
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { cn } from '@/lib/utils'
 import { AiTurn } from '@/lib/chatTurns'
 import { formatChatTimestamp } from '@/lib/dateTime'
 import type { DateTimeFormatId } from '@/lib/datetimeFormats'
 import MarkdownDocument from '@/components/markdown/MarkdownDocument'
 import ToolCallTimeline from './ToolCallTimeline'
 import HitlApprovalCard from './HitlApprovalCard'
-import type { ProcessRenderGroup } from './aiTurnMessageUtils'
+import { INTERIM_MARKDOWN_CLASS, type ProcessRenderGroup } from './aiTurnMessageUtils'
 
 interface AiTurnExecutionDetailsProps {
   turn: AiTurn
@@ -38,36 +40,29 @@ export default function AiTurnExecutionDetails({
   const { t, i18n } = useTranslation()
 
   return (
-    <div className="mb-3 min-w-0 border-l-2 border-border pl-3">
-      <button
-        type="button"
-        onClick={onToggle}
-        className="flex w-full items-start justify-between gap-2 text-left"
-      >
-        <div className="min-w-0 flex-1">
-          <div className="text-xs font-semibold text-foreground">{t('workbench.executionDetails')}</div>
-          {processBadges.length > 0 && (
-            <div className="mt-1 flex flex-wrap gap-1">
-              {processBadges.map((badge) => (
-                <span
-                  key={badge}
-                  className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-secondary-foreground"
-                >
-                  {badge}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-        {expanded ? (
-          <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
-        ) : (
-          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-        )}
-      </button>
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-muted-foreground">
+          {t('workbench.executionDetails')}
+        </span>
+        {processBadges.length > 0 ? (
+          <span className="text-[10px] text-muted-foreground/80">{processBadges.join(' · ')}</span>
+        ) : null}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 shrink-0 text-muted-foreground"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          aria-label={expanded ? t('workbench.hideExecutionDetails') : t('workbench.showExecutionDetails')}
+        >
+          <ChevronDown className={cn('h-4 w-4 transition-transform', expanded && 'rotate-180')} />
+        </Button>
+      </div>
 
       {expanded ? (
-        <div className="mt-2 max-h-64 min-w-0 space-y-2 overflow-x-hidden overflow-y-auto overscroll-y-contain pr-2 [scrollbar-gutter:stable]">
+        <div className="mt-2 max-h-64 min-w-0 space-y-2 overflow-x-hidden overflow-y-auto overscroll-y-contain rounded-md bg-muted/15 px-3 py-2 pr-2 [scrollbar-gutter:stable]">
           {processGroups.map((group) => {
             if (group.type === 'tools') {
               return (
@@ -125,18 +120,25 @@ export default function AiTurnExecutionDetails({
             }
 
             return (
-              <div key={item.key || `${turn.id}-message-${index}`} className="min-w-0 text-sm">
-                <div className="mb-1 flex min-w-0 items-center justify-between gap-2">
-                  <div className="min-w-0 truncate text-xs text-muted-foreground">
+              <div
+                key={item.key || `${turn.id}-message-${index}`}
+                className="min-w-0 border-l border-border/50 pl-2 text-muted-foreground"
+              >
+                <div className="mb-0.5 flex min-w-0 items-center justify-between gap-2">
+                  <div className="min-w-0 truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground/80">
                     {t('workbench.intermediateResponses')}
                   </div>
                   {itemTime ? (
-                    <div className="shrink-0 text-[10px] tabular-nums text-muted-foreground/80">
+                    <div className="shrink-0 text-[10px] tabular-nums text-muted-foreground/60">
                       {itemTime}
                     </div>
                   ) : null}
                 </div>
-                <MarkdownDocument content={item.message.content} density="compact" />
+                <MarkdownDocument
+                  content={item.message.content}
+                  density="compact"
+                  className={INTERIM_MARKDOWN_CLASS}
+                />
               </div>
             )
           })}

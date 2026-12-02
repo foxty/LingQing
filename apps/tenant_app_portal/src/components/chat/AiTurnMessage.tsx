@@ -1,5 +1,6 @@
 import './aiTurnMessageI18n'
 import CollapsibleMessageBody from './CollapsibleMessageBody'
+import EntityAvatar from '@/components/EntityAvatar'
 import { AlertCircle, Bot, CircleStop, Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,8 +13,11 @@ import AiTurnExecutionDetails from './AiTurnExecutionDetails'
 import AiTurnMessageFooter from './AiTurnMessageFooter'
 import AiTurnSessionMetricsPanel from './AiTurnSessionMetricsPanel'
 import { useCopyToClipboard } from '@/components/CopyIconButton'
+import { cn } from '@/lib/utils'
 import {
-  AI_TURN_BUBBLE_WIDTH,
+  AI_TURN_CANVAS_CLASS,
+  AI_TURN_STATUS_CHIP,
+  getChatBubbleWidthClass,
   getProcessBadges,
   groupProcessItems,
   isSessionMetrics,
@@ -24,6 +28,8 @@ interface AiTurnMessageProps {
   threadId?: string
   defaultProcessOpen?: boolean
   isStreaming?: boolean
+  /** Wider message measure when workbench chat column is full width (right pane closed). */
+  wideChatMeasure?: boolean
   onHitlApprovedContinue?: (proposalId: string) => void | Promise<void>
   onHitlRejected?: (proposalId: string) => void | Promise<void>
 }
@@ -33,6 +39,7 @@ export default function AiTurnMessage({
   threadId,
   defaultProcessOpen = false,
   isStreaming = false,
+  wideChatMeasure = false,
   onHitlApprovedContinue,
   onHitlRejected,
 }: AiTurnMessageProps) {
@@ -88,30 +95,35 @@ export default function AiTurnMessage({
   const showFinalMessageActions =
     !showCancelledNoticeOnly && !isStreaming && !isCancelled && hasRealFinalContent
 
+  const bubbleWidthClass = getChatBubbleWidthClass(wideChatMeasure)
+  const showAnswerSection = !showCancelledNoticeOnly
+
+  const turnShellClassName = cn(
+    AI_TURN_CANVAS_CLASS,
+    isError && 'rounded-md bg-destructive/[0.05] px-2 py-2',
+  )
+
   return (
-    <div className="flex items-start space-x-3">
-      <div
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-          isError ? 'bg-destructive/10 text-destructive' : 'bg-muted'
-        } ${isStreaming ? 'ring-2 ring-primary/30' : ''} ${isCancelled ? 'ring-1 ring-border' : ''}`}
+    <div className="flex items-start gap-3">
+      <EntityAvatar
+        variant={isError ? 'danger' : 'neutral'}
+        className={cn(isStreaming && 'ring-2 ring-primary/25')}
       >
         {isError ? (
-          <AlertCircle className="h-4 w-4" />
+          <AlertCircle />
         ) : isCancelled ? (
-          <CircleStop className="h-4 w-4 text-muted-foreground" />
+          <CircleStop />
         ) : isStreaming ? (
-          <Loader2 className="h-4 w-4 animate-spin text-primary" />
+          <Loader2 className="animate-spin text-primary" />
         ) : (
-          <Bot className="h-4 w-4" />
+          <Bot />
         )}
-      </div>
+      </EntityAvatar>
 
       <div className="flex min-w-0 flex-1 flex-col items-start space-y-1">
         {showInitialWorkingState ? (
-          <div
-            className={`${AI_TURN_BUBBLE_WIDTH} rounded-lg border border-primary/20 bg-muted px-4 py-3`}
-          >
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className={cn(bubbleWidthClass, AI_TURN_STATUS_CHIP, 'text-muted-foreground')}>
+            <div className="flex items-center gap-2 text-sm">
               <span>{t('workbench.working')}</span>
               <span className="inline-flex gap-0.5">
                 <span className="animate-bounce [animation-delay:0ms]">.</span>
@@ -120,17 +132,15 @@ export default function AiTurnMessage({
               </span>
             </div>
           </div>
+        ) : showCancelledNoticeOnly ? (
+          <p className={cn(bubbleWidthClass, 'text-sm italic text-muted-foreground')}>
+            {cancelledNotice}
+          </p>
         ) : (
           <div
-            className={`relative ${AI_TURN_BUBBLE_WIDTH} rounded-lg px-4 py-3 ${
-              isError ? 'bg-destructive/5 border border-destructive/20' : 'bg-muted'
-            } ${isStreaming ? 'border border-primary/20' : ''} ${
-              isCancelled ? 'border border-dashed border-muted-foreground/35' : ''
-            }`}
+            className={cn(bubbleWidthClass, turnShellClassName)}
+            aria-label={hasProcessArea ? t('workbench.executionDetails') : t('workbench.finalResponse')}
           >
-            {showCancelledNoticeOnly ? (
-              <p className="text-sm italic text-muted-foreground">{cancelledNotice}</p>
-            ) : null}
             {!showCancelledNoticeOnly && hasProcessArea ? (
               <AiTurnExecutionDetails
                 turn={turn}
@@ -147,64 +157,69 @@ export default function AiTurnMessage({
               />
             ) : null}
 
-            {!showCancelledNoticeOnly ? (
-              <div className="mb-1 text-xs font-semibold text-muted-foreground">
-                {t('workbench.finalResponse')}
-              </div>
-            ) : null}
-            {!showCancelledNoticeOnly && hasRealFinalContent ? (
-              <div className="min-w-0 text-sm">
-                <CollapsibleMessageBody
-                  contentLength={turn.finalMessage.content.length}
-                  isStreaming={isStreaming}
-                >
-                  <MarkdownDocument content={turn.finalMessage.content} density="default" />
-                </CollapsibleMessageBody>
-                {showCancelledPartial ? (
-                  <p className="mt-2 text-xs italic text-muted-foreground">{cancelledNotice}</p>
+            {showAnswerSection ? (
+              <div
+                className={cn(
+                  hasProcessArea && (hasRealFinalContent || isStreaming) && 'mt-4',
+                )}
+              >
+                {hasRealFinalContent ? (
+                  <div className="min-w-0 text-base text-foreground">
+                    <CollapsibleMessageBody
+                      contentLength={turn.finalMessage.content.length}
+                      isStreaming={isStreaming}
+                    >
+                      <MarkdownDocument content={turn.finalMessage.content} density="default" />
+                    </CollapsibleMessageBody>
+                    {showCancelledPartial ? (
+                      <p className="mt-2 text-xs italic text-muted-foreground">{cancelledNotice}</p>
+                    ) : null}
+                    {isStreaming ? (
+                      <span className="ml-1 inline-block h-4 w-1 animate-pulse bg-primary" />
+                    ) : null}
+                  </div>
+                ) : isStreaming ? (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>
+                      {hasRunningTool ? t('workbench.working') : t('workbench.generatingResponse')}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-sm text-muted-foreground">
+                    {t('workbench.noResponseGenerated')}
+                  </div>
+                )}
+
+                {!isStreaming && copyStatus === 'error' ? (
+                  <div className="mt-1 text-[11px] text-destructive">{t('workbench.copyFailed')}</div>
                 ) : null}
-                {isStreaming ? (
-                  <span className="ml-1 inline-block h-4 w-1 animate-pulse bg-primary" />
+
+                {!isStreaming ? (
+                  <AiTurnMessageFooter
+                    timestamp={turn.timestamp}
+                    timeZone={timeZone}
+                    dateTimeFormat={dateTimeFormat}
+                    sessionMetrics={sessionMetrics}
+                    showSessionMetrics={showSessionMetrics}
+                    onToggleSessionMetrics={() => setShowSessionMetrics((prev) => !prev)}
+                    showActions={showFinalMessageActions}
+                    threadId={threadId}
+                    messageId={turn.finalMessage.message_id}
+                    feedback={localFeedback}
+                    onFeedbackChange={setLocalFeedback}
+                    copyStatus={copyStatus}
+                    onCopy={() => void handleCopyFinalMessage()}
+                  />
+                ) : null}
+
+                {!isStreaming && sessionMetrics && showSessionMetrics ? (
+                  <AiTurnSessionMetricsPanel
+                    sessionMetrics={sessionMetrics}
+                    thinkingContent={thinkingContent}
+                  />
                 ) : null}
               </div>
-            ) : !showCancelledNoticeOnly && isStreaming ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>
-                  {hasRunningTool ? t('workbench.working') : t('workbench.generatingResponse')}
-                </span>
-              </div>
-            ) : !showCancelledNoticeOnly ? (
-              <div className="text-sm text-muted-foreground">{t('workbench.noResponseGenerated')}</div>
-            ) : null}
-
-            {!showCancelledNoticeOnly && !isStreaming && copyStatus === 'error' ? (
-              <div className="mt-1 text-[11px] text-destructive">{t('workbench.copyFailed')}</div>
-            ) : null}
-
-            {!showCancelledNoticeOnly && !isStreaming ? (
-              <AiTurnMessageFooter
-                timestamp={turn.timestamp}
-                timeZone={timeZone}
-                dateTimeFormat={dateTimeFormat}
-                sessionMetrics={sessionMetrics}
-                showSessionMetrics={showSessionMetrics}
-                onToggleSessionMetrics={() => setShowSessionMetrics((prev) => !prev)}
-                showActions={showFinalMessageActions}
-                threadId={threadId}
-                messageId={turn.finalMessage.message_id}
-                feedback={localFeedback}
-                onFeedbackChange={setLocalFeedback}
-                copyStatus={copyStatus}
-                onCopy={() => void handleCopyFinalMessage()}
-              />
-            ) : null}
-
-            {!isStreaming && sessionMetrics && showSessionMetrics ? (
-              <AiTurnSessionMetricsPanel
-                sessionMetrics={sessionMetrics}
-                thinkingContent={thinkingContent}
-              />
             ) : null}
           </div>
         )}
