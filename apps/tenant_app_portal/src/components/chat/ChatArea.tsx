@@ -50,6 +50,8 @@ interface ChatAreaProps {
   onStopGeneration?: () => void
   onStartNewConversation?: () => void
   onOpenRecentConversation?: () => void
+  /** Wider transcript when workbench right pane is closed (panel-aware measure). */
+  wideChatMeasure?: boolean
 }
 
 export default function ChatArea({
@@ -82,6 +84,7 @@ export default function ChatArea({
   onStopGeneration,
   onStartNewConversation,
   onOpenRecentConversation,
+  wideChatMeasure = false,
 }: ChatAreaProps) {
   const { t } = useTranslation()
 
@@ -141,6 +144,7 @@ export default function ChatArea({
           messages={messages}
           threadId={threadId}
           streamingTurn={streamingTurn}
+          wideChatMeasure={wideChatMeasure}
           onHitlApprovedContinue={onHitlApprovedContinue}
           onHitlRejected={onHitlRejected}
         />

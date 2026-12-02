@@ -21,7 +21,7 @@ export function getDefaultIntegrationOAuthRedirectUri(): string {
   return getIntegrationOAuthRedirectUri(INTEGRATION_OAUTH_CALLBACK_PATH)
 }
 
-const OAUTH_HINT_PARAM_KEYS = ['oauth_detail', 'oauth_code', 'oauth_reason'] as const
+export const OAUTH_HINT_PARAM_KEYS = ['oauth_detail', 'oauth_code', 'oauth_reason'] as const
 
 /** Prefer IdP description, then error code, then server reason (callback redirect query). */
 export function readOAuthCallbackHint(searchParams: URLSearchParams): string | null {
@@ -34,13 +34,13 @@ export function readOAuthCallbackHint(searchParams: URLSearchParams): string | n
   return null
 }
 
-/** Dedupe OAuth result toasts (e.g. React Strict Mode double effect). */
-export function consumeIntegrationOAuthToastOnce(searchParams: URLSearchParams): boolean {
+/** Dedupe OAuth callback handling on the portal (e.g. React Strict Mode double effect). */
+export function consumeIntegrationOAuthResultOnce(searchParams: URLSearchParams): boolean {
   const oauth = searchParams.get('oauth')
   if (!oauth || typeof sessionStorage === 'undefined') {
     return true
   }
-  const key = `integration-oauth-toast:${oauth}:${OAUTH_HINT_PARAM_KEYS.map((k) => searchParams.get(k) ?? '').join('|')}`
+  const key = `integration-oauth-result:${oauth}:${OAUTH_HINT_PARAM_KEYS.map((k) => searchParams.get(k) ?? '').join('|')}`
   if (sessionStorage.getItem(key)) {
     return false
   }

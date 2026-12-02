@@ -46,45 +46,37 @@ export default function AiTurnMessageFooter({
   })
 
   return (
-    <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground/80">
+    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground/80">
       {formattedTimestamp ? (
         <span className="shrink-0 tabular-nums">{formattedTimestamp}</span>
-      ) : (
-        <span />
-      )}
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-        {sessionMetrics ? (
-          <button
-            type="button"
-            onClick={onToggleSessionMetrics}
-            className="text-foreground hover:underline"
-          >
-            {sessionMetrics.total_tokens.total_tokens} tokens ·{' '}
-            {((sessionMetrics.duration_ms ?? 0) / 1000).toFixed(1)}s ·{' '}
-            {showSessionMetrics ? t('workbench.hideMetrics') : t('workbench.viewMetrics')}
-          </button>
-        ) : null}
-        {showActions ? (
-          <div
-            className={`inline-flex items-center gap-0.5 ${
-              sessionMetrics ? 'border-l border-border pl-2' : ''
-            }`}
-          >
-            <MessageFeedbackButtons
-              threadId={threadId}
-              messageId={messageId}
-              feedback={feedback}
-              onFeedbackChange={onFeedbackChange}
-            />
-            <CopyIconButton
-              status={copyStatus}
-              onCopy={onCopy}
-              label={t('workbench.copyReply')}
-              copiedLabel={t('workbench.copied')}
-            />
-          </div>
-        ) : null}
-      </div>
+      ) : null}
+      {sessionMetrics ? (
+        <button
+          type="button"
+          onClick={onToggleSessionMetrics}
+          className="text-foreground hover:underline"
+        >
+          {sessionMetrics.total_tokens.total_tokens} tokens ·{' '}
+          {((sessionMetrics.duration_ms ?? 0) / 1000).toFixed(1)}s ·{' '}
+          {showSessionMetrics ? t('workbench.hideMetrics') : t('workbench.viewMetrics')}
+        </button>
+      ) : null}
+      {showActions ? (
+        <div className="inline-flex items-center gap-0.5">
+          <MessageFeedbackButtons
+            threadId={threadId}
+            messageId={messageId}
+            feedback={feedback}
+            onFeedbackChange={onFeedbackChange}
+          />
+          <CopyIconButton
+            status={copyStatus}
+            onCopy={onCopy}
+            label={t('workbench.copyReply')}
+            copiedLabel={t('workbench.copied')}
+          />
+        </div>
+      ) : null}
     </div>
   )
 }

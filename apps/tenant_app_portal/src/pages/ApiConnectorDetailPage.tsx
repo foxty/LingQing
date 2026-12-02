@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Trans } from 'react-i18next'
 
@@ -19,13 +19,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/hooks/useAuth'
 import { useApiConnectors } from '@/hooks/useApiConnectors'
 import { actionRules } from '@/lib/permissionRules'
+import { useIntegrationOAuthCompleteListener } from '@/hooks/useIntegrationOAuthCompleteListener'
 import { useNotification } from '@/hooks/useNotification'
 import { getApiErrorMessage } from '@/lib/api'
-import {
-  consumeIntegrationOAuthToastOnce,
-  readOAuthCallbackHint,
-  stripIntegrationOAuthCallbackParams,
-} from '@/lib/integrationOAuth'
 import type { ApiOperation, ApiOperationCallResponse } from '@/lib/apiConnectorApi'
 import { Braces, Cable, Info, Plus, RefreshCw, TriangleAlert, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -87,9 +83,6 @@ i18n.addResourceBundle('en', 'translation', {
       'Reconnect via <1>Reconnect</1> on <0>API Connectors</0> and save new credentials.',
     tabOperations: 'Operations',
     tabUserAccess: 'User access',
-    oauthConnected: 'Account connected',
-    oauthFailed: 'OAuth connection failed. Try Connect again.',
-    oauthFailedHint: '{{hint}}. Try Connect again.',
   }
 }, true, true)
 
@@ -149,9 +142,6 @@ i18n.addResourceBundle('zh', 'translation', {
       '在 <0>API 连接器</0> 列表的操作列点击 <1>重新连接</1> 并保存新凭证。',
     tabOperations: 'API 操作',
     tabUserAccess: '用户访问',
-    oauthConnected: '账号已连接',
-    oauthFailed: 'OAuth 连接失败，请重新连接。',
-    oauthFailedHint: '{{hint}}。请重新连接。',
   }
 }, true, true)
 
@@ -216,26 +206,18 @@ export default function ApiConnectorDetailPage() {
     void fetchConnectors().catch(() => undefined)
   }, [fetchConnectors])
 
-  useEffect(() => {
-    const oauth = searchParams.get('oauth')
-    if (!oauth) {
-      return
-    }
-    if (!consumeIntegrationOAuthToastOnce(searchParams)) {
-      setSearchParams(stripIntegrationOAuthCallbackParams(searchParams), { replace: true })
-      return
-    }
-    if (oauth === 'connected') {
-      showSuccess(t('apiConnectorDetail.oauthConnected'))
-      void fetchConnectors().catch(() => undefined)
-    } else if (oauth === 'error') {
-      const hint = readOAuthCallbackHint(searchParams)
-      showError(
-        hint ? t('apiConnectorDetail.oauthFailedHint', { hint }) : t('apiConnectorDetail.oauthFailed')
-      )
-    }
-    setSearchParams(stripIntegrationOAuthCallbackParams(searchParams), { replace: true })
-  }, [fetchConnectors, searchParams, setSearchParams, showError, showSuccess, t])
+  const onOAuthComplete = useCallback(
+    (detail: { status: string; resourceKind?: string; resourceId?: number }) => {
+      if (detail.status !== 'connected') {
+        return
+      }
+      if (detail.resourceKind === 'api_connector' && detail.resourceId === connectorIdNumber) {
+        void fetchConnectors().catch(() => undefined)
+      }
+    },
+    [connectorIdNumber, fetchConnectors],
+  )
+  useIntegrationOAuthCompleteListener(onOAuthComplete)
 
   useEffect(() => {
     if (!Number.isFinite(connectorIdNumber)) {

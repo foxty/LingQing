@@ -1,7 +1,37 @@
 import { AiTurn, TurnProcessItem } from '@/lib/chatTurns'
 import { SessionMetrics } from '@/types'
 
-export const AI_TURN_BUBBLE_WIDTH = 'w-full min-w-[min(92%,18rem)] max-w-[min(92%,42rem)]'
+/** Narrow measure when artifact/workspace pane is open (~40% chat column). */
+export const CHAT_BUBBLE_WIDTH_NARROW =
+  'w-full min-w-[min(92%,18rem)] max-w-[min(92%,42rem)]'
+
+/** Wider measure when chat uses full workbench width (right pane closed). */
+export const CHAT_BUBBLE_WIDTH_WIDE =
+  'w-full min-w-[min(92%,18rem)] max-w-[min(88%,56rem)]'
+
+/** @deprecated Use {@link getChatBubbleWidthClass} */
+export const AI_TURN_BUBBLE_WIDTH = CHAT_BUBBLE_WIDTH_NARROW
+
+export function getChatBubbleMaxWidthClass(wideMeasure: boolean): string {
+  return wideMeasure ? 'max-w-[min(88%,56rem)]' : 'max-w-[min(92%,42rem)]'
+}
+
+export function getChatBubbleWidthClass(wideMeasure: boolean): string {
+  return `w-full min-w-[min(92%,18rem)] ${getChatBubbleMaxWidthClass(wideMeasure)}`
+}
+
+/** Full-canvas AI turn — no bubble fill; prose sits on workbench background. */
+export const AI_TURN_CANVAS_CLASS = 'relative min-w-0'
+
+/** Compact status chip (working / cancelled-only). */
+export const AI_TURN_STATUS_CHIP = 'inline-flex max-w-full rounded-md bg-muted/20 px-3 py-2'
+
+/** @deprecated Use {@link AI_TURN_CANVAS_CLASS} */
+export const AI_TURN_SHELL_BASE = AI_TURN_STATUS_CHIP
+
+/** Tighter typography for interim assistant text inside execution details. */
+export const INTERIM_MARKDOWN_CLASS =
+  'max-w-none text-xs leading-snug text-muted-foreground prose-sm prose-p:my-0.5 prose-p:text-xs prose-li:text-xs prose-headings:my-1 prose-headings:text-xs prose-headings:font-medium'
 
 type ToolProcessItem = Extract<TurnProcessItem, { type: 'tool' }>
 type ApprovalProcessItem = Extract<TurnProcessItem, { type: 'approval' }>

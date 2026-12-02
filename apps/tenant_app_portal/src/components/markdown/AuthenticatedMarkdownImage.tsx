@@ -64,8 +64,8 @@ export function AuthenticatedMarkdownImage({ src, alt, className }: Authenticate
 
   if (loadState === 'loading') {
     return (
-      <div
-        className={cn(markdownImagePlaceholderClassName(), className)}
+      <span
+        className={cn('block', markdownImagePlaceholderClassName(), className)}
         role="status"
         aria-label={alt ?? 'Loading image'}
       />

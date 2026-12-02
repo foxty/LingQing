@@ -1,5 +1,5 @@
-import { useEffect, useState, type MouseEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useState, type MouseEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
 import IntegrationCredentialsCell, {
@@ -27,17 +27,13 @@ import {
 } from '@/components/ui/table'
 import { useApiConnectors } from '@/hooks/useApiConnectors'
 import { useAuth } from '@/hooks/useAuth'
+import { useIntegrationOAuthCompleteListener } from '@/hooks/useIntegrationOAuthCompleteListener'
 import { useNotification } from '@/hooks/useNotification'
 import { useResourceListTags } from '@/hooks/useResourceListTags'
 import { ACL_SHARE_RESOURCE_TYPES } from '@/lib/aclSharesApi'
 import { useFormatUserDateTime } from '@/hooks/useUserDateTimeFormat'
 import type { ApiConnector } from '@/lib/apiConnectorApi'
 import { actionRules } from '@/lib/permissionRules'
-import {
-  consumeIntegrationOAuthToastOnce,
-  readOAuthCallbackHint,
-  stripIntegrationOAuthCallbackParams,
-} from '@/lib/integrationOAuth'
 import { TAG_RESOURCE_TYPES } from '@/lib/tagsApi'
 import { Cable } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -116,7 +112,6 @@ export default function ApiConnectorsPage() {
   } = useApiConnectors()
   const { showError, showSuccess } = useNotification()
   const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
   const { hasAny } = useAuth()
   const canManageTags = hasAny(actionRules.canManageTags())
   const canReadTags = hasAny(actionRules.canReadTags())
@@ -145,41 +140,19 @@ export default function ApiConnectorsPage() {
     void fetchConnectors(currentPage, CONNECTORS_PAGE_SIZE, searchParam).catch(() => undefined)
   }, [fetchConnectors, currentPage, searchParam])
 
-  useEffect(() => {
-    const oauth = searchParams.get('oauth')
-    if (!oauth) {
-      return
-    }
-    if (!consumeIntegrationOAuthToastOnce(searchParams)) {
-      setSearchParams(stripIntegrationOAuthCallbackParams(searchParams), { replace: true })
-      return
-    }
-    if (oauth === 'connected') {
-      showSuccess(t('apiConnectors.oauthConnected', 'Account connected'))
+  const onOAuthComplete = useCallback(
+    (detail: { status: string; resourceKind?: string }) => {
+      if (detail.status !== 'connected') {
+        return
+      }
+      if (detail.resourceKind && detail.resourceKind !== 'api_connector') {
+        return
+      }
       void fetchConnectors(currentPage, CONNECTORS_PAGE_SIZE, searchParam).catch(() => undefined)
-    } else if (oauth === 'error') {
-      const hint = readOAuthCallbackHint(searchParams)
-      showError(
-        hint
-          ? t('apiConnectors.oauthFailedHint', {
-              hint,
-              defaultValue: `${hint}. Try Connect again.`,
-            })
-          : t('apiConnectors.oauthFailed', 'OAuth connection failed. Try Connect again.')
-      )
-    }
-    setSearchParams(stripIntegrationOAuthCallbackParams(searchParams), { replace: true })
-  }, [
-    CONNECTORS_PAGE_SIZE,
-    currentPage,
-    fetchConnectors,
-    searchParam,
-    searchParams,
-    setSearchParams,
-    showError,
-    showSuccess,
-    t,
-  ])
+    },
+    [CONNECTORS_PAGE_SIZE, currentPage, fetchConnectors, searchParam],
+  )
+  useIntegrationOAuthCompleteListener(onOAuthComplete)
 
   useEffect(() => {
     if (connectorsPage !== currentPage) {

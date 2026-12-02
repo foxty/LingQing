@@ -45,6 +45,7 @@ export function ExpandableMarkdownImage({
         </button>
       </DialogTrigger>
       <DialogContent
+        aria-describedby={undefined}
         className="flex w-[min(96vw,72rem)] max-w-[96vw] flex-col gap-0 border bg-background p-3 shadow-lg sm:p-4"
       >
         <DialogTitle className="sr-only">{label}</DialogTitle>

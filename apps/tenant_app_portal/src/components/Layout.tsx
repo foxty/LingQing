@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { navRules } from '@/lib/permissionRules'
+import IntegrationOAuthCallbackHost from '@/components/IntegrationOAuthCallbackHost'
 import Sidebar from './Sidebar'
 import LanguageSwitcher from './LanguageSwitcher'
 
@@ -111,6 +112,7 @@ export default function Layout({ children }: LayoutProps) {
         </div>
       </header>
 
+      <IntegrationOAuthCallbackHost />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar
           sidebarCollapsed={sidebarCollapsed}

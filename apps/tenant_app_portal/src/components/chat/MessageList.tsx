@@ -4,12 +4,12 @@ import HumanMessage from './HumanMessage'
 import AiTurnMessage from './AiTurnMessage'
 import { AiTurn, buildMessageRenderItems, type MessageRenderItem } from '@/lib/chatTurns'
 import { useHitlStatusMap } from '@/hooks/useHitlStatusMap'
-import { TurnGroup } from '@/components/chat/TurnGroup'
 
 interface MessageListProps {
   messages: Message[]
   threadId?: string
   streamingTurn?: AiTurn | null
+  wideChatMeasure?: boolean
   onHitlApprovedContinue?: (proposalId: string) => void | Promise<void>
   onHitlRejected?: (proposalId: string) => void | Promise<void>
 }
@@ -18,6 +18,7 @@ export default function MessageList({
   messages,
   threadId,
   streamingTurn,
+  wideChatMeasure = false,
   onHitlApprovedContinue,
   onHitlRejected,
 }: MessageListProps) {
@@ -32,7 +33,7 @@ export default function MessageList({
     if (item.type === 'human') {
       return (
         <div key={item.key} data-message-key={item.key}>
-          <HumanMessage message={item.message} />
+          <HumanMessage message={item.message} wideChatMeasure={wideChatMeasure} />
         </div>
       )
     }
@@ -43,6 +44,7 @@ export default function MessageList({
             turn={item.turn}
             threadId={threadId}
             defaultProcessOpen={item.key === activeTurnKey}
+            wideChatMeasure={wideChatMeasure}
             onHitlApprovedContinue={onHitlApprovedContinue}
             onHitlRejected={onHitlRejected}
           />
@@ -67,7 +69,13 @@ export default function MessageList({
       const groupKey = `turn-group-${turnGroupIndex}-${item.key}`
       turnGroupIndex += 1
       groupedNodes.push(
-        <TurnGroup key={groupKey}>{groupItems.map((groupItem) => renderItem(groupItem))}</TurnGroup>
+        <section
+          key={groupKey}
+          className="space-y-4"
+          aria-label="conversation turn"
+        >
+          {groupItems.map((groupItem) => renderItem(groupItem))}
+        </section>
       )
       continue
     }
@@ -86,6 +94,7 @@ export default function MessageList({
           threadId={threadId}
           defaultProcessOpen
           isStreaming
+          wideChatMeasure={wideChatMeasure}
           onHitlApprovedContinue={onHitlApprovedContinue}
           onHitlRejected={onHitlRejected}
         />
