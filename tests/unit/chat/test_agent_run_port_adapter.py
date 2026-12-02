@@ -5,7 +5,10 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from apps.tenant_app_service.chat.agent_run_port_adapter import ChatAgentRunPort, chat_agent_run_port_for_run
+from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter import (
+    ChatAgentRunPort,
+    chat_agent_run_port_for_run,
+)
 
 
 def test_factory_returns_chat_agent_run_port():
@@ -19,12 +22,10 @@ def test_factory_returns_chat_agent_run_port():
 
 @pytest.mark.asyncio
 @patch("apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter.ChatAgentRunLifecycle")
-@patch("apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter.ChatRunContextAdapter")
-async def test_mark_run_awaiting_hitl_delegates_to_lifecycle(mock_context_cls, mock_lifecycle_cls):
+async def test_mark_run_awaiting_hitl_delegates_to_lifecycle(mock_lifecycle_cls):
     db = AsyncMock()
     lifecycle = AsyncMock()
     mock_lifecycle_cls.return_value = lifecycle
-    mock_context_cls.return_value = AsyncMock()
 
     @asynccontextmanager
     async def fake_app_db_session():
@@ -41,13 +42,11 @@ async def test_mark_run_awaiting_hitl_delegates_to_lifecycle(mock_context_cls, m
 
 @pytest.mark.asyncio
 @patch("apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter.ChatAgentRunLifecycle")
-@patch("apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter.ChatRunContextAdapter")
-async def test_is_run_cancelled_delegates_to_lifecycle(mock_context_cls, mock_lifecycle_cls):
+async def test_is_run_cancelled_delegates_to_lifecycle(mock_lifecycle_cls):
     db = AsyncMock()
     lifecycle = AsyncMock()
     lifecycle.is_run_cancelled = AsyncMock(return_value=True)
     mock_lifecycle_cls.return_value = lifecycle
-    mock_context_cls.return_value = AsyncMock()
 
     @asynccontextmanager
     async def fake_app_db_session():

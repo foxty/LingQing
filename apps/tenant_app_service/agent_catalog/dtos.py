@@ -10,6 +10,30 @@ from apps.tenant_app_service.agents.agent_config import DEFAULT_MAX_LOOP_ITERATI
 MAX_LOOP_ITERATIONS_UPPER = 200
 
 
+class InRunSummaryMemoryDTO(BaseModel):
+    input_budget_ratio: float | None = Field(
+        default=None,
+        gt=0.0,
+        le=1.0,
+        description="In-run summary when prompt estimate exceeds this fraction of model context.",
+    )
+    soft_token_budget: int | None = Field(
+        default=None,
+        ge=1,
+        description="Optional fixed token gate; overrides input budget ratio when set.",
+    )
+
+
+class AgentMemoryRuntimeDTO(BaseModel):
+    in_run_summary: InRunSummaryMemoryDTO | None = None
+
+
+class AgentMemoryConfigDTO(BaseModel):
+    """API contract for ``agents.yaml`` ``memory`` (custom agent persisted config)."""
+
+    runtime: AgentMemoryRuntimeDTO | None = None
+
+
 class AgentCapabilityConfigDTO(BaseModel):
     default_tools: list[str] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
@@ -27,6 +51,7 @@ class AgentCapabilityConfigDTO(BaseModel):
             f"omit for platform default ({DEFAULT_MAX_LOOP_ITERATIONS})."
         ),
     )
+    memory: AgentMemoryConfigDTO | None = None
 
     @field_validator("platform_capabilities")
     @classmethod
@@ -52,6 +77,14 @@ class AgentAttachmentAccessItem(BaseModel):
     can_read: bool
 
 
+class AgentPlatformDefaultsDTO(BaseModel):
+    """Platform code defaults for agent form hints (system agent GET only)."""
+
+    in_run_input_budget_ratio: float = Field(
+        description="Default in-run summary input budget ratio when agent omits memory.runtime.in_run_summary.",
+    )
+
+
 class AgentResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -60,6 +93,7 @@ class AgentResponse(BaseModel):
     description: str | None = None
     system_prompt: str
     config: AgentCapabilityConfigDTO
+    platform_defaults: AgentPlatformDefaultsDTO | None = None
     tags: list[str] = Field(default_factory=list)
     example_questions: list[str] = Field(default_factory=list)
     status: str

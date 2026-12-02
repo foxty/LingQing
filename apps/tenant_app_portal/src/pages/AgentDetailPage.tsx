@@ -142,6 +142,7 @@ export default function AgentDetailPage() {
     skills,
     llmProfiles,
     platformMaxLoopIterations,
+    platformDefaultInRunInputBudgetRatio,
     isLoading: formOptionsLoading,
   } = useAgentFormOptions(formOptionsEnabled)
   const updateMutation = useUpdateAgent()
@@ -403,6 +404,7 @@ export default function AgentDetailPage() {
               formResourceKey={`${agent.id}:${agent.updated_at ?? ''}`}
               llmProfiles={llmProfiles}
               platformMaxLoopIterations={platformMaxLoopIterations}
+              platformDefaultInRunInputBudgetRatio={platformDefaultInRunInputBudgetRatio}
               readOnly={!canEdit}
               saving={updateMutation.isPending || (formOptionsEnabled && formOptionsLoading)}
               showActions={canEdit}

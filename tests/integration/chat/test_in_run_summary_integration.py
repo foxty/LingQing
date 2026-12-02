@@ -1,4 +1,4 @@
-"""Integration: in-run summary rows via ``ChatRunContextAdapter`` + compact helper."""
+"""Integration: in-run summary rows via ``ChatAgentRunPort`` + compact helper."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from apps.tenant_app_service.chat.infrastructure.persistence.agent_run_repositor
 from apps.tenant_app_service.chat.infrastructure.persistence.agent_run_summary_repository import AgentRunSummaryRepository
 from apps.tenant_app_service.chat.conversation_memory_manager import ConversationMemoryManager
 from apps.tenant_app_service.chat.infrastructure.persistence.main_message_repository import MainMessageRepository
-from apps.tenant_app_service.chat.agent_run_port_adapter import chat_agent_run_port_for_run
+from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter import chat_agent_run_port_for_run
 
 pytestmark = pytest.mark.integration
 
@@ -83,7 +83,7 @@ async def test_compact_persists_in_run_summary_row(
     monkeypatch.setattr(
         "apps.tenant_app_service.agents.mini_agent.MiniAgentService.create",
         lambda db, tenant_id: AsyncMock(
-            summarize_run_prefix=AsyncMock(return_value="compressed prefix"),
+            generate_in_run_summary=AsyncMock(return_value="compressed prefix"),
         ),
     )
 
@@ -107,3 +107,6 @@ async def test_compact_persists_in_run_summary_row(
     assert row is not None
     assert row.summary_text == "compressed prefix"
     assert row.cutoff_message_id == "tool-old"
+    assert row.compact_meta is not None
+    assert row.compact_meta["compact_count"] == 1
+    assert row.compact_meta["last"]["prefix_message_count"] == 2

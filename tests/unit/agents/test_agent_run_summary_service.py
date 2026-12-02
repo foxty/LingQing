@@ -5,13 +5,67 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
-from apps.shared.llm_providers.context_limits import ContextLimits, MODEL_OUTPUT_HEADROOM_TOKENS
+from apps.shared.llm_providers.context_window import ContextLimits
 from apps.tenant_app_service.agents.memory.agent_run_summary_service import (
     compact_prepared_messages,
     older_tool_round_prefix,
     splice_run_summary,
 )
+from apps.tenant_app_service.agents.memory.in_run_budget import InRunSummaryBudget
+from apps.tenant_app_service.agents.memory.transcript_split import split_pinned_and_run_transcript
 from apps.tenant_app_service.agents.ports.agent_run_context_port import RunSummaryRecord
+
+
+def test_split_long_term_and_run_uses_trigger_not_last_human():
+    messages = [
+        SystemMessage(content="thread summary", additional_kwargs={"summary_type": "thread_summary"}),
+        HumanMessage(id="h-old", content="old ask"),
+        AIMessage(id="ai-old", content="old answer"),
+        HumanMessage(id="trigger", content="current ask"),
+        AIMessage(id="ai-run", content="working"),
+    ]
+    pinned, run_transcript = split_pinned_and_run_transcript(messages, trigger_message_id="trigger")
+    assert pinned[-1].id == "trigger"
+    assert pinned[1].id == "h-old"
+    assert [m.id for m in run_transcript] == ["ai-run"]
+
+
+def test_split_long_term_falls_back_when_trigger_missing():
+    messages = [
+        HumanMessage(id="h1", content="only human"),
+        AIMessage(id="ai-1", content="answer"),
+    ]
+    pinned, run_transcript = split_pinned_and_run_transcript(messages, trigger_message_id="missing")
+    assert pinned == messages[:1]
+    assert run_transcript == messages[1:]
+
+
+def test_splice_respects_explicit_trigger_when_later_human_exists():
+    """Regression: last-human split would treat a follow-up human in run as boundary."""
+    history = [
+        HumanMessage(id="trigger", content="scorecard"),
+        AIMessage(id="ai-1", content="ok"),
+        HumanMessage(id="h-in-run", content="clarify"),
+    ]
+    run_ai = AIMessage(
+        id="ai-2",
+        content="tool",
+        tool_calls=[{"id": "c1", "name": "sql", "args": {}}],
+    )
+    messages = history + [run_ai]
+
+    spliced = splice_run_summary(
+        messages,
+        summary_text="compressed",
+        cutoff_message_id=None,
+        trigger_message_id="trigger",
+    )
+    assert spliced[0].id == "trigger"
+    assert spliced[1].additional_kwargs.get("summary_type") == "agent_run_summary"
+    assert spliced[2].id == "ai-1"
+    assert spliced[3].id == "h-in-run"
+
+
 
 
 def _mock_context_port(*, existing: RunSummaryRecord | None = None) -> AsyncMock:
@@ -143,7 +197,7 @@ async def test_over_budget_latest_tool_round_is_left_verbatim(monkeypatch):
 async def test_compact_uses_context_limits_threshold(monkeypatch):
     """Profile-scoped limits gate compact; default 128K would not trigger here."""
     port = _mock_context_port(existing=None)
-    port.summarize_run_prefix = AsyncMock(return_value="compressed")
+    port.generate_in_run_summary = AsyncMock(return_value="compressed")
     call_count = 0
 
     def _fake_count(*args, **kwargs):
@@ -161,7 +215,8 @@ async def test_compact_uses_context_limits_threshold(monkeypatch):
     prefix_tool = ToolMessage(id="tool-1", content="big", tool_call_id="c1")
     tail_ai = AIMessage(id="ai-2", content="fetch", tool_calls=[{"id": "c2", "name": "fetch", "args": {}}])
 
-    limits = ContextLimits(context_window=512, in_run_compact_threshold=512 - MODEL_OUTPUT_HEADROOM_TOKENS)
+    limits = ContextLimits(context_window=512)
+    budget = InRunSummaryBudget(fixed_token_budget=100)
     await compact_prepared_messages(
         [human, prefix_ai, prefix_tool, tail_ai],
         db=AsyncMock(),
@@ -171,6 +226,10 @@ async def test_compact_uses_context_limits_threshold(monkeypatch):
         tools=[],
         agent_run_port=port,
         context_limits=limits,
+        in_run_summary_budget=budget,
     )
 
-    port.summarize_run_prefix.assert_awaited_once()
+    port.generate_in_run_summary.assert_awaited_once()
+    upsert_kwargs = port.upsert_in_run_summary.await_args.kwargs
+    assert upsert_kwargs["compact_event"] is not None
+    assert upsert_kwargs["compact_event"]["prefix_message_count"] == 2

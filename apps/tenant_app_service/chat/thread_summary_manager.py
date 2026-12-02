@@ -10,6 +10,7 @@ from apps.tenant_app_service.agents.memory.memory_budget import (
     THREAD_SUMMARY_MIN_AGED_PAIRS,
     THREAD_SUMMARY_TURN_FIELD_CHARS,
 )
+from apps.tenant_app_service.agents.memory.prompt_defaults import DEFAULT_MAIN_TIMELINE_TURN_LIMIT
 from apps.tenant_app_service.agents.token_counter import count_tokens
 from apps.tenant_app_service.chat.adapters import thread_summary_domain_to_db
 from apps.tenant_app_service.chat.domain import (
@@ -24,7 +25,6 @@ from apps.tenant_app_service.chat.infrastructure.persistence import (
     MainMessageRepository,
     ThreadSummaryRepository,
 )
-from apps.tenant_app_service.chat.service_base import DEFAULT_MAIN_TIMELINE_TURN_LIMIT
 
 logger = get_logger(__name__)
 

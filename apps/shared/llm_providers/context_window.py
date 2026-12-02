@@ -3,9 +3,20 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any, TypeAlias
 
 DEFAULT_CONTEXT_WINDOW_TOKENS = 128_000
+
+__all__ = [
+    "DEFAULT_CONTEXT_WINDOW_TOKENS",
+    "ContextLimits",
+    "ModelProfileParams",
+    "context_window_tokens",
+    "normalize_model_params",
+    "parse_context_window",
+    "resolve_context_limits",
+]
 
 # ``llm_model_profiles.params`` or ``ResolvedModelConfig.params`` (temperature, max_tokens, context_window, …).
 ModelProfileParams: TypeAlias = Mapping[str, Any]
@@ -49,3 +60,14 @@ def normalize_model_params(raw: dict[str, Any] | None) -> dict[str, Any] | None:
         else:
             params["context_window"] = limit
     return params
+
+
+@dataclass(frozen=True, slots=True)
+class ContextLimits:
+    """Profile context window used for in-run compact threshold (ratio × window)."""
+
+    context_window: int
+
+
+def resolve_context_limits(profile_params: ModelProfileParams | None = None) -> ContextLimits:
+    return ContextLimits(context_window=context_window_tokens(profile_params))

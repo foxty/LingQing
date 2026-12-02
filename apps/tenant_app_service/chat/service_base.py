@@ -13,10 +13,6 @@ from apps.tenant_app_service.tenant.domain import TenantDomain
 from apps.tenant_app_service.tenant.repository import TenantRepository
 
 MAX_THREADS_PER_USER = 20
-# Last K human + promoted-AI turns on main timeline (after summaries).
-DEFAULT_MAIN_TIMELINE_TURN_LIMIT = 4
-# Run transcript: scoped by run_id (new run → empty; same run → all unsummarized rows).
-RUN_HISTORY_MESSAGE_LIMIT = None
 
 
 class ChatServiceBase(TenantAwareService):

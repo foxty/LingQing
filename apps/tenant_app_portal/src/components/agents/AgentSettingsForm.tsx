@@ -21,6 +21,12 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import {
   filterAgentSkillIds,
+  formatInRunBudgetRatioInput,
+  formatInRunSoftBudgetInput,
+  inRunSummaryFromConfig,
+  parseInRunBudgetRatioInput,
+  parseInRunSoftBudgetInput,
+  withInRunSummaryPatch,
   type AgentAttachmentAccessItem,
   type AgentCapabilityConfig,
   type AgentFormFieldErrors,
@@ -53,6 +59,8 @@ const agentFormResources = {
       'Describe this agent\'s role, tone, and domain focus. Platform behavior is included automatically.',
     sectionGeneral: 'General',
     sectionGeneralDesc: 'Name, model, and role instructions for this agent.',
+    sectionMemory: 'Memory',
+    sectionMemoryDesc: 'In-run summary and runtime prompt budgeting.',
     sectionAccess: 'Access',
     sectionAccessDesc: 'Skills, platform features, and tenant resources.',
     platformFeatures: 'Platform features',
@@ -84,6 +92,12 @@ const agentFormResources = {
     maxLoopIterations: 'Max loop iterations',
     maxLoopIterationsHint:
       'LLM↔tool turns before the run stops. Clear the field to use the platform default ({{default}}).',
+    inRunSummaryInputBudgetRatio: 'In-run summary — input budget ratio',
+    inRunSummaryInputBudgetRatioHint:
+      'Start in-run summary when the prompt estimate exceeds this share of the bound model context window. Clear for default ({{default}}).',
+    inRunSummarySoftTokenBudget: 'In-run summary — fixed token cap (advanced)',
+    inRunSummarySoftTokenBudgetHint:
+      'Optional fixed token estimate; overrides the ratio when set. Clear to use ratio only.',
     validation: {
       nameRequired: 'Name is required.',
       promptRequired: 'System prompt is required.',
@@ -97,6 +111,8 @@ const agentFormResources = {
     rolePromptPlaceholder: '描述该智能体的角色、语气与领域。平台通用行为会自动包含。',
     sectionGeneral: '常规',
     sectionGeneralDesc: '名称、模型与角色指令。',
+    sectionMemory: '记忆',
+    sectionMemoryDesc: '运行中摘要与提示词预算。',
     sectionAccess: '访问权限',
     sectionAccessDesc: '技能、平台功能与租户资源。',
     platformFeatures: '平台功能',
@@ -127,6 +143,11 @@ const agentFormResources = {
     tenantDefaultModel: '租户默认',
     maxLoopIterations: '最大循环次数',
     maxLoopIterationsHint: 'LLM 与工具往返的上限。清空则使用平台默认值（{{default}}）。',
+    inRunSummaryInputBudgetRatio: '运行中摘要 — 输入预算比例',
+    inRunSummaryInputBudgetRatioHint:
+      '当预估提示词超过模型上下文窗口的该比例时触发运行中摘要。清空则使用默认值（{{default}}）。',
+    inRunSummarySoftTokenBudget: '运行中摘要 — 固定 token 上限（高级）',
+    inRunSummarySoftTokenBudgetHint: '可选；设置后将覆盖比例。清空则仅按比例。',
     validation: {
       nameRequired: '请填写名称。',
       promptRequired: '请填写系统提示词。',
@@ -162,6 +183,7 @@ type AgentSettingsFormProps = {
   llmProfiles: LLMModelProfile[]
   /** Platform default for max loop (from Agent One GET; hint when clearing an override). */
   platformMaxLoopIterations?: number | null
+  platformDefaultInRunInputBudgetRatio?: number | null
   readOnly?: boolean
   saving?: boolean
   onNameChange: (value: string) => void
@@ -198,6 +220,7 @@ export default function AgentSettingsForm({
   formResourceKey,
   llmProfiles,
   platformMaxLoopIterations,
+  platformDefaultInRunInputBudgetRatio,
   readOnly = false,
   saving = false,
   onNameChange,
@@ -324,6 +347,8 @@ export default function AgentSettingsForm({
     [formConfig, onConfigChange]
   )
   const maxLoopField = useAgentMaxLoopIterationsField(formConfig.max_loop_iterations, onMaxLoopValueChange)
+  const inRunMemory = inRunSummaryFromConfig(formConfig)
+  const defaultInRunRatio = platformDefaultInRunInputBudgetRatio ?? '—'
 
   return (
     <div className="space-y-4">
@@ -411,6 +436,56 @@ export default function AgentSettingsForm({
               className="font-mono text-sm"
               placeholder={t('agents.rolePromptPlaceholder')}
               errorMsg={fieldErrors.systemPrompt}
+            />
+          </div>
+        </div>
+      </SettingsSection>
+
+      <SettingsSection title={t('agents.sectionMemory')} description={t('agents.sectionMemoryDesc')}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="agent-in-run-ratio">{t('agents.inRunSummaryInputBudgetRatio')}</Label>
+            <p className="text-xs text-muted-foreground">
+              {t('agents.inRunSummaryInputBudgetRatioHint', { default: defaultInRunRatio })}
+            </p>
+            <Input
+              id="agent-in-run-ratio"
+              type="number"
+              min={0.05}
+              max={1}
+              step={0.05}
+              inputMode="decimal"
+              placeholder={platformDefaultInRunInputBudgetRatio != null ? String(platformDefaultInRunInputBudgetRatio) : undefined}
+              value={formatInRunBudgetRatioInput(inRunMemory.input_budget_ratio)}
+              onChange={(event) => {
+                const parsed = parseInRunBudgetRatioInput(event.target.value)
+                if (parsed === undefined) {
+                  return
+                }
+                onConfigChange(withInRunSummaryPatch(formConfig, { input_budget_ratio: parsed }))
+              }}
+              disabled={readOnly}
+              errorMsg={fieldErrors.inRunSummaryInputBudgetRatio}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="agent-in-run-soft">{t('agents.inRunSummarySoftTokenBudget')}</Label>
+            <p className="text-xs text-muted-foreground">{t('agents.inRunSummarySoftTokenBudgetHint')}</p>
+            <Input
+              id="agent-in-run-soft"
+              type="number"
+              min={1}
+              inputMode="numeric"
+              value={formatInRunSoftBudgetInput(inRunMemory.soft_token_budget)}
+              onChange={(event) => {
+                const parsed = parseInRunSoftBudgetInput(event.target.value)
+                if (parsed === undefined) {
+                  return
+                }
+                onConfigChange(withInRunSummaryPatch(formConfig, { soft_token_budget: parsed }))
+              }}
+              disabled={readOnly}
+              errorMsg={fieldErrors.inRunSummarySoftTokenBudget}
             />
           </div>
         </div>

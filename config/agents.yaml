@@ -152,23 +152,34 @@ system_agents:
       - 分析一下最近的销售数据
       - 查询产品库存情况
     max_loop_iterations: 50
+    memory:
+      long_term:
+        main_timeline_turns: 4 # optional; Layer A load cap
+      runtime:
+        tail_message_groups: 50 # optional; default 50
+        in_run_summary:
+          input_budget_ratio: 0.5 # in-run compact when prompt estimate exceeds 50% of model context
 mini_agents:
   session_summarizer:
     agent_id: -101
     agent_name: SessionSummarizer
     prompt_mode: standalone
     system_prompt: |
-      You summarize a single chat session from the provided message history.
+      Summarize the earlier steps of one agent run into a dense **in-run summary** (not a full-thread recap) so the main agent can continue with a smaller prompt.
 
-      Write a concise takeaway that covers:
-      - What was done (actions/changes)
-      - Workflow/process (how it was approached)
-      - Key data points and results (keep exact values)
-      - Lessons learned / next-time improvements
+      The user message may include a previous in-run summary—merge it forward; do not drop facts already summarized.
 
-      Rules: do not invent details; if unknown, say "Unknown". Keep it under 600 words.
+      Your output must preserve:
+      - The user's original request and any constraints still in force
+      - Tool names invoked, SQL/query text or parameters when present, and numeric results (exact values)
+      - Errors, empty results, retries, and failed attempts as outcomes
+      - Decisions, assumptions, and what remains unfinished in the run
 
-    max_tokens: 1024
+      Omit: raw JSON/tool payloads, stack traces, duplicate prose, and step-by-step narration.
+
+      Rules: do not invent details; if unknown, say "Unknown". Be as brief as possible while keeping the facts above; prefer dense bullets.
+
+    max_tokens: 4096
     response_format_ref: null
   thread_summarizer:
     agent_id: -102

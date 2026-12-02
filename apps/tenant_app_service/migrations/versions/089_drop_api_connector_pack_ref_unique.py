@@ -1,6 +1,6 @@
 """Allow multiple API connectors per pack line within a tenant.
 
-Revision ID: 089_drop_api_connector_pack_ref_unique
+Revision ID: 089_drop_pack_ref_unique
 Revises: 088_api_connector_installed_pack_version
 Create Date: 2026-11-29
 """

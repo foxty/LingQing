@@ -251,7 +251,9 @@ async def test_executor_limit_persisted_and_visible_in_history(
     agent_config.get_tool_config.return_value = mock_tool_config
     agent_config.has_skills.return_value = False
 
-    from apps.tenant_app_service.chat.agent_run_port_adapter import chat_agent_run_port_for_run
+    from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter import (
+        chat_agent_run_port_for_run,
+    )
 
     executor = ToolExecutor(agent_config, "test_agent")
     config = RunnableConfig(

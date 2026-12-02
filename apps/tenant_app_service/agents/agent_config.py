@@ -11,6 +11,14 @@ from apps.tenant_app_service.agents.domain import (
     SkillConfig,
     ToolConfig,
 )
+from apps.tenant_app_service.agents.memory.in_run_budget import (
+    InRunSummaryBudget,
+    parse_in_run_summary_budget,
+)
+from apps.tenant_app_service.agents.memory.prompt_defaults import (
+    DEFAULT_MAIN_TIMELINE_TURN_LIMIT,
+    DEFAULT_PROMPT_RUN_TAIL_MESSAGE_GROUPS,
+)
 from apps.tenant_app_service.agents.skills.tool_resolver import resolve_effective_skill_tools
 
 logger = get_logger(__name__)
@@ -101,6 +109,36 @@ class AgentConfig:
     def max_loop_iterations(self) -> int:
         """Get max loop iterations."""
         return self.get_config().get("max_loop_iterations", DEFAULT_MAX_LOOP_ITERATIONS)
+
+    @property
+    def main_timeline_turn_limit(self) -> int:
+        """Last K main-line human + promoted-AI turns in Layer A load (``memory.long_term``)."""
+        memory = self.get_config().get("memory") or {}
+        long_term = memory.get("long_term") if isinstance(memory, dict) else {}
+        if not isinstance(long_term, dict):
+            long_term = {}
+        value = long_term.get("main_timeline_turns", DEFAULT_MAIN_TIMELINE_TURN_LIMIT)
+        try:
+            return max(0, int(value))
+        except (TypeError, ValueError):
+            return DEFAULT_MAIN_TIMELINE_TURN_LIMIT
+
+    @property
+    def prompt_run_tail_message_groups(self) -> int:
+        """Max message groups kept on the current run transcript (Layer B trim)."""
+        memory = self.get_config().get("memory") or {}
+        runtime = memory.get("runtime") if isinstance(memory, dict) else {}
+        if not isinstance(runtime, dict):
+            runtime = {}
+        value = runtime.get("tail_message_groups", DEFAULT_PROMPT_RUN_TAIL_MESSAGE_GROUPS)
+        try:
+            return max(1, int(value))
+        except (TypeError, ValueError):
+            return DEFAULT_PROMPT_RUN_TAIL_MESSAGE_GROUPS
+
+    def in_run_summary_budget(self) -> InRunSummaryBudget:
+        """In-run compact gate (fixed tokens or ``input_budget_ratio``; default ratio 0.75)."""
+        return parse_in_run_summary_budget(self.get_config())
 
     # === System Prompt (Runtime Skill-Aware) ===
 

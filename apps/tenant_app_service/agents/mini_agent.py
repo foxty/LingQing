@@ -141,7 +141,7 @@ Do not paste tool transcripts.
         content = (result.content or "").strip()
         return content or None
 
-    async def summarize_run_prefix(
+    async def generate_in_run_summary(
         self,
         *,
         thread_id: str,
@@ -149,16 +149,16 @@ Do not paste tool transcripts.
         previous_summary: str | None,
         prefix_text: str,
     ) -> str | None:
-        """Compress the older prefix of the current run so the next step still fits."""
-        user_prompt = f"""Compress the earlier steps of this agent run so the model can continue.
+        """Summarize older run transcript (before latest tool round) for ``agent_run_summaries``."""
+        user_prompt = f"""Summarize the earlier steps of this agent run into an in-run summary so the main model can continue.
 
-Previous compress:
+Previous in-run summary (merge forward; do not lose facts):
 {previous_summary or "(none)"}
 
-Earlier steps:
+Earlier steps (latest tool round is omitted and stays verbatim in the main prompt):
 {prefix_text}
 
-Keep the user request, decisions, tool names, and errors. Drop raw payloads.
+Follow the system rules: preserve request, tools, SQL, numbers, errors, and open work; drop raw payloads.
 """
         loader = get_config_loader()
         mini_config = loader.create_mini_agent_config(agent_name="SessionSummarizer")

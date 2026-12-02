@@ -209,7 +209,9 @@ class TestAgentWithMemory:
                 "run_id": TEST_RUN_ID,
             }
         }
-        from apps.tenant_app_service.chat.agent_run_port_adapter import chat_agent_run_port_for_run
+        from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter import (
+            chat_agent_run_port_for_run,
+        )
 
         from contextlib import asynccontextmanager
 

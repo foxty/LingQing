@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-12-01T04:49:12.788732+00:00",
+  "generated_at": "2026-12-02T07:37:25.111652+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -235,6 +235,16 @@
             ],
             "title": "Max Loop Iterations",
             "description": "Max LLM↔tool loop iterations before the run stops; omit for platform default (50)."
+          },
+          "memory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentMemoryConfigDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -289,6 +299,54 @@
         ],
         "title": "AgentCreateRequest"
       },
+      "AgentMemoryConfigDTO": {
+        "properties": {
+          "runtime": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentMemoryRuntimeDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "AgentMemoryConfigDTO",
+        "description": "API contract for ``agents.yaml`` ``memory`` (custom agent persisted config)."
+      },
+      "AgentMemoryRuntimeDTO": {
+        "properties": {
+          "in_run_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InRunSummaryMemoryDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "AgentMemoryRuntimeDTO"
+      },
+      "AgentPlatformDefaultsDTO": {
+        "properties": {
+          "in_run_input_budget_ratio": {
+            "type": "number",
+            "title": "In Run Input Budget Ratio",
+            "description": "Default in-run summary input budget ratio when agent omits memory.runtime.in_run_summary."
+          }
+        },
+        "type": "object",
+        "required": [
+          "in_run_input_budget_ratio"
+        ],
+        "title": "AgentPlatformDefaultsDTO",
+        "description": "Platform code defaults for agent form hints (system agent GET only)."
+      },
       "AgentResponse": {
         "properties": {
           "id": {
@@ -316,6 +374,16 @@
           },
           "config": {
             "$ref": "#/components/schemas/AgentCapabilityConfigDTO"
+          },
+          "platform_defaults": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentPlatformDefaultsDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "tags": {
             "items": {
@@ -6240,6 +6308,39 @@
         ],
         "title": "HitlApprovalResponse",
         "description": "HITL approval response payload."
+      },
+      "InRunSummaryMemoryDTO": {
+        "properties": {
+          "input_budget_ratio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Budget Ratio",
+            "description": "In-run summary when prompt estimate exceeds this fraction of model context."
+          },
+          "soft_token_budget": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soft Token Budget",
+            "description": "Optional fixed token gate; overrides input budget ratio when set."
+          }
+        },
+        "type": "object",
+        "title": "InRunSummaryMemoryDTO"
       },
       "InstallApiConnectorPackRequest": {
         "properties": {

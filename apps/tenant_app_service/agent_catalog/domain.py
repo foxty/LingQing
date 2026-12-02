@@ -7,6 +7,12 @@ from datetime import datetime
 from typing import Any
 
 from apps.shared.common.domain.base_domain_model import BaseDomainModel
+from apps.tenant_app_service.agent_catalog.memory import (
+    CONFIG_KEY_MAX_LOOP_ITERATIONS,
+    CONFIG_KEY_MEMORY,
+    CONFIG_KEY_MODEL_PROFILE_ID,
+    AgentMemory,
+)
 
 SYSTEM_AGENT_ONE_ID = -1
 SYSTEM_AGENT_ONE_NAME = "Agent One"
@@ -118,12 +124,14 @@ class AgentCapabilityProfile(BaseDomainModel):
     platform_capabilities: list[str] = field(default_factory=list)
     model_profile_id: int | None = None
     max_loop_iterations: int | None = None
+    memory: AgentMemory | None = None
 
     @classmethod
     def from_config(cls, config: dict[str, Any] | None) -> AgentCapabilityProfile:
         raw = config or {}
-        model_profile_id = raw.get("model_profile_id")
-        max_loop_raw = raw.get("max_loop_iterations")
+        model_profile_id = raw.get(CONFIG_KEY_MODEL_PROFILE_ID)
+        max_loop_raw = raw.get(CONFIG_KEY_MAX_LOOP_ITERATIONS)
+        memory = AgentMemory.from_storage(raw)
         return cls(
             default_tools=_as_str_list(raw.get("default_tools")),
             skills=_as_str_list(raw.get("skills")),
@@ -133,6 +141,7 @@ class AgentCapabilityProfile(BaseDomainModel):
             platform_capabilities=_normalize_platform_capabilities(raw.get("platform_capabilities")),
             model_profile_id=int(model_profile_id) if model_profile_id is not None else None,
             max_loop_iterations=int(max_loop_raw) if max_loop_raw is not None else None,
+            memory=memory,
         )
 
     def to_config(self) -> dict[str, Any]:
@@ -145,9 +154,13 @@ class AgentCapabilityProfile(BaseDomainModel):
             "platform_capabilities": list(self.platform_capabilities),
         }
         if self.model_profile_id is not None:
-            result["model_profile_id"] = self.model_profile_id
+            result[CONFIG_KEY_MODEL_PROFILE_ID] = self.model_profile_id
         if self.max_loop_iterations is not None:
-            result["max_loop_iterations"] = self.max_loop_iterations
+            result[CONFIG_KEY_MAX_LOOP_ITERATIONS] = self.max_loop_iterations
+        if self.memory is not None:
+            nested = self.memory.to_raw()
+            if nested:
+                result[CONFIG_KEY_MEMORY] = nested
         return result
 
 

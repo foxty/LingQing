@@ -1,10 +1,10 @@
-"""Message preparation for LLM calls.
+"""Message preparation for LLM calls (Layer B run transcript by default).
 
-This module handles all message processing before sending to LLM:
-- Sanitization (remove incomplete tool call/result pairs)
-- Compression (reduce context window usage for historical tool outputs)
-- Long-lived tool output preservation across trim boundaries
-- Preparation (combine system messages with conversation)
+For chat turns, :class:`PromptContextBuilder` pins Layer A and calls
+:meth:`MessagePreparer.prepare_transcript_slice` on the run slice only.
+:meth:`prepare_for_llm` remains for non-run paths (no ``run_id``).
+
+Stages: sanitize → trim → transient compress + long-lived preservation.
 """
 
 from typing import List, NamedTuple
@@ -69,9 +69,7 @@ class MessagePreparer:
 
         Args:
             agent_name: Agent name for logging
-            max_messages: Maximum number of conversation messages to keep.
-                          Trimming preserves the most recent messages and never
-                          splits an AIMessage/ToolMessage group. Defaults to 14.
+            max_messages: Maximum message groups to keep (see agent ``memory.runtime.tail_message_groups``).
         """
         self.logger = get_logger(__name__, agent_name)
         self.max_messages = max_messages
@@ -323,25 +321,12 @@ class MessagePreparer:
             compressed_chars_saved=compressed_chars_saved,
         )
 
-    async def prepare_for_llm(
+    async def prepare_transcript_slice(
         self,
         conversation_messages: List[BaseMessage],
-        system_messages: List[SystemMessage],
         config: RunnableConfig,
     ) -> tuple[List[BaseMessage], set[str], PromptContextStats]:
-        """Prepare complete message list for LLM call and identify messages to remove.
-
-        Pipeline:
-        1. Sanitize (remove incomplete tool_call/tool_result pairs)
-        2. Trim to fixed window
-        3. Compress transient tool outputs + preserve long-lived ones
-        4. Prepend system messages
-
-        State and database always store original complete messages.
-
-        Returns:
-            Tuple of (messages_for_llm, removed_message_ids, prompt_context_stats)
-        """
+        """Layer B only: sanitize, trim, compress (no system messages). Used by :class:`PromptContextBuilder`."""
         original_count = len(conversation_messages)
         sanitized_messages, sanitized_ids = self.sanitize_messages(conversation_messages)
         sanitized_id_set = set(sanitized_ids)
@@ -355,7 +340,6 @@ class MessagePreparer:
 
         compress_result = self._compress_and_preserve(trimmed_messages, dropped_groups)
 
-        final_messages = system_messages + compress_result.messages
         prompt_context_stats = PromptContextStats(
             original_count=original_count,
             sanitized_count=len(sanitized_ids),
@@ -366,7 +350,36 @@ class MessagePreparer:
             preserved_chars=compress_result.preserved_chars,
             compressed_transient=compress_result.compressed_count,
             compressed_chars_saved=compress_result.compressed_chars_saved,
-            final_count=len(final_messages),
+            final_count=len(compress_result.messages),
         )
 
+        return compress_result.messages, sanitized_id_set, prompt_context_stats
+
+    async def prepare_for_llm(
+        self,
+        conversation_messages: List[BaseMessage],
+        system_messages: List[SystemMessage],
+        config: RunnableConfig,
+    ) -> tuple[List[BaseMessage], set[str], PromptContextStats]:
+        """Legacy / unscoped path: entire transcript + system (no ``run_id`` split). Prefer :meth:`PromptContextBuilder.prepare_for_llm_turn`.
+
+        Prepare complete message list for LLM call and identify messages to remove.
+
+        Pipeline:
+        1. Sanitize (remove incomplete tool_call/tool_result pairs)
+        2. Trim to fixed window
+        3. Compress transient tool outputs + preserve long-lived ones
+        4. Prepend system messages
+
+        State and database always store original complete messages.
+
+        Returns:
+            Tuple of (messages_for_llm, removed_message_ids, prompt_context_stats)
+        """
+        prepared, sanitized_id_set, prompt_context_stats = await self.prepare_transcript_slice(
+            conversation_messages,
+            config,
+        )
+        final_messages = system_messages + prepared
+        prompt_context_stats.final_count = len(final_messages)
         return final_messages, sanitized_id_set, prompt_context_stats

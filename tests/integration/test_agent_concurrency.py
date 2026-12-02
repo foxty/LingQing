@@ -25,8 +25,7 @@ from sqlalchemy import select
 
 from apps.shared.infra.db.models import Agent, ChatThread, Tenant, User
 from apps.tenant_app_service.agents.agent_base import AgentBase
-from apps.tenant_app_service.chat.agent_run_port_adapter import ChatAgentRunPort
-from apps.tenant_app_service.chat.run_context_adapter import ChatRunContextAdapter
+from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter import ChatAgentRunPort
 from apps.tenant_app_service.chat.conversation_memory_manager import ConversationMemoryManager
 
 pytestmark = pytest.mark.integration
@@ -114,7 +113,9 @@ async def _build_ainvoke_config(async_db_session, runtime_context, thread_id: st
         session_id=session_id,
     )
     user_runtime = replace(runtime_context, thread_id=thread_id, session_id=session_id)
-    from apps.tenant_app_service.chat.agent_run_port_adapter import chat_agent_run_port_for_run
+    from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter import (
+        chat_agent_run_port_for_run,
+    )
 
     return {
         "configurable": {
@@ -240,16 +241,15 @@ class TestAgentConcurrency:
         try:
             AgentBase(stub_config)
             thread_ids = [f"concurrent-thread-{i}" for i in range(10)]
-            managers: List[ChatRunContextAdapter] = []
-            results: List[tuple[str, ChatRunContextAdapter]] = []
+            managers: List[ChatAgentRunPort] = []
+            results: List[tuple[str, ChatAgentRunPort]] = []
             errors: List = []
             lock = threading.Lock()
 
             def create_manager_in_thread(thread_id: str):
                 """Create run memory adapter in a separate thread."""
                 try:
-                    memory = ChatRunContextAdapter(
-                        db=sync_session,
+                    memory = ChatAgentRunPort(
                         tenant_id=runtime_context.user.tenant_id,
                         agent_id=runtime_context.agent_id,
                         run_id=f"concurrency-run-{thread_id}",
@@ -308,8 +308,7 @@ class TestAgentConcurrency:
         async def create_manager_async(thread_id: str):
             """Create run memory adapter using asyncio.to_thread for true concurrency."""
             return await asyncio.to_thread(
-                ChatRunContextAdapter,
-                db=async_db_session,
+                ChatAgentRunPort,
                 tenant_id=runtime_context.user.tenant_id,
                 agent_id=runtime_context.agent_id,
                 run_id=f"concurrency-run-{thread_id}",
@@ -435,8 +434,7 @@ class TestAgentConcurrency:
         managers = []
         for index in range(5):
             managers.append(
-                ChatRunContextAdapter(
-                    db=async_db_session,
+                ChatAgentRunPort(
                     tenant_id=runtime_context.user.tenant_id,
                     agent_id=runtime_context.agent_id,
                     run_id=f"concurrency-run-{same_thread_id}-{index}",
@@ -515,8 +513,7 @@ class TestAgentConcurrency:
         managers = []
         for i in range(num_requests):
             thread_id = f"stress-thread-{i}"
-            memory = ChatRunContextAdapter(
-                db=async_db_session,
+            memory = ChatAgentRunPort(
                 tenant_id=runtime_context.user.tenant_id,
                 agent_id=runtime_context.agent_id,
                 run_id=f"concurrency-run-{thread_id}",

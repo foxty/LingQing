@@ -757,6 +757,11 @@ class AgentRunSummary(Base):
         nullable=True,
         comment="agent_run_messages.id of that cutoff when the row has been persisted",
     )
+    compact_meta: Mapped[dict | None] = mapped_column(
+        JSON,
+        nullable=True,
+        comment="In-run compact observability: compact_count, last event, rolling history",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
