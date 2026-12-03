@@ -293,14 +293,16 @@ def get_file_storage():
         return _file_storage_instance
 
     from apps.shared.infra.logging import get_logger
-    from apps.shared.infra.storage.file_storage import LocalFileStorage, S3FileStorage
+    from apps.shared.infra.storage.file_storage import S3FileStorage
 
     logger = get_logger(__name__)
 
     storage_type = EnvConfig.FILE_STORAGE_TYPE.lower()
 
     if storage_type == "local":
-        logger.debug("Using LocalFileStorage with tenant-centric paths")
+        from apps.shared.infra.storage.file_storage import LocalFileStorage
+
+        logger.debug("Using LocalFileStorage (ObjectStore under DATA_ROOT)")
         _file_storage_instance = LocalFileStorage()
 
     elif storage_type == "s3":
@@ -448,19 +450,6 @@ def get_static_path() -> str:
     static_path = Path(EnvConfig.DATA_ROOT_PATH) / "static"
     static_path.mkdir(parents=True, exist_ok=True)
     return str(static_path)
-
-
-def get_charts_path() -> str:
-    """Get the charts storage path.
-
-    Returns:
-        {DATA_ROOT_PATH}/static/charts/
-    """
-    from pathlib import Path
-
-    charts_path = Path(EnvConfig.DATA_ROOT_PATH) / "static/charts"
-    charts_path.mkdir(parents=True, exist_ok=True)
-    return str(charts_path)
 
 
 def get_tenant_media_path(tenant_id: int | str) -> str:

@@ -7,109 +7,18 @@ Provides concrete implementations of FileStorage interface for:
 - Google Cloud Storage (can be added)
 """
 
-import shutil
 from pathlib import Path
 from typing import BinaryIO
 
-from apps.config import get_tenant_documents_path
 from apps.shared.infra.logging import get_logger
 
 from .base import FileStorage
+from .object_store_file_storage import ObjectStoreFileStorage
 
 logger = get_logger(__name__)
 
-
-class LocalFileStorage(FileStorage):
-    """Local filesystem storage implementation.
-
-    Uses tenant-centric storage structure where each tenant's documents
-    are stored in: {DATA_ROOT_PATH}/tenants/tenant_{id}/documents/
-
-    Best for:
-    - Development and testing
-    - Single-server deployments
-    - Small to medium file volumes
-
-    Example:
-        storage = LocalFileStorage()
-        file_url = await storage.save("123", "doc.pdf", file_content)
-        # Returns: "/data/tenants/tenant_123/documents/doc.pdf"
-    """
-
-    def __init__(self):
-        """Initialize local file storage.
-
-        Note: No base_path needed - uses tenant-centric paths from config.
-        """
-        logger.debug("LocalFileStorage initialized with tenant-centric paths")
-
-    def _get_tenant_path(self, tenant_id: str) -> Path:
-        """Get tenant documents directory path.
-
-        Args:
-            tenant_id: Tenant identifier
-
-        Returns:
-            Path to tenant's documents directory
-        """
-        return Path(get_tenant_documents_path(tenant_id))
-
-    async def save(self, tenant_id: str, filename: str, file_content: BinaryIO) -> str:
-        """Save file to local filesystem."""
-        tenant_path = self._get_tenant_path(tenant_id)
-        file_path = tenant_path / filename
-
-        logger.info(f"Saving file to local storage: {file_path}")
-
-        file_path.parent.mkdir(parents=True, exist_ok=True)
-        with file_path.open("wb") as f:
-            shutil.copyfileobj(file_content, f)
-
-        return filename.replace("\\", "/")
-
-    async def read(self, file_url: str) -> bytes:
-        """Read file from local filesystem."""
-        file_path = Path(file_url)
-
-        if not file_path.exists():
-            raise FileNotFoundError(f"File not found: {file_url}")
-
-        with file_path.open("rb") as f:
-            return f.read()
-
-    async def delete(self, file_url: str) -> bool:
-        """Delete file from local filesystem."""
-        file_path = Path(file_url)
-
-        if not file_path.exists():
-            logger.warning(f"File not found for deletion: {file_url}")
-            return False
-
-        file_path.unlink()
-        logger.info(f"File deleted: {file_url}")
-        return True
-
-    async def exists(self, file_url: str) -> bool:
-        """Check if file exists."""
-        return Path(file_url).exists()
-
-    async def get_size(self, file_url: str) -> int:
-        """Get file size."""
-        file_path = Path(file_url)
-        if not file_path.exists():
-            raise FileNotFoundError(f"File not found: {file_url}")
-        return file_path.stat().st_size
-
-    async def generate_presigned_url(self, file_url: str, expiration: int = 3600) -> str | None:
-        """Local storage doesn't support presigned URLs."""
-        return None
-
-    async def get_local_path(self, file_url: str) -> str:
-        """Get local file path. For local storage, the file_url is already a local path."""
-        file_path = Path(file_url)
-        if not file_path.exists():
-            raise FileNotFoundError(f"File not found: {file_url}")
-        return file_url
+# Back-compat name; ``get_file_storage()`` returns this for ``FILE_STORAGE_TYPE=local``.
+LocalFileStorage = ObjectStoreFileStorage
 
 
 class S3FileStorage(FileStorage):

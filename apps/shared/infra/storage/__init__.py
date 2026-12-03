@@ -12,10 +12,12 @@ from .file_adapter import FileAdapter, prepare_files_for_rag
 from .file_storage import LocalFileStorage, S3FileStorage
 from .local_object_store import LocalObjectStore
 from .object_store import ListResult, ObjectMeta, ObjectStore
+from .object_store_file_storage import ObjectStoreFileStorage
 
 __all__ = [
     "FileStorage",
     "LocalFileStorage",
+    "ObjectStoreFileStorage",
     "S3FileStorage",
     "FileAdapter",
     "prepare_files_for_rag",

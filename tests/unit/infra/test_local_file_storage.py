@@ -9,11 +9,15 @@ from apps.shared.infra.storage.file_storage import LocalFileStorage
 
 @pytest.mark.asyncio
 async def test_save_creates_nested_directories(monkeypatch, tmp_path):
-    tenant_docs = tmp_path / "tenant_2" / "documents"
-    monkeypatch.setattr(
-        "apps.shared.infra.storage.file_storage.get_tenant_documents_path",
-        lambda tenant_id: str(tenant_docs),
-    )
+    data_root = str(tmp_path / "data")
+    monkeypatch.setattr("apps.config.EnvConfig.DATA_ROOT_PATH", data_root)
+    tenant_docs = tmp_path / "data" / "tenants" / "tenant_2" / "documents"
+
+    from apps.config import reset_file_storage_cache
+    from apps.shared.infra.storage.factory import reset_object_store_cache
+
+    reset_object_store_cache()
+    reset_file_storage_cache()
 
     storage = LocalFileStorage()
     relative_key = "5/parsed/latest/blocks.json"
