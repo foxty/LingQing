@@ -6,7 +6,9 @@ periodically to onboard new tenants automatically.
 
 Reconciliation is idempotent: existing rows are updated to match the
 template if schedule or config drifts; missing rows are created; disabled
-templates pause the corresponding task.
+templates pause the corresponding task. Rows whose stable_key is listed in
+SYSTEM_TASK_RETIRED_STABLE_KEYS (and no longer in SYSTEM_TASK_DEFINITIONS)
+are deleted.
 """
 
 from datetime import UTC, datetime
@@ -21,7 +23,11 @@ from apps.shared.infra.db.session import app_db_session
 from apps.shared.infra.logging import get_logger
 from apps.shared.tasks.domain import TASK_STATUS_PAUSED, TASK_STATUS_PENDING, SystemTaskConfig
 from apps.shared.tasks.scheduling import compute_next_run_at
-from apps.shared.tasks.system.definitions import SYSTEM_TASK_DEFINITIONS, SystemTaskDefinition
+from apps.shared.tasks.system.definitions import (
+    SYSTEM_TASK_DEFINITIONS,
+    SYSTEM_TASK_RETIRED_STABLE_KEYS,
+    SystemTaskDefinition,
+)
 
 logger = get_logger(__name__)
 
@@ -59,6 +65,33 @@ async def _get_or_create_system_user(session: AsyncSession, tenant_id: int) -> U
     await session.refresh(user)
     logger.info("Created __system__ user for tenant_id=%s user_id=%s", tenant_id, user.id)
     return user
+
+
+async def _delete_retired_system_tasks(session: AsyncSession, tenant_id: int) -> int:
+    """Remove scheduled rows for platform tasks that were retired from definitions."""
+    active_keys = {definition.stable_key for definition in SYSTEM_TASK_DEFINITIONS}
+    retire_keys = [key for key in SYSTEM_TASK_RETIRED_STABLE_KEYS if key not in active_keys]
+    if not retire_keys:
+        return 0
+
+    result = await session.execute(
+        select(ScheduledTask).where(
+            ScheduledTask.tenant_id == tenant_id,
+            ScheduledTask.stable_key.in_(retire_keys),
+        )
+    )
+    rows = list(result.scalars().all())
+    for row in rows:
+        await session.delete(row)
+
+    if rows:
+        logger.info(
+            "Reconciler: deleted retired system tasks tenant=%s stable_keys=%s count=%s",
+            tenant_id,
+            sorted({row.stable_key for row in rows if row.stable_key}),
+            len(rows),
+        )
+    return len(rows)
 
 
 async def _upsert_task_for_definition(
@@ -175,6 +208,7 @@ async def _reconcile_for_tenant_in_session(session: AsyncSession, tenant_id: int
             system_user_id=system_user.id,
         )
         count += 1
+    await _delete_retired_system_tasks(session, tenant_id)
     return count
 
 
