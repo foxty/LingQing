@@ -13,17 +13,16 @@ from apps.shared.infra.storage.file_storage import LocalFileStorage
 
 @pytest.fixture
 def tenant_docs_root(tmp_path, monkeypatch):
-    docs_root = tmp_path / "tenants" / "tenant_1" / "documents"
+    data_root = str(tmp_path / "data")
+    monkeypatch.setattr("apps.config.EnvConfig.DATA_ROOT_PATH", data_root)
+    docs_root = tmp_path / "data" / "tenants" / "tenant_1" / "documents"
     docs_root.mkdir(parents=True)
 
-    def _get_tenant_documents_path(tenant_id: int | str) -> str:
-        root = tmp_path / "tenants" / f"tenant_{tenant_id}" / "documents"
-        root.mkdir(parents=True, exist_ok=True)
-        return str(root)
+    from apps.config import reset_file_storage_cache
+    from apps.shared.infra.storage.factory import reset_object_store_cache
 
-    monkeypatch.setattr("apps.shared.infra.storage.file_storage.get_tenant_documents_path", _get_tenant_documents_path)
-    monkeypatch.setattr("apps.shared.infra.storage.paths.get_tenant_documents_path", _get_tenant_documents_path)
-    monkeypatch.setattr("apps.config.get_tenant_documents_path", _get_tenant_documents_path)
+    reset_object_store_cache()
+    reset_file_storage_cache()
     return docs_root
 
 
