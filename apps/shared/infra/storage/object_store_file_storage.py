@@ -9,6 +9,7 @@ from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage.base import FileStorage
 from apps.shared.infra.storage.factory import get_object_store
 from apps.shared.infra.storage.local_object_store import LocalObjectStore, ObjectNotFoundError
+from apps.shared.infra.storage.s3_object_store import S3ObjectStore
 from apps.shared.infra.storage.object_store import ObjectStore
 
 logger = get_logger(__name__)
@@ -65,7 +66,9 @@ class ObjectStoreFileStorage(FileStorage):
             if not path.is_file():
                 raise FileNotFoundError(f"File not found: {file_url}")
             return str(path)
-        raise NotImplementedError("get_local_path requires LocalObjectStore")
+        if isinstance(self._store, S3ObjectStore):
+            return await self._store.materialize_local_copy(key)
+        raise NotImplementedError("get_local_path requires LocalObjectStore or S3ObjectStore")
 
     def resolve_key_for_diagnostics(self, file_url: str) -> str:
         """Expose canonical object key (tests and diagnostics)."""
