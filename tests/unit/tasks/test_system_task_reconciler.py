@@ -4,8 +4,8 @@ import pytest
 from sqlalchemy import func, select
 
 from apps.shared.infra.db.models import ScheduledTask, Tenant, User
-from apps.shared.tasks.domain import TASK_STATUS_PENDING, TASK_TYPE_SYSTEM
-from apps.shared.tasks.system.definitions import SYSTEM_TASK_DEFINITIONS
+from apps.shared.tasks.domain import EXECUTION_MODE_INTERNAL, TASK_STATUS_PENDING, TASK_TYPE_SYSTEM
+from apps.shared.tasks.system.definitions import SYSTEM_TASK_DEFINITIONS, SYSTEM_TASK_RETIRED_STABLE_KEYS
 from apps.shared.tasks.system.reconciler import SYSTEM_USER_USERNAME, reconcile_for_tenant
 
 
@@ -91,3 +91,55 @@ async def test_reconcile_for_tenant_uses_caller_session_before_commit(async_db_s
         select(User).where(User.tenant_id == tenant.id, User.username == SYSTEM_USER_USERNAME)
     )
     assert system_user_result.scalar_one_or_none() is not None
+
+
+@pytest.mark.asyncio
+async def test_reconcile_deletes_retired_system_task_rows(async_db_session, patch_reconciler_db):
+    tenant = Tenant(name="Reconciler Retired", slug="reconciler_retired")
+    async_db_session.add(tenant)
+    await async_db_session.commit()
+    await async_db_session.refresh(tenant)
+
+    await reconcile_for_tenant(tenant.id)
+
+    system_user = (
+        await async_db_session.execute(
+            select(User).where(User.tenant_id == tenant.id, User.username == SYSTEM_USER_USERNAME)
+        )
+    ).scalar_one()
+
+    retired_key = next(iter(SYSTEM_TASK_RETIRED_STABLE_KEYS))
+    async_db_session.add(
+        ScheduledTask(
+            tenant_id=tenant.id,
+            owner_id=system_user.id,
+            user_id=system_user.id,
+            name="Chart Files Cleanup",
+            task_type=TASK_TYPE_SYSTEM,
+            task_config={"handler_ref": "apps.shared.tasks.system.jobs.cleanup:cleanup_old_charts"},
+            schedule_type="cron",
+            schedule_spec={"cron": "0 * * * *", "timezone": "UTC"},
+            status=TASK_STATUS_PENDING,
+            stable_key=retired_key,
+            execution_mode=EXECUTION_MODE_INTERNAL,
+            input_params={"max_age_hours": 24},
+        )
+    )
+    await async_db_session.commit()
+
+    await reconcile_for_tenant(tenant.id)
+
+    retired = (
+        await async_db_session.execute(
+            select(ScheduledTask).where(
+                ScheduledTask.tenant_id == tenant.id,
+                ScheduledTask.stable_key == retired_key,
+            )
+        )
+    ).scalar_one_or_none()
+    assert retired is None
+
+    count_result = await async_db_session.execute(
+        select(func.count()).select_from(ScheduledTask).where(ScheduledTask.tenant_id == tenant.id)
+    )
+    assert count_result.scalar_one() == len(SYSTEM_TASK_DEFINITIONS)

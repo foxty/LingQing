@@ -10,6 +10,10 @@ To add a new system task:
 3. Map it in apps/shared/tasks/execution_service.py allowlist
 4. Add a SystemTaskDefinition entry to SYSTEM_TASK_DEFINITIONS below
 
+To retire a system task (remove per-tenant rows on reconcile):
+1. Remove its SystemTaskDefinition from SYSTEM_TASK_DEFINITIONS
+2. Add its stable_key to SYSTEM_TASK_RETIRED_STABLE_KEYS
+
 The scheduler will automatically create/update the per-tenant rows.
 """
 
@@ -97,3 +101,10 @@ SYSTEM_TASK_DEFINITIONS: list[SystemTaskDefinition] = [
         default_input_params={},
     ),
 ]
+
+# Stable keys dropped from SYSTEM_TASK_DEFINITIONS; reconciler deletes matching rows per tenant.
+SYSTEM_TASK_RETIRED_STABLE_KEYS: frozenset[str] = frozenset(
+    {
+        "system.cleanup.charts",
+    }
+)
