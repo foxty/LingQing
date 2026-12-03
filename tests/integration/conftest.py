@@ -37,6 +37,19 @@ from testcontainers.core.container import DockerContainer
 TEST_SECRET_KEY = "test-secret-key"
 
 
+@pytest.fixture(autouse=True)
+def _reset_object_store_cache_between_integration_tests():
+    """Keep the process-wide ObjectStore singleton aligned with per-test DATA_ROOT."""
+    from apps.config import reset_file_storage_cache
+    from apps.shared.infra.storage.factory import reset_object_store_cache
+
+    reset_object_store_cache()
+    reset_file_storage_cache()
+    yield
+    reset_object_store_cache()
+    reset_file_storage_cache()
+
+
 def _ensure_docker_host() -> None:
     """Resolve the Docker socket when DOCKER_HOST is not set.
 
