@@ -10,7 +10,7 @@ import pytest
 
 from apps.shared.chart.embed import chart_id_from_image_url
 from apps.shared.chart.service import ChartService
-from apps.shared.chart.storage import CHART_IMAGE_FORMAT_PNG
+from apps.shared.chart.artifact_media import CHART_IMAGE_FORMAT_PNG
 from apps.shared.common.exceptions import AuthorizationError
 from apps.shared.infra.db.models import AclGrant
 from apps.shared.common.domain.actor import ActorContext
@@ -26,13 +26,14 @@ _MARKDOWN_IMAGE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
 
 @pytest.fixture
 def chart_storage_root(monkeypatch, tmp_path):
+    data_root = str(tmp_path / "data")
+    monkeypatch.setattr("apps.config.EnvConfig.DATA_ROOT_PATH", data_root)
+    from apps.shared.infra.storage.factory import reset_object_store_cache
+
+    reset_object_store_cache()
     monkeypatch.setattr(
         "apps.shared.chart.embed.EnvConfig",
         SimpleNamespace(CHART_SERVICE_URL="http://127.0.0.1:8000"),
-    )
-    monkeypatch.setattr(
-        "apps.shared.chart.storage.get_tenant_media_path",
-        lambda tenant_id: str(tmp_path / f"tenant_{tenant_id}"),
     )
     return tmp_path
 

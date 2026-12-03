@@ -7,14 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.shared.artifact.domain import ArtifactType
 from apps.shared.artifact.lifecycle import ArtifactLifecycle
 from apps.shared.chart.access import require_chart_read_access, validate_embedded_chart_ids
+from apps.shared.chart.artifact_media import ChartImageFormat, chart_image_media_type
+from apps.shared.chart.blob_store import get_chart_blob_store
 from apps.shared.chart.embed import chart_markdown_image
 from apps.shared.chart.repository import ChartRepository
-from apps.shared.chart.storage import (
-    ChartImageFormat,
-    chart_image_media_type,
-    read_chart_artifact_file,
-    write_chart_artifact_pair,
-)
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import ResourceNotFoundError
 from apps.shared.infra.logging import get_logger
@@ -54,7 +50,11 @@ class ChartService:
             thread_id=thread_id,
             title=title,
         )
-        write_chart_artifact_pair(self.tenant_id, chart.id, svg_bytes=svg_bytes, png_bytes=png_bytes)
+        await get_chart_blob_store(self.tenant_id).write_pair(
+            chart.id,
+            svg_bytes=svg_bytes,
+            png_bytes=png_bytes,
+        )
         await self._artifacts.link_on_create(
             resource_id=chart.id,
             owner_id=owner_id,
@@ -89,7 +89,7 @@ class ChartService:
         actor: ActorContext,
     ) -> tuple[bytes, str]:
         await self.require_read_access(chart_id=chart_id, actor=actor)
-        data = read_chart_artifact_file(self.tenant_id, chart_id, fmt=fmt)
+        data = await get_chart_blob_store(self.tenant_id).read_image(chart_id, fmt=fmt)
         if data is None:
             raise ResourceNotFoundError("Chart image not found")
         return data, chart_image_media_type(fmt)

@@ -4,8 +4,8 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.shared.chart.artifact_media import CHART_IMAGE_FORMAT_PNG, CHART_IMAGE_FORMAT_SVG, ChartImageFormat
 from apps.shared.chart.service import ChartService
-from apps.shared.chart.storage import CHART_IMAGE_FORMAT_PNG, CHART_IMAGE_FORMAT_SVG, ChartImageFormat
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.core.auth import get_current_user
 from apps.shared.infra.db.session import get_db

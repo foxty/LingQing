@@ -18,8 +18,9 @@ async def test_register_chart_writes_storage_and_returns_markdown(monkeypatch):
         "apps.shared.chart.service.ChartRepository.create",
         AsyncMock(return_value=chart_row),
     )
-    write_pair = MagicMock()
-    monkeypatch.setattr("apps.shared.chart.service.write_chart_artifact_pair", write_pair)
+    blob = MagicMock()
+    blob.write_pair = AsyncMock()
+    monkeypatch.setattr("apps.shared.chart.service.get_chart_blob_store", lambda _tenant_id: blob)
     monkeypatch.setattr(
         "apps.shared.chart.service.ArtifactLifecycle",
         lambda **kwargs: SimpleNamespace(link_on_create=link_on_create),
@@ -34,7 +35,7 @@ async def test_register_chart_writes_storage_and_returns_markdown(monkeypatch):
         title="Test Chart",
     )
 
-    write_pair.assert_called_once_with(7, 42, svg_bytes=b"<svg/>", png_bytes=b"\x89PNG")
+    blob.write_pair.assert_awaited_once_with(42, svg_bytes=b"<svg/>", png_bytes=b"\x89PNG")
     link_on_create.assert_awaited_once()
     assert "/charts/42/image.svg" in md
     assert "![Test Chart]" in md

@@ -8,9 +8,9 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.config import get_file_storage
+from apps.shared.chart.artifact_media import CHART_IMAGE_FORMAT_PNG
 from apps.shared.chart.embed import chart_id_from_image_url
 from apps.shared.chart.service import ChartService
-from apps.shared.chart.storage import CHART_IMAGE_FORMAT_PNG
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.document.service import DocumentService
 from apps.shared.infra.logging import get_logger
