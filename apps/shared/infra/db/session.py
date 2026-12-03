@@ -19,7 +19,7 @@ from typing import AsyncGenerator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from apps.config import EnvConfig
-from apps.shared.infra.db.url import build_postgres_asyncpg_url
+from apps.shared.infra.db.url import build_postgres_asyncpg_url, build_postgres_psycopg_url
 from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
@@ -33,6 +33,18 @@ def build_main_db_url() -> str:
     """
     logger.info(f"Building main DB URL for user: {EnvConfig.TENANT_APP_DB_USER}")
     return build_postgres_asyncpg_url(
+        user=EnvConfig.TENANT_APP_DB_USER,
+        password=EnvConfig.TENANT_APP_DB_PASSWORD,
+        host=EnvConfig.TENANT_APP_DB_HOST,
+        port=EnvConfig.TENANT_APP_DB_PORT,
+        db_name=EnvConfig.TENANT_APP_DB_NAME,
+        ssl_mode=EnvConfig.TENANT_APP_DB_SSL_MODE or None,
+    )
+
+
+def build_tenant_app_psycopg_conninfo() -> str:
+    """Libpq conninfo for psycopg3 (checkpointer, distributed locks, etc.)."""
+    return build_postgres_psycopg_url(
         user=EnvConfig.TENANT_APP_DB_USER,
         password=EnvConfig.TENANT_APP_DB_PASSWORD,
         host=EnvConfig.TENANT_APP_DB_HOST,

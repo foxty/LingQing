@@ -195,6 +195,10 @@ stack_up() {
     POSTGRES_CONTAINER=lingqing-e2e-postgres wait_for_postgres
     wait_for_chroma lingqing-e2e-chroma 90
     POSTGRES_CONTAINER=lingqing-e2e-postgres db_init
+    echo "Running database migrations (one-shot)..."
+    run_compose_e2e --profile db-migrate run --rm --no-deps tenant-app-migrate
+    run_compose_e2e --profile db-migrate run --rm --no-deps tenant-manager-migrate
+    print_ok "database migrations completed"
     run_compose_e2e build gateway-service
     run_compose_e2e up -d "${APP_SERVICES[@]}"
     run_compose_e2e ps

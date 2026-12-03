@@ -25,24 +25,7 @@ esac
 echo "Port: $APP_PORT"
 echo ""
 
-# Function to run migrations only once (for tenant app service)
-run_migrations() {
-    if [ "$APP_MODULE" = "tenant_app_service" ]; then
-        echo "Running database migrations..."
-        if uv run --no-dev alembic -c apps/tenant_app_service/alembic.ini upgrade head; then
-            echo "✓ Migrations completed"
-        else
-            echo "Warning: Migration failed, but continuing startup"
-        fi
-    elif [ "$APP_MODULE" = "tenant_manager_service" ]; then
-        echo "Running tenant manager database migrations..."
-        if uv run --no-dev alembic -c apps/tenant_manager_service/alembic.ini upgrade head; then
-            echo "✓ Tenant manager migrations completed"
-        else
-            echo "Warning: Tenant manager migration failed, but continuing startup"
-        fi
-    fi
-}
+# Database migrations: compose profile db-migrate (prod/E2E) or host: npm run migrate-db:ta / migrate-db:tm
 
 # Function to start the application
 start_app() {
@@ -91,9 +74,6 @@ sync_skills() {
         mkdir -p "${DATA_ROOT_PATH}/tenants"
     fi
 }
-
-# Run migrations if needed
-run_migrations
 
 # Sync skills to data root
 sync_skills

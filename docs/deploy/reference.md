@@ -187,12 +187,15 @@ Internal container ports are fixed (app `8000`, manager `8010`, gateway `80`, sa
 
 Remote default in `deploy/compose/remote/stack.yml`:
 
-- `gateway-service` publishes `127.0.0.1:${GATEWAY_SERVICE_PORT:-8080}:80`
+- `gateway-service` publishes `${GATEWAY_PUBLISH:-127.0.0.1}:${GATEWAY_SERVICE_PORT:-8080}:80`
 
 Notes:
 
-- Bind to localhost for same-VM outer Nginx topology.
-- Outer Nginx must preserve host header: `proxy_set_header Host $host;`
+- **`GATEWAY_PUBLISH=127.0.0.1`** (default): same-VM outer Nginx → inner gateway on loopback.
+- **`GATEWAY_PUBLISH=0.0.0.0`**: expose the gateway on the instance NIC (e.g. **AWS ALB** HTTP target on port `8080`). Restrict the EC2 security group to the ALB security group only; terminate TLS on the ALB with **ACM**.
+- Outer Nginx or the ALB must preserve host header: `proxy_set_header Host $host;`
+- **Migrations:** One-shot `tenant-app-migrate` / `tenant-manager-migrate` (`compose --profile db-migrate run --rm`) before runtime services — `host-deploy.sh`, `bootstrap.sh`, and `local-stack.sh stack-up`. Container entrypoint does **not** run Alembic. **Local dev** (host `npm run dev:ta`): run `npm run migrate-db:ta` and `npm run migrate-db:tm` manually when needed.
+- **Multi-replica app:** safe to scale `tenant-app-service`; LangGraph checkpoint DDL is coordinated in lifespan via `init_langgraph_checkpointer()` (Postgres advisory lock).
 
 ## Outer Nginx
 
@@ -259,6 +262,18 @@ nginx -t && systemctl reload nginx
 curl -I https://app.example.com/health
 curl -I https://manager.example.com/health
 ```
+
+## AWS ALB (TLS on load balancer)
+
+When using an ALB instead of host Nginx:
+
+1. Set **`GATEWAY_PUBLISH=0.0.0.0`** and **`GATEWAY_SERVICE_PORT=8080`** in `.env`.
+2. ALB listener **443** with an **ACM** certificate; optional **80** → redirect to **443**.
+3. Target group: instance (or IP) **HTTP** port **8080**, health check path **`/health`**, matcher **200**.
+4. EC2 security group: allow **8080/tcp** from the **ALB security group** only (not `0.0.0.0/0`).
+5. Keep `APP_PUBLIC_URL` / `MANAGER_PUBLIC_URL` as **https** hostnames that match the ALB DNS or custom domain.
+
+Inner gateway still listens on container port 80; Docker maps host `8080` → container `80`.
 
 ## Environment files
 
