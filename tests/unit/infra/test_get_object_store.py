@@ -29,10 +29,11 @@ def test_get_object_store_local_returns_singleton(tmp_path: Path, monkeypatch) -
     assert isinstance(first, LocalObjectStore)
 
 
-def test_get_object_store_s3_not_implemented_yet(monkeypatch) -> None:
+def test_get_object_store_s3_requires_bucket(monkeypatch) -> None:
     reset_object_store_cache()
     monkeypatch.setattr(EnvConfig, "DATA_ROOT_PATH", "/data")
     monkeypatch.setattr(EnvConfig, "FILE_STORAGE_TYPE", "s3")
+    monkeypatch.setattr(EnvConfig, "S3_BUCKET", "")
 
-    with pytest.raises(ValueError, match="S3 adapter is not implemented"):
+    with pytest.raises(ValueError, match="S3_BUCKET is required"):
         get_object_store()
