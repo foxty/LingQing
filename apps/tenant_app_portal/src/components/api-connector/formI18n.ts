@@ -35,6 +35,10 @@ i18n.addResourceBundle(
         authConfig: 'Authentication',
         configured: 'Configured',
         authType: 'Auth type',
+        agentInstructions: 'Agent instructions',
+        agentInstructionsReadOnlyHelp:
+          'Guidance for the AI when this connector is used as a tool. From the installed pack template; update via Apply pack update when a newer template ships.',
+        agentInstructionsEmpty: 'No agent instructions on this connector.',
         schemaConfig: 'Schema',
         schemaSourceType: 'Schema source type',
         schemaUrl: 'Schema URL',
@@ -103,6 +107,10 @@ i18n.addResourceBundle(
         authConfig: '认证',
         configured: '已配置',
         authType: '认证类型',
+        agentInstructions: 'Agent 指引',
+        agentInstructionsReadOnlyHelp:
+          'AI 将本连接器作为工具时使用的说明。来自已安装模板；新版本模板发布后通过「更新模板」应用。',
+        agentInstructionsEmpty: '此连接器暂无 Agent 指引。',
         schemaConfig: 'Schema',
         schemaSourceType: 'Schema 来源类型',
         schemaUrl: 'Schema URL',

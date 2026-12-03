@@ -23,6 +23,42 @@ export function getDefaultIntegrationOAuthRedirectUri(): string {
 
 export const OAUTH_HINT_PARAM_KEYS = ['oauth_detail', 'oauth_code', 'oauth_reason'] as const
 
+export type IntegrationOAuthCallbackOutcome = 'connected' | 'error'
+
+export type IntegrationOAuthDialogState =
+  | { status: 'connected' }
+  | {
+      status: 'error'
+      oauthCode: string | null
+      oauthDetail: string | null
+      oauthReason: string | null
+    }
+
+export function parseIntegrationOAuthCallbackOutcome(
+  searchParams: URLSearchParams,
+): IntegrationOAuthCallbackOutcome | null {
+  const oauth = searchParams.get('oauth')?.trim()
+  if (oauth === 'connected' || oauth === 'error') {
+    return oauth
+  }
+  return null
+}
+
+export function buildIntegrationOAuthDialogState(
+  oauth: IntegrationOAuthCallbackOutcome,
+  searchParams: URLSearchParams,
+): IntegrationOAuthDialogState {
+  if (oauth === 'connected') {
+    return { status: 'connected' }
+  }
+  return {
+    status: 'error',
+    oauthCode: searchParams.get('oauth_code'),
+    oauthDetail: searchParams.get('oauth_detail'),
+    oauthReason: searchParams.get('oauth_reason'),
+  }
+}
+
 /** Prefer IdP description, then error code, then server reason (callback redirect query). */
 export function readOAuthCallbackHint(searchParams: URLSearchParams): string | null {
   for (const key of OAUTH_HINT_PARAM_KEYS) {
@@ -34,7 +70,10 @@ export function readOAuthCallbackHint(searchParams: URLSearchParams): string | n
   return null
 }
 
-/** Dedupe OAuth callback handling on the portal (e.g. React Strict Mode double effect). */
+/**
+ * Dedupe one-shot side effects (query invalidation, completion event) across Strict Mode
+ * double effects and remounts. UI reads ``oauth`` from the URL until the user dismisses the dialog.
+ */
 export function consumeIntegrationOAuthResultOnce(searchParams: URLSearchParams): boolean {
   const oauth = searchParams.get('oauth')
   if (!oauth || typeof sessionStorage === 'undefined') {

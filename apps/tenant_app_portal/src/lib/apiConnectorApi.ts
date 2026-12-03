@@ -66,6 +66,7 @@ export interface ApiConnectorUpdateRequest {
   schema_source_type?: ApiConnectorSchemaSourceType
   schema_source_url?: string | null
   status?: string
+  agent_instructions?: string | null
 }
 
 export type ApiConnectorPackAuthType =
@@ -313,6 +314,7 @@ export interface SyncApiConnectorPackSummary {
   installed_pack_version: string
   catalog_version: string
   scopes_changed: boolean
+  oauth_endpoints_changed?: boolean
   scopes_expanded: boolean
 }
 

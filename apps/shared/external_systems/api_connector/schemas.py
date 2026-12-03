@@ -190,6 +190,7 @@ class ApiConnectorUpdateRequest(BaseModel):
     schema_source_type: SchemaSourceType | None = None
     schema_source_url: str | None = None
     status: ConnectorStatus | None = None
+    agent_instructions: str | None = Field(default=None, max_length=8000)
 
 
 class ApiConnectorResponse(MaskedFieldsMixin):
@@ -266,6 +267,7 @@ class PackSyncSummaryDTO(BaseModel):
     catalog_version: str
     scopes_changed: bool = False
     scopes_expanded: bool = False
+    oauth_endpoints_changed: bool = False
 
 
 class SyncSchemaResponse(BaseModel):

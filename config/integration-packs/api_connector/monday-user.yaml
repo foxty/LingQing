@@ -1,5 +1,5 @@
 pack_id: monday-user
-version: 1.0.0
+version: 1.0.2
 
 agent_instructions: |
   Use this connector to read monday.com boards, items, and updates via the GraphQL API.
@@ -20,7 +20,8 @@ connector:
 
 oauth:
   authorize_url: https://auth.monday.com/oauth2/authorize
-  token_url: https://auth.monday.com/oauth2/token
+  # OAuth 2.1 token exchange (legacy /oauth2/token returns HTML, not JSON tokens).
+  token_url: https://auth.monday.com/oauth_ms/oauth/token
   scope_param: scope
   scopes:
     - me:read

@@ -66,6 +66,12 @@ async def handle_integration_oauth_callback(
     except ValidationError as exc:
         await db.rollback()
         logger.warning("Integration OAuth validation failed: %s", exc)
+        if exc.__cause__ is not None:
+            logger.warning(
+                "Integration OAuth validation cause (%s): %s",
+                type(exc.__cause__).__name__,
+                exc.__cause__,
+            )
         return redirect_error(oauth_reason=str(exc))
     except AuthenticationError as exc:
         await db.rollback()

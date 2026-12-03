@@ -347,6 +347,77 @@ operations:
 
 
 @pytest.mark.asyncio
+async def test_sync_updates_oauth_pack_endpoints_from_manifest(async_db_session, tmp_path: Path):
+    pack_path = tmp_path / "test-pack.yaml"
+    pack_path.write_text(
+        """
+pack_id: test-api-user
+version: 1.0.0
+connector:
+  name: Test API User
+  base_url: https://api.example.test
+oauth:
+  authorize_url: https://auth.example.test/authorize
+  token_url: https://auth.example.test/token-legacy
+  scopes:
+    - read:basic
+operations:
+  - method: POST
+    path: /items.search
+    operation_id: test_search_items
+    summary: Search synthetic items.
+    request_schema: {type: object}
+    response_schema: {type: object}
+""",
+        encoding="utf-8",
+    )
+    tenant, _user, actor = await _seed_tenant_admin(async_db_session, slug="test-pack-token-url")
+    catalog = ApiConnectorPackCatalog(tmp_path)
+    service = ApiConnectorService(tenant.id, async_db_session)
+    created_connector, _ = await _install_pack(
+        service,
+        catalog,
+        actor=actor,
+        pack_id="test-api-user",
+        client_id="synthetic-client",
+        client_secret="synthetic-secret",
+    )
+
+    pack_path.write_text(
+        """
+pack_id: test-api-user
+version: 1.0.1
+connector:
+  name: Test API User
+  base_url: https://api.example.test
+oauth:
+  authorize_url: https://auth.example.test/authorize
+  token_url: https://auth.example.test/token-v2
+  scopes:
+    - read:basic
+operations:
+  - method: POST
+    path: /items.search
+    operation_id: test_search_items
+    summary: Search synthetic items.
+    request_schema: {type: object}
+    response_schema: {type: object}
+""",
+        encoding="utf-8",
+    )
+    catalog = ApiConnectorPackCatalog(tmp_path)
+    service = ApiConnectorService(tenant.id, async_db_session)
+    connector, sync_summary = await _sync_pack(service, catalog, actor=actor, connector_id=created_connector.id)
+
+    assert sync_summary.oauth_endpoints_changed is True
+    row = await service.connector_repo.get_by_id_and_tenant(connector.id, tenant.id)
+    domain = connector_entity_to_domain(row, cipher=service.cipher)
+    assert isinstance(domain.auth_config, OAuth2AuthConfig)
+    assert domain.auth_config.token_url == "https://auth.example.test/token-v2"
+    assert domain.auth_config.client_id == "synthetic-client"
+
+
+@pytest.mark.asyncio
 async def test_grafana_pack_install_persists_bearer_and_base_url(async_db_session):
     tenant, _user, actor = await _seed_tenant_admin(async_db_session, slug="grafana-pack-install")
     catalog = ApiConnectorPackCatalog()

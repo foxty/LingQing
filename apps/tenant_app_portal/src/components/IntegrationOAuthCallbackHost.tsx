@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import IntegrationOAuthResultDialog, {
-  type IntegrationOAuthDialogState,
-} from '@/components/IntegrationOAuthResultDialog'
+import IntegrationOAuthResultDialog from '@/components/IntegrationOAuthResultDialog'
 import {
+  buildIntegrationOAuthDialogState,
   consumeIntegrationOAuthResultOnce,
+  parseIntegrationOAuthCallbackOutcome,
   stripIntegrationOAuthCallbackParams,
 } from '@/lib/integrationOAuth'
 import { dispatchIntegrationOAuthComplete } from '@/lib/integrationOAuthEvents'
@@ -23,11 +23,15 @@ export default function IntegrationOAuthCallbackHost() {
   const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [dialogState, setDialogState] = useState<IntegrationOAuthDialogState | null>(null)
+
+  const oauthOutcome = parseIntegrationOAuthCallbackOutcome(searchParams)
+  const dialogState = useMemo(
+    () => (oauthOutcome ? buildIntegrationOAuthDialogState(oauthOutcome, searchParams) : null),
+    [oauthOutcome, searchParams],
+  )
 
   useEffect(() => {
-    const oauth = searchParams.get('oauth')?.trim()
-    if (!oauth || (oauth !== 'connected' && oauth !== 'error')) {
+    if (!oauthOutcome) {
       return
     }
 
@@ -42,7 +46,6 @@ export default function IntegrationOAuthCallbackHost() {
     }
 
     if (!consumeIntegrationOAuthResultOnce(searchParams)) {
-      setSearchParams(stripIntegrationOAuthCallbackParams(searchParams), { replace: true })
       return
     }
 
@@ -50,19 +53,6 @@ export default function IntegrationOAuthCallbackHost() {
     const fromUrl = resolveOAuthResourceFromLocation(location.pathname, searchParams)
     const resourceKind = context?.resourceKind ?? fromUrl?.resourceKind
     const resourceId = context?.resourceId ?? fromUrl?.resourceId
-
-    if (oauth === 'connected') {
-      setDialogState({ status: 'connected' })
-    } else {
-      setDialogState({
-        status: 'error',
-        oauthCode: searchParams.get('oauth_code'),
-        oauthDetail: searchParams.get('oauth_detail'),
-        oauthReason: searchParams.get('oauth_reason'),
-      })
-    }
-
-    setSearchParams(stripIntegrationOAuthCallbackParams(searchParams), { replace: true })
 
     if (resourceKind && resourceId != null) {
       void queryClient.invalidateQueries({
@@ -73,13 +63,15 @@ export default function IntegrationOAuthCallbackHost() {
     void queryClient.invalidateQueries({ queryKey: ['data-sources'] })
 
     dispatchIntegrationOAuthComplete({
-      status: oauth,
+      status: oauthOutcome,
       resourceKind,
       resourceId,
     })
-  }, [location.pathname, navigate, queryClient, searchParams, setSearchParams])
+  }, [location.pathname, navigate, oauthOutcome, queryClient, searchParams])
 
-  return (
-    <IntegrationOAuthResultDialog state={dialogState} onClose={() => setDialogState(null)} />
-  )
+  const dismissDialog = () => {
+    setSearchParams(stripIntegrationOAuthCallbackParams(searchParams), { replace: true })
+  }
+
+  return <IntegrationOAuthResultDialog state={dialogState} onClose={dismissDialog} />
 }

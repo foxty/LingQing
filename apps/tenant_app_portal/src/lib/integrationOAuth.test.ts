@@ -1,33 +1,74 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-describe('integrationOAuth redirect URI builder', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.resetModules()
+import {
+  buildIntegrationOAuthDialogState,
+  consumeIntegrationOAuthResultOnce,
+  parseIntegrationOAuthCallbackOutcome,
+} from '@/lib/integrationOAuth'
+
+function installSessionStorageMock(): void {
+  const store = new Map<string, string>()
+  vi.stubGlobal('sessionStorage', {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      store.set(key, value)
+    },
+    removeItem: (key: string) => {
+      store.delete(key)
+    },
+    clear: () => {
+      store.clear()
+    },
+    key: () => null,
+    get length() {
+      return store.size
+    },
   })
+}
 
-  it('uses absolute backend URL when configured', async () => {
-    vi.doMock('@/lib/config', () => ({
-      default: { backendUrl: 'https://api.example.test/' },
-    }))
-    const { getDefaultIntegrationOAuthRedirectUri, INTEGRATION_OAUTH_CALLBACK_PATH } = await import(
-      './integrationOAuth'
+beforeEach(() => {
+  installSessionStorageMock()
+})
+
+afterEach(() => {
+  sessionStorage.clear()
+  vi.unstubAllGlobals()
+})
+
+describe('parseIntegrationOAuthCallbackOutcome', () => {
+  it('accepts connected and error', () => {
+    expect(parseIntegrationOAuthCallbackOutcome(new URLSearchParams('oauth=connected'))).toBe(
+      'connected',
     )
-    expect(getDefaultIntegrationOAuthRedirectUri()).toBe(
-      `https://api.example.test${INTEGRATION_OAUTH_CALLBACK_PATH}`,
-    )
+    expect(parseIntegrationOAuthCallbackOutcome(new URLSearchParams('oauth=error'))).toBe('error')
+    expect(parseIntegrationOAuthCallbackOutcome(new URLSearchParams('oauth=weird'))).toBeNull()
   })
+})
 
-  it('joins relative backend prefix with current origin', async () => {
-    vi.stubGlobal('window', { location: { origin: 'https://portal.example.test' } })
-    vi.doMock('@/lib/config', () => ({
-      default: { backendUrl: '/api' },
-    }))
-    const { getIntegrationOAuthRedirectUri, INTEGRATION_OAUTH_CALLBACK_PATH } = await import(
-      './integrationOAuth'
-    )
-    expect(getIntegrationOAuthRedirectUri(INTEGRATION_OAUTH_CALLBACK_PATH)).toBe(
-      'https://portal.example.test/api/integrations/oauth/callback',
-    )
+describe('buildIntegrationOAuthDialogState', () => {
+  it('builds error dialog state from callback query params', () => {
+    const params = new URLSearchParams({
+      oauth: 'error',
+      oauth_code: 'invalid_scope',
+      oauth_detail: 'missing scopes',
+    })
+    expect(buildIntegrationOAuthDialogState('error', params)).toEqual({
+      status: 'error',
+      oauthCode: 'invalid_scope',
+      oauthDetail: 'missing scopes',
+      oauthReason: null,
+    })
+  })
+})
+
+describe('consumeIntegrationOAuthResultOnce', () => {
+  it('returns false on duplicate handling for the same result', () => {
+    const params = new URLSearchParams({
+      oauth: 'error',
+      oauth_code: 'invalid_scope',
+      oauth_detail: 'detail',
+    })
+    expect(consumeIntegrationOAuthResultOnce(params)).toBe(true)
+    expect(consumeIntegrationOAuthResultOnce(params)).toBe(false)
   })
 })

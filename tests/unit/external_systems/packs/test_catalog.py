@@ -135,6 +135,7 @@ def test_builtin_monday_pack_exposes_graphql_post():
 
     assert manifest.connector.base_url == "https://api.monday.com"
     assert manifest.oauth.authorize_url == "https://auth.monday.com/oauth2/authorize"
+    assert manifest.oauth.token_url == "https://auth.monday.com/oauth_ms/oauth/token"
     assert len(manifest.operations) == 1
     assert manifest.operations[0].operation_id == "monday_graphql"
     assert manifest.operations[0].method == "POST"

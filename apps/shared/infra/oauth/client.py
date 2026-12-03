@@ -12,6 +12,26 @@ from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.oauth.constants import TOKEN_AUTH_METHOD_CLIENT_SECRET_BASIC
 from apps.shared.infra.oauth.models import OAuthTokenEndpointConfig, OAuthTokenSet
 
+# monday.com oauth_ms token responses ship a single CSP header ~11.3 KiB (measured 2025-12); aiohttp default is 8190.
+_OAUTH_TOKEN_HTTP_MAX_HEADER_BYTES = 16_384
+
+
+def _clip_oauth_error_text(value: str, *, max_len: int = 240) -> str:
+    cleaned = " ".join(value.split())
+    return cleaned[:max_len]
+
+
+def _oauth_token_payload_hint(payload: dict[str, Any]) -> str:
+    """Safe IdP error fields for logs and portal hints (no tokens)."""
+    error = payload.get("error")
+    if not isinstance(error, str) or not error.strip():
+        return ""
+    parts = [error.strip()]
+    description = payload.get("error_description")
+    if isinstance(description, str) and description.strip():
+        parts.append(_clip_oauth_error_text(description))
+    return f" ({'; '.join(parts)})"
+
 
 class OAuth2TokenClient:
     async def exchange_code(
@@ -60,7 +80,11 @@ class OAuth2TokenClient:
 
         timeout = aiohttp.ClientTimeout(total=30)
         try:
-            async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with aiohttp.ClientSession(
+                timeout=timeout,
+                max_line_size=_OAUTH_TOKEN_HTTP_MAX_HEADER_BYTES,
+                max_field_size=_OAUTH_TOKEN_HTTP_MAX_HEADER_BYTES,
+            ) as session:
                 async with session.post(
                     config.token_url,
                     data=request_data,
@@ -69,13 +93,26 @@ class OAuth2TokenClient:
                 ) as response:
                     payload = await self._response_payload(response)
                     if response.status < 200 or response.status >= 300:
-                        raise ValidationError(f"OAuth token endpoint returned HTTP {response.status}")
+                        hint = _oauth_token_payload_hint(payload)
+                        raise ValidationError(
+                            f"OAuth token endpoint returned HTTP {response.status}{hint}"
+                        )
+        except aiohttp.ClientResponseError as exc:
+            status = exc.status
+            message = _clip_oauth_error_text(exc.message or str(exc))
+            raise ValidationError(
+                f"OAuth token endpoint returned HTTP {status} ({message})"
+            ) from exc
         except (aiohttp.ClientError, TimeoutError) as exc:
-            raise ValidationError("OAuth token endpoint request failed") from exc
+            cause = _clip_oauth_error_text(str(exc) or type(exc).__name__)
+            raise ValidationError(f"OAuth token endpoint request failed ({cause})") from exc
 
         token_payload = self._nested_payload(payload, config.token_response_path)
         error = token_payload.get("error") or payload.get("error")
         if error:
+            hint = _oauth_token_payload_hint({**payload, **token_payload})
+            if hint:
+                raise ValidationError(f"OAuth token exchange failed{hint}")
             raise ValidationError(f"OAuth token exchange failed: {error}")
         access_token = token_payload.get("access_token")
         if not isinstance(access_token, str) or not access_token:
