@@ -10,6 +10,7 @@ import boto3
 import pytest
 from moto import mock_aws
 
+from apps.config import EnvConfig
 from apps.shared.chart.artifact_media import CHART_IMAGE_FORMAT_SVG
 from apps.shared.chart.blob_store import get_chart_blob_store
 from apps.shared.chart.service import ChartService
@@ -27,14 +28,14 @@ def _clear_object_store_cache() -> None:
 @pytest.fixture
 def s3_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     data_root = str(tmp_path / "data")
-    monkeypatch.setattr("apps.config.EnvConfig.DATA_ROOT_PATH", data_root)
-    monkeypatch.setattr("apps.config.EnvConfig.FILE_STORAGE_TYPE", "s3")
-    monkeypatch.setattr("apps.config.EnvConfig.S3_BUCKET", "chart-test-bucket")
-    monkeypatch.setattr("apps.config.EnvConfig.S3_REGION", "us-east-1")
-    monkeypatch.setattr("apps.config.EnvConfig.S3_PREFIX", "")
-    monkeypatch.setattr("apps.config.EnvConfig.S3_ENDPOINT_URL", "")
-    monkeypatch.setattr("apps.config.EnvConfig.OBJECT_STORAGE_ACCESS_KEY", "testing")
-    monkeypatch.setattr("apps.config.EnvConfig.OBJECT_STORAGE_SECRET_KEY", "testing")
+    monkeypatch.setattr(EnvConfig, "DATA_ROOT_PATH", data_root)
+    monkeypatch.setattr(EnvConfig, "FILE_STORAGE_TYPE", "s3")
+    monkeypatch.setattr(EnvConfig, "S3_BUCKET", "chart-test-bucket")
+    monkeypatch.setattr(EnvConfig, "S3_REGION", "us-east-1")
+    monkeypatch.setattr(EnvConfig, "S3_PREFIX", "")
+    monkeypatch.setattr(EnvConfig, "S3_ENDPOINT_URL", "")
+    monkeypatch.setattr(EnvConfig, "OBJECT_STORAGE_ACCESS_KEY", "testing")
+    monkeypatch.setattr(EnvConfig, "OBJECT_STORAGE_SECRET_KEY", "testing")
     return data_root
 
 
