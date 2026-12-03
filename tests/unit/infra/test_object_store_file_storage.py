@@ -50,3 +50,26 @@ async def test_get_file_storage_local_returns_object_store_adapter(monkeypatch, 
     from apps.shared.infra.storage.file_storage import LocalFileStorage
 
     assert storage is not None and isinstance(storage, LocalFileStorage)
+
+
+@pytest.mark.asyncio
+async def test_get_file_storage_s3_uses_object_store_bridge(monkeypatch) -> None:
+    from unittest.mock import MagicMock
+
+    from apps.config import get_file_storage, reset_file_storage_cache
+
+    monkeypatch.setattr("apps.config.EnvConfig.FILE_STORAGE_TYPE", "s3")
+    monkeypatch.setattr("apps.config.EnvConfig.S3_BUCKET", "unit-bucket")
+    monkeypatch.setattr(
+        "apps.shared.infra.storage.s3_object_store.create_s3_client",
+        lambda **_kwargs: MagicMock(),
+    )
+    reset_file_storage_cache()
+    from apps.shared.infra.storage.factory import reset_object_store_cache
+
+    reset_object_store_cache()
+
+    storage = get_file_storage()
+    from apps.shared.infra.storage.object_store_file_storage import ObjectStoreFileStorage
+
+    assert isinstance(storage, ObjectStoreFileStorage)

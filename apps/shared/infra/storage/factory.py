@@ -23,17 +23,16 @@ def get_object_store() -> ObjectStore:
     global _object_store_instance
 
     storage_type = str(EnvConfig.FILE_STORAGE_TYPE or "local").lower()
-    if storage_type == "s3":
-        raise ValueError(
-            "ObjectStore S3 adapter is not implemented yet (PR 4). "
-            "Charts and keyed storage require FILE_STORAGE_TYPE=local until then; "
-            "document FileStorage can still use s3 independently."
-        )
-
-    if storage_type != "local":
+    if storage_type not in {"local", "s3"}:
         raise ValueError(f"Unsupported FILE_STORAGE_TYPE for ObjectStore: {storage_type!r}")
 
     if _object_store_instance is not None:
+        return _object_store_instance
+
+    if storage_type == "s3":
+        from apps.shared.infra.storage.s3_object_store import S3ObjectStore
+
+        _object_store_instance = S3ObjectStore.from_env()
         return _object_store_instance
 
     if not EnvConfig.DATA_ROOT_PATH:

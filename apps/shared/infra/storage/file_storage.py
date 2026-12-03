@@ -22,7 +22,10 @@ LocalFileStorage = ObjectStoreFileStorage
 
 
 class S3FileStorage(FileStorage):
-    """S3-compatible storage implementation.
+    """Legacy S3-compatible ``FileStorage`` (tenant_id/filename keys, ``s3://`` refs).
+
+    Production code should use ``get_file_storage()`` with ``FILE_STORAGE_TYPE=s3``, which
+    routes through ``ObjectStoreFileStorage`` and canonical ``tenants/t*/…`` object keys.
 
     Supports:
     - AWS S3 (native)
@@ -99,33 +102,20 @@ class S3FileStorage(FileStorage):
             secret_access_key: Secret access key (cloud-agnostic, or use IAM role for AWS)
             use_ssl: Use HTTPS (default: True)
         """
-        try:
-            import boto3
-        except ImportError:
-            raise ImportError("boto3 is required for S3 storage. Install with: pip install boto3")
+        from apps.shared.infra.storage.s3_client import create_s3_client
 
         self.bucket = bucket
         self.region = region
         self.prefix = prefix.strip("/")
         self.endpoint_url = endpoint_url
         self.use_ssl = use_ssl
-
-        # Initialize S3 client
-        client_kwargs = {
-            "region_name": region,
-            "use_ssl": use_ssl,
-        }
-
-        # Add endpoint URL for S3-compatible services
-        if endpoint_url:
-            client_kwargs["endpoint_url"] = endpoint_url
-
-        # Add credentials if provided
-        if access_key_id and secret_access_key:
-            client_kwargs["aws_access_key_id"] = access_key_id
-            client_kwargs["aws_secret_access_key"] = secret_access_key
-
-        self.s3_client = boto3.client("s3", **client_kwargs)
+        self.s3_client = create_s3_client(
+            region=region,
+            endpoint_url=endpoint_url,
+            access_key_id=access_key_id,
+            secret_access_key=secret_access_key,
+            use_ssl=use_ssl,
+        )
 
         provider = "AWS S3" if not endpoint_url else f"S3-compatible ({endpoint_url})"
         logger.info(f"S3FileStorage initialized: provider={provider}, bucket={bucket}, region={region}")

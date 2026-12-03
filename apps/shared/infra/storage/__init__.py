@@ -13,6 +13,7 @@ from .file_storage import LocalFileStorage, S3FileStorage
 from .local_object_store import LocalObjectStore
 from .object_store import ListResult, ObjectMeta, ObjectStore
 from .object_store_file_storage import ObjectStoreFileStorage
+from .s3_object_store import S3ObjectStore
 
 __all__ = [
     "FileStorage",
@@ -25,6 +26,7 @@ __all__ = [
     "ObjectMeta",
     "ListResult",
     "LocalObjectStore",
+    "S3ObjectStore",
     "get_object_store",
     "reset_object_store_cache",
 ]
