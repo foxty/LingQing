@@ -183,6 +183,8 @@ services:
     depends_on:
       chroma:
         condition: service_healthy
+      tenant-app-service:
+        condition: service_healthy
     mem_limit: 1536m
     cpus: 1.0
     restart: on-failure:3
@@ -193,6 +195,47 @@ services:
       options:
         max-size: "50m"
         max-file: "10"
+    networks:
+      - backend-net
+
+  # ==================== One-shot DB migrations (not started by `compose up -d`) ====================
+  # Run via: docker compose --profile db-migrate run --rm tenant-app-migrate
+  # host-deploy.sh runs these before bringing up runtime services.
+  tenant-app-migrate:
+    profiles:
+      - db-migrate
+    image: ${REGISTRY_URL}/backend-app:${VERSION}
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - uv run --no-dev alembic -c apps/tenant_app_service/alembic.ini upgrade head
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+    networks:
+      - backend-net
+
+  tenant-manager-migrate:
+    profiles:
+      - db-migrate
+    image: ${REGISTRY_URL}/backend-app:${VERSION}
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - uv run --no-dev alembic -c apps/tenant_manager_service/alembic.ini upgrade head
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
     networks:
       - backend-net
 
@@ -277,7 +320,7 @@ services:
   gateway-service:
     image: ${REGISTRY_URL}/frontend:${VERSION}
     ports:
-      - "127.0.0.1:${GATEWAY_SERVICE_PORT:-8080}:80"
+      - "${GATEWAY_PUBLISH:-127.0.0.1}:${GATEWAY_SERVICE_PORT:-8080}:80"
     depends_on:
       - tenant-app-service
       - tenant-manager-service

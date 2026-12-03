@@ -8,9 +8,15 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+from apps.shared.infra.db.pg_distributed_lock import pg_distributed_lock_sync
 from apps.shared.infra.db.url import sqlalchemy_url_for_alembic_ini
 from apps.tenant_manager_service.db.models import Base
-from apps.tenant_manager_service.db.session import build_tenant_manager_db_url
+from apps.tenant_manager_service.db.session import (
+    build_tenant_manager_db_url,
+    build_tenant_manager_psycopg_conninfo,
+)
+
+TENANT_MANAGER_ALEMBIC_ADVISORY_LOCK = (0x4C514C47, 0x00004D41)
 
 config = context.config
 
@@ -67,8 +73,12 @@ async def run_async_migrations() -> None:
 
 
 def run_migrations_online() -> None:
-    """Run migrations in online mode."""
-    asyncio.run(run_async_migrations())
+    """Run migrations in online mode under a Postgres advisory lock."""
+    with pg_distributed_lock_sync(
+        build_tenant_manager_psycopg_conninfo(),
+        TENANT_MANAGER_ALEMBIC_ADVISORY_LOCK,
+    ):
+        asyncio.run(run_async_migrations())
 
 
 if context.is_offline_mode():

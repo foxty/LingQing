@@ -10,8 +10,12 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 # Import models and session config
 from apps.shared.infra.db.models import Base
-from apps.shared.infra.db.session import build_main_db_url
+from apps.shared.infra.db.pg_distributed_lock import pg_distributed_lock_sync
+from apps.shared.infra.db.session import build_main_db_url, build_tenant_app_psycopg_conninfo
 from apps.shared.infra.db.url import sqlalchemy_url_for_alembic_ini
+
+# Cross-container single-flight (must not collide with other advisory lock users).
+TENANT_APP_ALEMBIC_ADVISORY_LOCK = (0x4C514C47, 0x0000414C)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -82,12 +86,12 @@ async def run_async_migrations() -> None:
 
 
 def run_migrations_online() -> None:
-    """Run migrations in 'online' mode.
-
-    In this scenario we need to create an Engine
-    and associate a connection with the context.
-    """
-    asyncio.run(run_async_migrations())
+    """Run migrations in 'online' mode under a Postgres advisory lock."""
+    with pg_distributed_lock_sync(
+        build_tenant_app_psycopg_conninfo(),
+        TENANT_APP_ALEMBIC_ADVISORY_LOCK,
+    ):
+        asyncio.run(run_async_migrations())
 
 
 if context.is_offline_mode():

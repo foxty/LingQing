@@ -449,6 +449,27 @@ if [[ "$WITH_POSTGRES" == "true" ]]; then
     run_bundled_postgres_init ".env"
 fi
 
+run_one_shot_database_migrations() {
+    echo -e "${YELLOW}Running database migrations (one-shot)...${NC}"
+    local migrate_profile=(--profile db-migrate)
+    if ! compose_cmd -f docker-compose.yml -p "$PROJECT_NAME" \
+        "${migrate_profile[@]}" "${COMPOSE_PROFILE_FLAGS[@]}" \
+        run --rm --no-deps tenant-app-migrate; then
+        echo -e "${RED}tenant-app-migrate failed${NC}" >&2
+        exit 1
+    fi
+    if ! compose_cmd -f docker-compose.yml -p "$PROJECT_NAME" \
+        "${migrate_profile[@]}" "${COMPOSE_PROFILE_FLAGS[@]}" \
+        run --rm --no-deps tenant-manager-migrate; then
+        echo -e "${RED}tenant-manager-migrate failed${NC}" >&2
+        exit 1
+    fi
+    echo -e "${GREEN}✓ Database migrations completed${NC}"
+    echo ""
+}
+
+run_one_shot_database_migrations
+
 echo -e "${YELLOW}Starting services...${NC}"
 compose_cmd -f docker-compose.yml -p "$PROJECT_NAME" "${COMPOSE_PROFILE_FLAGS[@]}" up -d
 

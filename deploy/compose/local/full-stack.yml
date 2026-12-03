@@ -1,7 +1,7 @@
 # LingQing local full-stack (E2E / integration) — isolated from dev infra.
 # Tier: e2e — production-like Docker stack on your laptop (includes Postgres).
 # Env: deploy/env/.env.e2e (container config — internal hostnames/ports only).
-# Usage: ./deploy/scripts/local-stack.sh stack-up
+# Usage: ./deploy/scripts/local-stack.sh stack-up  (runs db-migrate profile before app services)
 #
 # Fixed host ports (avoid clashing with dev tier on the same laptop):
 #   Postgres 5433→5432, Gateway 127.0.0.1:18080→80
@@ -224,6 +224,46 @@ services:
     networks:
       - backend-net
 
+  tenant-app-migrate:
+    profiles:
+      - db-migrate
+    image: lingqing-e2e-backend-app:local
+    depends_on:
+      backend-app-image:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ../../env/.env.e2e
+    environment:
+      - PYTHONUNBUFFERED=1
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - uv run --no-dev alembic -c apps/tenant_app_service/alembic.ini upgrade head
+    restart: "no"
+    networks:
+      - backend-net
+
+  tenant-manager-migrate:
+    profiles:
+      - db-migrate
+    image: lingqing-e2e-backend-app:local
+    depends_on:
+      backend-app-image:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ../../env/.env.e2e
+    environment:
+      - PYTHONUNBUFFERED=1
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - uv run --no-dev alembic -c apps/tenant_manager_service/alembic.ini upgrade head
+    restart: "no"
+    networks:
+      - backend-net
+
   tenant-app-service:
     image: lingqing-e2e-backend-app:local
     container_name: lingqing-e2e-tenant-app-service
@@ -306,7 +346,7 @@ services:
       dockerfile: deploy/docker/Dockerfile.frontend
     container_name: lingqing-e2e-gateway-service
     ports:
-      - "127.0.0.1:18080:80"
+      - "${GATEWAY_PUBLISH:-127.0.0.1}:18080:80"
     depends_on:
       - tenant-app-service
       - tenant-manager-service

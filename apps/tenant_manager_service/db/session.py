@@ -5,7 +5,7 @@ from typing import AsyncGenerator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from apps.config import EnvConfig
-from apps.shared.infra.db.url import build_postgres_asyncpg_url
+from apps.shared.infra.db.url import build_postgres_asyncpg_url, build_postgres_psycopg_url
 
 
 def build_tenant_manager_db_url() -> str:
@@ -27,6 +27,24 @@ def build_tenant_manager_db_url() -> str:
         port=port,
         db_name=db_name,
         ssl_mode=ssl_mode or None,
+    )
+
+
+def build_tenant_manager_psycopg_conninfo() -> str:
+    """Libpq conninfo for psycopg3 distributed locks during Alembic."""
+    host = EnvConfig.TENANT_MANAGER_DB_HOST or EnvConfig.TENANT_APP_DB_HOST
+    port = EnvConfig.TENANT_MANAGER_DB_PORT or EnvConfig.TENANT_APP_DB_PORT
+    user = EnvConfig.TENANT_MANAGER_DB_USER or EnvConfig.TENANT_APP_DB_USER
+    password = EnvConfig.TENANT_MANAGER_DB_PASSWORD or EnvConfig.TENANT_APP_DB_PASSWORD
+    db_name = EnvConfig.TENANT_MANAGER_DB_NAME or EnvConfig.TENANT_APP_DB_NAME
+    ssl_mode = EnvConfig.TENANT_MANAGER_DB_SSL_MODE or EnvConfig.TENANT_APP_DB_SSL_MODE or None
+    return build_postgres_psycopg_url(
+        user=user,
+        password=password,
+        host=host,
+        port=port,
+        db_name=db_name,
+        ssl_mode=ssl_mode,
     )
 
 

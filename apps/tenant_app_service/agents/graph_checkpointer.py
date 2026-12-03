@@ -4,11 +4,19 @@ from __future__ import annotations
 
 from typing import Any
 
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from psycopg.rows import dict_row
+from psycopg_pool import AsyncConnectionPool
+
 from apps.config import EnvConfig
-from apps.shared.infra.db.url import build_postgres_psycopg_url
+from apps.shared.infra.db.pg_distributed_lock import pg_distributed_lock
+from apps.shared.infra.db.session import build_tenant_app_psycopg_conninfo
 from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
+
+# Cross-process single-flight for LangGraph checkpoint DDL (workers + replicas).
+LANGGRAPH_CHECKPOINT_ADVISORY_LOCK = (0x4C514C47, 0x00004348)
 
 _checkpointer: Any | None = None
 _checkpointer_pool: Any | None = None
@@ -17,6 +25,19 @@ _checkpointer_pool: Any | None = None
 def get_langgraph_checkpointer() -> Any | None:
     """Return the process-wide checkpointer, or None before startup."""
     return _checkpointer
+
+
+async def _setup_checkpoint_schema(
+    pool: AsyncConnectionPool,
+    saver: AsyncPostgresSaver,
+) -> None:
+    connect_kwargs = {"row_factory": dict_row}
+    async with pg_distributed_lock(
+        pool.conninfo,
+        LANGGRAPH_CHECKPOINT_ADVISORY_LOCK,
+        connect_kwargs=connect_kwargs,
+    ):
+        await saver.setup()
 
 
 async def init_langgraph_checkpointer() -> Any:
@@ -32,18 +53,7 @@ async def init_langgraph_checkpointer() -> Any:
         logger.info("LangGraph checkpointer: in-memory MemorySaver")
         return _checkpointer
 
-    from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-    from psycopg.rows import dict_row
-    from psycopg_pool import AsyncConnectionPool
-
-    conn_string = build_postgres_psycopg_url(
-        user=EnvConfig.TENANT_APP_DB_USER,
-        password=EnvConfig.TENANT_APP_DB_PASSWORD,
-        host=EnvConfig.TENANT_APP_DB_HOST,
-        port=EnvConfig.TENANT_APP_DB_PORT,
-        db_name=EnvConfig.TENANT_APP_DB_NAME,
-        ssl_mode=EnvConfig.TENANT_APP_DB_SSL_MODE or None,
-    )
+    conn_string = build_tenant_app_psycopg_conninfo()
     pool = AsyncConnectionPool(
         conninfo=conn_string,
         min_size=1,
@@ -55,7 +65,7 @@ async def init_langgraph_checkpointer() -> Any:
     await pool.open()
     _checkpointer_pool = pool
     _checkpointer = AsyncPostgresSaver(pool)
-    await _checkpointer.setup()
+    await _setup_checkpoint_schema(pool, _checkpointer)
     logger.info("LangGraph checkpointer: AsyncPostgresSaver (pool) initialized")
     return _checkpointer
 
