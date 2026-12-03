@@ -27,7 +27,7 @@ def resolve_path_under_root(root: Path, relative_path: str, *, root_label: str =
         raise ValueError(f"Path '{relative_path}' must be relative to {root_label}")
     root_resolved = root.resolve()
     target = (root_resolved / rel_path).resolve()
-    if not str(target).startswith(str(root_resolved)):
+    if not target.is_relative_to(root_resolved):
         raise ValueError(f"Path '{relative_path}' is outside {root_label}")
     return target
 

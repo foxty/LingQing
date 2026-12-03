@@ -18,10 +18,7 @@ from apps.shared.user_workspace.domain import relative_path_matches_glob
 
 
 def _resolve_under(root: Path, rel: str) -> Path:
-    target = (root / rel).resolve()
-    if not str(target).startswith(str(root.resolve())):
-        raise ValueError("outside root")
-    return target
+    return resolve_path_under_root(root, rel, root_label="root")
 
 
 def test_grep_finds_match_and_truncates(tmp_path: Path) -> None:
@@ -108,6 +105,31 @@ def test_resolve_path_under_root_and_list_files(tmp_path: Path) -> None:
     assert resolved.name == "f.txt"
     with pytest.raises(ValueError, match="outside ws"):
         resolve_path_under_root(root, "../../etc/passwd", root_label="ws")
+
+
+def test_resolve_path_under_root_rejects_same_prefix_sibling_user_dirs(tmp_path: Path) -> None:
+    workspace = tmp_path / "tenants" / "tenant_1" / "workspace"
+    user_5 = workspace / "user_5"
+    user_50 = workspace / "user_50"
+    user_5.mkdir(parents=True)
+    user_50.mkdir(parents=True)
+    (user_50 / "secret.txt").write_text("TOP SECRET user 50", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="outside"):
+        resolve_path_under_root(user_5, "../user_50/secret.txt", root_label="user workspace")
+
+
+def test_resolve_path_under_root_rejects_same_prefix_sibling_tenant_dirs(tmp_path: Path) -> None:
+    tenants = tmp_path / "tenants"
+    tenant_1 = tenants / "tenant_1"
+    tenant_12 = tenants / "tenant_12"
+    victim = tenant_12 / "workspace" / "user_3"
+    tenant_1.mkdir(parents=True)
+    victim.mkdir(parents=True)
+    (victim / "secret.txt").write_text("cross-tenant", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="outside"):
+        resolve_path_under_root(tenant_1, "../tenant_12/workspace/user_3/secret.txt", root_label="tenant")
 
 
 def test_write_utf8_file_atomic_roundtrip(tmp_path: Path) -> None:

@@ -62,6 +62,21 @@ def test_resolve_key_to_path_rejects_invalid_keys(tmp_path: Path, key: str) -> N
         store.resolve_key_to_path(key)
 
 
+def test_resolve_key_to_path_rejects_media_sibling_escape(tmp_path: Path, monkeypatch) -> None:
+    data_root = str(tmp_path / "data")
+    monkeypatch.setattr("apps.config.EnvConfig.DATA_ROOT_PATH", data_root)
+
+    media = Path(get_tenant_media_path(1))
+    media_x = media.parent / "media_x"
+    media.mkdir(parents=True, exist_ok=True)
+    media_x.mkdir(parents=True, exist_ok=True)
+    (media_x / "chart.png").write_bytes(b"VICTIM CHART")
+
+    store = LocalObjectStore(data_root=data_root)
+    with pytest.raises(ValueError, match="outside media"):
+        store.resolve_key_to_path("tenants/t1/media/../media_x/chart.png")
+
+
 def test_resolve_key_to_path_workspace_scope(tmp_path: Path) -> None:
     data_root = str(tmp_path / "data")
     store = LocalObjectStore(data_root=data_root)
