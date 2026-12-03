@@ -6,7 +6,6 @@ import asyncio
 from pathlib import Path
 from typing import BinaryIO
 
-from apps.config import get_tenant_documents_path, get_tenant_media_path
 from apps.shared.common.data_paths import get_tenant_bash_workspace_dir
 from apps.shared.infra.fs_text import resolve_path_under_root
 from apps.shared.infra.logging import get_logger
@@ -52,10 +51,10 @@ class LocalObjectStore(ObjectStore):
             root = Path(get_tenant_bash_workspace_dir(self._data_root, tenant_id, user_id))
         elif scope_name == "media":
             rel = "/".join(parts[3:])
-            root = Path(get_tenant_media_path(tenant_id))
+            root = Path(self._data_root) / "tenants" / f"tenant_{tenant_id}" / "media"
         else:
             rel = "/".join(parts[3:])
-            root = Path(get_tenant_documents_path(tenant_id))
+            root = Path(self._data_root) / "tenants" / f"tenant_{tenant_id}" / "documents"
 
         if not rel:
             return root
