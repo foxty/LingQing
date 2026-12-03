@@ -83,13 +83,6 @@ SYSTEM_TASK_DEFINITIONS: list[SystemTaskDefinition] = [
         default_input_params={"batch_size": 10},
     ),
     SystemTaskDefinition(
-        stable_key="system.cleanup.charts",
-        name="Chart Files Cleanup",
-        handler_ref="apps.shared.tasks.system.jobs.cleanup:cleanup_old_charts",
-        schedule_spec={"cron": "0 * * * *", "timezone": "UTC"},
-        default_input_params={"max_age_hours": 24},
-    ),
-    SystemTaskDefinition(
         stable_key="system.cleanup.temp_tables",
         name="Temp Tables Cleanup",
         handler_ref="apps.shared.tasks.system.jobs.cleanup:cleanup_expired_temp_tables",

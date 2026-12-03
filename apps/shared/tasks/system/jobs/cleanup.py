@@ -3,11 +3,7 @@
 This module provides scheduled tasks for cleaning up:
 - Expired temporary tables in Analytics DB
 - Orphaned temp table metadata
-- Old chart files
 """
-
-import time
-from pathlib import Path
 
 from sqlalchemy import select
 
@@ -194,53 +190,16 @@ def cleanup_old_charts(
     *,
     task_context: TaskExecutionContext,
 ) -> SystemTaskHandlerResult:
-    """Clean up chart files older than specified time.
+    """Retired handler for legacy ``static/charts`` sweeps.
 
-    Args:
-        max_age_hours: Maximum file age in hours before deletion (default: 24)
-        task_context: Typed runtime context carrying tenant scope
-
-    Returns:
-        Dictionary with cleanup statistics
+    Chart bytes live in tenant media via ``ObjectStore`` and are tied to DB artifacts.
+    ``system.cleanup.charts`` is removed from ``SYSTEM_TASK_DEFINITIONS``; this no-op remains
+    so existing scheduled rows do not fail the handler allowlist until disabled in the DB.
     """
+    _ = max_age_hours
     tenant_id = task_context["tenant_id"]
-    chart_dir = Path("static/charts")
-    if not chart_dir.exists():
-        logger.debug("[SKIP] Chart directory does not exist, skipping cleanup")
-        return system_task_success(deleted_count=0, total_size=0, errors=0, skipped=True)
-
-    logger.info(f"[START] Cleanup Old Charts | tenant_id={tenant_id} max_age={max_age_hours}h directory={chart_dir}")
-
-    now = time.time()
-    max_age_seconds = max_age_hours * 3600
-    deleted_count = 0
-    total_size = 0
-    errors = 0
-
-    for file_path in chart_dir.glob("chart_*.*"):
-        try:
-            file_age = now - file_path.stat().st_mtime
-            if file_age > max_age_seconds:
-                file_size = file_path.stat().st_size
-                file_path.unlink()
-                deleted_count += 1
-                total_size += file_size
-                logger.debug(f"Deleted old chart: {file_path.name} (age: {file_age / 3600:.1f}h)")
-        except Exception as e:
-            logger.error(f"Error deleting chart file {file_path}: {e}")
-            errors += 1
-
-    logger.info(f"[DONE] Cleanup Old Charts | deleted={deleted_count} freed={total_size / 1024:.1f}KB errors={errors}")
-
-    data = {
-        "deleted_count": deleted_count,
-        "total_size": total_size,
-        "errors": errors,
-    }
-    if errors <= 0:
-        return system_task_success(**data)
-
-    error_message = f"Chart cleanup completed with {errors} error(s)"
-    if deleted_count > 0:
-        return system_task_partial(error_message, **data)
-    return system_task_failed(error_message, **data)
+    logger.info(
+        "[SKIP] Chart cleanup retired | tenant_id=%s (charts are tenant media artifacts, not static/charts)",
+        tenant_id,
+    )
+    return system_task_success(deleted_count=0, total_size=0, errors=0, skipped=True, retired=True)
