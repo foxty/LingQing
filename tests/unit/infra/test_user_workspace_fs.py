@@ -57,6 +57,15 @@ def test_same_prefix_sibling_user_workspace_escape_rejected(tmp_path: Path) -> N
         )
     with pytest.raises(ValueError, match="outside user workspace"):
         write_workspace_file(data_root, 1, 5, "../user_50/evil.md", "pwned by user 5", **_AGENT_IO)
+    with pytest.raises(ValueError, match="outside user workspace"):
+        read_workspace_file(
+            data_root,
+            1,
+            5,
+            "../user_512/secret.md",
+            max_bytes=DEFAULT_READ_MAX_BYTES,
+            allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+        )
 
 
 def test_write_rejects_invalid_suffix(tmp_path: Path) -> None:
