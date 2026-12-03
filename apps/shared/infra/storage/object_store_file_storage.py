@@ -9,8 +9,8 @@ from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage.base import FileStorage
 from apps.shared.infra.storage.factory import get_object_store
 from apps.shared.infra.storage.local_object_store import LocalObjectStore, ObjectNotFoundError
-from apps.shared.infra.storage.s3_object_store import S3ObjectStore
 from apps.shared.infra.storage.object_store import ObjectStore
+from apps.shared.infra.storage.s3_object_store import S3ObjectStore
 
 logger = get_logger(__name__)
 
