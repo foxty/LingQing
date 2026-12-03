@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import '@/components/api-connector/formI18n'
 import { AuthSection } from '@/components/api-connector/AuthSection'
 import { IdentitySection } from '@/components/api-connector/IdentitySection'
+import { AgentInstructionsSection } from '@/components/api-connector/AgentInstructionsSection'
 import { SchemaSection } from '@/components/api-connector/SchemaSection'
 import type { ApiConnectorFormDialogProps } from '@/components/api-connector/types'
 import { useApiConnectorForm } from '@/components/api-connector/useApiConnectorForm'
@@ -233,6 +234,9 @@ export function ApiConnectorFormDialog({
                 onSchemaSourceUrlChange={form.setSchemaSourceUrl}
                 clearFieldError={form.clearFieldError}
               />
+              {mode === 'edit' ? (
+                <AgentInstructionsSection agentInstructions={connector?.agent_instructions} />
+              ) : null}
             </div>
           </div>
 

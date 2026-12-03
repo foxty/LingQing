@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-12-02T07:37:25.111652+00:00",
+  "generated_at": "2026-12-03T13:36:51.786297+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -1241,6 +1241,18 @@
               }
             ],
             "title": "Status"
+          },
+          "agent_instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Instructions"
           }
         },
         "type": "object",
@@ -7275,6 +7287,11 @@
           "scopes_expanded": {
             "type": "boolean",
             "title": "Scopes Expanded",
+            "default": false
+          },
+          "oauth_endpoints_changed": {
+            "type": "boolean",
+            "title": "Oauth Endpoints Changed",
             "default": false
           }
         },

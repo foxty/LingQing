@@ -368,6 +368,7 @@ class ApiConnectorService:
         status: ConnectorStatus | None = None,
         credential_mode: CredentialModeStr | None = None,
         execution_rules: ExecutionRulesDomain | None = None,
+        agent_instructions: str | None = None,
     ) -> ApiConnectorResponse:
         connector = await self.connector_repo.get_by_id_and_tenant(connector_id, self.tenant_id)
         if not connector:
@@ -433,6 +434,8 @@ class ApiConnectorService:
             connector.schema_source_url = schema_source_url
         if status is not None:
             connector.status = status
+        if agent_instructions is not None:
+            connector.agent_instructions = agent_instructions.strip() or None
 
         from apps.shared.external_systems.api_connector.auth_config_secrets_policy import (
             decrypt_auth_config_from_storage,
@@ -670,28 +673,61 @@ class ApiConnectorService:
         apply_connector_pack_metadata_to_entity(row, connector)
         await self.connector_repo.update(row)
 
-    async def sync_pack_oauth_scopes(self, connector_id: int, manifest_scopes: list[str]) -> tuple[bool, bool]:
+    async def sync_pack_oauth_from_manifest(
+        self,
+        connector_id: int,
+        manifest_oauth,
+    ) -> tuple[bool, bool, bool]:
+        """Apply pack template OAuth fields (URLs, scope wiring); preserve tenant client credentials.
+
+        Returns:
+            scopes_changed: ``auth_config.scopes`` updated to match the manifest.
+            scopes_expanded: manifest added scopes not previously stored (users should reconnect).
+            oauth_endpoints_changed: authorize/token URLs or other pack OAuth template fields updated.
+        """
         from apps.shared.external_systems.api_connector.auth_config_secrets_policy import (
             decrypt_auth_config_from_storage,
             prepare_auth_config_for_storage,
         )
+        from apps.shared.external_systems.packs.schemas import PackOAuthSchema
+
+        if not isinstance(manifest_oauth, PackOAuthSchema):
+            manifest_oauth = PackOAuthSchema.model_validate(manifest_oauth)
 
         row = await self.connector_repo.get_by_id_and_tenant(connector_id, self.tenant_id)
         if row is None:
             raise ResourceNotFoundError(f"Api connector not found: {connector_id}")
         if row.auth_type != AUTH_TYPE_OAUTH2:
-            return False, False
+            return False, False, False
 
         decrypted = decrypt_auth_config_from_storage(row.auth_config or {}, cipher=self.cipher)
-        old_scopes = set(decrypted.get("scopes") or [])
-        new_scopes = set(manifest_scopes)
-        if old_scopes == new_scopes:
-            return False, False
+        endpoints_changed = False
+        template = {
+            "authorize_url": manifest_oauth.authorize_url,
+            "token_url": manifest_oauth.token_url,
+            "scope_param": manifest_oauth.scope_param,
+            "token_auth_method": manifest_oauth.token_auth_method,
+            "token_response_path": manifest_oauth.token_response_path,
+            "extra_authorize_params": dict(manifest_oauth.extra_authorize_params),
+        }
+        for key, new_value in template.items():
+            if decrypted.get(key) != new_value:
+                decrypted[key] = new_value
+                endpoints_changed = True
 
-        decrypted["scopes"] = list(manifest_scopes)
+        old_scopes = set(decrypted.get("scopes") or [])
+        new_scopes = set(manifest_oauth.scopes)
+        scopes_changed = old_scopes != new_scopes
+        scopes_expanded = bool(new_scopes - old_scopes)
+        if scopes_changed:
+            decrypted["scopes"] = list(manifest_oauth.scopes)
+
+        if not endpoints_changed and not scopes_changed:
+            return False, False, False
+
         row.auth_config = prepare_auth_config_for_storage(decrypted, cipher=self.cipher)
         await self.connector_repo.update(row)
-        return True, bool(new_scopes - old_scopes)
+        return scopes_changed, scopes_expanded, endpoints_changed
 
     async def list_operation_domains_for_connector(self, connector_id: int) -> list[ApiOperationDomain]:
         rows = await self.operation_repo.list_by_connector(self.tenant_id, connector_id)

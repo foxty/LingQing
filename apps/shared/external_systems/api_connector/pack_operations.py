@@ -30,7 +30,7 @@ from apps.shared.external_systems.packs.pack_install_auth import (
     build_auth_config_for_pack_install,
     resolve_pack_install_base_url,
 )
-from apps.shared.external_systems.packs.schemas import ApiConnectorPackManifest, PackOperationSchema
+from apps.shared.external_systems.packs.schemas import ApiConnectorPackManifest, PackOAuthSchema, PackOperationSchema
 from apps.shared.external_systems.packs.versioning import pack_id_from_ref
 
 
@@ -39,7 +39,11 @@ class ApiConnectorPackSessionPort(Protocol):
     async def create_connector(self, **kwargs: Any) -> ApiConnectorResponse: ...
     async def get_connector_domain(self, connector_id: int) -> ApiConnectorDomain | None: ...
     async def require_write_access_for_actor(self, actor: ActorContext, connector: ApiConnectorDomain) -> None: ...
-    async def sync_pack_oauth_scopes(self, connector_id: int, manifest_scopes: list[str]) -> tuple[bool, bool]: ...
+    async def sync_pack_oauth_from_manifest(
+        self,
+        connector_id: int,
+        manifest_oauth: PackOAuthSchema,
+    ) -> tuple[bool, bool, bool]: ...
     async def save_connector_pack_metadata(self, connector: ApiConnectorDomain) -> None: ...
     async def list_operation_domains_for_connector(self, connector_id: int) -> list[ApiOperationDomain]: ...
     async def create_operation_domain(self, operation: ApiOperationDomain) -> ApiOperationDomain: ...
@@ -186,12 +190,11 @@ async def apply_pack_manifest(
         pack_id=manifest.pack_id,
         manifest_operation_ids={spec.operation_id for spec in specs},
     )
-    manifest_scopes = list(manifest.oauth.scopes) if manifest.oauth is not None else []
-    scopes_changed, scopes_expanded = (False, False)
-    if manifest.connector.auth_type == AUTH_TYPE_OAUTH2:
-        scopes_changed, scopes_expanded = await session.sync_pack_oauth_scopes(
+    scopes_changed, scopes_expanded, oauth_endpoints_changed = (False, False, False)
+    if manifest.connector.auth_type == AUTH_TYPE_OAUTH2 and manifest.oauth is not None:
+        scopes_changed, scopes_expanded, oauth_endpoints_changed = await session.sync_pack_oauth_from_manifest(
             connector.id,
-            manifest_scopes,
+            manifest.oauth,
         )
     connector.apply_pack_manifest_metadata(
         agent_instructions=manifest.agent_instructions,
@@ -210,6 +213,7 @@ async def apply_pack_manifest(
         catalog_version=manifest.version,
         scopes_changed=scopes_changed,
         scopes_expanded=scopes_expanded,
+        oauth_endpoints_changed=oauth_endpoints_changed,
     )
     response = await session.get_connector_for_actor(connector_id=connector_id, actor=actor)
     return response, summary

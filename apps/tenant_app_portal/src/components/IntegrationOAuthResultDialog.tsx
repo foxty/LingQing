@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import type { IntegrationOAuthDialogState } from '@/lib/integrationOAuth'
 import { describeIntegrationOAuthError } from '@/lib/integrationOAuthMessages'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 
@@ -80,14 +81,7 @@ i18n.addResourceBundle(
   true,
 )
 
-export type IntegrationOAuthDialogState =
-  | { status: 'connected' }
-  | {
-      status: 'error'
-      oauthCode: string | null
-      oauthDetail: string | null
-      oauthReason: string | null
-    }
+export type { IntegrationOAuthDialogState }
 
 interface Props {
   state: IntegrationOAuthDialogState | null
