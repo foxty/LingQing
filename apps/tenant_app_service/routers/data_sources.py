@@ -290,9 +290,14 @@ async def test_saved_data_source_connection(
 ):
     """Test connection for a saved data source (merges overlay; placeholder keeps stored secrets)."""
     service = _create_data_source_service(db, current_user.tenant_id)
+    actor = _actor_from_user(current_user)
     try:
         overlay = body.config if body else None
-        return await service.test_saved_data_source_connection(data_source_id, config_overlay=overlay)
+        return await service.test_saved_data_source_connection(
+            data_source_id,
+            actor=actor,
+            config_overlay=overlay,
+        )
     except ResourceNotFoundError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
     except ValidationError as e:

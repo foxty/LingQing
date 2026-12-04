@@ -103,7 +103,12 @@ async def queue_document_reparse(
 ):
     """Queue document for background re-parsing."""
     document_service = _create_document_service(db, current_user.tenant_id, file_storage)
-    domain_document = await document_service.queue_document_reparse(document_id, triggered_by="api")
+    domain_document = await document_service.queue_document_reparse(
+        document_id,
+        current_user.id,
+        current_user.role,
+        triggered_by="api",
+    )
     return domain_document_to_api(domain_document)
 
 
@@ -117,7 +122,11 @@ async def queue_document_reindex(
 ):
     """Queue document for background vector re-indexing."""
     document_service = _create_document_service(db, current_user.tenant_id, file_storage)
-    domain_document = await document_service.queue_document_reindex(document_id)
+    domain_document = await document_service.queue_document_reindex(
+        document_id,
+        current_user.id,
+        current_user.role,
+    )
     return domain_document_to_api(domain_document)
 
 
