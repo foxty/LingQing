@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from typing import Literal
 
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
@@ -27,6 +28,7 @@ from apps.shared.infra.sandbox.client import (
 )
 from apps.shared.infra.sandbox.policy import sandbox_working_dir_error
 from apps.shared.live_app.service import LiveAppService
+from apps.shared.live_app.workspace import normalize_live_app_environment
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.tool_result import ToolError, ToolResult, ToolResultStatus
 
@@ -37,9 +39,9 @@ class AppContext(BaseModel):
     """Context for app-specific sandbox execution."""
 
     app_id: int = Field(..., description="Target live app identifier.")
-    environment: str = Field(
+    environment: Literal["dev", "test", "prod"] = Field(
         default="dev",
-        description="App environment: dev/test/prod. Use dev for normal authoring.",
+        description="App environment: dev/test/prod. Agent sandbox mounts are limited to dev.",
     )
 
 
@@ -171,8 +173,23 @@ async def _validate_app_context(runtime, app_id: int, environment: str = "dev") 
             message=f"Failed to validate app: {e}",
         )
 
+    try:
+        normalized_environment = normalize_live_app_environment(environment)
+    except ValueError as e:
+        raise SandboxValidationError(
+            code="LIVE_APP_CONTEXT_VALIDATION_ERROR",
+            message=str(e),
+        )
+    if normalized_environment != "dev":
+        raise SandboxValidationError(
+            code="LIVE_APP_CONTEXT_VALIDATION_ERROR",
+            message="Agent sandbox commands may only mount the dev app environment.",
+        )
+
     # Construct app_root_subpath using the same pattern as get_tenant_live_app_path
-    app_root_subpath = f"tenants/tenant_{runtime.user.tenant_id}/apps/app_{app_id}/env/{environment}"
+    app_root_subpath = (
+        f"tenants/tenant_{runtime.user.tenant_id}/apps/app_{app_id}/env/{normalized_environment}"
+    )
     return app_root_subpath
 
 

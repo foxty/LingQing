@@ -30,6 +30,7 @@ from apps.shared.infra.sandbox.schemas import (
     SandboxExecuteResult,
     SandboxHealthResponse,
 )
+from apps.shared.live_app.workspace import ALLOWED_LIVE_APP_ENVIRONMENTS
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
 logger = logging.getLogger(__name__)
@@ -172,6 +173,16 @@ def _docker_bind_src(container_path: str) -> str:
     return str(host_base / rel)
 
 
+def _assert_resolved_live_app_env_directory(app_root_path: str) -> None:
+    """Ensure the mount target is exactly .../env/{dev|test|prod}, not a parent env dir."""
+    resolved = Path(app_root_path)
+    if resolved.parent.name != "env" or resolved.name not in ALLOWED_LIVE_APP_ENVIRONMENTS:
+        raise HTTPException(
+            status_code=400,
+            detail="app_root_subpath must resolve to a live app environment directory (env/dev, env/test, or env/prod).",
+        )
+
+
 def _resolve_optional_app_root(request_context: SandboxExecuteRequestContext) -> str | None:
     app_root_subpath = request_context.app_root_subpath
     if not app_root_subpath:
@@ -181,6 +192,7 @@ def _resolve_optional_app_root(request_context: SandboxExecuteRequestContext) ->
     app_root_path = os.path.abspath(os.path.join(root_abs, rel_path))
     if app_root_path != root_abs and not app_root_path.startswith(f"{root_abs}{os.sep}"):
         raise HTTPException(status_code=400, detail="Invalid app root path resolution.")
+    _assert_resolved_live_app_env_directory(app_root_path)
     return app_root_path
 
 

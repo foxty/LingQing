@@ -20,6 +20,7 @@ from apps.shared.infra.db.models import ScheduledTask, TaskRun
 from apps.shared.infra.db.session import app_db_session
 from apps.shared.infra.logging import get_logger
 from apps.shared.infra.sandbox.client import SandboxClient, SandboxExecutionContext
+from apps.shared.live_app.workspace import normalize_live_app_environment
 from apps.shared.notification import NotificationEvent, NotificationService
 from apps.shared.tasks.adapters import db_task_to_domain
 from apps.shared.tasks.domain import (
@@ -478,7 +479,7 @@ class ScheduledTaskExecutionService:
 
         if extra_runtime_context and "app_id" in extra_runtime_context:
             app_id = extra_runtime_context.get("app_id")
-            environment = extra_runtime_context.get("environment", "prod")
+            environment = normalize_live_app_environment(extra_runtime_context.get("environment", "prod"))
             app_root_subpath = f"tenants/tenant_{task.tenant_id}/apps/app_{app_id}/env/{environment}"
             working_dir = "/app_root"
             logger.info(

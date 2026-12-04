@@ -71,6 +71,11 @@ def _normalize_environment(environment: str) -> str:
     return normalized
 
 
+def normalize_live_app_environment(environment: str) -> str:
+    """Validate and normalize a live app environment name (dev, test, or prod)."""
+    return _normalize_environment(environment)
+
+
 def _get_app_lock(tenant_id: int, app_id: int, environment: str) -> threading.Lock:
     normalized_env = _normalize_environment(environment)
     lock_key = (tenant_id, app_id, normalized_env)
