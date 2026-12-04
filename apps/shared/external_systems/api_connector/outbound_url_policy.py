@@ -84,8 +84,6 @@ def assert_connector_relative_path(value: str, *, field: str) -> str:
     parsed = urlparse(segment)
     if parsed.scheme or parsed.netloc:
         raise ValidationError(f"{field} must be a relative path without a host")
-    if "@" in segment:
-        raise ValidationError(f"{field} contains invalid characters")
     return segment
 
 
