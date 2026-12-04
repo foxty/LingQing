@@ -278,6 +278,49 @@ class TestSkillZipValidator:
         result = validator.validate_zip(io.BytesIO(zip_buf.getvalue()))
         assert result["name"] == "nested-skill"
 
+    def test_rejects_deep_path_zip_members(self, tmp_path):
+        import io
+        import zipfile
+
+        from apps.tenant_app_service.skills.validator import MAX_PATH_DEPTH
+
+        zip_buf = io.BytesIO()
+        deep_prefix = "/".join(f"d{i}" for i in range(MAX_PATH_DEPTH))
+        with zipfile.ZipFile(zip_buf, "w") as zf:
+            zf.writestr("SKILL.md", "---\nname: deep\ndescription: deep\n---\n\nBody")
+            for i in range(5):
+                zf.writestr(f"{deep_prefix}/leaf{i}.txt", "x")
+        validator = SkillZipValidator()
+        with pytest.raises(ValidationError, match="maximum path depth"):
+            validator.validate_zip(io.BytesIO(zip_buf.getvalue()))
+
+    def test_directory_budget_at_limit_passes_and_exceeding_rejects(self, tmp_path):
+        import io
+        import zipfile
+
+        from apps.tenant_app_service.skills.validator import MAX_DIRECTORY_ENTRIES
+
+        # 500 files x depth 9 (8 intermediate dirs each) == MAX_DIRECTORY_ENTRIES (4000).
+        zip_buf = io.BytesIO()
+        with zipfile.ZipFile(zip_buf, "w") as zf:
+            zf.writestr("SKILL.md", "---\nname: budget\ndescription: budget\n---\n\nBody")
+            for i in range(500):
+                zf.writestr(f"tree{i}/a/b/c/d/e/f/g/file.txt", "x")
+        validator = SkillZipValidator()
+        with zipfile.ZipFile(io.BytesIO(zip_buf.getvalue()), "r") as zf:
+            validator.check_decompression_limits(zf)
+
+        zip_buf_over = io.BytesIO()
+        with zipfile.ZipFile(zip_buf_over, "w") as zf:
+            zf.writestr("SKILL.md", "---\nname: budget\ndescription: budget\n---\n\nBody")
+            for i in range(500):
+                zf.writestr(f"tree{i}/a/b/c/d/e/f/g/file.txt", "x")
+            zf.writestr("overflow/extra.txt", "x")
+        with zipfile.ZipFile(io.BytesIO(zip_buf_over.getvalue()), "r") as zf:
+            with pytest.raises(ValidationError, match="maximum directory count"):
+                validator.check_decompression_limits(zf)
+        assert MAX_DIRECTORY_ENTRIES == 4000
+
 
 # ==============================================================================
 # SkillRepository tests

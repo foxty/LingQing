@@ -33,6 +33,9 @@ MAX_FILES = 1000
 # Every ZIP member (file or directory) counts toward this cap so directory-only bombs
 # cannot bypass MAX_FILES and block the worker during extractall.
 MAX_ENTRIES = MAX_FILES * 2
+# extractall creates every intermediate directory along each member path.
+MAX_PATH_DEPTH = 12
+MAX_DIRECTORY_ENTRIES = MAX_ENTRIES * 2
 COMPRESSION_RATIO_CHECK_MIN_BYTES = 1024 * 1024
 
 
@@ -47,11 +50,22 @@ class SkillZipValidator:
         total_uncompressed = 0
         entry_count = 0
         file_count = 0
+        directory_count = 0
         for info in zf.infolist():
             entry_count += 1
             if entry_count > MAX_ENTRIES:
                 raise ValidationError(
                     f"ZIP archive exceeds maximum entry count ({MAX_ENTRIES} entries)"
+                )
+            parts = [p for p in info.filename.replace("\\", "/").split("/") if p and p != "."]
+            if len(parts) > MAX_PATH_DEPTH:
+                raise ValidationError(
+                    f"ZIP member '{info.filename}' exceeds maximum path depth ({MAX_PATH_DEPTH})"
+                )
+            directory_count += len(parts) if info.is_dir() else max(0, len(parts) - 1)
+            if directory_count > MAX_DIRECTORY_ENTRIES:
+                raise ValidationError(
+                    f"ZIP archive exceeds maximum directory count ({MAX_DIRECTORY_ENTRIES})"
                 )
             if info.is_dir():
                 continue
