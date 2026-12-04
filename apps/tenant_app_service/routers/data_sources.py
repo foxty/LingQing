@@ -1086,6 +1086,7 @@ async def sync_asset_metadata(
 
     result = await asset_service.sync_asset_metadata(
         asset_id=asset_id,
+        data_source_id=data_source_id,
         db_manager=db_manager,
         force=force,
     )
