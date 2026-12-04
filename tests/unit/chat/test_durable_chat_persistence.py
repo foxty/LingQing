@@ -163,6 +163,7 @@ async def test_chat_stream_persists_before_session_started(chat_service, chat_re
         patch.object(
             chat_service,
             "_build_runtime_config",
+            new_callable=AsyncMock,
             return_value={"configurable": {"thread_id": chat_request.thread_id}},
         ),
         patch(
@@ -215,6 +216,7 @@ async def test_chat_stream_sse_disconnect_leaves_background_running(chat_service
         patch.object(
             chat_service,
             "_build_runtime_config",
+            new_callable=AsyncMock,
             return_value={"configurable": {"thread_id": chat_request.thread_id}},
         ),
         patch(
@@ -275,6 +277,7 @@ async def test_chat_stream_delivers_background_events(chat_service, chat_request
         patch.object(
             chat_service,
             "_build_runtime_config",
+            new_callable=AsyncMock,
             return_value={"configurable": {"thread_id": chat_request.thread_id}},
         ),
         patch(

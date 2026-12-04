@@ -527,8 +527,8 @@ class ConversationMemoryManager:
 
         Returns:
             List of LangChain messages:
-            [latest thread summary] + [main history pairs] + [current trigger human]
-            + [current run messages]
+            [latest thread summary] + [main history pairs]
+            + [current trigger human] + [current run messages]
         """
         # Check thread exists
         thread = await self.db.get(ChatThread, self.thread_id)

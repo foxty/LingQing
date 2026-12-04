@@ -58,7 +58,28 @@ def test_load_mini_agent_yaml_uses_standalone_prompt_mode():
 
 def test_mini_agent_skips_platform_baseline_compose():
     from apps.tenant_app_service.agents.agent_config import AgentConfig
+    from apps.tenant_app_service.agents.domain import AgentRuntimeContext, AgentTenantContext, AgentUserContext
+    from apps.tenant_app_service.agents.prompt.system_context import build_agent_core_system_message
+    from apps.tenant_app_service.agents.system_agent_config import get_config_loader
 
     config = load_yaml_agent_config(-101)
     manager = AgentConfig(config)
-    assert manager._should_compose_platform_baseline() is False
+    baseline = get_config_loader().get_platform_baseline_prompt().strip()
+    runtime = AgentRuntimeContext(
+        tenant=AgentTenantContext(tenant_id=1, tenant_name="t", config={}),
+        user=AgentUserContext(
+            user_id=1,
+            username="u",
+            role="admin",
+            tenant_id=1,
+            tenant_name="t",
+        ),
+        agent_id=-101,
+        agent_name="Mini",
+        thread_id="1_1_-101",
+        session_id="s",
+    )
+    core = build_agent_core_system_message(manager, runtime)
+    assert core is not None
+    if baseline:
+        assert baseline not in core.content

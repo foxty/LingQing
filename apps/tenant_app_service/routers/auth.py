@@ -116,6 +116,8 @@ async def update_profile_preferences(
     """Update current user's profile preferences."""
     auth_service = AuthService(db=db)
     preferences_patch = request.model_dump(exclude_unset=True)
+    if "agent_context" in preferences_patch and preferences_patch["agent_context"] is not None:
+        preferences_patch["agent_context"] = request.agent_context.model_dump(exclude_unset=True)
     domain_user = await auth_service.update_profile_preferences(current_user.id, preferences_patch)
 
     effective_rbac = await get_effective_rbac(db, current_user.tenant_id)

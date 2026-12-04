@@ -2,16 +2,36 @@
 
 from __future__ import annotations
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from apps.shared.schemas.user import UserDTO
-from apps.tenant_app_service.agents.domain import (
-    AgentCapabilityProfile,
-    AgentRuntimeContext,
-    AgentTenantContext,
-    AgentUserContext,
-)
+from apps.tenant_app_service.agents.domain import AgentUserContext
 
 
-def create_agent_runtime_user_context(user: UserDTO, access_token: str | None = None) -> AgentUserContext:
+async def create_agent_runtime_user_context(
+    db: AsyncSession,
+    *,
+    tenant_id: int,
+    user: UserDTO,
+    access_token: str | None = None,
+) -> AgentUserContext:
+    """Build runtime user context, loading email and ``preferences.agent_context`` from DB."""
+    email: str | None = None
+    bio: str | None = None
+    agent_instructions: str | None = None
+
+    from apps.tenant_app_service.auth.adapters import db_user_to_domain
+    from apps.tenant_app_service.auth.repository import UserRepository
+
+    row = await UserRepository(db).get_by_id_and_tenant(user.id, tenant_id)
+    if row is not None:
+        domain = db_user_to_domain(row)
+        email = domain.email
+        ac = domain.preferences.agent_context
+        if ac is not None:
+            bio = ac.bio
+            agent_instructions = ac.agent_instructions
+
     return AgentUserContext(
         user_id=user.id,
         username=user.username,
@@ -19,37 +39,8 @@ def create_agent_runtime_user_context(user: UserDTO, access_token: str | None = 
         tenant_id=user.tenant_id,
         tenant_name=user.tenant_name,
         timezone_iana=user.timezone_iana,
+        email=email,
+        bio=bio,
+        agent_instructions=agent_instructions,
         access_token=access_token,
-    )
-
-
-def create_agent_runtime_tenant_context(
-    tenant_id: int,
-    tenant_name: str,
-    config: dict[str, object],
-) -> AgentTenantContext:
-    return AgentTenantContext(
-        tenant_id=tenant_id,
-        tenant_name=tenant_name,
-        config=config,
-    )
-
-
-def create_agent_runtime_context(
-    tenant_context: AgentTenantContext,
-    user_context: AgentUserContext,
-    agent_id: int,
-    agent_name: str,
-    thread_id: str,
-    session_id: str,
-    capability_profile: AgentCapabilityProfile | None = None,
-) -> AgentRuntimeContext:
-    return AgentRuntimeContext(
-        tenant=tenant_context,
-        user=user_context,
-        agent_id=agent_id,
-        agent_name=agent_name,
-        thread_id=thread_id,
-        session_id=session_id,
-        capability_profile=capability_profile,
     )

@@ -11,6 +11,15 @@ from pydantic import BaseModel, Field, field_validator
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.auth.user_display_preferences import ALLOWED_DATETIME_FORMATS
 
+AGENT_CONTEXT_BIO_MAX_CHARS = 1000
+AGENT_CONTEXT_INSTRUCTIONS_MAX_CHARS = 2000
+AGENT_CONTEXT_BIO_HINT = (
+    "Optional: your role, team, domain (e.g. finance, data), and how agents should address you."
+)
+AGENT_CONTEXT_INSTRUCTIONS_HINT = (
+    "Optional: tone, language, currency/units, preferred data sources, and topics to avoid."
+)
+
 
 class LoginRequest(BaseModel):
     """Login request model.
@@ -34,11 +43,37 @@ class LoginResponse(BaseModel):
     user: UserDTO
 
 
+class AgentContextPreferencesDTO(BaseModel):
+    """Assistant-facing profile text (``users.preferences.agent_context``)."""
+
+    bio: str | None = Field(
+        default=None,
+        max_length=AGENT_CONTEXT_BIO_MAX_CHARS,
+        description=AGENT_CONTEXT_BIO_HINT,
+    )
+    agent_instructions: str | None = Field(
+        default=None,
+        max_length=AGENT_CONTEXT_INSTRUCTIONS_MAX_CHARS,
+        description=AGENT_CONTEXT_INSTRUCTIONS_HINT,
+    )
+
+    @field_validator("bio", "agent_instructions", mode="before")
+    @classmethod
+    def normalize_optional_text(cls, value: object) -> str | None:
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("must be a string")
+        stripped = value.strip()
+        return stripped or None
+
+
 class ProfilePreferences(BaseModel):
     """Supported user preferences."""
 
     timezone_iana: str | None = None
     datetime_format: str | None = None
+    agent_context: AgentContextPreferencesDTO = Field(default_factory=AgentContextPreferencesDTO)
 
 
 class ProfileResponse(BaseModel):
@@ -63,6 +98,7 @@ class UpdateProfilePreferencesRequest(BaseModel):
 
     timezone_iana: str | None = None
     datetime_format: str | None = None
+    agent_context: AgentContextPreferencesDTO | None = None
 
     @field_validator("timezone_iana")
     @classmethod

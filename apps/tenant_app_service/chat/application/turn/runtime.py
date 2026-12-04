@@ -93,7 +93,7 @@ class ChatTurnRuntimeMixin:
         )
         return graph, profile
 
-    def _build_runtime_config(
+    async def _build_runtime_config(
         self,
         tenant: TenantDomain,
         current_user: UserDTO,
@@ -134,7 +134,12 @@ class ChatTurnRuntimeMixin:
         thread_id = request.thread_id
         if not thread_id:
             thread_id = create_thread_id(current_user.id, self.tenant_id, agent_id)
-        user_ctx = create_agent_runtime_user_context(current_user, access_token=access_token)
+        user_ctx = await create_agent_runtime_user_context(
+            db_session or self.db,
+            tenant_id=self.tenant_id,
+            user=current_user,
+            access_token=access_token,
+        )
         tenant_config = tenant.config.to_dict() if tenant and tenant.config else {}
         tenant_ctx = create_agent_runtime_tenant_context(
             tenant_id=self.tenant_id,

@@ -26,6 +26,30 @@ from apps.tenant_app_service.tenant.repository import TenantRepository
 logger = get_logger(__name__)
 
 
+def _merge_preferences_dict(current: dict, patch: dict) -> dict:
+    """Merge PATCH fields into stored ``users.preferences``; deep-merge ``agent_context``."""
+    merged = {**(current if isinstance(current, dict) else {})}
+    for key in ("timezone_iana", "datetime_format"):
+        if key in patch:
+            merged[key] = patch[key]
+    if "agent_context" in patch:
+        ac_patch = patch["agent_context"]
+        if not isinstance(ac_patch, dict):
+            ac_patch = {}
+        current_ac = merged.get("agent_context")
+        if not isinstance(current_ac, dict):
+            current_ac = {}
+        new_ac = {**current_ac, **ac_patch}
+        for optional_key in ("bio", "agent_instructions"):
+            if optional_key in ac_patch and ac_patch[optional_key] is None:
+                new_ac.pop(optional_key, None)
+        if new_ac:
+            merged["agent_context"] = new_ac
+        else:
+            merged.pop("agent_context", None)
+    return merged
+
+
 class AuthService:
     """Service for handling authentication.
 
@@ -273,13 +297,18 @@ class AuthService:
         logger.info(f"Password changed successfully for user {user.username} (ID: {user_id})")
 
     async def update_profile_preferences(self, user_id: int, preferences_patch: dict) -> UserDomain:
-        """Update user profile preferences (shallow merge into users.preferences JSON)."""
+        """Update user profile preferences (merge into ``users.preferences`` JSON)."""
         if not preferences_patch:
             raise ValidationError("No preference fields to update")
         user_repo = UserRepository(self.db)
+        existing = await user_repo.get_by_id(user_id)
+        if not existing:
+            raise ValidationError("User not found")
+        current = existing.preferences if isinstance(existing.preferences, dict) else {}
+        merged = _merge_preferences_dict(current, preferences_patch)
         updated = await user_repo.update_preferences(
             user_id=user_id,
-            preferences_patch=preferences_patch,
+            preferences_patch=merged,
         )
         if not updated:
             raise ValidationError("User not found")

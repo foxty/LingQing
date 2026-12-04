@@ -217,7 +217,7 @@ class StreamTurnUseCase:
 
         tenant = await self._host.get_tenant_domain()
         agent_graph, capability_profile = await self._host._get_agent_graph(agent_id, current_user)
-        config = self._host._build_runtime_config(
+        config = await self._host._build_runtime_config(
             tenant=tenant,
             current_user=current_user,
             request=request,
@@ -313,7 +313,7 @@ class StreamTurnUseCase:
         async with turn_service_session(self._host.tenant_id) as prep:
             tenant = await prep.get_tenant_domain()
             agent_graph, capability_profile = await prep._get_agent_graph(agent_id, current_user)
-            config = prep._build_runtime_config(
+            config = await prep._build_runtime_config(
                 tenant=tenant,
                 current_user=current_user,
                 request=request,
@@ -411,7 +411,7 @@ class StreamTurnUseCase:
 
         tenant = await self._host.get_tenant_domain()
         agent_graph, capability_profile = await self._host._get_agent_graph(agent_id, current_user)
-        config = self._host._build_runtime_config(
+        config = await self._host._build_runtime_config(
             tenant=tenant,
             current_user=current_user,
             request=request,

@@ -40,11 +40,34 @@ def assert_tenant_retains_active_admin(*, role: str, other_active_admins: int) -
 
 
 @dataclass
+class AgentContextPreferences(BaseDomainModel):
+    """User-edited text injected into agent prompts (stored under ``preferences.agent_context``)."""
+
+    bio: str | None = None
+    agent_instructions: str | None = None
+
+    @classmethod
+    def from_raw(cls, raw: object) -> AgentContextPreferences | None:
+        if not isinstance(raw, dict):
+            return None
+        bio = raw.get("bio")
+        instructions = raw.get("agent_instructions")
+        bio_str = bio.strip() if isinstance(bio, str) and bio.strip() else None
+        instructions_str = (
+            instructions.strip() if isinstance(instructions, str) and instructions.strip() else None
+        )
+        if bio_str is None and instructions_str is None:
+            return None
+        return cls(bio=bio_str, agent_instructions=instructions_str)
+
+
+@dataclass
 class UserPreferences(BaseDomainModel):
     """Typed user preference payload."""
 
     timezone_iana: str | None = None
     datetime_format: str | None = None
+    agent_context: AgentContextPreferences | None = None
 
     @classmethod
     def from_raw(cls, raw: object) -> UserPreferences:
@@ -54,7 +77,12 @@ class UserPreferences(BaseDomainModel):
         if not isinstance(timezone, str):
             timezone = None
         datetime_format = normalize_datetime_format(raw.get("datetime_format"))
-        return cls(timezone_iana=timezone, datetime_format=datetime_format)
+        agent_context = AgentContextPreferences.from_raw(raw.get("agent_context"))
+        return cls(
+            timezone_iana=timezone,
+            datetime_format=datetime_format,
+            agent_context=agent_context,
+        )
 
 
 @dataclass

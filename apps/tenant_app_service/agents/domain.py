@@ -163,6 +163,9 @@ class AgentUserContext(BaseDomainModel):
     tenant_id: int
     tenant_name: str
     timezone_iana: str | None = None
+    email: str | None = None
+    bio: str | None = None
+    agent_instructions: str | None = None
     access_token: str | None = None
 
     def model_dump(self) -> dict[str, Any]:

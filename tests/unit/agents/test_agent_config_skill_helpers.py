@@ -12,6 +12,8 @@ from apps.tenant_app_service.agents.system_agent_config import (
 )
 from apps.tenant_app_service.skills.resolution import SkillResolver
 
+from tests.unit.agents.prompt_test_utils import concat_agent_skill_system_text
+
 
 @pytest.fixture
 def mock_runtime():
@@ -127,10 +129,10 @@ def test_get_tools_for_skill_mapping(manager_factory, mock_runtime):
     assert "unload_skill" in tool_names
 
 
-def test_get_system_prompt_uses_skill_file(manager_factory, mock_runtime):
+def test_loaded_skills_section_uses_skill_file(manager_factory, mock_runtime):
     manager = manager_factory()
 
-    prompt = manager.get_system_prompt(["data_analyst"], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, ["data_analyst"], mock_runtime)
 
     assert "You are a Data Analyst Agent." in prompt
 
@@ -152,10 +154,10 @@ def test_get_tools_uses_default_and_skill_merge(manager_factory, mock_runtime):
     assert "unload_skill" in analyst_tool_names
 
 
-def test_get_system_prompt_prefers_skill(manager_factory, mock_runtime):
+def test_loaded_skills_section_prefers_loaded_skill(manager_factory, mock_runtime):
     manager = manager_factory()
 
-    prompt = manager.get_system_prompt(["dashboard_builder"], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, ["dashboard_builder"], mock_runtime)
 
     assert "You are a Dashboard Builder Agent." in prompt
 
@@ -318,18 +320,18 @@ Body
 # === System Prompt Composition Tests ===
 
 
-def test_system_prompt_includes_base_agent_prompt(manager_factory, mock_runtime):
+def test_agent_skill_sections_includes_base_agent_prompt(manager_factory, mock_runtime):
     manager = manager_factory()
 
-    prompt = manager.get_system_prompt([], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, [], mock_runtime)
 
     assert "Base system prompt" in prompt
 
 
-def test_system_prompt_includes_available_skills_section(manager_factory, mock_runtime):
+def test_agent_skill_sections_includes_available_skills_section(manager_factory, mock_runtime):
     manager = manager_factory()
 
-    prompt = manager.get_system_prompt([], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, [], mock_runtime)
 
     assert "## Available Skills" in prompt
     assert "**data_analyst** (builtin):" in prompt
@@ -338,28 +340,28 @@ def test_system_prompt_includes_available_skills_section(manager_factory, mock_r
     assert "Build dashboards" in prompt or "dashboard_builder" in prompt
 
 
-def test_system_prompt_with_no_skills_excludes_loaded_skills_header(manager_factory, mock_runtime):
+def test_agent_skill_sections_with_no_skills_excludes_loaded_skills_header(manager_factory, mock_runtime):
     manager = manager_factory()
 
-    prompt = manager.get_system_prompt([], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, [], mock_runtime)
 
     assert "# Loaded Skills" not in prompt
 
 
-def test_system_prompt_with_single_skill_includes_loaded_skills_section(manager_factory, mock_runtime):
+def test_agent_skill_sections_with_single_skill_includes_loaded_skills_section(manager_factory, mock_runtime):
     manager = manager_factory()
 
-    prompt = manager.get_system_prompt(["data_analyst"], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, ["data_analyst"], mock_runtime)
 
     assert "# Loaded Skills" in prompt
     assert "data_analyst" in prompt
     assert "You are a Data Analyst Agent." in prompt
 
 
-def test_system_prompt_with_multiple_skills_includes_all_loaded_skills(manager_factory, mock_runtime):
+def test_agent_skill_sections_with_multiple_skills_includes_all_loaded_skills(manager_factory, mock_runtime):
     manager = manager_factory()
 
-    prompt = manager.get_system_prompt(["data_analyst", "dashboard_builder"], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, ["data_analyst", "dashboard_builder"], mock_runtime)
 
     assert "# Loaded Skills" in prompt
     assert "data_analyst" in prompt
@@ -368,29 +370,29 @@ def test_system_prompt_with_multiple_skills_includes_all_loaded_skills(manager_f
     assert "You are a Dashboard Builder Agent." in prompt
 
 
-def test_system_prompt_no_api_refs_section(manager_factory, mock_runtime):
+def test_agent_skill_sections_no_api_refs_section(manager_factory, mock_runtime):
     manager = manager_factory()
 
-    prompt = manager.get_system_prompt([], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, [], mock_runtime)
 
     assert "## API References" not in prompt
     assert "GET_/search" not in prompt
     assert "POST_/data-sources" not in prompt
 
 
-def test_system_prompt_with_skills_excludes_api_refs(manager_factory, mock_runtime):
+def test_agent_skill_sections_with_skills_excludes_api_refs(manager_factory, mock_runtime):
     manager = manager_factory()
 
-    prompt = manager.get_system_prompt(["data_analyst"], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, ["data_analyst"], mock_runtime)
 
     assert "## API References" not in prompt
     assert "POST_/data-sources/{data_source_id}/query" not in prompt
 
 
-def test_system_prompt_structure_ordering(manager_factory, mock_runtime):
+def test_agent_skill_sections_structure_ordering(manager_factory, mock_runtime):
     manager = manager_factory()
 
-    prompt = manager.get_system_prompt(["data_analyst"], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, ["data_analyst"], mock_runtime)
 
     base_pos = prompt.find("Base system prompt")
     available_pos = prompt.find("## Available Skills")
@@ -401,7 +403,7 @@ def test_system_prompt_structure_ordering(manager_factory, mock_runtime):
     assert available_pos < loaded_pos
 
 
-def test_system_prompt_includes_platform_baseline_when_configured(tmp_path, mock_runtime, monkeypatch):
+def test_agent_skill_sections_includes_platform_baseline_when_configured(tmp_path, mock_runtime, monkeypatch):
     agents_yaml = tmp_path / "agents.yaml"
     agents_yaml.write_text(
         yaml.safe_dump(
@@ -427,7 +429,7 @@ def test_system_prompt_includes_platform_baseline_when_configured(tmp_path, mock
         lambda: loader,
     )
     manager = AgentConfig(load_yaml_agent_config(-1, config_loader=loader))
-    prompt = manager.get_system_prompt([], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, [], mock_runtime)
     baseline_pos = prompt.find("Platform baseline section")
     role_pos = prompt.find("Role prompt")
     assert baseline_pos > -1
@@ -491,7 +493,7 @@ You are a Standard Data Analysis skill.
     skills = manager.get_resolved_skills(mock_runtime)
     assert "data-analysis" in skills
 
-    prompt = manager.get_system_prompt(["data-analysis"], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, ["data-analysis"], mock_runtime)
     assert "You are a Standard Data Analysis skill." in prompt
 
     tool_names = {tool.name for tool in manager.get_tools(["data-analysis"], mock_runtime)}
@@ -607,16 +609,16 @@ def test_manager_prompt_uses_skill_name_only(tmp_path, mock_runtime):
         data_root=str(tmp_path),
         tool_registry=TOOL_REGISTRY,
     )
-    prompt = manager.get_system_prompt(["general-helper"], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, ["general-helper"], mock_runtime)
 
     assert "**general-helper**" in prompt
     assert "general-helper" in prompt
 
 
-def test_system_prompt_no_empty_lines_between_sections(manager_factory, mock_runtime):
+def test_agent_skill_sections_no_empty_lines_between_sections(manager_factory, mock_runtime):
     manager = manager_factory()
 
-    prompt = manager.get_system_prompt(["data_analyst"], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, ["data_analyst"], mock_runtime)
 
     # Check that sections exist and are properly separated
     assert "## Available Skills" in prompt
@@ -635,20 +637,20 @@ def test_system_prompt_no_empty_lines_between_sections(manager_factory, mock_run
     assert max_consecutive_blanks <= 2
 
 
-def test_system_prompt_base_only_excludes_skill_sections(manager_factory, mock_runtime):
+def test_agent_skill_sections_base_only_excludes_skill_sections(manager_factory, mock_runtime):
     manager = manager_factory()
 
-    prompt = manager.get_system_prompt([], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, [], mock_runtime)
 
     assert "# Loaded Skills" not in prompt
     assert "You are a Data Analyst Agent." not in prompt
     assert "You are a Dashboard Builder Agent." not in prompt
 
 
-def test_system_prompt_does_not_include_skill_api_refs_config(manager_factory, mock_runtime):
+def test_agent_skill_sections_does_not_include_skill_api_refs_config(manager_factory, mock_runtime):
     manager = manager_factory()
 
-    prompt = manager.get_system_prompt(["data_analyst"], mock_runtime)
+    prompt = concat_agent_skill_system_text(manager, ["data_analyst"], mock_runtime)
 
     assert "api_refs" not in prompt.lower()
     assert "POST_/data-sources" not in prompt
