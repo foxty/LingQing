@@ -70,6 +70,11 @@ from apps.shared.external_systems.api_connector.domain import (
     SchemaSourceType,
 )
 from apps.shared.external_systems.api_connector.operation_catalog import ApiOperationResourceIndexWriter
+from apps.shared.external_systems.api_connector.outbound_url_policy import (
+    assert_connector_relative_path,
+    build_connector_absolute_url,
+    validate_outbound_http_url_config,
+)
 from apps.shared.external_systems.api_connector.pack_operations import (
     apply_pack_manifest,
     install_integration_pack,
@@ -84,6 +89,7 @@ from apps.shared.external_systems.api_connector.schemas import (
     PackSyncSummaryDTO,
     SyncSchemaSummaryDTO,
 )
+from apps.shared.external_systems.api_connector.source_url_adapter import OpenApiSourceUrlAdapter
 from apps.shared.external_systems.credentials.repository import UserIntegrationCredentialRepository
 from apps.shared.external_systems.credentials.resolver import IntegrationCredentialResolver
 from apps.shared.external_systems.domain.types import (
@@ -150,6 +156,13 @@ class ApiConnectorService:
 
         auth_config_dict = auth_config_to_dict(auth_config)
         self._validate_auth_config(auth_type, auth_config_dict, credential_mode=credential_mode)
+        await self._validate_connector_outbound_policy(
+            base_url=base_url,
+            schema_source_type=schema_source_type,
+            schema_source_url=schema_source_url,
+            auth_type=auth_type,
+            auth_config=auth_config_dict,
+        )
         if credential_mode == CREDENTIAL_MODE_USER:
             auth_config_dict = strip_connector_auth_user_mode_template(auth_config_dict, auth_type=auth_type)
 
@@ -445,6 +458,13 @@ class ApiConnectorService:
             connector.auth_config or {},
             cipher=self.cipher,
         )
+        await self._validate_connector_outbound_policy(
+            base_url=connector.base_url,
+            schema_source_type=connector.schema_source_type,
+            schema_source_url=connector.schema_source_url,
+            auth_type=connector.auth_type,
+            auth_config=final_auth_config,
+        )
         self._validate_auth_config(
             connector.auth_type,
             final_auth_config,
@@ -562,6 +582,7 @@ class ApiConnectorService:
 
         incoming_by_upstream_key: dict[str, ApiOperationDomain] = {}
         for spec in specs:
+            assert_connector_relative_path(spec.path_template, field="path_template")
             draft = imported_operation_domain_from_spec(
                 connector_id=connector.id,
                 owner_id=connector.owner_id,
@@ -804,6 +825,7 @@ class ApiConnectorService:
             raise ValidationError("request_schema is required for manual operation")
         if not response_schema:
             raise ValidationError("response_schema is required for manual operation")
+        assert_connector_relative_path(path_template, field="path_template")
 
         domain = manual_operation_domain_from_values(
             connector_id=connector_id,
@@ -866,6 +888,7 @@ class ApiConnectorService:
                 raise ValidationError(f"Unsupported method: {method}")
             updates["method"] = method_upper
         if path_template is not None:
+            assert_connector_relative_path(path_template, field="path_template")
             updates["path_template"] = path_template
         if operation_id_new is not None:
             updates["operation_id"] = operation_id_new
@@ -1149,6 +1172,26 @@ class ApiConnectorService:
             "path_count": len({spec.path_template for spec in specs}),
             "operation_count": len(specs),
         }
+
+    async def _validate_connector_outbound_policy(
+        self,
+        *,
+        base_url: str,
+        schema_source_type: SchemaSourceType,
+        schema_source_url: str | None,
+        auth_type: AuthType,
+        auth_config: dict[str, Any],
+    ) -> None:
+        validate_outbound_http_url_config(base_url)
+        if schema_source_type == "openapi_url" and schema_source_url:
+            adapted = OpenApiSourceUrlAdapter.adapt(schema_source_url)
+            validate_outbound_http_url_config(adapted.url)
+        if auth_type == "custom":
+            login_endpoint = auth_config.get("login_endpoint")
+            if login_endpoint:
+                assert_connector_relative_path(str(login_endpoint), field="login_endpoint")
+                login_url = build_connector_absolute_url(base_url, str(login_endpoint))
+                validate_outbound_http_url_config(login_url)
 
     @staticmethod
     def _merge_auth_config(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
