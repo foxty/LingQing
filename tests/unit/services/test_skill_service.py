@@ -245,6 +245,39 @@ class TestSkillZipValidator:
         with pytest.raises(ValidationError, match="maximum file count"):
             validator.validate_zip(io.BytesIO(zip_buf.getvalue()))
 
+    def test_rejects_zip_with_too_many_directory_entries(self, tmp_path):
+        import io
+        import zipfile
+
+        from apps.tenant_app_service.skills.validator import MAX_ENTRIES
+
+        zip_buf = io.BytesIO()
+        with zipfile.ZipFile(zip_buf, "w") as zf:
+            zf.writestr("SKILL.md", "---\nname: many-dirs\ndescription: dirs\n---\n\nBody")
+            for i in range(MAX_ENTRIES):
+                zf.writestr(f"bomb/{i}/", "")
+        validator = SkillZipValidator()
+        with pytest.raises(ValidationError, match="maximum entry count"):
+            validator.validate_zip(io.BytesIO(zip_buf.getvalue()))
+
+    def test_allows_small_nested_directory_layout(self, tmp_path):
+        import io
+        import zipfile
+
+        zip_buf = io.BytesIO()
+        with zipfile.ZipFile(zip_buf, "w") as zf:
+            zf.writestr("a/", "")
+            zf.writestr("a/b/", "")
+            zf.writestr("a/b/c/", "")
+            zf.writestr(
+                "a/b/c/SKILL.md",
+                "---\nname: nested-skill\ndescription: nested\n---\n\nBody",
+            )
+            zf.writestr("a/b/c/readme.txt", "ok")
+        validator = SkillZipValidator()
+        result = validator.validate_zip(io.BytesIO(zip_buf.getvalue()))
+        assert result["name"] == "nested-skill"
+
 
 # ==============================================================================
 # SkillRepository tests

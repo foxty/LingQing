@@ -30,6 +30,9 @@ MAX_SKILL_SIZE_BYTES = 10 * 1024 * 1024
 MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
 MAX_COMPRESSION_RATIO = 100
 MAX_FILES = 1000
+# Every ZIP member (file or directory) counts toward this cap so directory-only bombs
+# cannot bypass MAX_FILES and block the worker during extractall.
+MAX_ENTRIES = MAX_FILES * 2
 COMPRESSION_RATIO_CHECK_MIN_BYTES = 1024 * 1024
 
 
@@ -42,8 +45,14 @@ class SkillZipValidator:
     def check_decompression_limits(self, zf: zipfile.ZipFile) -> None:
         """Reject ZIP bombs before extracting member contents to disk."""
         total_uncompressed = 0
+        entry_count = 0
         file_count = 0
         for info in zf.infolist():
+            entry_count += 1
+            if entry_count > MAX_ENTRIES:
+                raise ValidationError(
+                    f"ZIP archive exceeds maximum entry count ({MAX_ENTRIES} entries)"
+                )
             if info.is_dir():
                 continue
             file_count += 1
