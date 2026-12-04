@@ -104,7 +104,8 @@ async def test_sync_asset_metadata_rejects_cross_tenant_asset_without_side_effec
     assert unchanged.row_count == 42
     assert unchanged.columns == [{"name": "id", "data_type": "INTEGER"}]
     assert unchanged.meta == {"description": "victim-meta"}
-    assert unchanged.last_metadata_synced_at == victim_synced_at
+    assert unchanged.last_metadata_synced_at is not None
+    assert unchanged.last_metadata_synced_at.replace(tzinfo=timezone.utc) == victim_synced_at
 
     index_row = (
         await async_db_session.execute(
