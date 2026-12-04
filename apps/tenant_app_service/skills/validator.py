@@ -29,6 +29,8 @@ SKILL_NAME_RE = re.compile(r"^[a-z0-9](?:[a-z0-9_-]{0,62}[a-z0-9])?$")
 MAX_SKILL_SIZE_BYTES = 10 * 1024 * 1024
 MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
 MAX_COMPRESSION_RATIO = 100
+MAX_FILES = 1000
+COMPRESSION_RATIO_CHECK_MIN_BYTES = 1024 * 1024
 
 
 class SkillZipValidator:
@@ -40,9 +42,15 @@ class SkillZipValidator:
     def check_decompression_limits(self, zf: zipfile.ZipFile) -> None:
         """Reject ZIP bombs before extracting member contents to disk."""
         total_uncompressed = 0
+        file_count = 0
         for info in zf.infolist():
             if info.is_dir():
                 continue
+            file_count += 1
+            if file_count > MAX_FILES:
+                raise ValidationError(
+                    f"ZIP archive exceeds maximum file count ({MAX_FILES} files)"
+                )
             uncompressed = info.file_size
             if uncompressed < 0:
                 raise ValidationError("ZIP archive contains invalid member size metadata")
@@ -52,7 +60,11 @@ class SkillZipValidator:
                     f"ZIP uncompressed size exceeds {MAX_UNCOMPRESSED_BYTES // (1024 * 1024)}MB limit"
                 )
             compress_size = info.compress_size
-            if compress_size > 0 and uncompressed / compress_size > MAX_COMPRESSION_RATIO:
+            if (
+                uncompressed > COMPRESSION_RATIO_CHECK_MIN_BYTES
+                and compress_size > 0
+                and uncompressed / compress_size > MAX_COMPRESSION_RATIO
+            ):
                 raise ValidationError(
                     f"ZIP member '{info.filename}' exceeds maximum compression ratio ({MAX_COMPRESSION_RATIO}:1)"
                 )

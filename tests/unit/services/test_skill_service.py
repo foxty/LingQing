@@ -208,6 +208,43 @@ class TestSkillZipValidator:
         with pytest.raises(ValidationError, match="uncompressed size exceeds"):
             validator.validate_zip(io.BytesIO(zip_buf.getvalue()))
 
+    def test_allows_high_compression_ratio_for_small_members(self, tmp_path):
+        import io
+        import zipfile
+
+        from apps.tenant_app_service.skills.validator import MAX_COMPRESSION_RATIO
+
+        # Under 1 MB: ratio can exceed MAX_COMPRESSION_RATIO without being a bomb.
+        payload = b"," * (50 * 1024)
+        zip_buf = io.BytesIO()
+        with zipfile.ZipFile(zip_buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("SKILL.md", "---\nname: csv-skill\ndescription: csv\n---\n\nBody")
+            zf.writestr("template.csv", payload)
+        with zipfile.ZipFile(io.BytesIO(zip_buf.getvalue()), "r") as zf:
+            info = zf.getinfo("template.csv")
+            assert info.file_size == len(payload)
+            assert info.compress_size > 0
+            assert info.file_size / info.compress_size > MAX_COMPRESSION_RATIO
+
+        validator = SkillZipValidator()
+        result = validator.validate_zip(io.BytesIO(zip_buf.getvalue()))
+        assert result["name"] == "csv-skill"
+
+    def test_rejects_zip_with_too_many_files(self, tmp_path):
+        import io
+        import zipfile
+
+        from apps.tenant_app_service.skills.validator import MAX_FILES
+
+        zip_buf = io.BytesIO()
+        with zipfile.ZipFile(zip_buf, "w") as zf:
+            zf.writestr("SKILL.md", "---\nname: many-files\ndescription: many\n---\n\nBody")
+            for i in range(MAX_FILES + 1):
+                zf.writestr(f"empty/{i}.txt", "")
+        validator = SkillZipValidator()
+        with pytest.raises(ValidationError, match="maximum file count"):
+            validator.validate_zip(io.BytesIO(zip_buf.getvalue()))
+
 
 # ==============================================================================
 # SkillRepository tests
