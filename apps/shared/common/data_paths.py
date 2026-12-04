@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 
+ALLOWED_LIVE_APP_ENVIRONMENTS = frozenset({"dev", "test", "prod"})
+
 
 def _resolve_under_data_root(data_root: str, *parts: str) -> str:
     root_abs = os.path.abspath(data_root)

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from apps.config import get_tenant_live_app_path, get_tenant_live_apps_root
+from apps.shared.common.data_paths import ALLOWED_LIVE_APP_ENVIRONMENTS
 from apps.shared.common.path_scope import DEFAULT_LIST_MAX_FILES, normalize_relative_path_prefix
 from apps.shared.infra.fs_text import (
     DEFAULT_GREP_MAX_FILE_BYTES,
@@ -29,7 +30,6 @@ DEFAULT_ENTRY_FILE = "entry.html"
 DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS = 2.0
 ALLOWED_APP_FILE_SUFFIXES = {".html", ".js", ".css", ".json", ".sql", ".md", ".py", ".txt"}
 DEFAULT_LIVE_APP_ENVIRONMENT = "prod"
-ALLOWED_LIVE_APP_ENVIRONMENTS = {"dev", "test", "prod"}
 DEFAULT_ENTRY_HTML = """<!doctype html>
 <html>
   <head>

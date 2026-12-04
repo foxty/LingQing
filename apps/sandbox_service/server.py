@@ -17,6 +17,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 
 from apps.sandbox_service.skill_packages import SkillPackageInstaller, build_skill_pythonpath_preamble
 from apps.shared.common.data_paths import (
+    ALLOWED_LIVE_APP_ENVIRONMENTS,
     get_skill_packages_dir,
     get_tenant_bash_workspace_dir,
     get_tenant_skill_packages_dir,
@@ -30,7 +31,6 @@ from apps.shared.infra.sandbox.schemas import (
     SandboxExecuteResult,
     SandboxHealthResponse,
 )
-from apps.shared.live_app.workspace import ALLOWED_LIVE_APP_ENVIRONMENTS
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
 logger = logging.getLogger(__name__)
