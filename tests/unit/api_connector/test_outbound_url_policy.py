@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
+from urllib.parse import urlparse
 
 import aiohttp
 import pytest
@@ -55,6 +56,20 @@ async def test_path_param_absolute_url_rejected_at_render():
             "/orders/{id}",
             {"id": "http://169.254.169.254/latest/meta-data/"},
         )
+
+
+def test_render_path_accepts_email_path_parameter():
+    rendered = ApiConnectorExecutionService._render_path(
+        "/users/{email}",
+        {"email": "john@example.com"},
+    )
+    assert rendered == "/users/john@example.com"
+
+
+def test_build_connector_absolute_url_preserves_base_host_for_email_path():
+    url = build_connector_absolute_url("https://api.partner.example", "/users/john@example.com")
+    assert urlparse(url).hostname == "api.partner.example"
+    assert url.endswith("/users/john@example.com")
 
 
 @pytest.mark.asyncio
