@@ -228,15 +228,42 @@ class DocumentService(TenantAwareService):
         )
         return domain
 
-    async def queue_document_reparse(self, document_id: int, *, triggered_by: str = "api") -> DocumentDomain:
+    async def queue_document_reparse(
+        self,
+        document_id: int,
+        requester_id: int,
+        requester_role: str | None,
+        *,
+        triggered_by: str = "api",
+    ) -> DocumentDomain:
+        document_db = await self.document_repo.get_by_id_and_tenant(document_id, self.tenant_id)
+        if not document_db:
+            raise ResourceNotFoundError(f"Document not found: {document_id}")
+
+        await self._collection_service.require_collection_access(
+            collection_id=document_db.collection_id,
+            actor=self._actor(requester_id, requester_role, self.tenant_id),
+            action=ABAC_ACTION_WRITE,
+        )
         parse_pipeline = DocumentParsePipeline(self.tenant_id, self.db_session, self.file_storage)
         await parse_pipeline.queue_document_reparse(document_id, triggered_by=triggered_by)
         return await self._get_document_domain(document_id)
 
-    async def queue_document_reindex(self, document_id: int) -> DocumentDomain:
+    async def queue_document_reindex(
+        self,
+        document_id: int,
+        requester_id: int,
+        requester_role: str | None,
+    ) -> DocumentDomain:
         document_db = await self.document_repo.get_by_id_and_tenant(document_id, self.tenant_id)
         if not document_db:
             raise ResourceNotFoundError(f"Document not found: {document_id}")
+
+        await self._collection_service.require_collection_access(
+            collection_id=document_db.collection_id,
+            actor=self._actor(requester_id, requester_role, self.tenant_id),
+            action=ABAC_ACTION_WRITE,
+        )
 
         marked = await self._get_resource_index_repo().mark_document_vector_stale(self.tenant_id, document_id)
         if not marked:

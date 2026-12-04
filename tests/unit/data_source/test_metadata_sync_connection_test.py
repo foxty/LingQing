@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.external_systems.data_source.service import DataSourceService
 
 
@@ -35,6 +36,8 @@ async def test_saved_connection_user_mode_merges_stored_sync_password_from_overl
         data_source_repo=repo,
         asset_repo=SimpleNamespace(db=MagicMock()),
     )
+    service.require_read_access_for_actor = AsyncMock()
+    actor = ActorContext(tenant_id=1, user_id=2, user_role="member")
 
     manager = AsyncMock()
     manager.__aenter__ = AsyncMock(return_value=manager)
@@ -53,7 +56,7 @@ async def test_saved_connection_user_mode_merges_stored_sync_password_from_overl
         "apps.shared.external_systems.data_source.service.get_db_manager_for_datasource",
         return_value=manager,
     ):
-        result = await service.test_saved_data_source_connection(9, config_overlay=overlay)
+        result = await service.test_saved_data_source_connection(9, actor=actor, config_overlay=overlay)
 
     assert result.success is True
     manager.test_connection.assert_awaited_once()
@@ -79,6 +82,8 @@ async def test_saved_connection_shared_mode_merges_stored_root_password():
         data_source_repo=repo,
         asset_repo=SimpleNamespace(db=MagicMock()),
     )
+    service.require_read_access_for_actor = AsyncMock()
+    actor = ActorContext(tenant_id=1, user_id=2, user_role="member")
 
     manager = AsyncMock()
     manager.__aenter__ = AsyncMock(return_value=manager)
@@ -96,7 +101,7 @@ async def test_saved_connection_shared_mode_merges_stored_root_password():
         "apps.shared.external_systems.data_source.service.get_db_manager_for_datasource",
         return_value=manager,
     ) as get_manager:
-        result = await service.test_saved_data_source_connection(9, config_overlay=overlay)
+        result = await service.test_saved_data_source_connection(9, actor=actor, config_overlay=overlay)
 
     assert result.success is True
     manager.test_connection.assert_awaited_once()
