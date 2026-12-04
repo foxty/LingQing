@@ -18,6 +18,7 @@ from apps.shared.user_workspace.domain import (
     ALLOWED_USER_WORKSPACE_SUFFIXES,
     DEFAULT_READ_MAX_BYTES,
     DEFAULT_WRITE_MAX_BYTES,
+    normalize_workspace_relative_path,
 )
 
 _DATA_ROOT_KEY = "data_root"
@@ -35,6 +36,36 @@ def test_path_traversal_rejected(tmp_path: Path) -> None:
     data_root = _data_root(tmp_path)
     with pytest.raises(ValueError, match="outside user workspace"):
         write_workspace_file(data_root, 1, 10, "../../escape.txt", "nope", **_AGENT_IO)
+
+
+def test_normalize_workspace_relative_path_rejects_parent_segments() -> None:
+    with pytest.raises(ValueError, match="stay within"):
+        normalize_workspace_relative_path("../user_50/secret.md")
+
+
+def test_same_prefix_sibling_user_workspace_escape_rejected(tmp_path: Path) -> None:
+    data_root = _data_root(tmp_path)
+    write_workspace_file(data_root, 1, 50, "secret.md", "TOP SECRET user 50", **_AGENT_IO)
+    with pytest.raises(ValueError, match="outside user workspace"):
+        read_workspace_file(
+            data_root,
+            1,
+            5,
+            "../user_50/secret.md",
+            max_bytes=DEFAULT_READ_MAX_BYTES,
+            allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+        )
+    with pytest.raises(ValueError, match="outside user workspace"):
+        write_workspace_file(data_root, 1, 5, "../user_50/evil.md", "pwned by user 5", **_AGENT_IO)
+    with pytest.raises(ValueError, match="outside user workspace"):
+        read_workspace_file(
+            data_root,
+            1,
+            5,
+            "../user_512/secret.md",
+            max_bytes=DEFAULT_READ_MAX_BYTES,
+            allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+        )
 
 
 def test_write_rejects_invalid_suffix(tmp_path: Path) -> None:

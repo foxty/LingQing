@@ -108,4 +108,7 @@ def normalize_workspace_relative_path(path: str) -> str:
     normalized = (path or "").strip().replace("\\", "/").lstrip("/")
     if not normalized:
         raise ValueError("path must be a non-empty relative path under the user workspace")
-    return normalized
+    parts = [part for part in normalized.split("/") if part and part != "."]
+    if ".." in parts:
+        raise ValueError("path must stay within the user workspace")
+    return "/".join(parts)
