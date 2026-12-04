@@ -57,7 +57,7 @@ class ChatTurnPrepareCompleteMixin:
         )
 
         tenant = await self.get_tenant_domain()
-        config = self._build_runtime_config(
+        config = await self._build_runtime_config(
             tenant=tenant,
             current_user=current_user,
             request=request,
@@ -117,7 +117,7 @@ class ChatTurnPrepareCompleteMixin:
                 await self._thread_runs().mark_run_running(run_id)
 
         if run_id:
-            config = self._build_runtime_config(
+            config = await self._build_runtime_config(
                 tenant=tenant,
                 current_user=current_user,
                 request=request,
@@ -178,7 +178,7 @@ class ChatTurnPrepareCompleteMixin:
         tenant = await self.get_tenant_domain()
         agent_graph, capability_profile = await self._get_agent_graph(agent_id, current_user)
 
-        config = self._build_runtime_config(
+        config = await self._build_runtime_config(
             tenant=tenant,
             current_user=current_user,
             request=request,

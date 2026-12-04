@@ -46,8 +46,8 @@ async def test_run_non_stream_turn_wires_ports_and_persists_run(committed_chat_s
 
     from apps.tenant_app_service.chat.turn_service import ChatTurnService
 
-    def _spy_build(self, *args, **kwargs):
-        config = original_build(self, *args, **kwargs)
+    async def _spy_build(self, *args, **kwargs):
+        config = await original_build(self, *args, **kwargs)
         if config.get("configurable", {}).get("run_id"):
             captured.append(config)
         return config

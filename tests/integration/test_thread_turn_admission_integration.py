@@ -334,7 +334,7 @@ async def test_prepare_chat_turn_rejects_while_run_in_progress(committed_chat_se
     service._convert_to_langchain_messages = lambda messages: messages
     service._inject_message_attachments = AsyncMock(side_effect=lambda lc_messages, **kwargs: lc_messages)
     service.get_tenant_domain = AsyncMock(return_value=MagicMock(config=MagicMock(to_dict=lambda: {})))
-    service._build_runtime_config = MagicMock(
+    service._build_runtime_config = AsyncMock(
         return_value={"configurable": {"thread_id": thread_id}},
     )
     service.create_thread_title_if_1st_message = AsyncMock(return_value=None)

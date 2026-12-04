@@ -6,6 +6,7 @@ from apps.shared.infra.db import models as db_models
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.auth.domain import UserAuthDomain, UserDomain, UserPreferences
 from apps.tenant_app_service.auth.schemas import (
+    AgentContextPreferencesDTO,
     ProfilePreferences,
     ProfileResponse,
 )
@@ -94,6 +95,14 @@ async def domain_user_to_profile_response(
         preferences=ProfilePreferences(
             timezone_iana=domain_user.preferences.timezone_iana,
             datetime_format=domain_user.preferences.datetime_format,
+            agent_context=AgentContextPreferencesDTO(
+                bio=domain_user.preferences.agent_context.bio
+                if domain_user.preferences.agent_context
+                else None,
+                agent_instructions=domain_user.preferences.agent_context.agent_instructions
+                if domain_user.preferences.agent_context
+                else None,
+            ),
         ),
     )
 

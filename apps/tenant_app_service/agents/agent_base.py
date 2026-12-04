@@ -46,7 +46,7 @@ from apps.tenant_app_service.agents.model_binding_manager import ModelBindingMan
 from apps.tenant_app_service.agents.ports.agent_run_port import AgentRunPort
 from apps.tenant_app_service.agents.ports.resolve_agent_run_port import resolve_agent_run_port
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
-from apps.tenant_app_service.agents.runtime_environment import build_runtime_environment_message
+from apps.tenant_app_service.agents.prompt.stack import build_ephemeral_system_messages
 from apps.tenant_app_service.agents.tool_executor import ToolExecutor
 
 _GraphDbT = TypeVar("_GraphDbT")
@@ -62,6 +62,7 @@ class AgentState(TypedDict):
     skill_state: NotRequired[SkillState]  # Skill runtime state
     tool_limit_blocked: NotRequired[bool]  # True after a tool hit its limit; one text-only LLM turn then stop
     run_cancelled: NotRequired[bool]  # User/agent run stop; route to save_messages
+    system_prompt_cache: NotRequired[dict[str, str]]  # Ephemeral system sections (see prompt/stack.py)
 
 
 class AgentBase(ABC):
@@ -267,33 +268,6 @@ class AgentBase(ABC):
 
         return {"messages": combined}
 
-    def _prepare_system_messages(
-        self,
-        runtime: AgentRuntimeContext,
-        loop_count: int,
-        loaded_skills: list[str],
-    ) -> List[SystemMessage]:
-        """Prepare system messages for LLM call.
-
-        Args:
-            runtime: Runtime context with tenant, user, agent info
-            loop_count: Current iteration count
-
-        Returns:
-            List of system messages (ephemeral, not saved to state)
-        """
-        # 1. Dynamic: system prompt scoped to tenant/user
-        full_prompt = self.agent_config.get_system_prompt(loaded_skills, runtime)
-        system_messages: list[SystemMessage] = []
-        if full_prompt:
-            system_messages.append(SystemMessage(content=full_prompt))
-
-        system_messages.append(
-            SystemMessage(content=build_runtime_environment_message(runtime))
-        )
-
-        return system_messages
-
     def _is_finalize_text_only(self, state: AgentState, loop_count: int | None = None) -> bool:
         """True when the next LLM turn must not bind tools (tool limit or max loop)."""
         current = loop_count if loop_count is not None else state.get("loop_count", 0)
@@ -348,7 +322,12 @@ class AgentBase(ABC):
         current_messages: list[BaseMessage],
     ) -> tuple[AIMessage, set[str], PromptContextStats, int]:
         """Prepare prompt, bind model, invoke LLM, and return response plus prep metadata."""
-        system_messages = self._prepare_system_messages(runtime, loop_count, loaded_skills)
+        system_messages = build_ephemeral_system_messages(
+            state=state,
+            agent_config=self.agent_config,
+            runtime=runtime,
+            loaded_skills=loaded_skills,
+        )
         finalize_message = self._finalize_system_message(state, loop_count)
         if finalize_message is not None:
             system_messages.append(finalize_message)
@@ -505,13 +484,16 @@ class AgentBase(ABC):
 
         if response:
             response = self._normalize_finalize_llm_response(response, state, loop_count)
-        return self._build_llm_call_state_update(
+        update = self._build_llm_call_state_update(
             current_messages=current_messages,
             removed_message_ids=removed_message_ids,
             response=response,
             loop_count=loop_count,
             skill_state=skill_state,
         )
+        if state.get("system_prompt_cache") is not None:
+            update["system_prompt_cache"] = state["system_prompt_cache"]
+        return update
 
     async def _tool_node(self, state: AgentState, config: RunnableConfig | None = None) -> dict:
         assert config is not None
@@ -773,7 +755,7 @@ class AgentBase(ABC):
         Run transcript persistence is delegated to ``AgentRunContextPort`` from config.
 
         Note: state["messages"] only contains conversation messages (not ephemeral system prompts).
-        Ephemeral system prompts are created in _prepare_messages and never added to state.
+        Ephemeral system prompts are built in ``llm_call`` via ``build_ephemeral_system_messages`` and never added to state.
 
         Args:
             state: Current agent state

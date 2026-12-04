@@ -215,8 +215,8 @@ async def test_hitl_pause_approve_resume_executes_tool(pg_async_db_session, samp
         resume_runtime_configs: list[dict] = []
         original_build = ChatTurnService._build_runtime_config
 
-        def _capture_resume_config(self, *args, **kwargs):
-            built = original_build(self, *args, **kwargs)
+        async def _capture_resume_config(self, *args, **kwargs):
+            built = await original_build(self, *args, **kwargs)
             if kwargs.get("skip_load_history"):
                 resume_runtime_configs.append(built)
             return built

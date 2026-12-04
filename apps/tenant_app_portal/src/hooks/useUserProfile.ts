@@ -54,6 +54,23 @@ export function useUserProfile() {
     }
   }
 
+  const handleUpdateAgentContext = async (payload: {
+    bio: string
+    agent_instructions: string
+  }) => {
+    try {
+      return await preferencesMutation.mutateAsync({
+        agent_context: {
+          bio: payload.bio.trim() || null,
+          agent_instructions: payload.agent_instructions.trim() || null,
+        },
+      })
+    } catch (err: unknown) {
+      const errorMsg = getApiErrorMessage(err, i18n.t('userProfile.agentContextUpdateFailed'))
+      throw new Error(errorMsg)
+    }
+  }
+
   const handleUpdateDateTimePreferences = async (payload: {
     timezone_iana: string
     datetime_format: string
@@ -83,7 +100,10 @@ export function useUserProfile() {
     : passwordMutation.error
       ? getApiErrorMessage(passwordMutation.error, i18n.t('userProfile.passwordChangeFailed'))
       : preferencesMutation.error
-        ? getApiErrorMessage(preferencesMutation.error, i18n.t('userProfile.dateTimeUpdateFailed'))
+        ? getApiErrorMessage(
+            preferencesMutation.error,
+            i18n.t('userProfile.dateTimeUpdateFailed')
+          )
         : null
 
   return {
@@ -93,5 +113,6 @@ export function useUserProfile() {
     fetchProfile,
     handleChangePassword,
     handleUpdateDateTimePreferences,
+    handleUpdateAgentContext,
   }
 }

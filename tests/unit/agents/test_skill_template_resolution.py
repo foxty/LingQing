@@ -67,8 +67,10 @@ class TestSkillTemplateResolution:
         assert "data-analyst" in names
         assert "dashboard-builder" in names
 
-    def test_system_prompt_for_skill_comes_from_skill_file(self, config_manager, mock_runtime):
-        prompt = config_manager.get_system_prompt(["data-analyst"], mock_runtime)
+    def test_loaded_skills_section_comes_from_skill_file(self, config_manager, mock_runtime):
+        from tests.unit.agents.prompt_test_utils import concat_agent_skill_system_text
+
+        prompt = concat_agent_skill_system_text(config_manager, ["data-analyst"], mock_runtime)
 
         assert "You operate as a **data analyst**" in prompt
         assert "## Responsibilities" in prompt

@@ -1,7 +1,9 @@
 """ChatTurnService wires agent harness ports when a run_id is present."""
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
+
+import pytest
 
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter import ChatAgentRunPort
@@ -31,9 +33,19 @@ def _minimal_turn_inputs(*, run_id: str | None = None):
     return service, tenant, user, request, db, run_id
 
 
-def test_build_runtime_config_without_run_id_omits_harness_ports():
+@pytest.fixture(autouse=True)
+def _mock_user_repo():
+    with patch(
+        "apps.tenant_app_service.auth.repository.UserRepository"
+    ) as repo_cls:
+        repo_cls.return_value.get_by_id_and_tenant = AsyncMock(return_value=None)
+        yield
+
+
+@pytest.mark.asyncio
+async def test_build_runtime_config_without_run_id_omits_harness_ports():
     service, tenant, user, request, db, _ = _minimal_turn_inputs(run_id=None)
-    config = service._build_runtime_config(
+    config = await service._build_runtime_config(
         tenant,
         user,
         request,
@@ -48,10 +60,11 @@ def test_build_runtime_config_without_run_id_omits_harness_ports():
     assert "agent_run_port" not in configurable
 
 
-def test_build_runtime_config_with_run_id_injects_chat_adapters():
+@pytest.mark.asyncio
+async def test_build_runtime_config_with_run_id_injects_chat_adapters():
     run_id = str(uuid4())
     service, tenant, user, request, db, _ = _minimal_turn_inputs(run_id=run_id)
-    config = service._build_runtime_config(
+    config = await service._build_runtime_config(
         tenant,
         user,
         request,
@@ -69,10 +82,11 @@ def test_build_runtime_config_with_run_id_injects_chat_adapters():
     assert configurable["thread_id"] == run_id
 
 
-def test_build_runtime_config_skip_load_history_flag():
+@pytest.mark.asyncio
+async def test_build_runtime_config_skip_load_history_flag():
     service, tenant, user, request, db, _ = _minimal_turn_inputs()
     run_id = str(uuid4())
-    config = service._build_runtime_config(
+    config = await service._build_runtime_config(
         tenant,
         user,
         request,

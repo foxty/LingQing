@@ -38,8 +38,15 @@ export interface ProfileResponse {
   preferences: {
     timezone_iana: string | null
     datetime_format?: string | null
+    agent_context?: {
+      bio?: string | null
+      agent_instructions?: string | null
+    }
   }
 }
+
+export const AGENT_CONTEXT_BIO_MAX_CHARS = 1000
+export const AGENT_CONTEXT_INSTRUCTIONS_MAX_CHARS = 2000
 
 export interface ChangePasswordData {
   oldPassword: string
@@ -50,6 +57,10 @@ export interface ChangePasswordData {
 export interface UpdateProfilePreferencesRequest {
   timezone_iana?: string | null
   datetime_format?: string | null
+  agent_context?: {
+    bio?: string | null
+    agent_instructions?: string | null
+  }
 }
 
 // ============================================================================

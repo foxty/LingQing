@@ -278,17 +278,13 @@ class UserRepository(BaseRepository[User]):
         return user
 
     async def update_preferences(self, user_id: int, preferences_patch: dict) -> User | None:
-        """Update user preferences with a shallow merge."""
+        """Replace ``users.preferences`` with the merged document from the auth service."""
         result = await self.db.execute(select(User).where(User.id == user_id))
         user = result.scalar_one_or_none()
         if not user:
             return None
 
-        current_preferences = user.preferences if isinstance(user.preferences, dict) else {}
-        user.preferences = {
-            **current_preferences,
-            **preferences_patch,
-        }
+        user.preferences = dict(preferences_patch)
         await self.db.flush()
         return user
 
