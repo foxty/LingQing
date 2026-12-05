@@ -150,6 +150,71 @@ def test_build_connector_absolute_url_blocks_url_override():
         build_connector_absolute_url("https://example.com/", "http://169.254.169.254/x")
 
 
+@pytest.mark.parametrize(
+    "path_template",
+    [
+        "/users/../admin",
+        "/../../admin",
+        "/users/%2e%2e/admin",
+        "/users/%2E%2E/admin",
+    ],
+)
+def test_assert_connector_relative_path_rejects_dot_segments(path_template: str):
+    with pytest.raises(ValidationError):
+        assert_connector_relative_path(path_template, field="path_template")
+
+
+@pytest.mark.asyncio
+async def test_add_manual_operation_rejects_dot_dot_path_template(async_db_session):
+    tenant_user = await _seed_tenant_user(async_db_session)
+    service = ApiConnectorService(tenant_id=tenant_user["tenant"].id, db_session=async_db_session)
+    actor = tenant_user["actor"]
+    connector = await service.create_connector(
+        owner_id=tenant_user["user"].id,
+        name="dotdot-path-template",
+        description=None,
+        base_url="https://8.8.8.8",
+        auth_type="none",
+        auth_config={},
+        rate_policy=None,
+        schema_source_type="manual",
+        schema_source_url=None,
+    )
+    with pytest.raises(ValidationError):
+        await service.add_manual_operation_for_actor(
+            connector_id=connector.id,
+            actor=actor,
+            method="GET",
+            path_template="/users/../admin",
+            operation_id="evil",
+            summary="evil",
+            description=None,
+            tags=[],
+            request_schema={"type": "object"},
+            response_schema={"type": "object"},
+        )
+
+
+def test_render_path_rejects_traversal_in_path_parameter():
+    with pytest.raises(ValidationError):
+        ApiConnectorExecutionService._render_path(
+            "/users/{id}",
+            {"id": "../../admin/delete"},
+        )
+
+
+def test_build_connector_absolute_url_rejects_escape_after_normalization():
+    base = "https://api.partner.example/api/v1"
+    with pytest.raises(ValidationError):
+        build_connector_absolute_url(base, "users/../../admin/delete")
+
+
+def test_build_connector_absolute_url_legal_path_unchanged():
+    base = "https://api.partner.example/api/v1"
+    url = build_connector_absolute_url(base, "/users/7")
+    assert url == "https://api.partner.example/api/v1/users/7"
+
+
 @pytest.mark.asyncio
 async def test_send_http_request_does_not_follow_redirects(monkeypatch):
     recorded: dict[str, object] = {}
