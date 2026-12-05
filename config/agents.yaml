@@ -56,11 +56,9 @@ platform:
       limit: 20
     list_user_workspace_files:
       limit: 15
-      result_retention: long_lived
       cacheable: true
     grep_user_workspace:
       limit: 15
-      result_retention: long_lived
       cacheable: true
     read_user_workspace_file:
       limit: 20
@@ -79,46 +77,63 @@ platform:
         - read_user_workspace_file
         - grep_user_workspace
     load_skill:
-      limit: 10
+      limit: 15
     read_skill_file:
-      limit: 10
+      limit: 15
       result_retention: long_lived
       cacheable: true
     search_documents:
-      limit: 10
+      limit: 12
       cacheable: true
     retrieve_resource_context:
-      limit: 10
+      limit: 15
       cacheable: true
     search_apis:
-      limit: 10
+      limit: 12
       cacheable: true
     get_api_connector_info:
-      limit: 5
-      cacheable: true
-    get_api_operation_detail:
       limit: 10
       cacheable: true
+    get_api_operation_detail:
+      limit: 20
+      result_retention: long_lived
+      cacheable: true
     call_external_api:
-      limit: 15
+      limit: 30
     create_report:
       limit: 5
+      cache_invalidates:
+        - get_report
     get_report:
       limit: 5
+      cacheable: true
     update_report:
       limit: 5
+      cache_invalidates:
+        - get_report
     list_scheduled_tasks:
       limit: 5
+      cacheable: true
     get_scheduled_task:
       limit: 5
+      cacheable: true
     schedule_task:
       limit: 3
+      cache_invalidates:
+        - list_scheduled_tasks
+        - get_scheduled_task
     update_scheduled_task:
       limit: 3
+      cache_invalidates:
+        - list_scheduled_tasks
+        - get_scheduled_task
     cancel_scheduled_task:
       limit: 3
       hitl:
         mode: always
+      cache_invalidates:
+        - list_scheduled_tasks
+        - get_scheduled_task
 system_agents:
   agent_one:
     agent_id: -1

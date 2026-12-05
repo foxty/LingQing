@@ -24,11 +24,17 @@ def test_production_agents_yaml_platform_tool_specs():
 
 
 def test_load_agent_one_materializes_tool_limits():
-    loader = AgentConfigLoader()
+    config_path = Path(__file__).resolve().parents[3] / "config" / "agents.yaml"
+    loader = AgentConfigLoader(config_path=str(config_path))
+    platform_specs = loader.get_platform_tool_specs()
     config = loader.materialize_system_agent_document(loader.get_system_agent_config(-1) or {})
     by_name = {item["name"]: item for item in config.get("default_tools", [])}
-    assert by_name["search_documents"]["limit"] == 10
-    assert by_name["retrieve_resource_context"]["limit"] == 10
-    assert by_name["run_bash_script"]["limit"] == 20
-    assert by_name["read_user_workspace_file"]["limit"] == 20
-    assert "list_user_workspace_files" in by_name
+
+    for tool_name, materialized in by_name.items():
+        platform = platform_specs.get(tool_name) or {}
+        if "limit" in platform:
+            assert materialized["limit"] == platform["limit"], tool_name
+        if "cacheable" in platform:
+            assert materialized["cacheable"] is platform["cacheable"], tool_name
+        if "result_retention" in platform:
+            assert materialized["result_retention"] == platform["result_retention"], tool_name
