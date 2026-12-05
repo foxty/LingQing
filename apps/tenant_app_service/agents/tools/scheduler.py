@@ -21,11 +21,15 @@ from apps.shared.tasks.domain import (
     TASK_TYPE_AGENT_RUN,
     TASK_TYPE_LIVEAPP_JOB,
     TASK_TYPE_SKILL_CALL,
-    LiveAppJobTaskConfig,
     ScheduledTaskScheduleType,
-    SkillCallTaskConfig,
     TaskConfig,
     normalize_agent_run_task_config,
+)
+from apps.shared.tasks.sandbox_task_validation import (
+    normalize_skill_call_task_config,
+    preflight_liveapp_job_task_config,
+    validate_liveapp_job_task_config_values,
+    validate_skill_call_task_config_values,
 )
 from apps.shared.tasks.scheduling import compute_next_run_at, normalize_schedule_spec
 from apps.shared.tasks.service import ScheduledTaskService
@@ -97,13 +101,9 @@ class ScheduleTaskSchema(BaseModel):
 
         # Validate task_config has required fields based on task_type
         if self.task_type == TASK_TYPE_SKILL_CALL:
-            if not self.task_config.get("skill_id"):
-                raise ValueError("task_config must include 'skill_id' for skill_call tasks")
+            validate_skill_call_task_config_values(self.task_config)
         elif self.task_type == TASK_TYPE_LIVEAPP_JOB:
-            required_keys = ["app_id", "job_name", "entrypoint"]
-            missing = [k for k in required_keys if k not in self.task_config]
-            if missing:
-                raise ValueError(f"task_config missing required keys for liveapp_job: {missing}")
+            validate_liveapp_job_task_config_values(self.task_config)
         elif self.task_type == TASK_TYPE_AGENT_RUN:
             # Agent run tasks can auto-fill from runtime context if not provided
             pass
@@ -165,16 +165,12 @@ class UpdateScheduledTaskSchema(BaseModel):
     def _validate_cross_fields(self):
         if self.schedule_type is not None and self.schedule_spec is None:
             raise ValueError("schedule_spec is required when changing schedule_type")
-        # Validate task_config based on task_type if provided
-        if self.task_type is not None and self.task_config is not None:
-            if self.task_type == TASK_TYPE_SKILL_CALL:
-                if not self.task_config.get("skill_id"):
-                    raise ValueError("task_config must include 'skill_id' for skill_call tasks")
-            elif self.task_type == TASK_TYPE_LIVEAPP_JOB:
-                required_keys = ["app_id", "job_name", "entrypoint"]
-                missing = [k for k in required_keys if k not in self.task_config]
-                if missing:
-                    raise ValueError(f"task_config missing required keys for liveapp_job: {missing}")
+        if self.task_config is not None:
+            effective_type = self.task_type
+            if effective_type == TASK_TYPE_SKILL_CALL:
+                validate_skill_call_task_config_values(self.task_config)
+            elif effective_type == TASK_TYPE_LIVEAPP_JOB:
+                validate_liveapp_job_task_config_values(self.task_config)
         if (
             self.task_description is None
             and self.task_type is None
@@ -319,31 +315,18 @@ async def schedule_task(
 
         # Determine execution parameters based on task_type
         if task_type == TASK_TYPE_SKILL_CALL:
+            try:
+                resolved_task_config = normalize_skill_call_task_config(config_dict)
+            except ValueError as exc:
+                return ToolResult.error_result(str(exc), code="SCHEDULE_VALIDATION_ERROR")
             resolved_task_type = TASK_TYPE_SKILL_CALL
             resolved_execution_mode = EXECUTION_MODE_SANDBOX
-            resolved_task_config: SkillCallTaskConfig = {
-                "skill_id": config_dict.get("skill_id", ""),
-                "entrypoint": config_dict.get("entrypoint", ""),
-            }
             input_params = config_dict.get("input_params")
         elif task_type == TASK_TYPE_LIVEAPP_JOB:
-            # Validate required liveapp job parameters from task_config
-            required_keys = ["app_id", "job_name", "entrypoint"]
-            missing = [k for k in required_keys if k not in config_dict]
-            if missing:
-                return ToolResult.error_result(
-                    f"task_config missing required keys for liveapp_job: {missing}",
-                    code="LIVEAPP_JOB_MISSING_PARAMS",
-                )
             resolved_task_type = TASK_TYPE_LIVEAPP_JOB
             resolved_execution_mode = EXECUTION_MODE_SANDBOX
-            resolved_task_config: LiveAppJobTaskConfig = {
-                "app_id": config_dict["app_id"],
-                "job_name": config_dict["job_name"],
-                "entrypoint": config_dict["entrypoint"],
-                "environment": config_dict.get("environment", "prod"),
-            }
             input_params = config_dict.get("input_params")
+            resolved_task_config = None  # set after app access preflight
         else:
             # Default to agent_run (internal execution)
             resolved_task_type = TASK_TYPE_AGENT_RUN
@@ -368,14 +351,14 @@ async def schedule_task(
             if denied:
                 return denied
 
+            actor = ActorContext(
+                tenant_id=runtime.user.tenant_id,
+                user_id=runtime.user.user_id,
+                user_role=runtime.user.role,
+            )
             if resolved_task_type == TASK_TYPE_AGENT_RUN:
                 from apps.tenant_app_service.agents.agent_run_preflight import preflight_agent_run_task_config
 
-                actor = ActorContext(
-                    tenant_id=runtime.user.tenant_id,
-                    user_id=runtime.user.user_id,
-                    user_role=runtime.user.role,
-                )
                 try:
                     await preflight_agent_run_task_config(
                         db_session,
@@ -385,6 +368,18 @@ async def schedule_task(
                     )
                 except ValidationError as exc:
                     return ToolResult.error_result(str(exc), code="AGENT_RUN_PREFLIGHT_FAILED")
+            elif resolved_task_type == TASK_TYPE_LIVEAPP_JOB:
+                try:
+                    resolved_task_config = await preflight_liveapp_job_task_config(
+                        db_session,
+                        tenant_id=runtime.user.tenant_id,
+                        actor=actor,
+                        task_config=config_dict,
+                    )
+                except ValidationError as exc:
+                    return ToolResult.error_result(exc.message, code="LIVEAPP_JOB_ACCESS_DENIED")
+                except ValueError as exc:
+                    return ToolResult.error_result(str(exc), code="SCHEDULE_VALIDATION_ERROR")
 
             service = ScheduledTaskService.create(
                 tenant_id=runtime.user.tenant_id,
@@ -544,6 +539,7 @@ async def update_scheduled_task(
             merged_task_config = dict(task.task_config or {})
             if task_config is not None:
                 merged_task_config.update(task_config)
+            actor = _actor_ctx(runtime)
             if effective_task_type == TASK_TYPE_AGENT_RUN:
                 from apps.tenant_app_service.agents.agent_run_preflight import preflight_agent_run_task_config
 
@@ -551,11 +547,28 @@ async def update_scheduled_task(
                     await preflight_agent_run_task_config(
                         db_session,
                         tenant_id=runtime.user.tenant_id,
-                        actor=_actor_ctx(runtime),
+                        actor=actor,
                         task_config=merged_task_config,
                     )
                 except ValidationError as exc:
                     return ToolResult.error_result(str(exc), code="AGENT_RUN_PREFLIGHT_FAILED")
+            elif effective_task_type == TASK_TYPE_LIVEAPP_JOB:
+                try:
+                    await preflight_liveapp_job_task_config(
+                        db_session,
+                        tenant_id=runtime.user.tenant_id,
+                        actor=actor,
+                        task_config=merged_task_config,
+                    )
+                except ValidationError as exc:
+                    return ToolResult.error_result(exc.message, code="LIVEAPP_JOB_ACCESS_DENIED")
+                except ValueError as exc:
+                    return ToolResult.error_result(str(exc), code="SCHEDULE_VALIDATION_ERROR")
+            elif effective_task_type == TASK_TYPE_SKILL_CALL and task_config is not None:
+                try:
+                    normalize_skill_call_task_config(merged_task_config)
+                except ValueError as exc:
+                    return ToolResult.error_result(str(exc), code="SCHEDULE_VALIDATION_ERROR")
 
             task = await service.update_task_for_actor(
                 task_id=task_id,

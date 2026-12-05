@@ -478,7 +478,7 @@ class ScheduledTaskExecutionService:
         if extra_runtime_context and "app_id" in extra_runtime_context:
             app_id = extra_runtime_context.get("app_id")
             environment = extra_runtime_context.get("environment", "prod")
-            app_root_subpath = live_app_env_mount_subpath(task.tenant_id, app_id, environment)
+            app_root_subpath = live_app_env_mount_subpath(task.tenant_id, int(app_id), str(environment))
             working_dir = "/app_root"
             logger.info(
                 "[SANDBOX] Mounting app workspace: app_id=%s environment=%s app_root_subpath=%s",
@@ -684,12 +684,14 @@ class ScheduledTaskExecutionService:
         from apps.shared.infra.live_app_sdk import bootstrap_python_sdk
         from apps.shared.live_app.repository import LiveAppRepository
         from apps.shared.live_app.workspace import get_app_path
+        from apps.shared.tasks.sandbox_task_validation import normalize_liveapp_job_task_config
 
         task_config: LiveAppJobTaskConfig = task.task_config
-        app_id = task_config["app_id"]
-        job_name = task_config["job_name"]
-        entrypoint = task_config["entrypoint"]
-        environment = task_config.get("environment", "prod")
+        validated = normalize_liveapp_job_task_config(dict(task_config))
+        app_id = validated["app_id"]
+        job_name = validated["job_name"]
+        entrypoint = validated["entrypoint"]
+        environment = validated["environment"]
 
         # Ensure SDK is bootstrapped for this environment before job execution.
         # This is a defensive check: SDK should have been copied during app creation,
