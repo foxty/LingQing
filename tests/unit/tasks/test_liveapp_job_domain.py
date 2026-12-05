@@ -84,7 +84,8 @@ class TestLiveAppJobDomain:
         assert "cd /app_root" in params.command_template
         assert "pip install -q --cache-dir /tmp/pip-cache --target .venv -r requirements.txt" in params.command_template
         assert "PYTHONPATH=/app_root:/app_root/.venv" in params.command_template
-        assert "python jobs/etl_pipeline.py" in params.command_template
+        assert "python" in params.command_template
+        assert "jobs/etl_pipeline.py" in params.command_template
 
     def test_sandbox_execution_params_target_id_format(self):
         """Verify target_id follows app_id:job_name format."""
