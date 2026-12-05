@@ -1,0 +1,191 @@
+pack_id: intercom
+version: 1.0.0
+
+agent_instructions: |
+  Use this connector to read Intercom contacts, conversations, companies, and tickets for the
+  connected workspace. Start with intercom_identify_admin (/me) to confirm workspace region and
+  admin context. Prefer intercom_search_contacts with a tight query before listing by ID; for
+  conversations use intercom_list_conversations with small per_page (15–30) and pagination cursors
+  only when needed. Set the Intercom app API version to 2.18 in Developer Hub (or pass
+  Intercom-Version on calls when the tool supports extra headers). Permissions are fixed at
+  install time in Intercom Developer Hub — match read scopes to the bundled read-only operations.
+  EU workspaces use base_url https://api.eu.intercom.io and authorize
+  https://app.eu.intercom.com/oauth; AU uses https://api.au.intercom.io and
+  https://app.au.intercom.com/oauth. Do not reply, create, or update resources via this pack.
+  On 401, ask the user to reconnect; on 403, explain missing Developer Hub permissions.
+
+connector:
+  name: Intercom
+  description: Read contacts, conversations, and tickets with OAuth to the connected workspace.
+  base_url: https://api.intercom.io
+  base_url_overridable: true
+  credential_mode: user
+  auth_type: oauth2
+
+oauth:
+  authorize_url: https://app.intercom.com/oauth
+  token_url: https://api.intercom.io/auth/eagle/token
+  scopes: []
+
+execution_rules:
+  default_request_encoding: json
+
+operations:
+  - method: GET
+    path: /me
+    operation_id: intercom_identify_admin
+    summary: Identify the admin and workspace tied to the access token.
+    request_schema:
+      type: object
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /contacts
+    operation_id: intercom_list_contacts
+    summary: List contacts (paginate with per_page and starting_after).
+    request_schema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            per_page: { type: integer, minimum: 1, maximum: 150 }
+            starting_after: { type: string }
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /contacts/{contact_id}
+    operation_id: intercom_get_contact
+    summary: Get one contact by Intercom contact ID.
+    request_schema:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: object
+          required: [contact_id]
+          properties:
+            contact_id: { type: string }
+    response_schema:
+      type: object
+
+  - method: POST
+    path: /contacts/search
+    operation_id: intercom_search_contacts
+    summary: Search contacts with a structured query (prefer over unfiltered list).
+    request_schema:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: object
+                  additionalProperties: true
+                pagination:
+                  type: object
+                  additionalProperties: true
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /conversations
+    operation_id: intercom_list_conversations
+    summary: List conversations (paginate with per_page and starting_after).
+    request_schema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            per_page: { type: integer, minimum: 1, maximum: 150 }
+            starting_after: { type: string }
+            display_as: { type: string, enum: [plaintext, html] }
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /conversations/{conversation_id}
+    operation_id: intercom_get_conversation
+    summary: Get one conversation by ID including message parts.
+    request_schema:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: object
+          required: [conversation_id]
+          properties:
+            conversation_id: { type: string }
+        query:
+          type: object
+          properties:
+            display_as: { type: string, enum: [plaintext, html] }
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /companies
+    operation_id: intercom_list_companies
+    summary: List companies (paginate with per_page and starting_after).
+    request_schema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            per_page: { type: integer, minimum: 1, maximum: 150 }
+            starting_after: { type: string }
+            tag_id: { type: string }
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /companies/{company_id}
+    operation_id: intercom_get_company
+    summary: Get one company by Intercom company ID.
+    request_schema:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: object
+          required: [company_id]
+          properties:
+            company_id: { type: string }
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /tickets
+    operation_id: intercom_list_tickets
+    summary: List tickets (paginate with per_page and starting_after).
+    request_schema:
+      type: object
+      properties:
+        query:
+          type: object
+          properties:
+            per_page: { type: integer, minimum: 1, maximum: 150 }
+            starting_after: { type: string }
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /tickets/{ticket_id}
+    operation_id: intercom_get_ticket
+    summary: Get one ticket by ID.
+    request_schema:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: object
+          required: [ticket_id]
+          properties:
+            ticket_id: { type: string }
+    response_schema:
+      type: object

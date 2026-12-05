@@ -10,6 +10,7 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
 from apps.shared.common.domain.actor import ActorContext
+from apps.shared.external_systems.api_connector.agent_hints import call_external_api_client_error_hint
 from apps.shared.external_systems.api_connector.schemas import ApiOperationCallParameters
 from apps.shared.external_systems.application.wiring import api_connector_execution_service
 from apps.shared.infra.db.session import app_db_session
@@ -250,6 +251,8 @@ async def call_external_api(
     ``count``, ``limit``, ``maxResults``, ``pageSize``, or reduced ``expand`` when supported.
     Large bodies are shaped into valid JSON under a size budget (status ``partial`` when
     truncated). If ``body_truncated`` is true, reduce page size instead of retrying the same call.
+    On 4xx failures the tool error includes a short hint to verify schema and connector guidance
+    before retrying.
     """
     try:
         runtime, actor, allowed_ids = _runtime_actor(config)
@@ -275,9 +278,11 @@ async def call_external_api(
             parameters=parameters or ApiOperationCallParameters(),
         )
         if result.error:
+            hint = call_external_api_client_error_hint(status_code=result.status_code)
             return ToolResult.error_result(
                 result.error,
                 code="API_CONNECTOR_CALL_FAILED",
+                hint=hint,
                 metadata={
                     "status_code": result.status_code,
                     "elapsed_ms": result.elapsed_ms,

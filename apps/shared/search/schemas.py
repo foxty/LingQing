@@ -175,6 +175,10 @@ class ApiConnectorSearchResult(BaseModel):
     operation_uid: str
     connector_id: int
     connector_name: str | None = None
+    connector_description: str | None = None
+    connector_base_url: str | None = None
+    connector_credential_mode: str | None = None
+    connector_has_agent_instructions: bool = False
     method: str
     path_template: str
     operation_id: int = Field(..., description="ApiOperationIndex.id (internal DB primary key)")

@@ -246,9 +246,26 @@ class SearchService(TenantAwareService):
             contents=contents,
         )
 
+    @staticmethod
+    def _api_connector_fields_from_orm(conn: ApiConnector) -> dict[str, Any]:
+        """Map infra ApiConnector ORM row into ApiConnectorSearchResult connector fields."""
+        instructions = (conn.agent_instructions or "").strip()
+        return {
+            "connector_name": conn.name,
+            "connector_description": conn.description,
+            "connector_base_url": conn.base_url,
+            "connector_credential_mode": conn.credential_mode,
+            "connector_has_agent_instructions": bool(instructions),
+        }
+
     def _api_connector_to_item(self, result: ApiConnectorSearchResult) -> SearchResultItem:
+        from apps.shared.external_systems.api_connector.agent_hints import api_search_result_hints
+
         snippet = result.summary or result.description or f"{result.method} {result.path_template}"
         title = f"{result.method} {result.path_template}"
+        hints = api_search_result_hints(
+            has_agent_instructions=result.connector_has_agent_instructions,
+        )
         return SearchResultItem(
             resource_type=RESOURCE_TYPE_API_CONNECTOR,
             resource_id=result.operation_id,
@@ -258,14 +275,20 @@ class SearchService(TenantAwareService):
             snippet=snippet,
             contents=[
                 {
+                    "operation_id": result.operation_id,
                     "operation_uid": result.operation_uid,
                     "connector_id": result.connector_id,
                     "connector_name": result.connector_name,
+                    "connector_description": result.connector_description,
+                    "connector_base_url": result.connector_base_url,
+                    "connector_credential_mode": result.connector_credential_mode,
+                    "connector_has_agent_instructions": result.connector_has_agent_instructions,
                     "method": result.method,
                     "path_template": result.path_template,
                     "summary": result.summary,
                     "description": result.description,
                     "tags": result.tags,
+                    "hints": hints,
                 }
             ],
         )
@@ -746,17 +769,17 @@ class SearchService(TenantAwareService):
             self.tenant_id,
             authz_filter.clause if authz_filter is not None and not authz_filter.allow_all else None,
         )
-        conn_map = {c.id: c.name for c in conns}
+        conn_by_id = {c.id: c for c in conns}
 
         results = []
         for r in rows:
-            if r.connector_id not in conn_map:
+            conn = conn_by_id.get(r.connector_id)
+            if conn is None:
                 continue
             results.append(
                 ApiConnectorSearchResult(
                     operation_uid=r.operation_uid,
                     connector_id=r.connector_id,
-                    connector_name=conn_map.get(r.connector_id),
                     method=r.method,
                     path_template=r.path_template,
                     operation_id=r.id,
@@ -765,6 +788,7 @@ class SearchService(TenantAwareService):
                     tags=r.tags or [],
                     rrf_score=rank_map.get(r.id, 0),
                     source="fts",
+                    **self._api_connector_fields_from_orm(conn),
                 )
             )
         return results
@@ -804,17 +828,17 @@ class SearchService(TenantAwareService):
             self.tenant_id,
             authz_filter.clause if authz_filter is not None and not authz_filter.allow_all else None,
         )
-        conn_map = {c.id: c.name for c in conns}
+        conn_by_id = {c.id: c for c in conns}
 
         results = []
         for r in rows:
-            if r.connector_id not in conn_map:
+            conn = conn_by_id.get(r.connector_id)
+            if conn is None:
                 continue
             results.append(
                 ApiConnectorSearchResult(
                     operation_uid=r.operation_uid,
                     connector_id=r.connector_id,
-                    connector_name=conn_map.get(r.connector_id),
                     method=r.method,
                     path_template=r.path_template,
                     operation_id=r.id,
@@ -822,6 +846,7 @@ class SearchService(TenantAwareService):
                     description=r.description,
                     tags=r.tags or [],
                     source="vector",
+                    **self._api_connector_fields_from_orm(conn),
                 )
             )
         return results

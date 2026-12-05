@@ -1,14 +1,20 @@
 pack_id: google-calendar-user
-version: 1.0.0
+version: 1.1.0
 
 agent_instructions: |
-  Use this connector to read Google Calendar events and calendar lists for the connected user.
-  Start with users.calendarList.list or events on ``primary`` for the default calendar; narrow
-  with timeMin/timeMax and q when answering date-range questions. Use singleEvents=true and
-  orderBy=startTime for agenda-style answers. Keep maxResults around 20–50 per call. Do not
-  create, update, invite, or delete events; bundled operations are read-only. On 403/404,
-  explain calendar sharing and visibility; on missing or expired credentials, ask the user to
-  connect or reconnect this connector.
+  Use this connector to read Google Calendar events, calendar lists, and free/busy blocks for
+  the connected user. For personal agendas, start with calendarList or events on ``primary``;
+  narrow with timeMin/timeMax and q. Use singleEvents=true and orderBy=startTime; keep
+  maxResults around 20–50 per call.
+  For meeting-room availability, prefer google_calendar_query_freebusy (POST /freeBusy): pass
+  RFC3339 timeMin/timeMax, timeZone (e.g. Asia/Hong_Kong), and items with resource calendar IDs
+  (often ``*@resource.calendar.google.com``). Busy intervals are occupied; gaps in the window are
+  free. Batch up to roughly 50 rooms per request. Room resources often do not appear in
+  calendarList; use IDs from the user or internal docs—do not assume list will discover rooms.
+  Use events.list on a room calendar only when you already have reader access and freebusy is
+  insufficient. calendar.readonly covers freebusy; no extra OAuth scope is required for that op.
+  Do not create, update, invite, or delete events. On 403/404, explain calendar sharing
+  (freeBusyReader vs reader) and visibility; on missing credentials, ask to connect or reconnect.
 
 connector:
   name: Google Calendar
@@ -112,5 +118,36 @@ operations:
           type: object
           properties:
             timeZone: { type: string }
+    response_schema:
+      type: object
+
+  - method: POST
+    path: /freeBusy
+    operation_id: google_calendar_query_freebusy
+    summary: Query busy intervals for one or more calendars (meeting rooms, resources) without event titles.
+    description: |
+      Use for room availability. Items need calendar IDs the user can see at least as freeBusyReader.
+    request_schema:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [timeMin, timeMax, items]
+              properties:
+                timeMin: { type: string, format: date-time }
+                timeMax: { type: string, format: date-time }
+                timeZone: { type: string }
+                groupExpansionMax: { type: integer, minimum: 0 }
+                calendarExpansionMax: { type: integer, minimum: 0 }
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [id]
+                    properties:
+                      id: { type: string }
     response_schema:
       type: object

@@ -1,0 +1,96 @@
+pack_id: google-workspace-directory
+version: 1.0.0
+
+agent_instructions: |
+  Use this connector for Google Workspace Admin SDK Directory — calendar resources (meeting rooms)
+  and buildings. Connect with a Workspace administrator account (or delegated admin with resource
+  read). Use customer path ``my_customer`` for the installing account's domain unless you have a
+  specific customer ID. List or search calendar resources with query filters such as
+  ``resourceCategory=CONFERENCE_ROOM``, ``buildingId=…``, or ``generatedResourceName:RoomName*``.
+  Use ``resourceEmail`` from results as the calendar ID for google_calendar_query_freebusy on the
+  Google Calendar connector. List buildings first when you need buildingId for a site. Read-only;
+  do not create or update resources. On 403, explain that Directory APIs require admin privileges,
+  not a standard employee OAuth token.
+
+connector:
+  name: Google Workspace Directory
+  description: List meeting rooms and buildings via Admin SDK Directory (admin OAuth).
+  base_url: https://admin.googleapis.com/admin/directory/v1
+  credential_mode: user
+  auth_type: oauth2
+
+oauth:
+  authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+  token_url: https://oauth2.googleapis.com/token
+  scope_param: scope
+  extra_authorize_params:
+    access_type: offline
+    prompt: consent
+  scopes:
+    # Buildings list/get use the same scope as calendar resources (no separate buildings scope).
+    - https://www.googleapis.com/auth/admin.directory.resource.calendar.readonly
+
+execution_rules:
+  default_request_encoding: json
+
+operations:
+  - method: GET
+    path: /customer/{customer}/resources/calendars
+    operation_id: google_workspace_directory_list_calendar_resources
+    summary: List calendar resources (meeting rooms); filter with query (buildingId, name, category).
+    request_schema:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: object
+          required: [customer]
+          properties:
+            customer: { type: string, description: "Use my_customer for the connected admin domain." }
+        query:
+          type: object
+          properties:
+            maxResults: { type: integer, minimum: 1, maximum: 500 }
+            pageToken: { type: string }
+            orderBy: { type: string }
+            query: { type: string }
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /customer/{customer}/resources/calendars/{calendarResourceId}
+    operation_id: google_workspace_directory_get_calendar_resource
+    summary: Get one calendar resource (room) by resource ID.
+    request_schema:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: object
+          required: [customer, calendarResourceId]
+          properties:
+            customer: { type: string }
+            calendarResourceId: { type: string }
+    response_schema:
+      type: object
+
+  - method: GET
+    path: /customer/{customer}/resources/buildings
+    operation_id: google_workspace_directory_list_buildings
+    summary: List buildings (sites) for filtering rooms by buildingId.
+    request_schema:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: object
+          required: [customer]
+          properties:
+            customer: { type: string }
+        query:
+          type: object
+          properties:
+            maxResults: { type: integer, minimum: 1, maximum: 500 }
+            pageToken: { type: string }
+    response_schema:
+      type: object

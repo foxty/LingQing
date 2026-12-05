@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 import aiohttp
 
@@ -14,6 +14,14 @@ from apps.shared.infra.oauth.models import OAuthTokenEndpointConfig, OAuthTokenS
 
 # monday.com oauth_ms token responses ship a single CSP header ~11.3 KiB (measured 2025-12); aiohttp default is 8190.
 _OAUTH_TOKEN_HTTP_MAX_HEADER_BYTES = 16_384
+_INTERCOM_EAGLE_TOKEN_PATH = "/auth/eagle/token"
+
+
+def _is_intercom_eagle_token_url(token_url: str) -> bool:
+    parts = urlsplit(token_url) if "://" in token_url else None
+    if parts is None:
+        return False
+    return parts.path.rstrip("/") == _INTERCOM_EAGLE_TOKEN_PATH
 
 
 def _clip_oauth_error_text(value: str, *, max_len: int = 240) -> str:
@@ -42,12 +50,16 @@ class OAuth2TokenClient:
         code_verifier: str,
         redirect_uri: str,
     ) -> OAuthTokenSet:
-        data = {
-            "grant_type": "authorization_code",
-            "code": code,
-            "code_verifier": code_verifier,
-            "redirect_uri": redirect_uri,
-        }
+        if _is_intercom_eagle_token_url(config.token_url):
+            # https://developers.intercom.com/docs/.../setting-up-oauth — code + client credentials only.
+            data = {"code": code}
+        else:
+            data = {
+                "grant_type": "authorization_code",
+                "code": code,
+                "code_verifier": code_verifier,
+                "redirect_uri": redirect_uri,
+            }
         return await self._request_token(config=config, data=data)
 
     async def refresh(

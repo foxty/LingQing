@@ -120,14 +120,67 @@ def test_builtin_gmail_pack_is_read_only_get_operations():
     assert {operation.method for operation in manifest.operations} == {"GET"}
 
 
-def test_builtin_google_calendar_pack_covers_events_and_calendar_list():
+def test_builtin_google_calendar_pack_covers_events_calendar_list_and_freebusy():
     manifest = ApiConnectorPackCatalog().get("google-calendar-user")
 
     assert manifest.connector.base_url == "https://www.googleapis.com/calendar/v3"
+    assert manifest.version == "1.1.0"
     assert manifest.oauth.extra_authorize_params["access_type"] == "offline"
+    assert manifest.oauth.scopes == ["https://www.googleapis.com/auth/calendar.readonly"]
+    assert manifest.agent_instructions is not None
+    assert "freebusy" in manifest.agent_instructions.lower()
     ids = {op.operation_id for op in manifest.operations}
-    assert "google_calendar_list_events" in ids
-    assert "google_calendar_list_calendars" in ids
+    assert ids == {
+        "google_calendar_list_calendars",
+        "google_calendar_get_calendar",
+        "google_calendar_list_events",
+        "google_calendar_get_event",
+        "google_calendar_query_freebusy",
+    }
+    freebusy = next(op for op in manifest.operations if op.operation_id == "google_calendar_query_freebusy")
+    assert freebusy.method == "POST"
+    assert freebusy.path == "/freeBusy"
+
+
+def test_builtin_intercom_pack_uses_eagle_oauth_and_read_operations():
+    manifest = ApiConnectorPackCatalog().get("intercom")
+
+    assert manifest.pack_ref == "intercom@1"
+    assert manifest.icon_key == "intercom"
+    assert manifest.connector.base_url == "https://api.intercom.io"
+    assert manifest.connector.base_url_overridable is True
+    assert manifest.oauth.authorize_url == "https://app.intercom.com/oauth"
+    assert manifest.oauth.token_url == "https://api.intercom.io/auth/eagle/token"
+    assert manifest.oauth.scopes == []
+    assert {operation.method for operation in manifest.operations} <= {"GET", "POST"}
+    assert {operation.operation_id for operation in manifest.operations} == {
+        "intercom_identify_admin",
+        "intercom_list_contacts",
+        "intercom_get_contact",
+        "intercom_search_contacts",
+        "intercom_list_conversations",
+        "intercom_get_conversation",
+        "intercom_list_companies",
+        "intercom_get_company",
+        "intercom_list_tickets",
+        "intercom_get_ticket",
+    }
+
+
+def test_builtin_google_workspace_directory_pack_lists_rooms_and_buildings():
+    manifest = ApiConnectorPackCatalog().get("google-workspace-directory")
+
+    assert manifest.pack_ref == "google-workspace-directory@1"
+    assert manifest.connector.base_url == "https://admin.googleapis.com/admin/directory/v1"
+    assert manifest.connector.credential_mode == "user"
+    assert manifest.oauth.scopes == [
+        "https://www.googleapis.com/auth/admin.directory.resource.calendar.readonly",
+    ]
+    assert {operation.operation_id for operation in manifest.operations} == {
+        "google_workspace_directory_list_calendar_resources",
+        "google_workspace_directory_get_calendar_resource",
+        "google_workspace_directory_list_buildings",
+    }
 
 
 def test_builtin_monday_pack_exposes_graphql_post():
