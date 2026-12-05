@@ -49,7 +49,9 @@ from apps.shared.external_systems.api_connector.adapters import (
 from apps.shared.external_systems.api_connector.constants import (
     ALLOWED_HTTP_METHODS,
     AUTH_REQUIREMENT_REQUIRED,
+    AUTH_TYPE_CUSTOM,
     AUTH_TYPE_OAUTH2,
+    SCHEMA_SOURCE_TYPE_OPENAPI_URL,
     OPERATION_SOURCE_MANUAL,
     OPERATION_STATUS_ACTIVE,
     OPERATION_STATUS_DISABLED,
@@ -1183,10 +1185,10 @@ class ApiConnectorService:
         auth_config: dict[str, Any],
     ) -> None:
         validate_outbound_http_url_config(base_url)
-        if schema_source_type == "openapi_url" and schema_source_url:
+        if schema_source_type == SCHEMA_SOURCE_TYPE_OPENAPI_URL and schema_source_url:
             adapted = OpenApiSourceUrlAdapter.adapt(schema_source_url)
             validate_outbound_http_url_config(adapted.url)
-        if auth_type == "custom":
+        if auth_type == AUTH_TYPE_CUSTOM:
             login_endpoint = auth_config.get("login_endpoint")
             if login_endpoint:
                 assert_connector_relative_path(str(login_endpoint), field="login_endpoint")
@@ -1249,7 +1251,7 @@ class ApiConnectorService:
             if not auth_config.get("username") or not auth_config.get("password"):
                 raise ValidationError("Basic auth requires both 'username' and 'password' fields in auth_config")
 
-        elif auth_type == "custom":
+        elif auth_type == AUTH_TYPE_CUSTOM:
             # Validate required fields for custom/session-based auth
             missing_fields = []
 
