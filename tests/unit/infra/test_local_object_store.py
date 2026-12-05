@@ -87,6 +87,23 @@ def test_resolve_key_to_path_workspace_scope(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_list_prefixes_resolve_with_resolve_key_to_path(tmp_path: Path) -> None:
+    data_root = str(tmp_path / "data")
+    store = LocalObjectStore(data_root=data_root)
+    await store.put_bytes("tenants/t1/workspace/u5/decks/index.html", b"x")
+    await store.put_bytes("tenants/t1/documents/a/b.txt", b"y")
+
+    listed = await store.list_keys("tenants/t1", max_keys=20, delimiter="/")
+    for raw_prefix in listed.prefixes:
+        logical = raw_prefix.rstrip("/")
+        store.resolve_key_to_path(logical)
+
+    workspace_list = await store.list_keys("tenants/t1/workspace", max_keys=20, delimiter="/")
+    for raw_prefix in workspace_list.prefixes:
+        store.resolve_key_to_path(raw_prefix.rstrip("/"))
+
+
+@pytest.mark.asyncio
 async def test_list_keys_directory_prefixes(tmp_path: Path) -> None:
     data_root = str(tmp_path / "data")
     store = LocalObjectStore(data_root=data_root)
