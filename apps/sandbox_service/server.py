@@ -17,12 +17,12 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 
 from apps.sandbox_service.skill_packages import SkillPackageInstaller, build_skill_pythonpath_preamble
 from apps.shared.common.data_paths import (
-    ALLOWED_LIVE_APP_ENVIRONMENTS,
     get_skill_packages_dir,
     get_tenant_bash_workspace_dir,
     get_tenant_skill_packages_dir,
     get_tenant_skills_dir,
 )
+from apps.shared.common.live_app_environment import ALLOWED_LIVE_APP_ENVIRONMENTS
 from apps.shared.infra.sandbox.policy import SANDBOX_ALLOWED_WORKING_DIRS
 from apps.shared.infra.sandbox.schemas import (
     SandboxExecuteRequest,

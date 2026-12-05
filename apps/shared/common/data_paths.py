@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 
-ALLOWED_LIVE_APP_ENVIRONMENTS = frozenset({"dev", "test", "prod"})
+from apps.shared.common.live_app_environment import normalize_live_app_environment
 
 
 def _resolve_under_data_root(data_root: str, *parts: str) -> str:
@@ -51,3 +51,9 @@ def get_personal_skills_dir(data_root: str, tenant_id: int, user_id: int) -> str
         f"user_{user_id}",
         "skills",
     )
+
+
+def live_app_env_mount_subpath(tenant_id: int, app_id: int, environment: str) -> str:
+    """Relative subpath under workspace data root for one live app environment checkout."""
+    normalized = normalize_live_app_environment(environment)
+    return f"tenants/tenant_{tenant_id}/apps/app_{app_id}/env/{normalized}"

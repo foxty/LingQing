@@ -15,12 +15,12 @@ from uuid import uuid4
 from jose import jwt
 
 from apps.config import EnvConfig, get_settings
+from apps.shared.common.data_paths import live_app_env_mount_subpath
 from apps.shared.external_systems.data_source.adapters import db_data_source_to_domain
 from apps.shared.infra.db.models import ScheduledTask, TaskRun
 from apps.shared.infra.db.session import app_db_session
 from apps.shared.infra.logging import get_logger
 from apps.shared.infra.sandbox.client import SandboxClient, SandboxExecutionContext
-from apps.shared.live_app.workspace import normalize_live_app_environment
 from apps.shared.notification import NotificationEvent, NotificationService
 from apps.shared.tasks.adapters import db_task_to_domain
 from apps.shared.tasks.domain import (
@@ -235,9 +235,7 @@ class ScheduledTaskExecutionService:
                 else:
                     executor = self._internal_executors.get(domain_task.task_type)
                     if executor is None:
-                        raise ValueError(
-                            f"No internal executor registered for task_type={domain_task.task_type}"
-                        )
+                        raise ValueError(f"No internal executor registered for task_type={domain_task.task_type}")
                     exec_result = await executor(domain_task)
 
                 if lease_lost_event.is_set():
@@ -479,8 +477,8 @@ class ScheduledTaskExecutionService:
 
         if extra_runtime_context and "app_id" in extra_runtime_context:
             app_id = extra_runtime_context.get("app_id")
-            environment = normalize_live_app_environment(extra_runtime_context.get("environment", "prod"))
-            app_root_subpath = f"tenants/tenant_{task.tenant_id}/apps/app_{app_id}/env/{environment}"
+            environment = extra_runtime_context.get("environment", "prod")
+            app_root_subpath = live_app_env_mount_subpath(task.tenant_id, app_id, environment)
             working_dir = "/app_root"
             logger.info(
                 "[SANDBOX] Mounting app workspace: app_id=%s environment=%s app_root_subpath=%s",

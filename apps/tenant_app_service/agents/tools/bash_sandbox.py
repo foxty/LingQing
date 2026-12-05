@@ -14,8 +14,10 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field, field_validator
 
+from apps.shared.common.data_paths import live_app_env_mount_subpath
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.live_app_environment import normalize_live_app_environment
 from apps.shared.infra.db.session import app_db_session
 from apps.shared.infra.logging import get_logger
 from apps.shared.infra.sandbox.client import (
@@ -28,7 +30,6 @@ from apps.shared.infra.sandbox.client import (
 )
 from apps.shared.infra.sandbox.policy import sandbox_working_dir_error
 from apps.shared.live_app.service import LiveAppService
-from apps.shared.live_app.workspace import normalize_live_app_environment
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.tool_result import ToolError, ToolResult, ToolResultStatus
 
@@ -186,11 +187,7 @@ async def _validate_app_context(runtime, app_id: int, environment: str = "dev") 
             message="Agent sandbox commands may only mount the dev app environment.",
         )
 
-    # Construct app_root_subpath using the same pattern as get_tenant_live_app_path
-    app_root_subpath = (
-        f"tenants/tenant_{runtime.user.tenant_id}/apps/app_{app_id}/env/{normalized_environment}"
-    )
-    return app_root_subpath
+    return live_app_env_mount_subpath(runtime.user.tenant_id, app_id, normalized_environment)
 
 
 def _resolve_skill_env_vars(command: str, tenant_id: int, user_id: int) -> dict[str, str]:
