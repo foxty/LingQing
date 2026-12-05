@@ -7,6 +7,16 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from apps.shared.common.exceptions import ValidationError
 
+
+def _is_intercom_app_oauth_authorize(authorize_url: str) -> bool:
+    """Intercom Developer Hub OAuth uses /oauth without RFC6749 PKCE or response_type."""
+    parts = urlsplit(authorize_url)
+    host = (parts.hostname or "").lower()
+    if not host.endswith("intercom.com"):
+        return False
+    return parts.path.rstrip("/") == "/oauth"
+
+
 PROTECTED_AUTHORIZE_PARAMS = frozenset(
     {
         "response_type",
@@ -38,6 +48,24 @@ def build_authorize_url(
     if collisions:
         names = ", ".join(sorted(collisions))
         raise ValidationError(f"OAuth extra authorize parameters cannot override: {names}")
+
+    if _is_intercom_app_oauth_authorize(authorize_url):
+        intercom_protected = frozenset({"client_id", "redirect_uri", "state"})
+        params = {
+            "client_id": client_id,
+            "redirect_uri": redirect_uri,
+            "state": state,
+        }
+        if extra_params:
+            params.update(extra_params)
+        parts = urlsplit(authorize_url)
+        existing_query = [
+            (key, value)
+            for key, value in parse_qsl(parts.query, keep_blank_values=True)
+            if key not in intercom_protected
+        ]
+        query = [*existing_query, *params.items()]
+        return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
 
     params: dict[str, str] = {
         "response_type": "code",

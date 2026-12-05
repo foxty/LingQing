@@ -1,5 +1,7 @@
 """Tests for materializing system agent tool definitions from platform specs."""
 
+from pathlib import Path
+
 import yaml
 
 from apps.tenant_app_service.agents.system_agent_config import AgentConfigLoader, load_yaml_agent_config
@@ -44,11 +46,14 @@ def test_materialize_resolves_name_only_default_tools(tmp_path):
 
 
 def test_load_yaml_agent_config_materializes_agent_one():
-    config = load_yaml_agent_config(-1)
+    config_path = Path(__file__).resolve().parents[3] / "config" / "agents.yaml"
+    loader = AgentConfigLoader(config_path=str(config_path))
+    expected_limit = loader.get_platform_tool_specs()["search_documents"]["limit"]
+    config = load_yaml_agent_config(-1, config_loader=loader)
     names = {item["name"] for item in config.get("default_tools", [])}
     assert "search_documents" in names
     search = next(item for item in config["default_tools"] if item["name"] == "search_documents")
-    assert search.get("limit") == 10
+    assert search.get("limit") == expected_limit
 
 
 def test_load_mini_agent_yaml_uses_standalone_prompt_mode():

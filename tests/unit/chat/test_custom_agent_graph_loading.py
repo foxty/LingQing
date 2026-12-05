@@ -1,6 +1,7 @@
 """Unit tests for custom-agent graph loading in ChatTurnService."""
 
 from datetime import UTC, datetime
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -8,7 +9,10 @@ import pytest
 from apps.shared.common.domain.types import ABAC_ACTION_READ
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.agent_catalog.domain import AgentCapabilityProfile, CustomAgent
+from apps.tenant_app_service.agents.system_agent_config import AgentConfigLoader
 from apps.tenant_app_service.chat.turn_service import ChatTurnService
+
+_PRODUCTION_AGENTS_YAML = Path(__file__).resolve().parents[3] / "config" / "agents.yaml"
 
 
 def _custom_agent(*, agent_id: int = 9001) -> CustomAgent:
@@ -95,6 +99,7 @@ async def test_get_agent_graph_custom_agent_builds_loaded_config(monkeypatch):
     assert "tags" not in config
     assert config["example_questions"] == ["Example?"]
 
+    platform_specs = AgentConfigLoader(config_path=str(_PRODUCTION_AGENTS_YAML)).get_platform_tool_specs()
     by_name = {item["name"]: item for item in config["default_tools"]}
-    assert by_name["search_documents"]["limit"] == 10
+    assert by_name["search_documents"]["limit"] == platform_specs["search_documents"]["limit"]
     assert "load_skill" in by_name

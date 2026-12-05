@@ -9,6 +9,9 @@ import IntegrationCredentialsCell, {
 import MyIntegrationConnectionDialog from '@/components/MyIntegrationConnectionDialog'
 import { useConfirmation } from '@/hooks/useConfirmation'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { ApiConnectorPackUpdateConfirmDialog } from '@/components/api-connector/ApiConnectorPackUpdateConfirmDialog'
+import { canApplyPackUpdate } from '@/components/api-connector/packUpdate'
+import { useApiConnectorPackUpdate } from '@/components/api-connector/useApiConnectorPackUpdate'
 import AddApiConnectorDialog from '@/components/AddApiConnectorDialog'
 import InstallApiConnectorPackDialog from '@/components/InstallApiConnectorPackDialog'
 import ContainerRowActions from '@/components/ContainerRowActions'
@@ -16,7 +19,8 @@ import ListIndexToolbar from '@/components/ListIndexToolbar'
 import PaginationBar from '@/components/PaginationBar'
 import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
 import TagChips from '@/components/TagChips'
-import { Badge } from '@/components/ui/badge'
+import { Badge, badgeVariants } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 import {
   Table,
   TableBody,
@@ -64,6 +68,7 @@ i18n.addResourceBundle('en', 'translation', {
     deleteSuccess: 'API connector deleted successfully',
     deleteFailed: 'Failed to delete API connector',
     packUpdateBadge: 'Pack update',
+    packUpdateBadgeAction: 'Apply connector pack update',
   }
 }, true, true)
 
@@ -92,6 +97,7 @@ i18n.addResourceBundle('zh', 'translation', {
     deleteSuccess: 'API连接器删除成功',
     deleteFailed: '删除API连接器失败',
     packUpdateBadge: '模板有更新',
+    packUpdateBadgeAction: '应用连接器模板更新',
   }
 }, true, true)
 
@@ -134,6 +140,12 @@ export default function ApiConnectorsPage() {
   const CONNECTORS_PAGE_SIZE = 10
   const [currentPage, setCurrentPage] = useState(1)
   const searchParam = searchQuery.trim() || undefined
+  const packUpdate = useApiConnectorPackUpdate({
+    onUpdated: (updated) => {
+      setEditingConnector((prev) => (prev?.id === updated.id ? updated : prev))
+      void fetchConnectors(currentPage, CONNECTORS_PAGE_SIZE, searchParam).catch(() => undefined)
+    },
+  })
 
   useEffect(() => {
     // Load fail → hook `error` → page Alert (no toast; DESIGN §5 one channel).
@@ -273,8 +285,26 @@ export default function ApiConnectorsPage() {
                             >
                               {connector.name}
                             </button>
-                            {connector.pack_update_available ? (
-                              <Badge className="shrink-0 text-[10px] uppercase tracking-wide">
+                            {canApplyPackUpdate(connector) ? (
+                              <button
+                                type="button"
+                                title={t('apiConnectors.packUpdateBadgeAction')}
+                                className={cn(
+                                  badgeVariants(),
+                                  'shrink-0 text-[10px] uppercase tracking-wide'
+                                )}
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  packUpdate.openConfirm(connector)
+                                }}
+                              >
+                                {t('apiConnectors.packUpdateBadge')}
+                              </button>
+                            ) : connector.pack_update_available ? (
+                              <Badge
+                                variant="secondary"
+                                className="shrink-0 text-[10px] uppercase tracking-wide"
+                              >
                                 {t('apiConnectors.packUpdateBadge')}
                               </Badge>
                             ) : null}
@@ -398,6 +428,16 @@ export default function ApiConnectorsPage() {
         onUpdated={(updated) => {
           setEditingConnector(updated)
         }}
+      />
+
+      <ApiConnectorPackUpdateConfirmDialog
+        open={packUpdate.confirmOpen}
+        onOpenChange={packUpdate.setConfirmOpen}
+        connector={packUpdate.targetConnector}
+        catalogVersion={packUpdate.versionLabels.catalog}
+        installedVersion={packUpdate.versionLabels.installed}
+        syncingPack={packUpdate.syncingPack}
+        onConfirm={() => void packUpdate.applyPackUpdate()}
       />
 
       <ConfirmationDialog

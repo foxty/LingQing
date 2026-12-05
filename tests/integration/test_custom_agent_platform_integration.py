@@ -21,6 +21,7 @@ from apps.tenant_app_service.agent_catalog.adapters import resolve_assignable_sk
 from apps.tenant_app_service.agent_catalog.dtos import AgentCapabilityConfigDTO, AgentUpdateRequest
 from apps.tenant_app_service.agent_catalog.services import AgentCatalogService
 from apps.tenant_app_service.agents.agent_base import AgentBase
+from apps.tenant_app_service.agents.system_agent_config import AgentConfigLoader
 from apps.tenant_app_service.skills.resolution import get_default_skill_resolver, reset_default_skill_resolver
 
 from tests.conftest import project_root
@@ -170,8 +171,11 @@ async def test_get_agent_graph_custom_agent_passes_spec_tool_limits(async_db_ses
     preloaded = captured["config"]
     assert preloaded["agent_id"] == agent.id
     assert "tags" not in preloaded
+    platform_specs = AgentConfigLoader(
+        config_path=str(project_root / "config" / "agents.yaml")
+    ).get_platform_tool_specs()
     limits = {item["name"]: item for item in preloaded["default_tools"]}
-    assert limits["search_documents"]["limit"] == 10
+    assert limits["search_documents"]["limit"] == platform_specs["search_documents"]["limit"]
 
 
 @pytest.mark.asyncio

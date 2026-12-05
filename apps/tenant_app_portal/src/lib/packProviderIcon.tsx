@@ -4,9 +4,11 @@ import {
   Calendar,
   Github,
   HardDrive,
+  Building2,
   LayoutGrid,
   LineChart,
   Mail,
+  MessageCircle,
   MessageSquare,
   type LucideIcon,
 } from 'lucide-react'
@@ -22,6 +24,8 @@ const PACK_ICON_BY_KEY: Record<string, LucideIcon> = {
   'google-calendar': Calendar,
   'google-drive': HardDrive,
   monday: LayoutGrid,
+  intercom: MessageCircle,
+  'google-workspace-directory': Building2,
   grafana: LineChart,
   newrelic: Activity,
 }

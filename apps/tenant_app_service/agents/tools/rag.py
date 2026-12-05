@@ -205,10 +205,10 @@ async def search_apis(
 ) -> ToolResult:
     """Search API operations by keyword (path, summary, tags).
 
-    Returns lightweight metadata (operation_uid, method, path, summary, connector_id,
-    connector_name). Optionally pass ``connector_id`` to stay inside one connector.
-    Use ``get_api_connector_info`` once for provider guidance, ``get_api_operation_detail``
-    for schemas, and ``call_external_api`` to execute.
+    Each hit includes ``operation_id``, existing ``connector_id`` / ``connector_name``, extra
+    connector metadata (description, base URL, credential mode, whether instructions exist—
+    not the instruction text), and pattern ``hints`` for when to load connector vs operation
+    detail. Optionally pass ``connector_id`` to scope one connector.
     """
     return await _run_search(
         config,
