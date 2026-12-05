@@ -15,6 +15,26 @@ def _resolve_under_data_root(data_root: str, *parts: str) -> str:
     return resolved
 
 
+def get_tenant_root_dir(data_root: str, tenant_id: int) -> str:
+    """Tenant data root: {data_root}/tenants/tenant_{id}/."""
+    return _resolve_under_data_root(data_root, "tenants", f"tenant_{tenant_id}")
+
+
+def get_tenant_documents_dir(data_root: str, tenant_id: int) -> str:
+    """Tenant documents scope: {data_root}/tenants/tenant_{id}/documents/."""
+    return _resolve_under_data_root(data_root, "tenants", f"tenant_{tenant_id}", "documents")
+
+
+def get_tenant_media_dir(data_root: str, tenant_id: int) -> str:
+    """Tenant media scope: {data_root}/tenants/tenant_{id}/media/."""
+    return _resolve_under_data_root(data_root, "tenants", f"tenant_{tenant_id}", "media")
+
+
+def get_tenant_workspace_scope_dir(data_root: str, tenant_id: int) -> str:
+    """All user workspaces: {data_root}/tenants/tenant_{id}/workspace/."""
+    return _resolve_under_data_root(data_root, "tenants", f"tenant_{tenant_id}", "workspace")
+
+
 def get_tenant_bash_workspace_dir(data_root: str, tenant_id: int, user_id: int) -> str:
     """Persistent bash workspace: {data_root}/tenants/tenant_{id}/workspace/user_{user_id}/."""
     return _resolve_under_data_root(
