@@ -129,7 +129,12 @@ class S3ObjectStore(ObjectStore):
         max_keys: int,
         delimiter: str | None = None,
     ) -> ListResult:
-        return await asyncio.to_thread(self._list_keys_sync, prefix, max_keys, delimiter)
+        return await asyncio.to_thread(
+            self._list_keys_sync,
+            prefix,
+            max_keys=max_keys,
+            delimiter=delimiter,
+        )
 
     def _list_keys_sync(
         self,
