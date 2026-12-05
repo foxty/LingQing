@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from apps.config import get_tenant_live_app_path, get_tenant_live_apps_root
+from apps.shared.common.live_app_environment import DEFAULT_LIVE_APP_ENVIRONMENT, normalize_live_app_environment
 from apps.shared.common.path_scope import DEFAULT_LIST_MAX_FILES, normalize_relative_path_prefix
 from apps.shared.infra.fs_text import (
     DEFAULT_GREP_MAX_FILE_BYTES,
@@ -28,8 +29,6 @@ logger = get_logger(__name__)
 DEFAULT_ENTRY_FILE = "entry.html"
 DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS = 2.0
 ALLOWED_APP_FILE_SUFFIXES = {".html", ".js", ".css", ".json", ".sql", ".md", ".py", ".txt"}
-DEFAULT_LIVE_APP_ENVIRONMENT = "prod"
-ALLOWED_LIVE_APP_ENVIRONMENTS = {"dev", "test", "prod"}
 DEFAULT_ENTRY_HTML = """<!doctype html>
 <html>
   <head>
@@ -64,15 +63,8 @@ class LiveAppWriteLockTimeoutError(RuntimeError):
     pass
 
 
-def _normalize_environment(environment: str) -> str:
-    normalized = (environment or "").strip().lower()
-    if normalized not in ALLOWED_LIVE_APP_ENVIRONMENTS:
-        raise ValueError(f"Invalid environment '{environment}'. Allowed: {sorted(ALLOWED_LIVE_APP_ENVIRONMENTS)}")
-    return normalized
-
-
 def _get_app_lock(tenant_id: int, app_id: int, environment: str) -> threading.Lock:
-    normalized_env = _normalize_environment(environment)
+    normalized_env = normalize_live_app_environment(environment)
     lock_key = (tenant_id, app_id, normalized_env)
     with _APP_LOCKS_GUARD:
         if lock_key not in _APP_LOCKS:
@@ -89,7 +81,7 @@ def app_write_lock(
     timeout_seconds: float = DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS,
 ):
     """Acquire per-app write lock with timeout and always release."""
-    normalized_env = _normalize_environment(environment)
+    normalized_env = normalize_live_app_environment(environment)
     lock = _get_app_lock(tenant_id, app_id, normalized_env)
     acquired = lock.acquire(timeout=timeout_seconds)
     if not acquired:
@@ -165,7 +157,7 @@ def get_app_path(
     create: bool = False,
 ) -> Path:
     """Return app path in tenant workspace."""
-    normalized_env = _normalize_environment(environment)
+    normalized_env = normalize_live_app_environment(environment)
     app_root = (
         Path(get_tenant_live_app_path(tenant_id, app_id))
         if create
@@ -261,7 +253,7 @@ def list_app_files(
     max_files: int = DEFAULT_LIST_MAX_FILES,
 ) -> dict[str, Any]:
     """List app files with optional subdir prefix, basename glob, and cap."""
-    normalized_env = _normalize_environment(environment)
+    normalized_env = normalize_live_app_environment(environment)
     app_path = get_app_path(tenant_id, app_id, environment=normalized_env, create=True)
     prefix = normalize_relative_path_prefix(path_prefix, root_label="live app workspace")
     if prefix:
@@ -290,7 +282,7 @@ def grep_app_files(
     Only scans files with allowed app suffixes (same as read). Skips files larger than
     ``max_file_bytes``. Returns at most ``max_matches`` hits (``truncated`` if cut off).
     """
-    normalized_env = _normalize_environment(environment)
+    normalized_env = normalize_live_app_environment(environment)
     app_path = get_app_path(tenant_id, app_id, environment=normalized_env, create=True)
     files = list_all_app_file_paths(tenant_id, app_id, environment=normalized_env)
     result = grep_files_under_root(

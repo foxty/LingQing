@@ -17,6 +17,10 @@ from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.authz.ta_rbac import role_has_permission
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import InternalServiceError, ResourceNotFoundError, ValidationError
+from apps.shared.common.live_app_environment import (
+    ALLOWED_LIVE_APP_ENVIRONMENTS,
+    DEFAULT_LIVE_APP_ENVIRONMENT,
+)
 from apps.shared.core.base_service import TenantAwareService
 from apps.shared.external_systems.data_source.repository import DataSourceRepository
 from apps.shared.infra.logging import get_logger
@@ -43,8 +47,6 @@ from apps.shared.live_app.schemas import (
     LiveAppRecordDTO,
 )
 from apps.shared.live_app.workspace import (
-    ALLOWED_LIVE_APP_ENVIRONMENTS,
-    DEFAULT_LIVE_APP_ENVIRONMENT,
     LiveAppWriteLockTimeoutError,
     commit_app_changes,
     delete_app_file,
@@ -1563,9 +1565,7 @@ class LiveAppService(TenantAwareService):
                 },
             )
 
-        from_files = list_all_app_file_paths(
-            tenant_id=self.tenant_id, app_id=app_id, environment=normalized_from_env
-        )
+        from_files = list_all_app_file_paths(tenant_id=self.tenant_id, app_id=app_id, environment=normalized_from_env)
         to_files = list_all_app_file_paths(tenant_id=self.tenant_id, app_id=app_id, environment=normalized_to_env)
         from_set = set(from_files)
         to_set = set(to_files)

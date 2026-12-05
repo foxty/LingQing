@@ -8,13 +8,16 @@ from __future__ import annotations
 
 import json
 import re
+from typing import Literal
 
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field, field_validator
 
+from apps.shared.common.data_paths import live_app_env_mount_subpath
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.live_app_environment import normalize_live_app_environment
 from apps.shared.infra.db.session import app_db_session
 from apps.shared.infra.logging import get_logger
 from apps.shared.infra.sandbox.client import (
@@ -37,9 +40,9 @@ class AppContext(BaseModel):
     """Context for app-specific sandbox execution."""
 
     app_id: int = Field(..., description="Target live app identifier.")
-    environment: str = Field(
+    environment: Literal["dev", "test", "prod"] = Field(
         default="dev",
-        description="App environment: dev/test/prod. Use dev for normal authoring.",
+        description="App environment: dev/test/prod. Agent sandbox mounts are limited to dev.",
     )
 
 
@@ -171,9 +174,20 @@ async def _validate_app_context(runtime, app_id: int, environment: str = "dev") 
             message=f"Failed to validate app: {e}",
         )
 
-    # Construct app_root_subpath using the same pattern as get_tenant_live_app_path
-    app_root_subpath = f"tenants/tenant_{runtime.user.tenant_id}/apps/app_{app_id}/env/{environment}"
-    return app_root_subpath
+    try:
+        normalized_environment = normalize_live_app_environment(environment)
+    except ValueError as e:
+        raise SandboxValidationError(
+            code="LIVE_APP_CONTEXT_VALIDATION_ERROR",
+            message=str(e),
+        )
+    if normalized_environment != "dev":
+        raise SandboxValidationError(
+            code="LIVE_APP_CONTEXT_VALIDATION_ERROR",
+            message="Agent sandbox commands may only mount the dev app environment.",
+        )
+
+    return live_app_env_mount_subpath(runtime.user.tenant_id, app_id, normalized_environment)
 
 
 def _resolve_skill_env_vars(command: str, tenant_id: int, user_id: int) -> dict[str, str]:
