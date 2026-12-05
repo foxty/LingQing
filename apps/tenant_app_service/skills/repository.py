@@ -660,7 +660,16 @@ class SkillRepository:
     def toggle_enabled(self, skill_dir: str, skill_name: str, enabled: bool) -> bool:
         return self._config_store.toggle_enabled(skill_dir, skill_name, enabled)
 
-    def delete_skill_dir(self, skill_dir: str) -> None:
+    def delete_skill_dir(self, skill_dir: str, *, allowed_root: str | None = None) -> None:
+        from pathlib import Path
+
+        from apps.shared.common.exceptions import ValidationError
+
         if not os.path.isdir(skill_dir):
             raise ResourceNotFoundError(f"Skill directory not found: {skill_dir}")
+        if allowed_root is not None:
+            root = Path(allowed_root).resolve()
+            target = Path(skill_dir).resolve()
+            if not target.is_relative_to(root):
+                raise ValidationError(f"Refusing to delete path outside skills root: {skill_dir}")
         shutil.rmtree(skill_dir)

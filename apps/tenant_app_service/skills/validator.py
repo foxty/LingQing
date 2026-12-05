@@ -27,6 +27,16 @@ logger = get_logger(__name__)
 
 SKILL_NAME_RE = re.compile(r"^[a-z0-9](?:[a-z0-9_-]{0,62}[a-z0-9])?$")
 MAX_SKILL_SIZE_BYTES = 10 * 1024 * 1024
+MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
+MAX_COMPRESSION_RATIO = 100
+MAX_FILES = 1000
+# Every ZIP member (file or directory) counts toward this cap so directory-only bombs
+# cannot bypass MAX_FILES and block the worker during extractall.
+MAX_ENTRIES = MAX_FILES * 2
+# extractall creates every intermediate directory along each member path.
+MAX_PATH_DEPTH = 12
+MAX_DIRECTORY_ENTRIES = MAX_ENTRIES * 2
+COMPRESSION_RATIO_CHECK_MIN_BYTES = 1024 * 1024
 
 
 class SkillZipValidator:
@@ -34,6 +44,53 @@ class SkillZipValidator:
 
     Enforces business rules for skill uploads (size, structure, naming).
     """
+
+    def check_decompression_limits(self, zf: zipfile.ZipFile) -> None:
+        """Reject ZIP bombs before extracting member contents to disk."""
+        total_uncompressed = 0
+        entry_count = 0
+        file_count = 0
+        directory_count = 0
+        for info in zf.infolist():
+            entry_count += 1
+            if entry_count > MAX_ENTRIES:
+                raise ValidationError(
+                    f"ZIP archive exceeds maximum entry count ({MAX_ENTRIES} entries)"
+                )
+            parts = [p for p in info.filename.replace("\\", "/").split("/") if p and p != "."]
+            if len(parts) > MAX_PATH_DEPTH:
+                raise ValidationError(
+                    f"ZIP member '{info.filename}' exceeds maximum path depth ({MAX_PATH_DEPTH})"
+                )
+            directory_count += len(parts) if info.is_dir() else max(0, len(parts) - 1)
+            if directory_count > MAX_DIRECTORY_ENTRIES:
+                raise ValidationError(
+                    f"ZIP archive exceeds maximum directory count ({MAX_DIRECTORY_ENTRIES})"
+                )
+            if info.is_dir():
+                continue
+            file_count += 1
+            if file_count > MAX_FILES:
+                raise ValidationError(
+                    f"ZIP archive exceeds maximum file count ({MAX_FILES} files)"
+                )
+            uncompressed = info.file_size
+            if uncompressed < 0:
+                raise ValidationError("ZIP archive contains invalid member size metadata")
+            total_uncompressed += uncompressed
+            if total_uncompressed > MAX_UNCOMPRESSED_BYTES:
+                raise ValidationError(
+                    f"ZIP uncompressed size exceeds {MAX_UNCOMPRESSED_BYTES // (1024 * 1024)}MB limit"
+                )
+            compress_size = info.compress_size
+            if (
+                uncompressed > COMPRESSION_RATIO_CHECK_MIN_BYTES
+                and compress_size > 0
+                and uncompressed / compress_size > MAX_COMPRESSION_RATIO
+            ):
+                raise ValidationError(
+                    f"ZIP member '{info.filename}' exceeds maximum compression ratio ({MAX_COMPRESSION_RATIO}:1)"
+                )
 
     def validate_zip(self, zip_file: BinaryIO, expected_name: str | None = None) -> dict:
         zip_file.seek(0)
@@ -53,6 +110,7 @@ class SkillZipValidator:
                     if not skill_md_path:
                         raise ValidationError("ZIP must contain a SKILL.md file")
 
+                    self.check_decompression_limits(zf)
                     zf.extractall(tmpdir)
 
                 skill_dir = os.path.dirname(os.path.join(tmpdir, skill_md_path))

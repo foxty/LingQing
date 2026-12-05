@@ -8,8 +8,11 @@ metadata (env vars only) and is NOT a skill identifier.
 
 from __future__ import annotations
 
+import io
 import os
+import shutil
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, BinaryIO
 
 from apps.config import EnvConfig
@@ -105,7 +108,12 @@ class SkillService:
                 "Fix SKILL.md or delete the folder before re-importing."
             )
 
-        self._extract_skill_zip(zip_file, target_dir)
+        try:
+            self._extract_skill_zip(zip_file, target_dir)
+        except Exception:
+            if os.path.isdir(target_dir):
+                shutil.rmtree(target_dir, ignore_errors=True)
+            raise
         # Invalidate the resolver cache so the new skill shows up.
         self._resolver.clear_cache()
 
@@ -166,45 +174,52 @@ class SkillService:
         if name in personal_configs:
             raise DuplicateResourceError(f"Skill name '{name}' already exists in your personal skills")
 
+    def _resolve_skill_dir(self, skills_root: str, name: str) -> str:
+        """Validate skill name and ensure the resolved directory stays under ``skills_root``."""
+        from apps.shared.common.exceptions import ValidationError
+
+        self._zip_validator.validate_skill_name(name)
+        root = Path(skills_root).resolve()
+        target = (root / name).resolve()
+        if not target.is_relative_to(root):
+            raise ValidationError(f"Invalid skill name: {name}")
+        return str(target)
+
     def _extract_skill_zip(self, zip_file: BinaryIO, target_dir: str) -> None:
         """Extract ZIP file with path traversal protection (business rule)."""
-        import tempfile
         import zipfile
 
         from apps.shared.common.exceptions import ValidationError
 
         zip_file.seek(0)
         raw = zip_file.read()
-        with tempfile.TemporaryDirectory() as tmpdir:
-            zip_path = os.path.join(tmpdir, "upload.zip")
-            with open(zip_path, "wb") as f:
-                f.write(raw)
-            with zipfile.ZipFile(zip_path, "r") as zf:
-                members = zf.namelist()
-                base_dir = self._find_skill_base(members)
-                for member in members:
-                    member_path = os.path.normpath(member)
-                    if not member_path or member_path.endswith("/"):
-                        continue
-                    if member_path.startswith("..") or member_path.startswith("/"):
-                        raise ValidationError(f"ZIP contains invalid path: {member}")
-                    # Strip base_dir prefix so files land flat in target_dir
-                    if base_dir and member_path.startswith(base_dir + "/"):
-                        rel_path = member_path[len(base_dir) + 1 :]
-                    elif base_dir and member_path == base_dir:
-                        continue
-                    else:
-                        rel_path = member_path
-                    if not rel_path:
-                        continue
-                    target_path = os.path.join(target_dir, rel_path)
-                    if not target_path.startswith(os.path.normpath(target_dir)):
-                        raise ValidationError(f"ZIP path traversal detected: {member}")
-                    os.makedirs(os.path.dirname(target_path), exist_ok=True)
-                    zf.extract(member, tmpdir)
-                    import shutil
+        root = Path(target_dir).resolve()
+        root.mkdir(parents=True, exist_ok=True)
 
-                    shutil.move(os.path.join(tmpdir, member), target_path)
+        with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
+            self._zip_validator.check_decompression_limits(zf)
+            members = zf.namelist()
+            base_dir = self._find_skill_base(members)
+            for member in members:
+                member_path = os.path.normpath(member)
+                if not member_path or member_path.endswith("/"):
+                    continue
+                if member_path.startswith("..") or os.path.isabs(member_path):
+                    raise ValidationError(f"ZIP contains invalid path: {member}")
+                # Strip base_dir prefix so files land flat in target_dir
+                if base_dir and member_path.startswith(base_dir + "/"):
+                    rel_path = member_path[len(base_dir) + 1 :]
+                elif base_dir and member_path == base_dir:
+                    continue
+                else:
+                    rel_path = member_path
+                if not rel_path or rel_path.startswith(".."):
+                    raise ValidationError(f"ZIP contains invalid path: {member}")
+                target_path = (root / rel_path).resolve()
+                if not target_path.is_relative_to(root):
+                    raise ValidationError(f"ZIP path traversal detected: {member}")
+                target_path.parent.mkdir(parents=True, exist_ok=True)
+                target_path.write_bytes(zf.read(member))
 
     @staticmethod
     def _find_skill_base(members: list[str]) -> str | None:
@@ -216,25 +231,29 @@ class SkillService:
         from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 
         if skill_type == SkillType.TENANT:
-            skill_dir = self._repo.get_tenant_skill_dir(tenant_id, name)
+            skills_root = self._repo.get_tenant_skills_root(tenant_id)
+            skill_dir = self._resolve_skill_dir(skills_root, name)
         elif skill_type == SkillType.PERSONAL:
-            skill_dir = self._repo.get_personal_skill_dir(tenant_id, user_id, name)
+            skills_root = self._repo.get_personal_skills_root(tenant_id, user_id)
+            skill_dir = self._resolve_skill_dir(skills_root, name)
         else:
             raise ValidationError("Only tenant and personal skills can be deleted")
 
         if not os.path.isdir(skill_dir):
             raise ResourceNotFoundError(f"Skill '{name}' not found in {skill_type} scope")
 
-        self._repo.delete_skill_dir(skill_dir)
+        self._repo.delete_skill_dir(skill_dir, allowed_root=skills_root)
         self._resolver.clear_cache()
 
     def get_env_vars(self, tenant_id: int, user_id: int, scope: SkillType, skill_name: str) -> dict[str, str]:
         from apps.shared.common.exceptions import ValidationError
 
         if scope == SkillType.TENANT:
-            skill_dir = self._repo.get_tenant_skill_dir(tenant_id, skill_name)
+            skill_dir = self._resolve_skill_dir(self._repo.get_tenant_skills_root(tenant_id), skill_name)
         elif scope == SkillType.PERSONAL:
-            skill_dir = self._repo.get_personal_skill_dir(tenant_id, user_id, skill_name)
+            skill_dir = self._resolve_skill_dir(
+                self._repo.get_personal_skills_root(tenant_id, user_id), skill_name
+            )
         else:
             raise ValidationError("Env vars are only supported for tenant and personal skills")
         return self._config_store.get_masked_env_vars(skill_dir, skill_name)
@@ -245,9 +264,11 @@ class SkillService:
         from apps.shared.common.exceptions import ValidationError
 
         if scope == SkillType.TENANT:
-            skill_dir = self._repo.get_tenant_skill_dir(tenant_id, skill_name)
+            skill_dir = self._resolve_skill_dir(self._repo.get_tenant_skills_root(tenant_id), skill_name)
         elif scope == SkillType.PERSONAL:
-            skill_dir = self._repo.get_personal_skill_dir(tenant_id, user_id, skill_name)
+            skill_dir = self._resolve_skill_dir(
+                self._repo.get_personal_skills_root(tenant_id, user_id), skill_name
+            )
         else:
             raise ValidationError("Env vars are only supported for tenant and personal skills")
         config = self._config_store.update_env_vars(skill_dir, skill_name, env_vars)
@@ -261,9 +282,11 @@ class SkillService:
         from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 
         if scope == SkillType.TENANT:
-            skill_dir = self._repo.get_tenant_skill_dir(tenant_id, skill_name)
+            skill_dir = self._resolve_skill_dir(self._repo.get_tenant_skills_root(tenant_id), skill_name)
         elif scope == SkillType.PERSONAL:
-            skill_dir = self._repo.get_personal_skill_dir(tenant_id, user_id, skill_name)
+            skill_dir = self._resolve_skill_dir(
+                self._repo.get_personal_skills_root(tenant_id, user_id), skill_name
+            )
         else:
             raise ValidationError("Only tenant and personal skills can be toggled")
         self._config_store.toggle_enabled(skill_dir, skill_name, enabled)
@@ -276,9 +299,11 @@ class SkillService:
         from apps.shared.common.exceptions import ValidationError
 
         if scope == SkillType.TENANT:
-            skill_dir = self._repo.get_tenant_skill_dir(tenant_id, skill_name)
+            skill_dir = self._resolve_skill_dir(self._repo.get_tenant_skills_root(tenant_id), skill_name)
         elif scope == SkillType.PERSONAL:
-            skill_dir = self._repo.get_personal_skill_dir(tenant_id, user_id, skill_name)
+            skill_dir = self._resolve_skill_dir(
+                self._repo.get_personal_skills_root(tenant_id, user_id), skill_name
+            )
         else:
             raise ValidationError("Env vars are only supported for tenant and personal skills")
         return self._config_store.get_decrypted_env_vars(skill_dir, skill_name)
