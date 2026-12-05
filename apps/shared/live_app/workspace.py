@@ -71,6 +71,17 @@ def _normalize_environment(environment: str) -> str:
     return normalized
 
 
+def normalize_live_app_environment(environment: str) -> str:
+    """Public alias for live app environment normalization (dev/test/prod)."""
+    return _normalize_environment(environment)
+
+
+def live_app_env_mount_subpath(tenant_id: int, app_id: int, environment: str) -> str:
+    """Sandbox bind-mount path for a tenant app environment workspace."""
+    normalized_env = normalize_live_app_environment(environment)
+    return f"tenants/tenant_{tenant_id}/apps/app_{app_id}/env/{normalized_env}"
+
+
 def _get_app_lock(tenant_id: int, app_id: int, environment: str) -> threading.Lock:
     normalized_env = _normalize_environment(environment)
     lock_key = (tenant_id, app_id, normalized_env)
