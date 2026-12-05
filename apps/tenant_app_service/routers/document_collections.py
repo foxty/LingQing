@@ -132,8 +132,7 @@ async def queue_collection_reparse(
     document_service = _create_document_service(db, current_user.tenant_id, file_storage)
     return await document_service.queue_collection_reparse(
         collection_id,
-        requester_id=current_user.id,
-        requester_role=current_user.role,
+        _actor_from_user(current_user),
         triggered_by="api",
     )
 
@@ -150,8 +149,7 @@ async def queue_collection_reindex(
     document_service = _create_document_service(db, current_user.tenant_id, file_storage)
     return await document_service.queue_collection_reindex(
         collection_id,
-        requester_id=current_user.id,
-        requester_role=current_user.role,
+        _actor_from_user(current_user),
     )
 
 

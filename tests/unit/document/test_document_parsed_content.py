@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -10,8 +10,6 @@ from apps.shared.document.service import PARSED_CONTENT_BLOCK_LIMIT, DocumentSer
 def _service() -> DocumentService:
     service = DocumentService(tenant_id=1, db_session=MagicMock(), file_storage=MagicMock())
     service.document_repo = MagicMock()
-    service._collection_service = MagicMock()
-    service._collection_service.require_collection_access = AsyncMock()
     service._resource_index_repo = MagicMock()
     return service
 
@@ -44,14 +42,15 @@ async def test_get_parsed_content_without_blocks_returns_empty():
     index.raw_content = None
     service._resource_index_repo.get_by_resource = AsyncMock(return_value=index)
 
-    result = await service.get_parsed_content(11, requester_id=2, requester_role="admin")
+    with patch("apps.shared.document.service.require_collection_access", new_callable=AsyncMock) as mock_access:
+        result = await service.get_parsed_content(11, requester_id=2, requester_role="admin")
 
     assert result.document_id == 11
     assert result.filename == "spec.pdf"
     assert result.parse_error == "Docling task not found"
     assert result.blocks == []
     assert result.block_count == 0
-    service._collection_service.require_collection_access.assert_awaited_once()
+    mock_access.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -71,7 +70,8 @@ async def test_get_parsed_content_returns_capped_blocks(monkeypatch):
         AsyncMock(return_value={"schema_version": 1, "parser": "docling", "blocks": raw_blocks}),
     )
 
-    result = await service.get_parsed_content(11, requester_id=2, requester_role="member")
+    with patch("apps.shared.document.service.require_collection_access", new_callable=AsyncMock):
+        result = await service.get_parsed_content(11, requester_id=2, requester_role="member")
 
     assert result.truncated is True
     assert result.block_count == PARSED_CONTENT_BLOCK_LIMIT + 5

@@ -360,6 +360,18 @@ async def share_resource(
         owner_id=owner_id,
     )
 
+    user_stmt = select(User.id, User.username).where(
+        User.id == request.user_id,
+        User.tenant_id == current_user.tenant_id,
+    )
+    shared_user = (await db.execute(user_stmt)).one_or_none()
+    if shared_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found in this tenant",
+        )
+    shared_with_username = shared_user.username
+
     clear_stmt = delete(AclGrant).where(
         AclGrant.tenant_id == current_user.tenant_id,
         AclGrant.resource_type == resource_type,
@@ -391,9 +403,6 @@ async def share_resource(
         permission=request.permission,
     )
     await db.commit()
-
-    user_stmt = select(User.username).where(User.id == request.user_id)
-    shared_with_username = (await db.execute(user_stmt)).scalar_one_or_none()
 
     return AclShareResponse(
         id=grant.id,
@@ -448,7 +457,10 @@ async def list_resource_shares(
     user_ids = list(best_grant_by_user.keys())
     username_map: dict[int, str | None] = {}
     if user_ids:
-        users_stmt = select(User.id, User.username).where(User.id.in_(user_ids))
+        users_stmt = select(User.id, User.username).where(
+            User.id.in_(user_ids),
+            User.tenant_id == current_user.tenant_id,
+        )
         user_rows = (await db.execute(users_stmt)).all()
         username_map = {row.id: row.username for row in user_rows}
 

@@ -123,7 +123,10 @@ async def test_delete_documents_invokes_parsed_and_index_cleanup(monkeypatch):
     service = DocumentService(tenant_id=1, db_session=AsyncMock(), file_storage=file_storage)
     service.document_repo.get_by_id_and_tenant = AsyncMock(return_value=document_db)
     service.document_repo.delete_document = AsyncMock(return_value=True)
-    service._collection_service.require_collection_access = AsyncMock()
+    monkeypatch.setattr(
+        "apps.shared.document.service.require_collection_access",
+        AsyncMock(),
+    )
     service._get_resource_index_repo = MagicMock(
         return_value=MagicMock(get_by_resource=AsyncMock(return_value=resource_index))
     )
@@ -184,7 +187,10 @@ async def test_delete_documents_removes_original_and_parsed_tree_on_disk(tenant_
     service = DocumentService(tenant_id=1, db_session=AsyncMock(), file_storage=storage)
     service.document_repo.get_by_id_and_tenant = AsyncMock(return_value=document_db)
     service.document_repo.delete_document = AsyncMock(return_value=True)
-    service._collection_service.require_collection_access = AsyncMock()
+    monkeypatch.setattr(
+        "apps.shared.document.service.require_collection_access",
+        AsyncMock(),
+    )
     service._get_resource_index_repo = MagicMock(
         return_value=MagicMock(get_by_resource=AsyncMock(return_value=resource_index))
     )

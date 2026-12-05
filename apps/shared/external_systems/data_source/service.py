@@ -845,9 +845,12 @@ class DataSourceService(TenantAwareService):
     async def test_saved_data_source_connection(
         self,
         data_source_id: int,
+        *,
+        actor: ActorContext,
         config_overlay: dict | None = None,
     ) -> TestConnectionResponse:
         """Test connection for a saved data source (merges stored secrets when overlay uses placeholders)."""
+        await self.require_read_access_for_actor(data_source_id=data_source_id, actor=actor)
         entity = await self.data_source_repo.get_by_id_and_tenant(data_source_id, self.tenant_id)
         if entity is None:
             raise ResourceNotFoundError(f"Data source {data_source_id} not found")

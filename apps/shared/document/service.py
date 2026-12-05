@@ -19,7 +19,6 @@ from apps.shared.common.exceptions import (
 from apps.shared.common.pagination import PaginationRequest
 from apps.shared.core.base_service import TenantAwareService
 from apps.shared.document.adapters import db_document_to_domain, domain_document_to_api
-from apps.shared.document.collection_service import DocumentCollectionService
 from apps.shared.document.domain import DocumentDomain
 from apps.shared.document.intake import DocumentIntake, IntakeRequest
 from apps.shared.document.manifest import (
@@ -30,6 +29,7 @@ from apps.shared.document.manifest import (
     summarize_blocks,
 )
 from apps.shared.document.parse_pipeline import DocumentParsePipeline
+from apps.shared.document.permissions import build_document_access_scope, require_collection_access
 from apps.shared.document.repository import DBDocumentRepository
 from apps.shared.document.schemas import (
     DocumentInfo,
@@ -53,7 +53,7 @@ PARSED_CONTENT_BLOCK_LIMIT = 200
 class DocumentService(TenantAwareService):
     """Service for handling document operations.
 
-    Document access is inherited from collection-level authz via DocumentCollectionService.
+    Document access is inherited from collection-level authz via document.permissions helpers.
     """
 
     def __init__(
@@ -65,7 +65,6 @@ class DocumentService(TenantAwareService):
         super().__init__(tenant_id, db_session=db_session)
         self.document_repo = DBDocumentRepository(db_session)
         self.file_storage = file_storage
-        self._collection_service = DocumentCollectionService(tenant_id, db_session)
         self._resource_index_service: ResourceIndexService | None = None
         self._resource_index_repo: ResourceIndexRepository | None = None
 
@@ -121,13 +120,17 @@ class DocumentService(TenantAwareService):
         actor = self._actor(requester_id, requester_role, self.tenant_id)
 
         if collection_id is not None:
-            await self._collection_service.require_collection_access(
+            await require_collection_access(
+                db_session=self.db_session,
+                tenant_id=self.tenant_id,
                 collection_id=collection_id,
                 actor=actor,
                 action=ABAC_ACTION_READ,
             )
 
-        access_scope = await self._collection_service.build_document_access_scope(
+        access_scope = await build_document_access_scope(
+            db_session=self.db_session,
+            tenant_id=self.tenant_id,
             actor=actor,
             action=ABAC_ACTION_READ,
         )
@@ -200,7 +203,9 @@ class DocumentService(TenantAwareService):
         """Upload a document into a collection."""
         logger.info("Uploading document %s for tenant: %s collection: %s", file.filename, self.tenant_id, collection_id)
         actor = self._actor(owner_id, requester_role, self.tenant_id)
-        await self._collection_service.require_collection_access(
+        await require_collection_access(
+            db_session=self.db_session,
+            tenant_id=self.tenant_id,
             collection_id=collection_id,
             actor=actor,
             action=ABAC_ACTION_WRITE,
@@ -228,15 +233,44 @@ class DocumentService(TenantAwareService):
         )
         return domain
 
-    async def queue_document_reparse(self, document_id: int, *, triggered_by: str = "api") -> DocumentDomain:
+    async def queue_document_reparse(
+        self,
+        document_id: int,
+        actor: ActorContext,
+        *,
+        triggered_by: str = "api",
+    ) -> DocumentDomain:
+        document_db = await self.document_repo.get_by_id_and_tenant(document_id, self.tenant_id)
+        if not document_db:
+            raise ResourceNotFoundError(f"Document not found: {document_id}")
+
+        await require_collection_access(
+            db_session=self.db_session,
+            tenant_id=self.tenant_id,
+            collection_id=document_db.collection_id,
+            actor=actor,
+            action=ABAC_ACTION_WRITE,
+        )
         parse_pipeline = DocumentParsePipeline(self.tenant_id, self.db_session, self.file_storage)
         await parse_pipeline.queue_document_reparse(document_id, triggered_by=triggered_by)
         return await self._get_document_domain(document_id)
 
-    async def queue_document_reindex(self, document_id: int) -> DocumentDomain:
+    async def queue_document_reindex(
+        self,
+        document_id: int,
+        actor: ActorContext,
+    ) -> DocumentDomain:
         document_db = await self.document_repo.get_by_id_and_tenant(document_id, self.tenant_id)
         if not document_db:
             raise ResourceNotFoundError(f"Document not found: {document_id}")
+
+        await require_collection_access(
+            db_session=self.db_session,
+            tenant_id=self.tenant_id,
+            collection_id=document_db.collection_id,
+            actor=actor,
+            action=ABAC_ACTION_WRITE,
+        )
 
         marked = await self._get_resource_index_repo().mark_document_vector_stale(self.tenant_id, document_id)
         if not marked:
@@ -252,14 +286,15 @@ class DocumentService(TenantAwareService):
     async def queue_collection_reparse(
         self,
         collection_id: int,
-        requester_id: int,
-        requester_role: str | None,
+        actor: ActorContext,
         *,
         triggered_by: str = "api",
     ) -> DocumentQueueResponse:
-        await self._collection_service.require_collection_access(
+        await require_collection_access(
+            db_session=self.db_session,
+            tenant_id=self.tenant_id,
             collection_id=collection_id,
-            actor=self._actor(requester_id, requester_role, self.tenant_id),
+            actor=actor,
             action=ABAC_ACTION_WRITE,
         )
         parse_pipeline = DocumentParsePipeline(self.tenant_id, self.db_session, self.file_storage)
@@ -275,12 +310,13 @@ class DocumentService(TenantAwareService):
     async def queue_collection_reindex(
         self,
         collection_id: int,
-        requester_id: int,
-        requester_role: str | None,
+        actor: ActorContext,
     ) -> DocumentQueueResponse:
-        await self._collection_service.require_collection_access(
+        await require_collection_access(
+            db_session=self.db_session,
+            tenant_id=self.tenant_id,
             collection_id=collection_id,
-            actor=self._actor(requester_id, requester_role, self.tenant_id),
+            actor=actor,
             action=ABAC_ACTION_WRITE,
         )
         total_count = len(await self.document_repo.list_ids_by_collection(self.tenant_id, collection_id))
@@ -320,7 +356,9 @@ class DocumentService(TenantAwareService):
         if not document_db:
             raise ResourceNotFoundError(f"Document not found: {document_id}")
 
-        await self._collection_service.require_collection_access(
+        await require_collection_access(
+            db_session=self.db_session,
+            tenant_id=self.tenant_id,
             collection_id=document_db.collection_id,
             actor=self._actor(requester_id, requester_role, self.tenant_id),
             action=ABAC_ACTION_READ,
@@ -374,7 +412,9 @@ class DocumentService(TenantAwareService):
         if not document_db:
             raise ResourceNotFoundError(f"Document not found: {document_id}")
 
-        await self._collection_service.require_collection_access(
+        await require_collection_access(
+            db_session=self.db_session,
+            tenant_id=self.tenant_id,
             collection_id=document_db.collection_id,
             actor=actor,
             action=ABAC_ACTION_READ,
@@ -407,7 +447,9 @@ class DocumentService(TenantAwareService):
             if not document_db:
                 not_found_ids.append(doc_id)
             else:
-                await self._collection_service.require_collection_access(
+                await require_collection_access(
+                    db_session=self.db_session,
+                    tenant_id=self.tenant_id,
                     collection_id=document_db.collection_id,
                     actor=actor,
                     action=ABAC_ACTION_WRITE,
