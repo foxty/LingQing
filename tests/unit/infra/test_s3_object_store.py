@@ -67,6 +67,51 @@ async def test_delete_missing_returns_false(store: S3ObjectStore) -> None:
 
 
 @pytest.mark.asyncio
+async def test_list_keys_without_delimiter(store: S3ObjectStore) -> None:
+    store._client.list_objects_v2.return_value = {
+        "Contents": [
+            {"Key": "app/tenants/t1/documents/1/original/a.pdf"},
+            {"Key": "app/tenants/t1/documents/1/original/b.pdf"},
+        ],
+        "IsTruncated": False,
+    }
+
+    result = await store.list_keys("tenants/t1/documents/1/original", max_keys=10)
+
+    assert result.keys == [
+        "tenants/t1/documents/1/original/a.pdf",
+        "tenants/t1/documents/1/original/b.pdf",
+    ]
+    assert result.prefixes == []
+    assert result.truncated is False
+    call = store._client.list_objects_v2.call_args.kwargs
+    assert call["Bucket"] == "test-bucket"
+    assert call["Prefix"] == "app/tenants/t1/documents/1/original"
+    assert "Delimiter" not in call
+
+
+@pytest.mark.asyncio
+async def test_list_keys_with_delimiter(store: S3ObjectStore) -> None:
+    store._client.list_objects_v2.return_value = {
+        "CommonPrefixes": [
+            {"Prefix": "app/tenants/t1/documents/1/"},
+            {"Prefix": "app/tenants/t1/documents/2/"},
+        ],
+        "Contents": [],
+        "IsTruncated": False,
+    }
+
+    result = await store.list_keys("tenants/t1/documents", max_keys=10, delimiter="/")
+
+    assert result.prefixes == ["tenants/t1/documents/1/", "tenants/t1/documents/2/"]
+    assert result.keys == []
+    assert result.truncated is False
+    call = store._client.list_objects_v2.call_args.kwargs
+    assert call["Delimiter"] == "/"
+    assert call["Prefix"] == "app/tenants/t1/documents/"
+
+
+@pytest.mark.asyncio
 async def test_presign_get(store: S3ObjectStore) -> None:
     store._client.generate_presigned_url.return_value = "https://signed.example/obj"
 
