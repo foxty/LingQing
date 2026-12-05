@@ -51,12 +51,12 @@ from apps.shared.external_systems.api_connector.constants import (
     AUTH_REQUIREMENT_REQUIRED,
     AUTH_TYPE_CUSTOM,
     AUTH_TYPE_OAUTH2,
-    SCHEMA_SOURCE_TYPE_OPENAPI_URL,
     OPERATION_SOURCE_MANUAL,
     OPERATION_STATUS_ACTIVE,
     OPERATION_STATUS_DISABLED,
     OPERATION_STATUS_STALE,
     RISK_LEVEL_MEDIUM,
+    SCHEMA_SOURCE_TYPE_OPENAPI_URL,
 )
 from apps.shared.external_systems.api_connector.domain import (
     ApiConnectorDomain,
