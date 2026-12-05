@@ -20,6 +20,10 @@ from apps.shared.external_systems.api_connector.constants import (
     SCHEMA_SOURCE_TYPE_OPENAPI_URL,
 )
 from apps.shared.external_systems.api_connector.domain import AuthRequirement, SchemaSourceType
+from apps.shared.external_systems.api_connector.outbound_url_policy import (
+    outbound_connector_for_target,
+    validate_outbound_http_url,
+)
 from apps.shared.external_systems.api_connector.source_url_adapter import OpenApiSourceUrlAdapter
 
 _ALLOWED_METHODS = ALLOWED_HTTP_METHODS_LOWER
@@ -57,15 +61,21 @@ class SchemaSourceResolver:
             if not source_url:
                 raise ValidationError("schema_source_url is required for openapi_url")
             adapted = OpenApiSourceUrlAdapter.adapt(source_url)
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as session:
-                async with session.get(adapted.url) as response:
-                    if response.status >= 400:
-                        raise ValidationError(
-                            f"Failed to fetch schema from URL (HTTP {response.status}). "
-                            "Please verify the URL is publicly accessible and points to a raw OpenAPI file."
-                        )
-                    content_type = (response.headers.get("Content-Type") or "").lower()
-                    payload_text = await response.text()
+            target = await validate_outbound_http_url(adapted.url)
+            connector = outbound_connector_for_target(target)
+            timeout = aiohttp.ClientTimeout(total=15)
+            try:
+                async with aiohttp.ClientSession(timeout=timeout, connector=connector) as session:
+                    async with session.request("GET", target.url, allow_redirects=False) as response:
+                        if response.status >= 400:
+                            raise ValidationError(
+                                f"Failed to fetch schema from URL (HTTP {response.status}). "
+                                "Please verify the URL is publicly accessible and points to a raw OpenAPI file."
+                            )
+                        content_type = (response.headers.get("Content-Type") or "").lower()
+                        payload_text = await response.text()
+            finally:
+                await connector.close()
             _raise_if_html_payload(
                 payload_text, source_url=source_url, adapted_url=adapted.url, content_type=content_type
             )

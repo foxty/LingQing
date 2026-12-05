@@ -29,12 +29,9 @@ Shared State Architecture:
 from __future__ import annotations
 
 import asyncio
-import ipaddress
-import socket
 from dataclasses import dataclass
 from time import monotonic
 from typing import Any, TypedDict
-from urllib.parse import urljoin
 
 import aiohttp
 
@@ -47,6 +44,12 @@ from apps.shared.external_systems.api_connector.constants import (
     REQUEST_ENCODING_JSON,
 )
 from apps.shared.external_systems.api_connector.domain import ApiConnectorDomain, RequestEncoding
+from apps.shared.external_systems.api_connector.outbound_url_policy import (
+    assert_connector_relative_path,
+    build_connector_absolute_url,
+    outbound_connector_for_target,
+    validate_outbound_http_url,
+)
 from apps.shared.external_systems.api_connector.repository import ApiConnectorRepository, ApiOperationIndexRepository
 from apps.shared.external_systems.api_connector.runtime import load_api_connector_execution_context
 from apps.shared.external_systems.api_connector.schemas import ApiOperationCallParameters
@@ -183,14 +186,15 @@ class ApiConnectorExecutionService:
         operation_domain = ctx.operation_domain
         connector_domain = ctx.connector_domain
 
-        self._validate_base_url(connector_domain.base_url)
+        await validate_outbound_http_url(connector_domain.base_url)
 
         start = monotonic()
         concurrency_guard: asyncio.Semaphore | None = None
         try:
             runtime_parameters = parameters or ApiOperationCallParameters()
             path = self._render_path(operation_domain.path_template, runtime_parameters.path)
-            full_url = urljoin(connector_domain.base_url.rstrip("/") + "/", path.lstrip("/"))
+            full_url = build_connector_absolute_url(connector_domain.base_url, path)
+            await validate_outbound_http_url(full_url)
             headers = await self._build_headers(
                 connector_domain,
                 runtime_parameters.header,
@@ -362,7 +366,9 @@ class ApiConnectorExecutionService:
             return cached["tokens"]
 
         # Build login URL and payload using domain methods
-        login_url = urljoin(connector.base_url.rstrip("/") + "/", login_config.login_endpoint.lstrip("/"))
+        assert_connector_relative_path(login_config.login_endpoint, field="login_endpoint")
+        login_url = build_connector_absolute_url(connector.base_url, login_config.login_endpoint)
+        await validate_outbound_http_url(login_url)
         login_method = login_config.login_method.upper()
         login_payload = connector.build_login_payload()
 
@@ -415,24 +421,32 @@ class ApiConnectorExecutionService:
             (value for key, value in headers.items() if key.lower() == "content-type"),
             "",
         )
-        async with aiohttp.ClientSession(timeout=timeout) as session:
-            request_kwargs = (
-                {"data": body} if content_type.startswith("application/x-www-form-urlencoded") else {"json": body}
-            )
-            async with session.request(
-                method=method,
-                url=url,
-                headers=headers,
-                params=query,
-                **request_kwargs,
-            ) as response:
-                text = await response.text()
-                payload: Any
-                try:
-                    payload = await response.json(content_type=None)
-                except Exception:
-                    payload = text
-                return response.status, dict(response.headers), payload
+        target = await validate_outbound_http_url(url)
+        connector = outbound_connector_for_target(target)
+        try:
+            async with aiohttp.ClientSession(timeout=timeout, connector=connector) as session:
+                request_kwargs = (
+                    {"data": body}
+                    if content_type.startswith("application/x-www-form-urlencoded")
+                    else {"json": body}
+                )
+                async with session.request(
+                    method=method,
+                    url=target.url,
+                    headers=headers,
+                    params=query,
+                    allow_redirects=False,
+                    **request_kwargs,
+                ) as response:
+                    text = await response.text()
+                    payload: Any
+                    try:
+                        payload = await response.json(content_type=None)
+                    except Exception:
+                        payload = text
+                    return response.status, dict(response.headers), payload
+        finally:
+            await connector.close()
 
     @staticmethod
     def _request_encoding(operation, connector: ApiConnectorDomain) -> RequestEncoding:
@@ -511,31 +525,11 @@ class ApiConnectorExecutionService:
 
     @staticmethod
     def _render_path(path_template: str, path_params: dict[str, Any]) -> str:
+        assert_connector_relative_path(path_template, field="path_template")
         rendered = path_template
         for key, value in (path_params or {}).items():
             rendered = rendered.replace("{" + key + "}", str(value))
         if "{" in rendered or "}" in rendered:
             raise ValidationError("Missing required path parameters")
+        assert_connector_relative_path(rendered, field="path")
         return rendered
-
-    @staticmethod
-    def _validate_base_url(base_url: str) -> None:
-        from urllib.parse import urlparse
-
-        parsed = urlparse(base_url)
-        if parsed.scheme not in {"http", "https"}:
-            raise ValidationError("Only http/https base_url is supported")
-        host = parsed.hostname
-        if not host:
-            raise ValidationError("Invalid base_url")
-
-        try:
-            resolved_ip = ipaddress.ip_address(host)
-        except ValueError:
-            try:
-                resolved_ip = ipaddress.ip_address(socket.gethostbyname(host))
-            except Exception as exc:
-                raise ValidationError(f"Failed to resolve base_url host: {host}") from exc
-
-        if resolved_ip.is_loopback or resolved_ip.is_link_local:
-            raise ValidationError("base_url resolves to loopback address")
