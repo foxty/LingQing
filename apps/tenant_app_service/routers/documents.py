@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.config import AppConfig, get_file_storage
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.core.auth import require_permission
 from apps.shared.core.transaction import transaction
 from apps.shared.document.adapters import domain_document_to_api
@@ -24,6 +25,14 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 def get_file_storage_dependency() -> FileStorage:
     """Dependency to get file storage instance."""
     return get_file_storage()
+
+
+def _actor_from_user(current_user: UserDTO) -> ActorContext:
+    return ActorContext(
+        tenant_id=current_user.tenant_id,
+        user_id=current_user.id,
+        user_role=current_user.role,
+    )
 
 
 def _create_document_service(db: AsyncSession, tenant_id: int, file_storage: FileStorage) -> DocumentService:
@@ -105,8 +114,7 @@ async def queue_document_reparse(
     document_service = _create_document_service(db, current_user.tenant_id, file_storage)
     domain_document = await document_service.queue_document_reparse(
         document_id,
-        current_user.id,
-        current_user.role,
+        _actor_from_user(current_user),
         triggered_by="api",
     )
     return domain_document_to_api(domain_document)
@@ -124,8 +132,7 @@ async def queue_document_reindex(
     document_service = _create_document_service(db, current_user.tenant_id, file_storage)
     domain_document = await document_service.queue_document_reindex(
         document_id,
-        current_user.id,
-        current_user.role,
+        _actor_from_user(current_user),
     )
     return domain_document_to_api(domain_document)
 
@@ -140,17 +147,10 @@ async def get_document_image(
 ):
     """Return one stored parse image for a document the caller can read."""
     document_service = _create_document_service(db, current_user.tenant_id, file_storage)
-    from apps.shared.common.domain.actor import ActorContext
-
-    actor = ActorContext(
-        tenant_id=current_user.tenant_id,
-        user_id=current_user.id,
-        user_role=current_user.role,
-    )
     image = await document_service.read_document_image(
         document_id,
         filename,
-        actor=actor,
+        actor=_actor_from_user(current_user),
     )
     return Response(
         content=image.content, media_type=image.media_type, headers={"Cache-Control": "private, max-age=3600"}

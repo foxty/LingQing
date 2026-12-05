@@ -1,18 +1,8 @@
 """Document collection application service."""
 
-from dataclasses import dataclass
-
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.sql.elements import ColumnElement
 
-from apps.shared.authz.authz_query_builder import (
-    AuthzSqlFilter,
-    build_unified_resource_filter,
-    evaluate_resource_action,
-)
-from apps.shared.authz.ta_permissions import TenantAppPermissions
-from apps.shared.authz.ta_rbac import role_has_permission
+from apps.shared.authz.authz_query_builder import evaluate_resource_action
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import (
     ABAC_ACTION_READ,
@@ -22,7 +12,6 @@ from apps.shared.common.domain.types import (
     AbacAction,
 )
 from apps.shared.common.exceptions import (
-    AuthorizationError,
     DuplicateResourceError,
     ResourceNotFoundError,
     ValidationError,
@@ -31,21 +20,25 @@ from apps.shared.common.pagination import PaginationRequest
 from apps.shared.core.base_service import TenantAwareService
 from apps.shared.document.adapters import db_collection_to_domain, domain_collection_to_api
 from apps.shared.document.domain import DocumentCollectionDomain
+from apps.shared.document.permissions import (
+    DocumentAccessScope,
+    build_collection_auth_scope,
+    build_document_access_scope,
+    has_collections_manage_permission,
+)
+from apps.shared.document.permissions import (
+    require_collection_access as require_collection_access_for_actor,
+)
+from apps.shared.document.permissions import (
+    require_document_access as require_document_access_for_actor,
+)
 from apps.shared.document.repository import DocumentCollectionRepository
 from apps.shared.document.schemas import DocumentCollectionCreate, DocumentCollectionResponse, DocumentCollectionUpdate
 from apps.shared.document.sync_repository import DocumentSyncRepository
-from apps.shared.infra.db.models import Document, DocumentCollection, ResourceIndex
+from apps.shared.infra.db.models import DocumentCollection
 from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
-
-
-@dataclass(frozen=True)
-class DocumentAccessScope:
-    deny_all: bool
-    allow_all: bool
-    document_filter: ColumnElement[bool] | None
-    index_parent_filter: ColumnElement[bool] | None
 
 
 class DocumentCollectionService(TenantAwareService):
@@ -54,64 +47,27 @@ class DocumentCollectionService(TenantAwareService):
         self._repo = DocumentCollectionRepository(db_session)
 
     async def has_collections_manage_permission(self, *, actor: ActorContext) -> bool:
-        return await role_has_permission(
-            db=self.db_session,
-            tenant_id=actor.tenant_id,
-            role_key=actor.user_role,
-            permission=TenantAppPermissions.DOCUMENTS_MANAGE,
-        )
+        return await has_collections_manage_permission(db_session=self.db_session, actor=actor)
 
     async def _build_collection_auth_scope(
         self,
         *,
         actor: ActorContext,
         action: AbacAction,
-    ) -> AuthzSqlFilter:
-        has_manage = await self.has_collections_manage_permission(actor=actor)
-        return await build_unified_resource_filter(
+    ):
+        return await build_collection_auth_scope(
             db_session=self.db_session,
             tenant_id=self.tenant_id,
-            user_id=actor.user_id,
-            user_role=actor.user_role,
-            resource_type=RESOURCE_TYPE_DOCUMENT_COLLECTION,
+            actor=actor,
             action=action,
-            resource_model=DocumentCollection,
-            has_manage_permission=has_manage,
         )
 
     async def build_document_access_scope(self, *, actor: ActorContext, action: AbacAction) -> DocumentAccessScope:
-        """Resolve which documents are visible based on collection-level authz."""
-        scope = await self._build_collection_auth_scope(actor=actor, action=action)
-        if scope.deny_all:
-            return DocumentAccessScope(
-                deny_all=True,
-                allow_all=False,
-                document_filter=None,
-                index_parent_filter=None,
-            )
-        if scope.allow_all:
-            return DocumentAccessScope(
-                deny_all=False,
-                allow_all=True,
-                document_filter=None,
-                index_parent_filter=None,
-            )
-
-        allowed_collections = (
-            select(DocumentCollection.id)
-            .where(
-                DocumentCollection.tenant_id == self.tenant_id,
-                scope.clause,
-            )
-            .scalar_subquery()
-        )
-        document_filter = Document.collection_id.in_(allowed_collections)
-        index_parent_filter = ResourceIndex.parent_id.in_(allowed_collections)
-        return DocumentAccessScope(
-            deny_all=False,
-            allow_all=False,
-            document_filter=document_filter,
-            index_parent_filter=index_parent_filter,
+        return await build_document_access_scope(
+            db_session=self.db_session,
+            tenant_id=self.tenant_id,
+            actor=actor,
+            action=action,
         )
 
     async def require_document_access(
@@ -121,20 +77,13 @@ class DocumentCollectionService(TenantAwareService):
         actor: ActorContext,
         action: AbacAction,
     ) -> int:
-        """Ensure the actor can access a document via its collection."""
-        stmt = select(Document.collection_id).where(
-            Document.tenant_id == self.tenant_id,
-            Document.id == document_id,
-        )
-        collection_id = await self.db_session.scalar(stmt)
-        if collection_id is None:
-            raise ResourceNotFoundError(f"Document {document_id} not found")
-        await self.require_collection_access(
-            collection_id=collection_id,
+        return await require_document_access_for_actor(
+            db_session=self.db_session,
+            tenant_id=self.tenant_id,
+            document_id=document_id,
             actor=actor,
             action=action,
         )
-        return collection_id
 
     async def require_collection_access(
         self,
@@ -143,25 +92,13 @@ class DocumentCollectionService(TenantAwareService):
         actor: ActorContext,
         action: AbacAction,
     ) -> DocumentCollectionDomain:
-        collection = await self._get_domain(collection_id)
-        if collection is None:
-            raise ResourceNotFoundError(f"Document collection {collection_id} not found")
-
-        has_manage = await self.has_collections_manage_permission(actor=actor)
-        allowed = await evaluate_resource_action(
+        return await require_collection_access_for_actor(
             db_session=self.db_session,
             tenant_id=self.tenant_id,
-            user_id=actor.user_id,
-            user_role=actor.user_role,
-            resource_type=RESOURCE_TYPE_DOCUMENT_COLLECTION,
-            resource_id=collection.id,
-            resource_owner_id=collection.owner_id,
+            collection_id=collection_id,
+            actor=actor,
             action=action,
-            has_manage_permission=has_manage,
         )
-        if not allowed:
-            raise AuthorizationError("无权访问该文档集合")
-        return collection
 
     async def _collection_capabilities(
         self,

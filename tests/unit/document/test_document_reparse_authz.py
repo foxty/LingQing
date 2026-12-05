@@ -64,8 +64,7 @@ async def test_queue_document_reparse_denied_without_collection_write(async_db_s
         with pytest.raises(AuthorizationError):
             await service.queue_document_reparse(
                 document.id,
-                other.id,
-                "member",
+                ActorContext(tenant_id=tenant.id, user_id=other.id, user_role="member"),
                 triggered_by="api",
             )
         mock_reparse.assert_not_awaited()
@@ -122,7 +121,10 @@ async def test_queue_document_reindex_denied_for_non_owner_member(async_db_sessi
 
     service = DocumentService(tenant.id, async_db_session, MagicMock())
     with pytest.raises(AuthorizationError):
-        await service.queue_document_reindex(document.id, other.id, "member")
+        await service.queue_document_reindex(
+            document.id,
+            ActorContext(tenant_id=tenant.id, user_id=other.id, user_role="member"),
+        )
 
 
 @pytest.mark.asyncio
@@ -146,17 +148,23 @@ async def test_queue_document_reparse_allowed_for_collection_owner(async_db_sess
     )
 
     service = DocumentService(tenant.id, async_db_session, MagicMock())
-    service._collection_service.require_collection_access = AsyncMock()
+    owner_actor = ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role="member")
 
-    with patch(
-        "apps.shared.document.service.DocumentParsePipeline.queue_document_reparse",
-        new_callable=AsyncMock,
-    ) as mock_reparse:
-        await service.queue_document_reparse(document.id, owner.id, "member", triggered_by="api")
+    with (
+        patch(
+            "apps.shared.document.service.require_collection_access",
+            new_callable=AsyncMock,
+        ) as mock_access,
+        patch(
+            "apps.shared.document.service.DocumentParsePipeline.queue_document_reparse",
+            new_callable=AsyncMock,
+        ) as mock_reparse,
+    ):
+        await service.queue_document_reparse(document.id, owner_actor, triggered_by="api")
         mock_reparse.assert_awaited_once_with(document.id, triggered_by="api")
 
-    service._collection_service.require_collection_access.assert_awaited_once()
-    call_kwargs = service._collection_service.require_collection_access.await_args.kwargs
+    mock_access.assert_awaited_once()
+    call_kwargs = mock_access.await_args.kwargs
     assert call_kwargs["collection_id"] == collection.id
     assert call_kwargs["action"] == ABAC_ACTION_WRITE
-    assert call_kwargs["actor"] == ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role="member")
+    assert call_kwargs["actor"] == owner_actor
