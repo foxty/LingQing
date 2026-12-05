@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib
 import os
 import sys
 import time
@@ -73,9 +72,9 @@ def _wait_for_docling_http(host: str, port: int, timeout_seconds: int) -> None:
 
 
 def _reload_env_config() -> None:
-    import apps.config
+    from tests.helpers.config_reload import reload_apps_config_module
 
-    importlib.reload(apps.config)
+    reload_apps_config_module()
 
 
 @pytest.fixture(scope="session")

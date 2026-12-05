@@ -66,11 +66,12 @@ def reload_provisioning_modules() -> tuple[type, type]:
     sync_provisioning_env_from_testcontainers()
     import importlib
 
-    import apps.config
     import apps.tenant_app_service.tenant.postgres_executor as postgres_executor_mod
     import apps.tenant_app_service.tenant.provisioning_service as provisioning_service_mod
 
-    importlib.reload(apps.config)
+    from tests.helpers.config_reload import reload_apps_config_module
+
+    reload_apps_config_module()
     importlib.reload(postgres_executor_mod)
     importlib.reload(provisioning_service_mod)
     return postgres_executor_mod.PostgreSQLProvisioningExecutor, provisioning_service_mod.TenantProvisioningService
