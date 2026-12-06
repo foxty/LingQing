@@ -43,6 +43,8 @@ class IdentityProvider(Protocol):
         code_challenge_method: str = "S256",
     ) -> str: ...
 
+    async def discovery(self, *, config: ProviderConfig) -> OidcDiscovery: ...
+
     async def exchange_code(
         self,
         *,
@@ -124,7 +126,7 @@ class OidcAdapter:
 
     provider_type = PROVIDER_TYPE_OIDC
 
-    async def _discovery(self, config: ProviderConfig) -> OidcDiscovery:
+    async def discovery(self, *, config: ProviderConfig) -> OidcDiscovery:
         return await fetch_discovery(config)
 
     def build_authorize_url(
