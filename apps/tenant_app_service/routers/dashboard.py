@@ -77,6 +77,16 @@ def _actor_ctx(current_user: UserDTO) -> ActorContext:
     )
 
 
+async def _dashboard_response_for_actor(
+    service: DashboardService,
+    *,
+    actor: ActorContext,
+    dashboard,
+) -> DashboardResponse:
+    can_write = await service.has_write_access_for_actor(dashboard_id=dashboard.id, actor=actor)
+    return domain_dashboard_to_response(dashboard, can_write=can_write)
+
+
 @router.post(
     "",
     response_model=DashboardResponse,
@@ -102,7 +112,12 @@ async def create_dashboard(
             thread_id=resolved_thread_id,
         )
 
-        dashboard_response = domain_dashboard_to_response(result.dashboard)
+        actor = _actor_ctx(current_user)
+        dashboard_response = await _dashboard_response_for_actor(
+            service,
+            actor=actor,
+            dashboard=result.dashboard,
+        )
         return dashboard_response.model_copy(update={"artifact": result.artifact})
     except DuplicateResourceError as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
@@ -141,11 +156,9 @@ async def get_dashboard(
     current_user: UserDTO = Depends(get_current_user),
 ):
     service = _create_dashboard_service(db, current_user.tenant_id)
-    dashboard = await service.get_dashboard_for_actor(
-        dashboard_id,
-        actor=_actor_ctx(current_user),
-    )
-    return domain_dashboard_to_response(dashboard)
+    actor = _actor_ctx(current_user)
+    dashboard = await service.get_dashboard_for_actor(dashboard_id, actor=actor)
+    return await _dashboard_response_for_actor(service, actor=actor, dashboard=dashboard)
 
 
 @router.put("/{dashboard_id}", response_model=DashboardResponse, summary="Update Dashboard by ID")
@@ -175,14 +188,15 @@ async def update_dashboard(
                 ),
             )
 
+        actor = _actor_ctx(current_user)
         dashboard = await service.update_dashboard_for_actor(
             dashboard_id=dashboard_id,
-            actor=_actor_ctx(current_user),
+            actor=actor,
             name=payload.name,
             description=payload.description,
             config=updated_config,
         )
-        return domain_dashboard_to_response(dashboard)
+        return await _dashboard_response_for_actor(service, actor=actor, dashboard=dashboard)
     except DuplicateResourceError as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except ResourceNotFoundError as e:
@@ -417,12 +431,13 @@ async def remove_dashboard_widget(
 ):
     try:
         service = _create_dashboard_service(db, current_user.tenant_id)
+        actor = _actor_ctx(current_user)
         updated = await service.remove_widget_for_actor(
             dashboard_id=dashboard_id,
             widget_id=widget_id,
-            actor=_actor_ctx(current_user),
+            actor=actor,
         )
-        return domain_dashboard_to_response(updated)
+        return await _dashboard_response_for_actor(service, actor=actor, dashboard=updated)
     except ResourceNotFoundError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
@@ -510,11 +525,12 @@ async def remove_dashboard_filter(
 ):
     try:
         service = _create_dashboard_service(db, current_user.tenant_id)
+        actor = _actor_ctx(current_user)
         updated = await service.remove_filter_for_actor(
             dashboard_id=dashboard_id,
             filter_id=filter_id,
-            actor=_actor_ctx(current_user),
+            actor=actor,
         )
-        return domain_dashboard_to_response(updated)
+        return await _dashboard_response_for_actor(service, actor=actor, dashboard=updated)
     except ResourceNotFoundError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))

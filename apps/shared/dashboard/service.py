@@ -124,6 +124,13 @@ class DashboardService(TenantAwareService):
     async def require_write_access(self, *, dashboard_id: int, actor: ActorContext) -> None:
         await self._dashboard_guard(actor).require_write(resource_id=dashboard_id)
 
+    async def has_write_access_for_actor(self, *, dashboard_id: int, actor: ActorContext) -> bool:
+        try:
+            await self.require_write_access(dashboard_id=dashboard_id, actor=actor)
+        except AuthorizationError:
+            return False
+        return True
+
     async def require_owner_access(self, *, dashboard_id: int, actor: ActorContext) -> None:
         await self._dashboard_guard(actor).require_owner_or_manage(
             resource_id=dashboard_id,

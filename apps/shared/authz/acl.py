@@ -5,9 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.shared.authz.acl_principals import sqlalchemy_acl_principal_match_filters
 from apps.shared.common.domain.types import required_acl_permissions
 from apps.shared.infra.db.models import AclGrant, ResourceAcl
 
@@ -64,19 +65,11 @@ async def evaluate_acl_action(*, db: AsyncSession, acl_input: AclCheckInput) -> 
 
     required_permissions = required_acl_permissions(acl_input.action)
 
-    principal_filters = [
-        and_(
-            AclGrant.principal_type == "user",
-            AclGrant.principal_id == str(acl_input.user_id),
-        )
-    ]
-    if acl_input.user_role:
-        principal_filters.append(
-            and_(
-                AclGrant.principal_type == "role",
-                AclGrant.principal_id == acl_input.user_role,
-            )
-        )
+    principal_filters = sqlalchemy_acl_principal_match_filters(
+        tenant_id=acl_input.tenant_id,
+        user_id=acl_input.user_id,
+        user_role=acl_input.user_role,
+    )
 
     grant_stmt = select(AclGrant.effect).where(
         AclGrant.tenant_id == acl_input.tenant_id,

@@ -25,11 +25,13 @@ from apps.shared.infra.db.models import (
     User,
 )
 from apps.shared.common.domain.types import (
+    ACL_PRINCIPAL_TENANT,
     RESOURCE_TYPE_AGENT,
     RESOURCE_TYPE_API_CONNECTOR,
     RESOURCE_TYPE_DATA_SOURCE,
     RESOURCE_TYPE_DOCUMENT,
     RESOURCE_TYPE_DOCUMENT_COLLECTION,
+    acl_tenant_principal_id,
 )
 
 
@@ -1083,6 +1085,91 @@ async def test_build_unified_resource_filter_role_allow_grant_allows(async_db_se
     result = await async_db_session.execute(stmt)
     allowed_ids = {row[0] for row in result.all()}
     assert doc.id in allowed_ids
+
+
+@pytest.mark.asyncio
+async def test_build_unified_resource_filter_tenant_allow_grant_allows(async_db_session):
+    tenant = Tenant(name="tenant_unified_tenant_allow", slug="tenant_unified_tenant_allow", config=None)
+    async_db_session.add(tenant)
+    await async_db_session.commit()
+    await async_db_session.refresh(tenant)
+
+    owner = User(
+        username="unified_tenant_owner",
+        email=None,
+        hashed_password="hashed",
+        role="admin",
+        tenant_id=tenant.id,
+    )
+    member = User(
+        username="unified_tenant_member",
+        email=None,
+        hashed_password="hashed",
+        role="member",
+        tenant_id=tenant.id,
+    )
+    async_db_session.add_all([owner, member])
+    await async_db_session.commit()
+    await async_db_session.refresh(owner)
+    await async_db_session.refresh(member)
+
+    connector = ApiConnector(
+        tenant_id=tenant.id,
+        owner_id=owner.id,
+        name="tenant-allow-connector",
+        description=None,
+        base_url="https://api.tenant-allow.local",
+        auth_type="none",
+        auth_config={},
+        rate_policy={},
+        schema_source_type="openapi_upload",
+        schema_source_url=None,
+        status="active",
+    )
+    async_db_session.add(connector)
+    await async_db_session.commit()
+    await async_db_session.refresh(connector)
+
+    async_db_session.add(
+        ResourceAcl(
+            tenant_id=tenant.id,
+            resource_type=RESOURCE_TYPE_API_CONNECTOR,
+            resource_id=connector.id,
+            owner_id=connector.owner_id,
+            status="active",
+        )
+    )
+    async_db_session.add(
+        AclGrant(
+            tenant_id=tenant.id,
+            resource_type=RESOURCE_TYPE_API_CONNECTOR,
+            resource_id=connector.id,
+            principal_type=ACL_PRINCIPAL_TENANT,
+            principal_id=acl_tenant_principal_id(tenant.id),
+            permission="read",
+            effect="allow",
+            created_by=owner.id,
+        )
+    )
+    await async_db_session.commit()
+
+    unified_filter = await build_unified_resource_filter(
+        db_session=async_db_session,
+        tenant_id=tenant.id,
+        user_id=member.id,
+        user_role=member.role,
+        resource_type=RESOURCE_TYPE_API_CONNECTOR,
+        resource_model=ApiConnector,
+    )
+
+    stmt = (
+        select(ApiConnector.id).where(ApiConnector.tenant_id == tenant.id)
+        if unified_filter.allow_all
+        else select(ApiConnector.id).where(ApiConnector.tenant_id == tenant.id, unified_filter.clause)
+    )
+    result = await async_db_session.execute(stmt)
+    allowed_ids = {row[0] for row in result.all()}
+    assert connector.id in allowed_ids
 
 
 @pytest.mark.asyncio

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
 
 from apps.shared.artifact.domain import ArtifactType
+from apps.shared.authz.acl_principals import sqlalchemy_acl_principal_match_or_filters
 from apps.shared.common.domain.types import required_acl_permissions
 from apps.shared.infra.db.models import AclGrant, Artifact, ResourceAcl
 
@@ -71,7 +72,12 @@ class ArtifactAwareMixin:
                 .exists()
             )
             required_permissions = required_acl_permissions("read")
-            # ACL rule: user has an explicit allow grant without a matching deny.
+            actor_match = sqlalchemy_acl_principal_match_or_filters(
+                tenant_id=tenant_id,
+                user_id=user_id,
+                user_role=None,
+            )
+            # ACL rule: actor has an explicit allow grant without a matching deny.
             shared_exists = exists(
                 select(AclGrant.id)
                 .join(
@@ -86,9 +92,8 @@ class ArtifactAwareMixin:
                     AclGrant.tenant_id == tenant_id,
                     AclGrant.resource_type == self._artifact_type.value,
                     AclGrant.resource_id == entity.id,
-                    AclGrant.principal_type == "user",
-                    AclGrant.principal_id == str(user_id),
                     AclGrant.permission.in_(required_permissions),
+                    actor_match,
                     AclGrant.effect == "allow",
                     ResourceAcl.status == "active",
                     not_(
@@ -97,9 +102,8 @@ class ArtifactAwareMixin:
                                 AclGrant.tenant_id == tenant_id,
                                 AclGrant.resource_type == self._artifact_type.value,
                                 AclGrant.resource_id == entity.id,
-                                AclGrant.principal_type == "user",
-                                AclGrant.principal_id == str(user_id),
                                 AclGrant.permission.in_(required_permissions),
+                                actor_match,
                                 AclGrant.effect == "deny",
                             )
                         )

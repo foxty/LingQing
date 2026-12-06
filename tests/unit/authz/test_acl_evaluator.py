@@ -1,6 +1,7 @@
 import pytest
 
 from apps.shared.authz.acl import AclCheckInput, AclDecision, evaluate_acl_action
+from apps.shared.common.domain.types import ACL_PRINCIPAL_TENANT, acl_tenant_principal_id
 from apps.shared.infra.db.models import AclGrant, ResourceAcl, Tenant, User
 
 
@@ -153,3 +154,68 @@ async def test_acl_deny_precedence_over_allow(async_db_session):
     )
 
     assert decision == AclDecision.DENY
+
+
+@pytest.mark.asyncio
+async def test_acl_tenant_grant_allows_any_member(async_db_session):
+    tenant = Tenant(name="tenant_acl_tenant_principal", slug="tenant_acl_tenant_principal", config=None)
+    async_db_session.add(tenant)
+    await async_db_session.commit()
+    await async_db_session.refresh(tenant)
+
+    owner = User(
+        username="acl_owner_tenant",
+        email=None,
+        hashed_password="hashed",
+        role="admin",
+        tenant_id=tenant.id,
+    )
+    member = User(
+        username="acl_member_tenant",
+        email=None,
+        hashed_password="hashed",
+        role="member",
+        tenant_id=tenant.id,
+    )
+    async_db_session.add_all([owner, member])
+    await async_db_session.commit()
+    await async_db_session.refresh(owner)
+    await async_db_session.refresh(member)
+
+    async_db_session.add(
+        ResourceAcl(
+            tenant_id=tenant.id,
+            resource_type="api_connector",
+            resource_id=9001,
+            owner_id=owner.id,
+            status="active",
+        )
+    )
+    async_db_session.add(
+        AclGrant(
+            tenant_id=tenant.id,
+            resource_type="api_connector",
+            resource_id=9001,
+            principal_type=ACL_PRINCIPAL_TENANT,
+            principal_id=acl_tenant_principal_id(tenant.id),
+            permission="read",
+            effect="allow",
+            created_by=owner.id,
+        )
+    )
+    await async_db_session.commit()
+
+    decision = await evaluate_acl_action(
+        db=async_db_session,
+        acl_input=AclCheckInput(
+            tenant_id=tenant.id,
+            user_id=member.id,
+            user_role=member.role,
+            resource_type="api_connector",
+            resource_id=9001,
+            action="read",
+            resource_owner_id=owner.id,
+        ),
+    )
+
+    assert decision == AclDecision.ALLOW

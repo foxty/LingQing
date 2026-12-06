@@ -44,12 +44,27 @@ def build_user_role_update_payload(*, role_before: str, role_after: str) -> dict
     }
 
 
-def build_acl_share_create_payload(*, shared_with_user_id: int, permission: str) -> dict[str, Any]:
-    return {"shared_with_user_id": shared_with_user_id, "permission": permission}
+def build_acl_share_create_payload(
+    *,
+    permission: str,
+    principal_type: str,
+    shared_with_user_id: int | None = None,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {"permission": permission, "principal_type": principal_type}
+    if shared_with_user_id is not None:
+        payload["shared_with_user_id"] = shared_with_user_id
+    return payload
 
 
-def build_acl_share_revoke_payload(*, shared_with_user_id: int) -> dict[str, Any]:
-    return {"shared_with_user_id": shared_with_user_id}
+def build_acl_share_revoke_payload(
+    *,
+    principal_type: str,
+    shared_with_user_id: int | None = None,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {"principal_type": principal_type}
+    if shared_with_user_id is not None:
+        payload["shared_with_user_id"] = shared_with_user_id
+    return payload
 
 
 def build_datasource_create_payload(

@@ -11,6 +11,7 @@ from tests.helpers.artifact_access_fixtures import (
     create_standalone_artifact,
     create_tenant_with_users,
     grant_artifact_acl,
+    grant_artifact_acl_tenant,
 )
 
 
@@ -106,6 +107,33 @@ async def test_list_for_user_access_includes_peer_with_write_share_only(async_db
         owner_id=owner.id,
         grantee_user_id=peer.id,
         permission="write",
+    )
+    repo = ArtifactRepository(async_db_session)
+    peer_rows = await repo.list_for_user_access(tenant_id=tenant.id, user_id=peer.id)
+    assert {a.id for a in peer_rows} == {shared.id}
+
+
+@pytest.mark.asyncio
+async def test_list_for_user_access_includes_peer_with_tenant_read_share(async_db_session):
+    tenant, owner, peer = await create_tenant_with_users(
+        async_db_session,
+        owner_username=f"owner_{_suffix()}",
+        peer_username=f"peer_{_suffix()}",
+    )
+    shared = await create_standalone_artifact(
+        async_db_session,
+        tenant_id=tenant.id,
+        owner_id=owner.id,
+        resource_id=1010,
+        title="Tenant Shared Report",
+    )
+    await grant_artifact_acl_tenant(
+        async_db_session,
+        tenant_id=tenant.id,
+        artifact_type="report",
+        resource_id=shared.resource_id,
+        owner_id=owner.id,
+        permission="read",
     )
     repo = ArtifactRepository(async_db_session)
     peer_rows = await repo.list_for_user_access(tenant_id=tenant.id, user_id=peer.id)

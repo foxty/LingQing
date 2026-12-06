@@ -674,7 +674,7 @@ def db_dashboard_to_domain(
     )
 
 
-def domain_dashboard_to_response(domain: DashboardDomain) -> DashboardResponse:
+def domain_dashboard_to_response(domain: DashboardDomain, *, can_write: bool = False) -> DashboardResponse:
     """Convert domain dashboard to response DTO."""
     # Convert domain config to DTO
     config_dto = domain_config_to_dto(domain.config)
@@ -688,6 +688,7 @@ def domain_dashboard_to_response(domain: DashboardDomain) -> DashboardResponse:
         owner_id=domain.owner_id,
         created_at=domain.created_at,
         updated_at=domain.updated_at,
+        can_write=can_write,
     )
 
 

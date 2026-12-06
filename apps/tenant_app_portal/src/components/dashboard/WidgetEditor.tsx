@@ -118,16 +118,16 @@ export default function WidgetEditor({
 
   return (
     <div
-      className={cn('shrink-0 border-l bg-background shadow-lg', containerClassName)}
+      className={cn('flex min-h-0 flex-col shrink-0 border-l bg-background shadow-lg', containerClassName)}
       style={containerStyle}
     >
-      <div className="flex items-center justify-between border-b px-4 py-3">
+      <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
         <div className="text-sm font-semibold">{t('common.edit')}: "{widget.displayConfig?.title}"</div>
         <button className="text-sm text-muted-foreground hover:text-foreground" onClick={onClose}>
           {t('common.close')}
         </button>
       </div>
-      <div className="overflow-y-auto p-4 space-y-4" style={{ height: 'calc(100% - 53px)' }}>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-6 space-y-4">
         <Tabs defaultValue="display">
           <TabsList className="w-full grid grid-cols-3">
             <TabsTrigger value="display" className="gap-2">
