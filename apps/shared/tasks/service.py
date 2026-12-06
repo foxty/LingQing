@@ -445,10 +445,9 @@ class ScheduledTaskService(TenantAwareService):
                 if not current_task_config.get("skill_id"):
                     raise ValueError("task_config must include 'skill_id' for skill_call tasks")
             elif effective_task_type == TASK_TYPE_LIVEAPP_JOB:
-                required_keys = ["app_id", "job_name", "entrypoint"]
-                missing = [k for k in required_keys if k not in current_task_config]
-                if missing:
-                    raise ValueError(f"task_config missing required keys for liveapp_job: {missing}")
+                from apps.shared.tasks.sandbox_task_validation import normalize_liveapp_job_task_config
+
+                current_task_config = normalize_liveapp_job_task_config(current_task_config, for_persist=True)
             elif effective_task_type == TASK_TYPE_AGENT_RUN:
                 if "task_description" not in current_task_config:
                     current_task_config["task_description"] = task.name

@@ -96,9 +96,27 @@ class TestScheduleTaskSchemaLiveappJob:
                         "app_id": 1,
                         "job_name": "test",
                         "entrypoint": entrypoint,
+                        "environment": "dev",
                     },
                 }
             )
+
+    def test_schema_rejects_missing_environment(self):
+        with pytest.raises(PydanticValidationError) as exc_info:
+            ScheduleTaskSchema.model_validate(
+                {
+                    "task_description": "job",
+                    "schedule_type": "once",
+                    "schedule_spec": "+1h",
+                    "task_type": "liveapp_job",
+                    "task_config": {
+                        "app_id": 1,
+                        "job_name": "test",
+                        "entrypoint": "jobs/x.py",
+                    },
+                }
+            )
+        assert "environment" in str(exc_info.value).lower()
 
 
 class TestUpdateScheduledTaskSchema:
