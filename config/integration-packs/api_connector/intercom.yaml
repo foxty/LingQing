@@ -25,6 +25,18 @@ connector:
 oauth:
   authorize_url: https://app.intercom.com/oauth
   token_url: https://api.intercom.io/auth/eagle/token
+  authorize:
+    pkce_exempt_hosts:
+      - app.intercom.com
+      - app.eu.intercom.com
+      - app.au.intercom.com
+    pkce_exempt_path: /oauth
+  token:
+    minimal_body_hosts:
+      - api.intercom.io
+      - api.eu.intercom.io
+      - api.au.intercom.io
+    minimal_body_path: /auth/eagle/token
   scopes: []
 
 execution_rules:
