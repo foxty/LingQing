@@ -3,13 +3,28 @@
 Only ``documents``, ``media``, and ``workspace`` are addressable object keys. Other
 tenant data directories (``skills``, ``skill-packages``, etc.) live under
 ``data_paths`` but are not part of this key namespace.
+
+**Logical keys vs on-disk paths (do not merge without a migration).**
+
+- **Logical object keys** (API, DB storage refs, S3 keys): ``tenants/t{tenant_id}/...`` and
+  ``.../workspace/u{user_id}/...`` — see ``apps/shared/document/object_keys.py`` and
+  ``apps/shared/chart/object_keys.py``. These strings are persisted (e.g. document storage
+  refs); renaming to ``tenant_{id}`` / ``user_{id}`` in the key would invalidate stored keys.
+- **Filesystem layout** under ``DATA_ROOT``: ``tenants/tenant_{tenant_id}/...`` and
+  ``workspace/user_{user_id}/...`` — see ``apps/shared/common/data_paths.py``.
+
+``LocalObjectStore`` maps between the two via ``parse_*_from_token`` / ``*_key_segment`` and
+``DISK_*_DIR_PREFIX``. Keep both representations; unifying them requires dual-read support
+and a data migration, not a constant rename.
 """
 
 from __future__ import annotations
 
 TENANTS_SEGMENT = "tenants"
+# Logical key tokens (persisted in DB / S3), not disk directory names.
 TENANT_TOKEN_PREFIX = "t"
 USER_TOKEN_PREFIX = "u"
+# On-disk directory name segments under DATA_ROOT.
 DISK_TENANT_DIR_PREFIX = "tenant_"
 DISK_USER_DIR_PREFIX = "user_"
 
