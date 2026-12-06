@@ -37,7 +37,7 @@ from apps.tenant_app_service.sso.dtos import (
     SsoExchangeResponse,
     SsoStartResponse,
 )
-from apps.tenant_app_service.sso.providers import OidcAdapter, fetch_discovery
+from apps.tenant_app_service.sso.providers import OidcAdapter
 from apps.tenant_app_service.sso.repository import SsoRepository
 
 logger = get_logger(__name__)
@@ -77,7 +77,7 @@ class SsoLoginService:
         decrypted = self.repo.decrypt_provider_config(provider)
         config = ProviderConfig(**decrypted)
 
-        discovery = await fetch_discovery(config)
+        discovery = await self.adapter.discovery(config=config)
         config.authorize_endpoint = discovery.authorization_endpoint
         config.token_endpoint = discovery.token_endpoint
         config.userinfo_endpoint = discovery.userinfo_endpoint
@@ -123,7 +123,7 @@ class SsoLoginService:
 
         decrypted = self.repo.decrypt_provider_config(provider)
         config = ProviderConfig(**decrypted)
-        discovery = await fetch_discovery(config)
+        discovery = await self.adapter.discovery(config=config)
         config.token_endpoint = discovery.token_endpoint
         config.userinfo_endpoint = discovery.userinfo_endpoint
         config.jwks_uri = discovery.jwks_uri
