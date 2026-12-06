@@ -14,7 +14,7 @@ import { shouldShowStreamingTurn } from '@/lib/chatStream'
 import { buildStreamingTurn, StreamingToolCallState } from '@/lib/chatTurns'
 import type { ThreadLoadError } from '@/hooks/useChatHistory'
 import { useChatScroll } from '@/hooks/useChatScroll'
-import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/userPreferencesTypes'
+import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/workbenchClientSettings'
 import type { AttachedArtifact, Message } from '@/types'
 import { useMemo } from 'react'
 

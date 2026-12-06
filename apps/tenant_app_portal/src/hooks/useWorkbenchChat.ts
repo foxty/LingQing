@@ -9,7 +9,7 @@ import { shouldNavigateAfterStreamStart } from '@/lib/chatStream'
 import { cancelAgentRun, isActiveRunStatus } from '@/lib/chatApi'
 import { getApiErrorMessage } from '@/lib/api'
 import { isStreamTransportError } from '@/lib/streamErrors'
-import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/userPreferencesTypes'
+import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/workbenchClientSettings'
 import {
   getLatestMessageTimestamp,
   getLatestSessionWindow,

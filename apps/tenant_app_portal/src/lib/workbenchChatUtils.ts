@@ -1,4 +1,4 @@
-import type { ArtifactsAutoOpenPreference } from '@/lib/userPreferencesTypes'
+import type { ArtifactsAutoOpenPreference } from '@/lib/workbenchClientSettings'
 import type { Message } from '@/types'
 
 export function shouldAutoOpenArtifactsPanel(

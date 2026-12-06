@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { ThinkingEffortOption } from '@/lib/chatApi'
-import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/userPreferencesTypes'
+import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/workbenchClientSettings'
 import { MoreHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 

@@ -13,7 +13,7 @@ import {
   shouldOpenMentionPicker,
   stripTrailingMention,
 } from '@/lib/chatMention'
-import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/userPreferencesTypes'
+import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/workbenchClientSettings'
 import type { AttachedArtifact } from '@/types'
 import EntityAvatar from '@/components/EntityAvatar'
 import { useAuth } from '@/hooks/useAuth'
