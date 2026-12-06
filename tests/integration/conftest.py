@@ -238,9 +238,9 @@ def chroma_http_endpoint(pg_container):
         # Force reload of apps.config to pick up the new ChromaDB settings
         import importlib
 
-        import apps.config
+        from tests.helpers.config_reload import reload_apps_config_module
 
-        importlib.reload(apps.config)
+        reload_apps_config_module()
 
         # Also reload modules that may have cached the config
         import apps.shared.infra.rag.chroma_backend

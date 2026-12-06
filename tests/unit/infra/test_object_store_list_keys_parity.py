@@ -1,4 +1,4 @@
-"""Parity: ``list_keys`` returns the same ``ListResult`` for local and S3 backends."""
+"""Parity and local prefix semantics for ``list_keys``."""
 
 from __future__ import annotations
 
@@ -10,6 +10,15 @@ import pytest
 from apps.config import get_tenant_documents_path
 from apps.shared.infra.storage.local_object_store import LocalObjectStore
 from apps.shared.infra.storage.s3_object_store import S3ObjectStore
+
+_PREFIX_CASES = [
+    ("tenants/t1", "tenants/t1/workspace/u5/decks/index.html"),
+    ("tenants/t1/documents", "tenants/t1/documents/a/b.txt"),
+    ("tenants/t1/media", "tenants/t1/media/charts/1/chart.png"),
+    ("tenants/t1/workspace", "tenants/t1/workspace/u5/decks/index.html"),
+    ("tenants/t1/workspace/u5", "tenants/t1/workspace/u5/decks/index.html"),
+    ("tenants/t1/workspace/u5/decks", "tenants/t1/workspace/u5/decks/index.html"),
+]
 
 
 @pytest.mark.parametrize(
@@ -75,3 +84,27 @@ async def test_list_keys_local_and_s3_agree(
     s3_result = await s3.list_keys(prefix, max_keys=max_keys, delimiter=delimiter)
 
     assert s3_result == local_result
+
+    if scenario == "flat":
+        for key in local_result.keys:
+            expected = b"a" if key.endswith("a.pdf") else b"b"
+            assert await local.get_bytes(key) == expected
+            body = MagicMock()
+            body.read.return_value = expected
+            s3_client.get_object.return_value = {"Body": body}
+            assert await s3.get_bytes(key) == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("prefix", "object_key"), _PREFIX_CASES)
+async def test_local_list_keys_finds_object_under_prefix(
+    prefix: str, object_key: str, tmp_path: Path
+) -> None:
+    data_root = str(tmp_path / "data")
+    store = LocalObjectStore(data_root=data_root)
+    payload = b"payload-bytes"
+    await store.put_bytes(object_key, payload)
+
+    result = await store.list_keys(prefix, max_keys=50)
+    assert object_key in result.keys
+    assert await store.get_bytes(object_key) == payload
