@@ -734,6 +734,7 @@ class ApiConnectorService:
             "token_auth_method": manifest_oauth.token_auth_method,
             "token_response_path": manifest_oauth.token_response_path,
             "extra_authorize_params": dict(manifest_oauth.extra_authorize_params),
+            **manifest_oauth.protocol_auth_config_fields(),
         }
         for key, new_value in template.items():
             if decrypted.get(key) != new_value:

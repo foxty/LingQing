@@ -6,17 +6,7 @@ from collections.abc import Mapping, Sequence
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from apps.shared.common.exceptions import ValidationError
-from apps.shared.infra.oauth.constants import INTERCOM_OAUTH_AUTHORIZE_HOSTS
-
-
-def _is_intercom_app_oauth_authorize(authorize_url: str) -> bool:
-    """Intercom Developer Hub OAuth uses /oauth without RFC6749 PKCE or response_type."""
-    parts = urlsplit(authorize_url)
-    host = (parts.hostname or "").lower().rstrip(".")
-    if host not in INTERCOM_OAUTH_AUTHORIZE_HOSTS:
-        return False
-    return parts.path.rstrip("/") == "/oauth"
-
+from apps.shared.infra.oauth.url_policy import http_url_matches_allowed_host_and_path
 
 PROTECTED_AUTHORIZE_PARAMS = frozenset(
     {
@@ -40,6 +30,8 @@ def build_authorize_url(
     scopes: Sequence[str] | None = None,
     scope_param: str = "scope",
     extra_params: Mapping[str, str] | None = None,
+    pkce_exempt_hosts: Sequence[str] | None = None,
+    pkce_exempt_path: str | None = None,
 ) -> str:
     """Append standard Authorization Code + S256 PKCE query parameters to ``authorize_url``."""
     if scope_param in PROTECTED_AUTHORIZE_PARAMS:
@@ -50,8 +42,14 @@ def build_authorize_url(
         names = ", ".join(sorted(collisions))
         raise ValidationError(f"OAuth extra authorize parameters cannot override: {names}")
 
-    if _is_intercom_app_oauth_authorize(authorize_url):
-        intercom_protected = frozenset({"client_id", "redirect_uri", "state"})
+    omit_pkce = http_url_matches_allowed_host_and_path(
+        authorize_url,
+        allowed_hosts=pkce_exempt_hosts or (),
+        allowed_path=pkce_exempt_path or "",
+    )
+
+    if omit_pkce:
+        pkce_exempt_protected = frozenset({"client_id", "redirect_uri", "state"})
         params = {
             "client_id": client_id,
             "redirect_uri": redirect_uri,
@@ -63,7 +61,7 @@ def build_authorize_url(
         existing_query = [
             (key, value)
             for key, value in parse_qsl(parts.query, keep_blank_values=True)
-            if key not in intercom_protected
+            if key not in pkce_exempt_protected
         ]
         query = [*existing_query, *params.items()]
         return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))

@@ -33,12 +33,3 @@ def validate_oauth_authorize_url_config(url: str) -> None:
 async def validate_oauth_token_url_at_config(url: str) -> None:
     """OAuth2 token URL: DNS-aware config validation before storing connector secrets."""
     await validate_outbound_http_url(url)
-
-
-async def validate_oauth_authorize_url_at_config(url: str) -> None:
-    validate_oauth_authorize_url_config(url)
-    await validate_outbound_http_url(url)
-
-
-def validate_oauth_token_url_config(url: str) -> None:
-    validate_outbound_http_url_config(url)

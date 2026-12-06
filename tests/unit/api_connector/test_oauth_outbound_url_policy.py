@@ -11,12 +11,12 @@ from apps.shared.common.exceptions import ValidationError
 from apps.shared.external_systems.api_connector.outbound_url_policy import (
     validate_oauth_authorize_url_config,
     validate_oauth_token_url_at_config,
-    validate_oauth_token_url_config,
 )
+from apps.shared.external_systems.api_connector.service import ApiConnectorService
+from apps.shared.infra.http.outbound_url_policy import validate_outbound_http_url_config
 
 _VALID_AUTHORIZE = "https://8.8.8.8/oauth"
 _VALID_TOKEN = "https://8.8.8.8/token"
-from apps.shared.external_systems.api_connector.service import ApiConnectorService
 
 
 @pytest.mark.parametrize(
@@ -32,7 +32,7 @@ from apps.shared.external_systems.api_connector.service import ApiConnectorServi
 )
 def test_validate_oauth_token_url_config_rejects_ssrf_literals(url: str):
     with pytest.raises(ValidationError):
-        validate_oauth_token_url_config(url)
+        validate_outbound_http_url_config(url)
 
 
 @pytest.mark.parametrize(
@@ -59,7 +59,7 @@ def test_validate_oauth_authorize_url_config_rejects_non_https_public():
 @pytest.mark.parametrize("url", ["http://localhost:9999/token", "http://localhost/token"])
 def test_validate_oauth_token_url_config_rejects_localhost_hostname(url: str):
     with pytest.raises(ValidationError):
-        validate_oauth_token_url_config(url)
+        validate_outbound_http_url_config(url)
 
 
 @pytest.mark.asyncio

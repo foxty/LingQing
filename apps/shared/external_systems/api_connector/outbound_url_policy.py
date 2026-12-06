@@ -7,10 +7,8 @@ from urllib.parse import unquote, urljoin, urlparse
 
 from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.http.oauth import (
-    validate_oauth_authorize_url_at_config,
     validate_oauth_authorize_url_config,
     validate_oauth_token_url_at_config,
-    validate_oauth_token_url_config,
 )
 from apps.shared.infra.http.outbound_url_policy import (
     OutboundHttpTarget,
@@ -25,10 +23,8 @@ __all__ = [
     "assert_rendered_path_under_template",
     "build_connector_absolute_url",
     "outbound_connector_for_target",
-    "validate_oauth_authorize_url_at_config",
     "validate_oauth_authorize_url_config",
     "validate_oauth_token_url_at_config",
-    "validate_oauth_token_url_config",
     "validate_outbound_http_url",
     "validate_outbound_http_url_config",
 ]

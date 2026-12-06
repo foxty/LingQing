@@ -38,6 +38,13 @@ def _stub_oauth_token_outbound_policy(monkeypatch):
     )
 
 
+_INTERCOM_TOKEN_MINIMAL_HOSTS = (
+    "api.intercom.io",
+    "api.eu.intercom.io",
+    "api.au.intercom.io",
+)
+
+
 @dataclass
 class _Config:
     token_url: str = "https://auth.example.test/token"
@@ -45,6 +52,8 @@ class _Config:
     client_secret: str | None = "synthetic-secret"
     token_auth_method: str = TOKEN_AUTH_METHOD_CLIENT_SECRET_POST
     token_response_path: str | None = None
+    token_minimal_body_hosts: tuple[str, ...] = ()
+    token_minimal_body_path: str | None = None
 
 
 class _FakeResponse:
@@ -320,6 +329,8 @@ def test_build_authorize_url_intercom_omits_pkce():
         redirect_uri="https://api.example.test/integrations/oauth/callback",
         state="state-token",
         code_challenge="challenge-token",
+        pkce_exempt_hosts=("app.intercom.com", "app.eu.intercom.com", "app.au.intercom.com"),
+        pkce_exempt_path="/oauth",
     )
     assert "client_id=synthetic-client" in url
     assert "redirect_uri=" in url
@@ -342,6 +353,8 @@ def test_build_authorize_url_does_not_treat_suffix_hosts_as_intercom(authorize_u
         redirect_uri="https://api.example.test/integrations/oauth/callback",
         state="state-token",
         code_challenge="challenge-token",
+        pkce_exempt_hosts=("app.intercom.com", "app.eu.intercom.com", "app.au.intercom.com"),
+        pkce_exempt_path="/oauth",
     )
     assert "code_challenge=" in url
     assert "response_type=code" in url
@@ -380,7 +393,11 @@ async def test_exchange_code_intercom_eagle_posts_minimal_body(monkeypatch):
     )
     client = OAuth2TokenClient()
     tokens = await client.exchange_code(
-        config=_Config(token_url="https://api.intercom.io/auth/eagle/token"),
+        config=_Config(
+            token_url="https://api.intercom.io/auth/eagle/token",
+            token_minimal_body_hosts=_INTERCOM_TOKEN_MINIMAL_HOSTS,
+            token_minimal_body_path="/auth/eagle/token",
+        ),
         code="auth-code-with-equals=",
         code_verifier="verifier",
         redirect_uri="https://api.example.test/integrations/oauth/callback",

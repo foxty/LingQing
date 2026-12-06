@@ -117,6 +117,10 @@ class OAuth2AuthConfigSchema(BaseModel):
     token_auth_method: TokenAuthMethod = TOKEN_AUTH_METHOD_CLIENT_SECRET_POST
     token_response_path: str | None = Field(default=None, max_length=255)
     extra_authorize_params: dict[str, str] = Field(default_factory=dict)
+    pkce_exempt_hosts: list[str] = Field(default_factory=list)
+    pkce_exempt_path: str | None = Field(default=None, max_length=255)
+    token_minimal_body_hosts: list[str] = Field(default_factory=list)
+    token_minimal_body_path: str | None = Field(default=None, max_length=255)
 
 
 # Discriminated union for API validation
