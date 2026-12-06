@@ -9,7 +9,6 @@ IdPs later add a new provider_type and a new adapter implementing
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC
 from typing import Protocol
 from urllib.parse import urlencode
 
@@ -22,6 +21,11 @@ from apps.tenant_app_service.sso.domain import (
     ExtractedIdentity,
     ProviderConfig,
     validate_provider_type,
+)
+from apps.tenant_app_service.sso.jwt_verify import verify_id_token
+from apps.tenant_app_service.sso.outbound_url import (
+    validate_oidc_discovery_urls,
+    validate_sso_outbound_url,
 )
 
 logger = get_logger(__name__)
@@ -73,15 +77,24 @@ class OidcDiscovery:
 async def fetch_discovery(config: ProviderConfig, *, http_client: httpx.AsyncClient) -> OidcDiscovery:
     """Fetch OIDC discovery doc, or build from explicit overrides."""
     if config.authorize_endpoint and config.token_endpoint and config.userinfo_endpoint and config.jwks_uri:
-        return OidcDiscovery(
+        discovery = OidcDiscovery(
             authorization_endpoint=config.authorize_endpoint,
             token_endpoint=config.token_endpoint,
             userinfo_endpoint=config.userinfo_endpoint,
             jwks_uri=config.jwks_uri,
             issuer=config.issuer,
         )
+        await validate_oidc_discovery_urls(
+            issuer=discovery.issuer,
+            authorization_endpoint=discovery.authorization_endpoint,
+            token_endpoint=discovery.token_endpoint,
+            userinfo_endpoint=discovery.userinfo_endpoint,
+            jwks_uri=discovery.jwks_uri,
+        )
+        return discovery
 
     url = config.issuer.rstrip("/") + "/.well-known/openid-configuration"
+    await validate_sso_outbound_url(url, field="issuer")
     resp = await http_client.get(url, timeout=10.0)
     if resp.status_code != 200:
         raise AuthenticationError(
@@ -89,13 +102,21 @@ async def fetch_discovery(config: ProviderConfig, *, http_client: httpx.AsyncCli
             {"code": "SSO_DISCOVERY_FAILED"},
         )
     doc = resp.json()
-    return OidcDiscovery(
+    discovery = OidcDiscovery(
         authorization_endpoint=config.authorize_endpoint or doc["authorization_endpoint"],
         token_endpoint=config.token_endpoint or doc["token_endpoint"],
         userinfo_endpoint=config.userinfo_endpoint or doc.get("userinfo_endpoint"),
         jwks_uri=config.jwks_uri or doc.get("jwks_uri"),
         issuer=doc.get("issuer", config.issuer),
     )
+    await validate_oidc_discovery_urls(
+        issuer=discovery.issuer,
+        authorization_endpoint=discovery.authorization_endpoint,
+        token_endpoint=discovery.token_endpoint,
+        userinfo_endpoint=discovery.userinfo_endpoint,
+        jwks_uri=discovery.jwks_uri,
+    )
+    return discovery
 
 
 class OidcAdapter:
@@ -172,6 +193,7 @@ class OidcAdapter:
             "code_verifier": code_verifier,
         }
         async with await self._with_client() as client:
+            await validate_sso_outbound_url(config.token_endpoint, field="token_endpoint")
             resp = await client.post(config.token_endpoint, data=data, timeout=15.0)
         if resp.status_code != 200:
             logger.warning("OIDC token exchange failed: %s %s", resp.status_code, resp.text)
@@ -194,42 +216,23 @@ class OidcAdapter:
                 "OIDC token response missing id_token",
                 {"code": "SSO_MISSING_ID_TOKEN"},
             )
-        # Decode without strict verification of signature here; JWKS verification
-        # is recommended for production. We do enforce issuer/audience/nonce/exp.
-        import base64
-        import json
-        from datetime import datetime
+        if not config.jwks_uri:
+            raise AuthenticationError(
+                "jwks_uri must be configured before validating id_token",
+                {"code": "SSO_MISSING_JWKS_URI"},
+            )
 
-        def _b64url(segment: str) -> bytes:
-            pad = "=" * (-len(segment) % 4)
-            return base64.urlsafe_b64decode(segment + pad)
+        async with await self._with_client() as client:
+            payload = await verify_id_token(
+                id_token=id_token,
+                jwks_uri=config.jwks_uri,
+                issuer=config.issuer,
+                client_id=config.client_id,
+                http_client=client,
+            )
 
-        try:
-            header_b64, payload_b64, _sig = id_token.split(".")
-            payload = json.loads(_b64url(payload_b64))
-        except Exception as exc:
-            raise AuthenticationError("Malformed id_token", {"code": "SSO_MALFORMED_ID_TOKEN"}) from exc
-
-        # issuer
-        if payload.get("iss") != config.issuer:
-            raise AuthenticationError("id_token issuer mismatch", {"code": "SSO_ISSUER_MISMATCH"})
-        # audience (string or list must contain client_id)
-        aud = payload.get("aud")
-        if isinstance(aud, str):
-            aud_ok = aud == config.client_id
-        elif isinstance(aud, list):
-            aud_ok = config.client_id in aud
-        else:
-            aud_ok = False
-        if not aud_ok:
-            raise AuthenticationError("id_token audience mismatch", {"code": "SSO_AUDIENCE_MISMATCH"})
-        # nonce
         if payload.get("nonce") != expected_nonce:
             raise AuthenticationError("id_token nonce mismatch", {"code": "SSO_NONCE_MISMATCH"})
-        # expiry
-        exp = payload.get("exp")
-        if exp is None or datetime.fromtimestamp(exp, tz=UTC) < datetime.now(UTC):
-            raise AuthenticationError("id_token expired", {"code": "SSO_ID_TOKEN_EXPIRED"})
 
         subject = payload.get("sub")
         if not subject:
@@ -239,6 +242,7 @@ class OidcAdapter:
         if not email and config.userinfo_endpoint and token_response.get("access_token"):
             try:
                 async with await self._with_client() as client:
+                    await validate_sso_outbound_url(config.userinfo_endpoint, field="userinfo_endpoint")
                     resp = await client.get(
                         config.userinfo_endpoint,
                         headers={"Authorization": f"Bearer {token_response['access_token']}"},
