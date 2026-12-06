@@ -1,5 +1,6 @@
 """Domain models for unified scheduled tasks."""
 
+import shlex
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal, NotRequired, get_args
@@ -203,15 +204,17 @@ class ScheduledTaskDomain(BaseDomainModel):
             skill_id = (self.task_config or {}).get("skill_id", "")
             entrypoint = (self.task_config or {}).get("entrypoint", "")
             module = entrypoint.split(":")[0] if ":" in entrypoint else entrypoint
+            quoted_module = shlex.quote(module) if module else ""
             return SandboxExecutionParams(
                 target_id=skill_id,
                 entrypoint=entrypoint,
-                command_template=f"python -m {module}",
+                command_template=f"python -m {quoted_module}" if quoted_module else "python -m",
             )
         elif self.task_type == TASK_TYPE_LIVEAPP_JOB:
             app_id = (self.task_config or {}).get("app_id", 0)
             job_name = (self.task_config or {}).get("job_name", "")
             entrypoint = (self.task_config or {}).get("entrypoint", "")
+            quoted_entrypoint = shlex.quote(entrypoint)
             # Sandbox execution setup (transparent to job script):
             # 1. cd /app_root — working directory for relative imports
             # 2. pip install -r requirements.txt — install app dependencies to .venv (persisted across runs)
@@ -224,7 +227,7 @@ class ScheduledTaskDomain(BaseDomainModel):
                 f"pip install -q --cache-dir /tmp/pip-cache --target .venv -r requirements.txt && "
                 f"export PYTHONPATH=/app_root:/app_root/.venv:$PYTHONPATH; "
                 f"fi && "
-                f"python {entrypoint}"
+                f"python {quoted_entrypoint}"
             )
             return SandboxExecutionParams(
                 target_id=f"{app_id}:{job_name}",
