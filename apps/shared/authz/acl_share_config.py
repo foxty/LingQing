@@ -1,4 +1,4 @@
-"""Resource-type registry for ACL share management."""
+"""Resource-type registry for ACL share management (control plane `/acl-shares`)."""
 
 from dataclasses import dataclass
 from typing import Any

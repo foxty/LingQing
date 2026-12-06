@@ -39,13 +39,13 @@ _PERMISSION_PRIORITY: dict[str, int] = {
 
 
 class AclShareService:
-    def __init__(self, *, db: AsyncSession, grants: AclGrantRepository) -> None:
+    def __init__(self, db: AsyncSession) -> None:
         self._db = db
-        self._grants = grants
+        self._grants = AclGrantRepository(db)
 
     @classmethod
     def create(cls, db: AsyncSession) -> AclShareService:
-        return cls(db=db, grants=AclGrantRepository(db))
+        return cls(db)
 
     @staticmethod
     def _normalize_display_permission(permission: str) -> str:
@@ -98,28 +98,40 @@ class AclShareService:
             return resource, owner_id
         raise AuthorizationError("Only the owner or manager can manage shares")
 
-    async def check_read_or_manage(
+    async def actor_can_manage_shares(
         self,
         *,
         actor: ActorContext,
         resource_type: AclShareResourceType,
         resource_id: int,
     ) -> bool:
-        resource, owner_id, config = await self._load_resource_and_owner(
+        _resource, owner_id, config = await self._load_resource_and_owner(
             tenant_id=actor.tenant_id,
             resource_type=resource_type,
             resource_id=resource_id,
         )
         if owner_id == actor.user_id:
             return True
-        has_manage = await role_has_permission(
+        return await role_has_permission(
             db=self._db,
             tenant_id=actor.tenant_id,
             role_key=actor.user_role,
             permission=config.manage_permission,
         )
-        if has_manage:
-            return True
+
+    async def require_can_view_shares(
+        self,
+        *,
+        actor: ActorContext,
+        resource_type: AclShareResourceType,
+        resource_id: int,
+    ) -> None:
+        if await self.actor_can_manage_shares(
+            actor=actor,
+            resource_type=resource_type,
+            resource_id=resource_id,
+        ):
+            return
 
         acl_stmt = select(ResourceAcl.id).where(
             ResourceAcl.tenant_id == actor.tenant_id,
@@ -137,7 +149,7 @@ class AclShareService:
                 resource_id=resource_id,
             )
             if has_grant:
-                return False
+                return
         raise AuthorizationError("Only the owner or a user with access can view shares")
 
     async def share(
@@ -228,7 +240,12 @@ class AclShareService:
         resource_type: AclShareResourceType,
         resource_id: int,
     ) -> AclShareListResponse:
-        can_manage = await self.check_read_or_manage(
+        await self.require_can_view_shares(
+            actor=actor,
+            resource_type=resource_type,
+            resource_id=resource_id,
+        )
+        can_manage = await self.actor_can_manage_shares(
             actor=actor,
             resource_type=resource_type,
             resource_id=resource_id,

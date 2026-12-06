@@ -10,9 +10,8 @@ from apps.shared.authz.acl_share_dtos import (
     AclShareResponse,
 )
 from apps.shared.authz.acl_share_service import AclShareService
-from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import AclShareResourceType
-from apps.shared.core.auth import get_current_user
+from apps.shared.core.auth import actor_context_from_user, get_current_user
 from apps.shared.infra.db.session import get_db
 from apps.shared.schemas.user import UserDTO
 
@@ -32,14 +31,6 @@ def _service(db: AsyncSession) -> AclShareService:
     return AclShareService.create(db)
 
 
-def _actor(current_user: UserDTO) -> ActorContext:
-    return ActorContext(
-        tenant_id=current_user.tenant_id,
-        user_id=current_user.id,
-        user_role=current_user.role,
-    )
-
-
 @router.post(
     "/{resource_type}/{resource_id}/shares", response_model=AclShareResponse, status_code=status.HTTP_201_CREATED
 )
@@ -51,7 +42,7 @@ async def share_resource(
     db: AsyncSession = Depends(get_db),
 ):
     response = await _service(db).share(
-        actor=_actor(current_user),
+        actor=actor_context_from_user(current_user),
         resource_type=resource_type,
         resource_id=resource_id,
         request=request,
@@ -68,7 +59,7 @@ async def list_resource_shares(
     db: AsyncSession = Depends(get_db),
 ):
     return await _service(db).list_shares(
-        actor=_actor(current_user),
+        actor=actor_context_from_user(current_user),
         resource_type=resource_type,
         resource_id=resource_id,
     )
@@ -84,7 +75,7 @@ async def list_share_candidates(
     db: AsyncSession = Depends(get_db),
 ):
     return await _service(db).list_candidates(
-        actor=_actor(current_user),
+        actor=actor_context_from_user(current_user),
         resource_type=resource_type,
         resource_id=resource_id,
         query=q,
@@ -100,7 +91,7 @@ async def revoke_tenant_share(
     db: AsyncSession = Depends(get_db),
 ):
     await _service(db).revoke_tenant(
-        actor=_actor(current_user),
+        actor=actor_context_from_user(current_user),
         resource_type=resource_type,
         resource_id=resource_id,
     )
@@ -116,7 +107,7 @@ async def revoke_resource_share(
     db: AsyncSession = Depends(get_db),
 ):
     await _service(db).revoke_user(
-        actor=_actor(current_user),
+        actor=actor_context_from_user(current_user),
         resource_type=resource_type,
         resource_id=resource_id,
         user_id=user_id,

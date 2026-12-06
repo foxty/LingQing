@@ -14,7 +14,7 @@ from apps.shared.common.exceptions import (
     ResourceNotFoundError,
     ValidationError,
 )
-from apps.shared.core.auth import get_current_user, require_permission, require_permission_released
+from apps.shared.core.auth import actor_context_from_user, get_current_user, require_permission, require_permission_released
 from apps.shared.dashboard.adapters import (
     chart_display_config_dto_to_domain,
     dashboard_config_dto_to_domain,
@@ -69,14 +69,6 @@ def _extract_agent_thread_id(request: Request) -> str | None:
         return thread_id
 
 
-def _actor_ctx(current_user: UserDTO) -> ActorContext:
-    return ActorContext(
-        tenant_id=current_user.tenant_id,
-        user_id=current_user.id,
-        user_role=current_user.role,
-    )
-
-
 async def _dashboard_response_for_actor(
     service: DashboardService,
     *,
@@ -112,7 +104,7 @@ async def create_dashboard(
             thread_id=resolved_thread_id,
         )
 
-        actor = _actor_ctx(current_user)
+        actor = actor_context_from_user(current_user)
         dashboard_response = await _dashboard_response_for_actor(
             service,
             actor=actor,
@@ -133,7 +125,7 @@ async def list_dashboards(
     current_user: UserDTO = Depends(get_current_user),
 ):
     service = _create_dashboard_service(db, current_user.tenant_id)
-    dashboards = await service.list_dashboards_for_actor(actor=_actor_ctx(current_user))
+    dashboards = await service.list_dashboards_for_actor(actor=actor_context_from_user(current_user))
     return [
         DashboardListItemResponse(
             id=dashboard.id,
@@ -156,7 +148,7 @@ async def get_dashboard(
     current_user: UserDTO = Depends(get_current_user),
 ):
     service = _create_dashboard_service(db, current_user.tenant_id)
-    actor = _actor_ctx(current_user)
+    actor = actor_context_from_user(current_user)
     dashboard = await service.get_dashboard_for_actor(dashboard_id, actor=actor)
     return await _dashboard_response_for_actor(service, actor=actor, dashboard=dashboard)
 
@@ -172,7 +164,7 @@ async def update_dashboard(
         service = _create_dashboard_service(db, current_user.tenant_id)
         existing_dashboard = await service.get_dashboard_for_actor(
             dashboard_id,
-            actor=_actor_ctx(current_user),
+            actor=actor_context_from_user(current_user),
         )
 
         updated_config = None
@@ -188,7 +180,7 @@ async def update_dashboard(
                 ),
             )
 
-        actor = _actor_ctx(current_user)
+        actor = actor_context_from_user(current_user)
         dashboard = await service.update_dashboard_for_actor(
             dashboard_id=dashboard_id,
             actor=actor,
@@ -213,7 +205,7 @@ async def delete_dashboard(
         service = _create_dashboard_service(db, current_user.tenant_id)
         await service.delete_dashboard_for_actor(
             dashboard_id=dashboard_id,
-            actor=_actor_ctx(current_user),
+            actor=actor_context_from_user(current_user),
         )
     except ResourceNotFoundError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
@@ -232,7 +224,7 @@ async def query_dashboard_widget_data(
     # and closes it before this handler runs.
     current_user: UserDTO = Depends(require_permission_released(Permissions.DASHBOARDS_SQL_EXECUTE)),
 ):
-    actor = _actor_ctx(current_user)
+    actor = actor_context_from_user(current_user)
     # Do not use Depends(get_db) here. FastAPI keeps injected sessions open until
     # the response is sent, and this handler waits on a warehouse query. A short
     # app_db_session covers ACL/compile only; the pool connection is released
@@ -290,7 +282,7 @@ async def query_dashboard_sql_preview(
         dashboard_id=dashboard_id,
         data_source_id=payload.data_source_id,
         query=payload.query,
-        actor=_actor_ctx(current_user),
+        actor=actor_context_from_user(current_user),
         data_source_service=data_source_service,
         limit=payload.limit,
     )
@@ -317,7 +309,7 @@ async def query_dashboard_widget_preview(
     return await service.preview_dashboard_widget_sql_for_actor(
         dashboard_id=dashboard_id,
         widget_id=widget_id,
-        actor=_actor_ctx(current_user),
+        actor=actor_context_from_user(current_user),
         data_source_service=data_source_service,
         limit=payload.limit,
         query=payload.query,
@@ -346,7 +338,7 @@ async def get_dashboard_filter_options(
         result = await service.get_filter_options_for_actor(
             dashboard_id=dashboard_id,
             filter_id=filter_id,
-            actor=_actor_ctx(current_user),
+            actor=actor_context_from_user(current_user),
             data_source_service=data_source_service,
         )
         return DashboardFilterOptionsResponse(
@@ -376,7 +368,7 @@ async def add_dashboard_widget(
         service = _create_dashboard_service(db, current_user.tenant_id)
         new_widget = await service.add_widget_for_actor(
             dashboard_id=dashboard_id,
-            actor=_actor_ctx(current_user),
+            actor=actor_context_from_user(current_user),
             widget_type=payload.type,
             chart_type=payload.chart_type,
             position=widget_position_dto_to_domain(payload.position),
@@ -403,7 +395,7 @@ async def update_dashboard_widget(
         updated_widget = await service.update_widget_for_actor(
             dashboard_id=dashboard_id,
             widget_id=widget_id,
-            actor=_actor_ctx(current_user),
+            actor=actor_context_from_user(current_user),
             chart_type=payload.chart_type,
             position=widget_position_dto_to_domain(payload.position) if payload.position is not None else None,
             data_source_id=payload.data_source_id,
@@ -431,7 +423,7 @@ async def remove_dashboard_widget(
 ):
     try:
         service = _create_dashboard_service(db, current_user.tenant_id)
-        actor = _actor_ctx(current_user)
+        actor = actor_context_from_user(current_user)
         updated = await service.remove_widget_for_actor(
             dashboard_id=dashboard_id,
             widget_id=widget_id,
@@ -459,7 +451,7 @@ async def add_dashboard_filter(
         service = _create_dashboard_service(db, current_user.tenant_id)
         new_filter = await service.add_filter_for_actor(
             dashboard_id=dashboard_id,
-            actor=_actor_ctx(current_user),
+            actor=actor_context_from_user(current_user),
             name=payload.name,
             filter_type=payload.type,
             param_key=payload.param_key,
@@ -500,7 +492,7 @@ async def update_dashboard_filter(
         updated_filter = await service.update_filter_for_actor(
             dashboard_id=dashboard_id,
             filter_id=filter_id,
-            actor=_actor_ctx(current_user),
+            actor=actor_context_from_user(current_user),
             field_updates=update_data,
             validate_options_query=True,
             data_source_service=DataSourceService(
@@ -525,7 +517,7 @@ async def remove_dashboard_filter(
 ):
     try:
         service = _create_dashboard_service(db, current_user.tenant_id)
-        actor = _actor_ctx(current_user)
+        actor = actor_context_from_user(current_user)
         updated = await service.remove_filter_for_actor(
             dashboard_id=dashboard_id,
             filter_id=filter_id,

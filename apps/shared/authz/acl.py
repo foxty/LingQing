@@ -9,7 +9,12 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.acl_principals import sqlalchemy_acl_principal_match_filters
-from apps.shared.common.domain.types import required_acl_permissions
+from apps.shared.common.domain.types import (
+    ACL_EFFECT_ALLOW,
+    ACL_EFFECT_DENY,
+    RESOURCE_ACL_STATUS_ACTIVE,
+    required_acl_permissions,
+)
 from apps.shared.infra.db.models import AclGrant, ResourceAcl
 
 
@@ -53,7 +58,7 @@ async def evaluate_acl_action(*, db: AsyncSession, acl_input: AclCheckInput) -> 
     if resource_acl is None:
         return AclDecision.NOT_APPLICABLE
 
-    if resource_acl.status != "active":
+    if resource_acl.status != RESOURCE_ACL_STATUS_ACTIVE:
         return AclDecision.DENY
 
     effective_owner_id = resource_acl.owner_id if resource_acl.owner_id is not None else acl_input.resource_owner_id
@@ -80,8 +85,8 @@ async def evaluate_acl_action(*, db: AsyncSession, acl_input: AclCheckInput) -> 
     )
     effects = [row[0].strip().lower() for row in (await db.execute(grant_stmt)).all()]
 
-    if any(effect == "deny" for effect in effects):
+    if any(effect == ACL_EFFECT_DENY for effect in effects):
         return AclDecision.DENY
-    if any(effect == "allow" for effect in effects):
+    if any(effect == ACL_EFFECT_ALLOW for effect in effects):
         return AclDecision.ALLOW
     return AclDecision.DENY
