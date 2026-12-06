@@ -5,10 +5,7 @@ from __future__ import annotations
 from urllib.parse import urlparse
 
 from apps.shared.common.exceptions import ValidationError
-from apps.shared.external_systems.api_connector.outbound_url_policy import (
-    validate_outbound_http_url,
-    validate_outbound_http_url_config,
-)
+from apps.shared.external_systems.api_connector.outbound_url_policy import validate_outbound_http_url_config
 
 _ALLOWED_JWT_ALGORITHMS: frozenset[str] = frozenset(
     {
@@ -50,18 +47,6 @@ def validate_sso_outbound_url_config(url: str, *, field: str) -> None:
         ) from exc
 
 
-async def validate_sso_outbound_url(url: str, *, field: str) -> None:
-    """Request time: https, denylist, and DNS resolution checks."""
-    _require_https(url, field=field)
-    try:
-        await validate_outbound_http_url(url)
-    except ValidationError as exc:
-        raise ValidationError(
-            str(exc),
-            {"code": "SSO_OUTBOUND_URL_BLOCKED", "field": field},
-        ) from exc
-
-
 def validate_provider_config_urls(config: dict) -> None:
     """Validate issuer and any explicit OIDC endpoint overrides."""
     issuer = (config.get("issuer") or "").strip()
@@ -74,7 +59,7 @@ def validate_provider_config_urls(config: dict) -> None:
             validate_sso_outbound_url_config(str(value).strip(), field=field)
 
 
-async def validate_oidc_discovery_urls(
+def validate_oidc_discovery_url_configs(
     *,
     issuer: str,
     authorization_endpoint: str,
@@ -82,16 +67,16 @@ async def validate_oidc_discovery_urls(
     userinfo_endpoint: str | None,
     jwks_uri: str | None,
 ) -> None:
-    """Validate URLs returned from discovery before use."""
+    """Config-time checks for discovery endpoints (https + literal-IP denylist)."""
     discovery_url = issuer.rstrip("/") + "/.well-known/openid-configuration"
-    await validate_sso_outbound_url(discovery_url, field="issuer")
-    await validate_sso_outbound_url(authorization_endpoint, field="authorization_endpoint")
-    await validate_sso_outbound_url(token_endpoint, field="token_endpoint")
+    validate_sso_outbound_url_config(discovery_url, field="issuer")
+    validate_sso_outbound_url_config(authorization_endpoint, field="authorization_endpoint")
+    validate_sso_outbound_url_config(token_endpoint, field="token_endpoint")
     if userinfo_endpoint:
-        await validate_sso_outbound_url(userinfo_endpoint, field="userinfo_endpoint")
+        validate_sso_outbound_url_config(userinfo_endpoint, field="userinfo_endpoint")
     if not jwks_uri:
         raise ValidationError(
             "OIDC discovery missing jwks_uri",
             {"code": "SSO_MISSING_JWKS_URI"},
         )
-    await validate_sso_outbound_url(jwks_uri, field="jwks_uri")
+    validate_sso_outbound_url_config(jwks_uri, field="jwks_uri")

@@ -8,7 +8,6 @@ import base64
 import hashlib
 import json
 import time
-from contextlib import asynccontextmanager
 
 import pytest
 from jose import jwt
@@ -16,30 +15,11 @@ from jose import jwt
 from apps.shared.common.exceptions import AuthenticationError, ValidationError
 from apps.shared.infra.oauth import generate_nonce, generate_pkce
 from apps.tenant_app_service.sso.domain import ProviderConfig
-from apps.tenant_app_service.sso.providers import OidcAdapter, get_adapter
+from apps.tenant_app_service.sso.providers import OidcAdapter, fetch_discovery, get_adapter
 from tests.unit.sso.jwt_test_keys import generate_rsa_signing_material, sign_id_token
 
 _KID = "test-kid"
 _JWKS_URI = "https://idp.example/jwks"
-
-
-@pytest.fixture(autouse=True)
-def _patch_sso_outbound_dns(monkeypatch):
-    async def _noop(url: str, *, field: str) -> None:
-        return None
-
-    monkeypatch.setattr(
-        "apps.tenant_app_service.sso.outbound_url.validate_sso_outbound_url",
-        _noop,
-    )
-    monkeypatch.setattr(
-        "apps.tenant_app_service.sso.jwt_verify.validate_sso_outbound_url",
-        _noop,
-    )
-    monkeypatch.setattr(
-        "apps.tenant_app_service.sso.providers.validate_sso_outbound_url",
-        _noop,
-    )
 
 
 @pytest.fixture(scope="module")
@@ -47,33 +27,21 @@ def signing_keys():
     return generate_rsa_signing_material(kid=_KID)
 
 
-def _http_factory(jwk_dict: dict):
-    @asynccontextmanager
-    async def _factory():
-        class _Response:
-            def __init__(self, body: dict, status: int = 200):
-                self.status_code = status
-                self._body = body
+@pytest.fixture(autouse=True)
+def _patch_sso_http(monkeypatch, signing_keys):
+    _, _, jwk_dict = signing_keys
 
-            def json(self):
-                return self._body
+    async def _sso_get(url: str, *, field: str, timeout: float = 10.0, headers=None):
+        if url == _JWKS_URI and field == "jwks_uri":
+            return 200, {"keys": [jwk_dict]}
+        raise AssertionError(f"unexpected SSO GET {url} ({field})")
 
-        class _Client:
-            async def get(self, url: str, **kwargs):
-                if url == _JWKS_URI:
-                    return _Response({"keys": [jwk_dict]})
-                raise AssertionError(f"unexpected GET {url}")
-
-            async def post(self, *args, **kwargs):
-                raise AssertionError("unexpected POST")
-
-        yield _Client()
-
-    return _factory
+    monkeypatch.setattr("apps.tenant_app_service.sso.outbound_http.sso_http_get_json", _sso_get)
+    monkeypatch.setattr("apps.tenant_app_service.sso.jwt_verify.sso_http_get_json", _sso_get)
 
 
-def _adapter(jwk_dict: dict) -> OidcAdapter:
-    return OidcAdapter(http_factory=_http_factory(jwk_dict))
+def _adapter() -> OidcAdapter:
+    return OidcAdapter()
 
 
 def _config(**overrides) -> ProviderConfig:
@@ -205,7 +173,7 @@ async def test_extract_identity_success(signing_keys):
     _, pem, jwk_dict = signing_keys
     cfg = _config()
     token = {"id_token": _signed_token(pem, _payload())}
-    ident = await _adapter(jwk_dict).extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
+    ident = await _adapter().extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
     assert ident.external_subject == "sub-1"
     assert ident.email == "alice@company.com"
     assert ident.display_name == "Alice"
@@ -217,7 +185,7 @@ async def test_extract_identity_rejects_issuer_mismatch(signing_keys):
     cfg = _config()
     token = {"id_token": _signed_token(pem, _payload(iss="https://evil"))}
     with pytest.raises(AuthenticationError) as exc:
-        await _adapter(jwk_dict).extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
+        await _adapter().extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
     assert exc.value.details.get("code") == "SSO_INVALID_SIGNATURE"
 
 
@@ -227,7 +195,7 @@ async def test_extract_identity_rejects_audience_mismatch(signing_keys):
     cfg = _config()
     token = {"id_token": _signed_token(pem, _payload(aud="other-client"))}
     with pytest.raises(AuthenticationError) as exc:
-        await _adapter(jwk_dict).extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
+        await _adapter().extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
     assert exc.value.details.get("code") == "SSO_INVALID_SIGNATURE"
 
 
@@ -236,7 +204,7 @@ async def test_extract_identity_accepts_audience_list(signing_keys):
     _, pem, jwk_dict = signing_keys
     cfg = _config()
     token = {"id_token": _signed_token(pem, _payload(aud=["other", "cid"]))}
-    ident = await _adapter(jwk_dict).extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
+    ident = await _adapter().extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
     assert ident.external_subject == "sub-1"
 
 
@@ -246,7 +214,7 @@ async def test_extract_identity_rejects_nonce_mismatch(signing_keys):
     cfg = _config()
     token = {"id_token": _signed_token(pem, _payload(nonce="WRONG"))}
     with pytest.raises(AuthenticationError) as exc:
-        await _adapter(jwk_dict).extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
+        await _adapter().extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
     assert exc.value.details.get("code") == "SSO_NONCE_MISMATCH"
 
 
@@ -256,7 +224,7 @@ async def test_extract_identity_rejects_expired_token(signing_keys):
     cfg = _config()
     token = {"id_token": _signed_token(pem, _payload(exp=int(time.time()) - 1))}
     with pytest.raises(AuthenticationError) as exc:
-        await _adapter(jwk_dict).extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
+        await _adapter().extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
     assert exc.value.details.get("code") == "SSO_INVALID_SIGNATURE"
 
 
@@ -266,7 +234,7 @@ async def test_extract_identity_rejects_missing_sub(signing_keys):
     cfg = _config()
     token = {"id_token": _signed_token(pem, _payload(sub=None))}
     with pytest.raises(AuthenticationError):
-        await _adapter(jwk_dict).extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
+        await _adapter().extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
 
 
 @pytest.mark.asyncio
@@ -281,7 +249,7 @@ async def test_extract_identity_rejects_malformed_id_token(signing_keys):
     _, _, jwk_dict = signing_keys
     cfg = _config()
     with pytest.raises(AuthenticationError):
-        await _adapter(jwk_dict).extract_identity(
+        await _adapter().extract_identity(
             config=cfg, token_response={"id_token": "not.a.jwt"}, expected_nonce="NONCE"
         )
 
@@ -297,7 +265,7 @@ async def test_extract_identity_rejects_tampered_payload(signing_keys):
     ).rstrip(b"=").decode("ascii")
     token = {"id_token": f"{header}.{tampered_body}.{sig}"}
     with pytest.raises(AuthenticationError) as exc:
-        await _adapter(jwk_dict).extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
+        await _adapter().extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
     assert exc.value.details.get("code") == "SSO_INVALID_SIGNATURE"
 
 
@@ -311,7 +279,7 @@ async def test_extract_identity_rejects_alg_none(signing_keys):
     cfg = _config()
     token_str = f"{_b64url_dict({'alg': 'none', 'typ': 'JWT'})}.{_b64url_dict(_payload())}."
     with pytest.raises(AuthenticationError) as exc:
-        await _adapter(jwk_dict).extract_identity(
+        await _adapter().extract_identity(
             config=cfg, token_response={"id_token": token_str}, expected_nonce="NONCE"
         )
     assert exc.value.details.get("code") == "SSO_INVALID_SIGNATURE"
@@ -323,7 +291,7 @@ async def test_extract_identity_rejects_hs256(signing_keys):
     cfg = _config()
     token_str = jwt.encode(_payload(), cfg.client_secret, algorithm="HS256", headers={"kid": _KID})
     with pytest.raises(AuthenticationError) as exc:
-        await _adapter(jwk_dict).extract_identity(
+        await _adapter().extract_identity(
             config=cfg, token_response={"id_token": token_str}, expected_nonce="NONCE"
         )
     assert exc.value.details.get("code") == "SSO_INVALID_SIGNATURE"
@@ -335,7 +303,7 @@ async def test_extract_identity_rejects_unknown_kid(signing_keys):
     cfg = _config()
     token_str = sign_id_token(pem=pem, payload=_payload(), kid="missing-kid")
     with pytest.raises(AuthenticationError) as exc:
-        await _adapter(jwk_dict).extract_identity(
+        await _adapter().extract_identity(
             config=cfg, token_response={"id_token": token_str}, expected_nonce="NONCE"
         )
     assert exc.value.details.get("code") == "SSO_INVALID_SIGNATURE"
@@ -346,7 +314,7 @@ async def test_extract_identity_lowercases_email(signing_keys):
     _, pem, jwk_dict = signing_keys
     cfg = _config()
     token = {"id_token": _signed_token(pem, _payload(email="Alice@Company.COM"))}
-    ident = await _adapter(jwk_dict).extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
+    ident = await _adapter().extract_identity(config=cfg, token_response=token, expected_nonce="NONCE")
     assert ident.email == "alice@company.com"
 
 
@@ -361,3 +329,25 @@ def test_get_adapter_returns_oidc():
 def test_get_adapter_rejects_unknown_type():
     with pytest.raises(ValidationError):
         get_adapter("saml")
+
+
+@pytest.mark.asyncio
+async def test_fetch_discovery_rejects_remote_issuer_mismatch(monkeypatch):
+    async def _discovery_doc(url: str, *, field: str, timeout: float = 10.0, headers=None):
+        return 200, {
+            "issuer": "https://evil.example",
+            "authorization_endpoint": "https://evil.example/authorize",
+            "token_endpoint": "https://evil.example/token",
+            "jwks_uri": "https://evil.example/jwks",
+        }
+
+    monkeypatch.setattr("apps.tenant_app_service.sso.providers.sso_http_get_json", _discovery_doc)
+    cfg = _config(
+        authorize_endpoint=None,
+        token_endpoint=None,
+        userinfo_endpoint=None,
+        jwks_uri=None,
+    )
+    with pytest.raises(AuthenticationError) as exc:
+        await fetch_discovery(cfg)
+    assert exc.value.details.get("code") == "SSO_ISSUER_MISMATCH"
