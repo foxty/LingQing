@@ -75,6 +75,8 @@ from apps.shared.external_systems.api_connector.operation_catalog import ApiOper
 from apps.shared.external_systems.api_connector.outbound_url_policy import (
     assert_connector_relative_path,
     build_connector_absolute_url,
+    validate_oauth_authorize_url_config,
+    validate_oauth_token_url_at_config,
     validate_outbound_http_url_config,
 )
 from apps.shared.external_systems.api_connector.pack_operations import (
@@ -1188,6 +1190,13 @@ class ApiConnectorService:
         if schema_source_type == SCHEMA_SOURCE_TYPE_OPENAPI_URL and schema_source_url:
             adapted = OpenApiSourceUrlAdapter.adapt(schema_source_url)
             validate_outbound_http_url_config(adapted.url)
+        if auth_type == AUTH_TYPE_OAUTH2:
+            authorize_url = auth_config.get("authorize_url")
+            if authorize_url:
+                validate_oauth_authorize_url_config(str(authorize_url))
+            token_url = auth_config.get("token_url")
+            if token_url:
+                await validate_oauth_token_url_at_config(str(token_url))
         if auth_type == AUTH_TYPE_CUSTOM:
             login_endpoint = auth_config.get("login_endpoint")
             if login_endpoint:

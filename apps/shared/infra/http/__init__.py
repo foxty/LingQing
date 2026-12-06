@@ -1,0 +1,1 @@
+"""Shared HTTP egress helpers (SSRF policy, pinned connectors)."""

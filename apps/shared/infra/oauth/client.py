@@ -9,7 +9,8 @@ from urllib.parse import parse_qs, urlsplit
 import aiohttp
 
 from apps.shared.common.exceptions import ValidationError
-from apps.shared.infra.oauth.constants import TOKEN_AUTH_METHOD_CLIENT_SECRET_BASIC
+from apps.shared.infra.http.outbound_url_policy import outbound_connector_for_target, validate_outbound_http_url
+from apps.shared.infra.oauth.constants import INTERCOM_EAGLE_TOKEN_HOSTS, TOKEN_AUTH_METHOD_CLIENT_SECRET_BASIC
 from apps.shared.infra.oauth.models import OAuthTokenEndpointConfig, OAuthTokenSet
 
 # monday.com oauth_ms token responses ship a single CSP header ~11.3 KiB (measured 2025-12); aiohttp default is 8190.
@@ -18,8 +19,11 @@ _INTERCOM_EAGLE_TOKEN_PATH = "/auth/eagle/token"
 
 
 def _is_intercom_eagle_token_url(token_url: str) -> bool:
-    parts = urlsplit(token_url) if "://" in token_url else None
-    if parts is None:
+    if "://" not in token_url:
+        return False
+    parts = urlsplit(token_url)
+    host = (parts.hostname or "").lower().rstrip(".")
+    if host not in INTERCOM_EAGLE_TOKEN_HOSTS:
         return False
     return parts.path.rstrip("/") == _INTERCOM_EAGLE_TOKEN_PATH
 
@@ -91,17 +95,22 @@ class OAuth2TokenClient:
                 request_data["client_secret"] = config.client_secret
 
         timeout = aiohttp.ClientTimeout(total=30)
+        connector: aiohttp.TCPConnector | None = None
         try:
+            target = await validate_outbound_http_url(config.token_url)
+            connector = outbound_connector_for_target(target)
             async with aiohttp.ClientSession(
+                connector=connector,
                 timeout=timeout,
                 max_line_size=_OAUTH_TOKEN_HTTP_MAX_HEADER_BYTES,
                 max_field_size=_OAUTH_TOKEN_HTTP_MAX_HEADER_BYTES,
             ) as session:
                 async with session.post(
-                    config.token_url,
+                    target.url,
                     data=request_data,
                     auth=auth,
                     headers={"Accept": "application/json"},
+                    allow_redirects=False,
                 ) as response:
                     payload = await self._response_payload(response)
                     if response.status < 200 or response.status >= 300:
@@ -118,6 +127,9 @@ class OAuth2TokenClient:
         except (aiohttp.ClientError, TimeoutError) as exc:
             cause = _clip_oauth_error_text(str(exc) or type(exc).__name__)
             raise ValidationError(f"OAuth token endpoint request failed ({cause})") from exc
+        finally:
+            if connector is not None:
+                await connector.close()
 
         token_payload = self._nested_payload(payload, config.token_response_path)
         error = token_payload.get("error") or payload.get("error")

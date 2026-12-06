@@ -6,13 +6,14 @@ from collections.abc import Mapping, Sequence
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from apps.shared.common.exceptions import ValidationError
+from apps.shared.infra.oauth.constants import INTERCOM_OAUTH_AUTHORIZE_HOSTS
 
 
 def _is_intercom_app_oauth_authorize(authorize_url: str) -> bool:
     """Intercom Developer Hub OAuth uses /oauth without RFC6749 PKCE or response_type."""
     parts = urlsplit(authorize_url)
-    host = (parts.hostname or "").lower()
-    if not host.endswith("intercom.com"):
+    host = (parts.hostname or "").lower().rstrip(".")
+    if host not in INTERCOM_OAUTH_AUTHORIZE_HOSTS:
         return False
     return parts.path.rstrip("/") == "/oauth"
 
