@@ -203,6 +203,27 @@ class ChatAgentRunPort:
             risk_level=getattr(decision, "risk_level", "medium"),
         )
 
+    async def resolve_tool_hitl_decision(
+        self,
+        tool_config: ToolConfig | None,
+        *,
+        tool_name: str,
+        tool_args: dict[str, Any],
+        config: RunnableConfig,
+    ) -> ToolHitlDecision:
+        from apps.tenant_app_service.agents.context import extract_runtime_context
+        from apps.tenant_app_service.hitl.liveapp_job_schedule_policy import augment_scheduled_task_hitl_decision
+
+        base = self.evaluate_tool_approval(tool_config)
+        runtime = extract_runtime_context(config)
+        return await augment_scheduled_task_hitl_decision(
+            base,
+            tool_name=tool_name,
+            tool_args=tool_args,
+            tenant_id=runtime.user.tenant_id,
+            config=config,
+        )
+
     async def gate_tool_call(
         self,
         *,

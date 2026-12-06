@@ -56,6 +56,10 @@ class TenantAuditEventType(StrEnum):
     DATASOURCE_UPDATE = "datasource.update"
     DATASOURCE_DELETE = "datasource.delete"
 
+    # scheduled_task.*
+    SCHEDULED_TASK_LIVEAPP_JOB_ENVIRONMENT_GRANDFATHER = "scheduled_task.liveapp_job.environment_grandfather"
+    SCHEDULED_TASK_LIVEAPP_JOB_GRANDFATHER_SUMMARY = "scheduled_task.liveapp_job.grandfather_summary"
+
     # export.*
     EXPORT_DATA = "export.data"
 
