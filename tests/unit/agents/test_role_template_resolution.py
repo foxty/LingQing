@@ -66,9 +66,11 @@ class TestSkillTemplateResolution:
         assert "dashboard-builder" in names
 
     def test_loaded_skills_section_comes_from_skill_file(self, manager_with_skills, mock_runtime):
-        from tests.unit.agents.prompt_test_utils import concat_agent_skill_system_text
+        from apps.tenant_app_service.agents.prompt.system_context import build_loaded_skills_system_message
 
-        prompt = concat_agent_skill_system_text(manager_with_skills, ["data-analyst"], mock_runtime)
+        loaded = build_loaded_skills_system_message(manager_with_skills, mock_runtime, ["data-analyst"])
+        assert loaded is not None
+        prompt = loaded.content
 
         assert "You operate as a **data analyst**" in prompt
         assert "## Responsibilities" in prompt

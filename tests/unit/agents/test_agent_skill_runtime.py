@@ -16,7 +16,10 @@ from apps.tenant_app_service.agents.domain import (
 )
 from apps.tenant_app_service.skills.resolution import SkillResolver
 
-from tests.unit.agents.prompt_test_utils import concat_agent_skill_system_text
+from apps.tenant_app_service.agents.prompt.system_context import (
+    build_loaded_skills_system_message,
+    build_skills_catalog_system_message,
+)
 
 
 @pytest.fixture
@@ -173,7 +176,9 @@ class TestConfigManagerSkillResolution:
                 tool_registry=empty_tool_registry,
             )
             config = self._make_config_manager(skill_res)
-            prompt = concat_agent_skill_system_text(config, [], mock_runtime)
+            catalog = build_skills_catalog_system_message(config, mock_runtime)
+            assert catalog is not None
+            prompt = catalog.content
 
             assert "## Available Skills" in prompt
             assert "(builtin)" in prompt
@@ -189,7 +194,9 @@ class TestConfigManagerSkillResolution:
                 tool_registry=empty_tool_registry,
             )
             config = self._make_config_manager(skill_res)
-            prompt = concat_agent_skill_system_text(config, ["data_analyst"], mock_runtime)
+            loaded = build_loaded_skills_system_message(config, mock_runtime, ["data_analyst"])
+            assert loaded is not None
+            prompt = loaded.content
 
             assert "# Loaded Skills" in prompt
             assert "(builtin)" in prompt
@@ -227,7 +234,9 @@ class TestConfigManagerTenantScope:
                 tool_registry=empty_tool_registry,
             )
             config = self._make_config_manager(skill_res)
-            prompt = concat_agent_skill_system_text(config, [], mock_runtime)
+            catalog = build_skills_catalog_system_message(config, mock_runtime)
+            assert catalog is not None
+            prompt = catalog.content
 
             # Tenant scope should appear in the prompt
             assert "(tenant)" in prompt
