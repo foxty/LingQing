@@ -88,7 +88,7 @@ export default function DashboardEmbedPage() {
   const [selectedFilterDraft, setSelectedFilterDraft] = useState<DashboardFilter | null>(null)
   const [selectedFilterOriginal, setSelectedFilterOriginal] = useState<DashboardFilter | null>(null)
   const [draftConfig, setDraftConfig] = useState<DashboardConfig | null>(null)
-  const [isEditing, setIsEditing] = useState(true)
+  const [isEditing, setIsEditing] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [editorWidth, setEditorWidth] = useState(defaultPanelInitialWidth)
   const [shareDialogOpen, setShareDialogOpen] = useState(false)
@@ -110,7 +110,17 @@ export default function DashboardEmbedPage() {
     setNewFilterId(null)
     setSelectedFilterDraft(null)
     setSelectedFilterOriginal(null)
+    setIsEditing(false)
   }, [dashboardId])
+
+  const canWrite = dashboard?.can_write === true
+
+  useEffect(() => {
+    if (!dashboard) {
+      return
+    }
+    setIsEditing(dashboard.can_write === true)
+  }, [dashboard?.id, dashboard?.can_write])
 
   useEffect(() => {
     if (!dashboard || newFilterId) {
@@ -291,7 +301,7 @@ export default function DashboardEmbedPage() {
   }
 
   return (
-    <div className="flex w-full h-full bg-background min-w-[800px]">
+    <div className="flex h-full min-h-0 w-full bg-background min-w-[800px]">
       {/* Clean dashboard content - no header, no wrapper, just widgets */}
       <div className="flex-1 min-w-0 overflow-auto p-4">
         <div className="mb-4 flex items-start justify-between gap-4">
@@ -302,6 +312,7 @@ export default function DashboardEmbedPage() {
                 t(`components.timeRangePicker.${preset}`)
               )}
               onUpdate={handleUpdateDashboardHeader}
+              readOnly={!canWrite}
             />
           )}
           <div className="flex items-center gap-3">
@@ -309,19 +320,25 @@ export default function DashboardEmbedPage() {
               <Share2 className="w-4 h-4 mr-1.5" />
               {t('dashboard.share')}
             </Button>
-            <div className="text-xs text-muted-foreground">
-              {isEditing ? t('dashboard.editMode') : t('dashboard.previewMode')}
-            </div>
-            <Button
-              size="sm"
-              variant={isEditing ? 'default' : 'outline'}
-              onClick={() => {
-                setIsEditing((prev) => !prev)
-                setSelectedWidgetId(null)
-              }}
-            >
-              {isEditing ? t('dashboard.switchToPreview') : t('dashboard.switchToEdit')}
-            </Button>
+            {canWrite ? (
+              <>
+                <div className="text-xs text-muted-foreground">
+                  {isEditing ? t('dashboard.editMode') : t('dashboard.previewMode')}
+                </div>
+                <Button
+                  size="sm"
+                  variant={isEditing ? 'default' : 'outline'}
+                  onClick={() => {
+                    setIsEditing((prev) => !prev)
+                    setSelectedWidgetId(null)
+                  }}
+                >
+                  {isEditing ? t('dashboard.switchToPreview') : t('dashboard.switchToEdit')}
+                </Button>
+              </>
+            ) : (
+              <div className="text-xs text-muted-foreground">{t('dashboard.previewMode')}</div>
+            )}
           </div>
         </div>
         <div className="mb-4">
@@ -351,7 +368,7 @@ export default function DashboardEmbedPage() {
           onWidgetSelect={(widgetId) => {
             setSelectedWidgetId(widgetId)
             setSelectedFilterId(null)
-            if (!isEditing) {
+            if (canWrite && !isEditing) {
               setIsEditing(true)
             }
           }}
@@ -363,15 +380,14 @@ export default function DashboardEmbedPage() {
       {selectedWidget && isEditing ? (
         <div
           ref={editorContainerRef}
-          className="relative shrink-0"
+          className="relative flex min-h-0 shrink-0 flex-col"
           style={{
             width: `${editorPanelWidth}px`,
             willChange: isEditorDragging ? 'width' : 'auto',
-            contain: 'layout style paint',
           }}
         >
           <div
-            className="sticky top-3 z-30"
+            className="sticky top-3 z-30 flex min-h-0 flex-col overflow-hidden"
             style={{ height: 'calc(100vh - 24px)', width: `${editorPanelWidth}px` }}
           >
             <WidgetEditor
@@ -396,15 +412,14 @@ export default function DashboardEmbedPage() {
       ) : (selectedFilterDraft ?? selectedFilter) && isEditing ? (
         <div
           ref={editorContainerRef}
-          className="relative shrink-0"
+          className="relative flex min-h-0 shrink-0 flex-col"
           style={{
             width: `${editorPanelWidth}px`,
             willChange: isEditorDragging ? 'width' : 'auto',
-            contain: 'layout style paint',
           }}
         >
           <div
-            className="sticky top-3 z-30"
+            className="sticky top-3 z-30 flex min-h-0 flex-col overflow-hidden"
             style={{ height: 'calc(100vh - 24px)', width: `${editorPanelWidth}px` }}
           >
             <FilterEditor

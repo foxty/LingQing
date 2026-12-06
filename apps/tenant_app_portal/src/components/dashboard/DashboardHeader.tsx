@@ -7,9 +7,15 @@ interface DashboardHeaderProps {
   dashboard: Dashboard
   periodLabel?: string | null
   onUpdate: (payload: { name: string; description: string }) => Promise<void>
+  readOnly?: boolean
 }
 
-export default function DashboardHeader({ dashboard, periodLabel, onUpdate }: DashboardHeaderProps) {
+export default function DashboardHeader({
+  dashboard,
+  periodLabel,
+  onUpdate,
+  readOnly = false,
+}: DashboardHeaderProps) {
   const [dashboardName, setDashboardName] = useState(dashboard.name)
   const [dashboardDescription, setDashboardDescription] = useState(dashboard.description ?? '')
   const [isEditingName, setIsEditingName] = useState(false)
@@ -93,13 +99,15 @@ export default function DashboardHeader({ dashboard, periodLabel, onUpdate }: Da
               {periodLabel}
             </span>
           ) : null}
-          <button
-            onClick={() => setIsEditingName(true)}
-            className="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-muted-foreground hover:text-foreground"
-            title="Edit dashboard name"
-          >
-            <Pencil className="h-3 w-3" />
-          </button>
+          {!readOnly ? (
+            <button
+              onClick={() => setIsEditingName(true)}
+              className="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-muted-foreground hover:text-foreground"
+              title="Edit dashboard name"
+            >
+              <Pencil className="h-3 w-3" />
+            </button>
+          ) : null}
         </div>
       )}
       {isEditingDescription ? (
@@ -146,15 +154,17 @@ export default function DashboardHeader({ dashboard, periodLabel, onUpdate }: Da
           {dashboardDescription ? (
             <>
               <p className="text-sm text-muted-foreground">{dashboardDescription}</p>
-              <button
-                onClick={() => setIsEditingDescription(true)}
-                className="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-muted-foreground hover:text-foreground flex-shrink-0"
-                title="Edit dashboard description"
-              >
-                <Pencil className="h-3 w-3" />
-              </button>
+              {!readOnly ? (
+                <button
+                  onClick={() => setIsEditingDescription(true)}
+                  className="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-muted-foreground hover:text-foreground flex-shrink-0"
+                  title="Edit dashboard description"
+                >
+                  <Pencil className="h-3 w-3" />
+                </button>
+              ) : null}
             </>
-          ) : (
+          ) : readOnly ? null : (
             <button
               onClick={() => setIsEditingDescription(true)}
               className="text-xs text-muted-foreground hover:text-foreground"

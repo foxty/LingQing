@@ -102,3 +102,40 @@ async def grant_artifact_acl(
         )
     )
     await session.commit()
+
+
+async def grant_artifact_acl_tenant(
+    session: AsyncSession,
+    *,
+    tenant_id: int,
+    artifact_type: str,
+    resource_id: int,
+    owner_id: int,
+    permission: str,
+    effect: str = "allow",
+    created_by: int | None = None,
+) -> None:
+    from apps.shared.common.domain.types import ACL_PRINCIPAL_TENANT, acl_tenant_principal_id
+
+    session.add(
+        ResourceAcl(
+            tenant_id=tenant_id,
+            resource_type=artifact_type,
+            resource_id=resource_id,
+            owner_id=owner_id,
+            status="active",
+        )
+    )
+    session.add(
+        AclGrant(
+            tenant_id=tenant_id,
+            resource_type=artifact_type,
+            resource_id=resource_id,
+            principal_type=ACL_PRINCIPAL_TENANT,
+            principal_id=acl_tenant_principal_id(tenant_id),
+            permission=permission,
+            effect=effect,
+            created_by=created_by or owner_id,
+        )
+    )
+    await session.commit()

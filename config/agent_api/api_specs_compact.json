@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-12-06T02:54:06.347582+00:00",
+  "generated_at": "2026-12-06T13:57:45.737792+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -34,6 +34,28 @@
           "can_manage": {
             "type": "boolean",
             "title": "Can Manage"
+          },
+          "owner_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner User Id"
+          },
+          "owner_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Username"
           }
         },
         "type": "object",
@@ -46,24 +68,42 @@
       },
       "AclShareRequest": {
         "properties": {
+          "principal_type": {
+            "type": "string",
+            "enum": [
+              "user",
+              "tenant"
+            ],
+            "title": "Principal Type",
+            "description": "Share target: user or tenant (all members)",
+            "default": "user"
+          },
           "user_id": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "User Id",
-            "description": "User ID to share with"
+            "description": "User ID when principal_type is user"
           },
           "permission": {
             "type": "string",
+            "enum": [
+              "read",
+              "write"
+            ],
             "title": "Permission",
             "description": "Permission level: read or write",
             "default": "read"
           }
         },
         "type": "object",
-        "required": [
-          "user_id"
-        ],
         "title": "AclShareRequest",
-        "description": "Request payload for creating/updating one user share grant."
+        "description": "Request payload for creating/updating one share grant (user or entire tenant)."
       },
       "AclShareResponse": {
         "properties": {
@@ -92,8 +132,24 @@
             "type": "integer",
             "title": "Resource Id"
           },
+          "principal_type": {
+            "type": "string",
+            "enum": [
+              "user",
+              "tenant"
+            ],
+            "title": "Principal Type",
+            "default": "user"
+          },
           "shared_with_user_id": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Shared With User Id"
           },
           "shared_with_username": {
@@ -132,7 +188,6 @@
           "id",
           "resource_type",
           "resource_id",
-          "shared_with_user_id",
           "permission",
           "created_at"
         ],
@@ -4287,6 +4342,12 @@
               }
             ],
             "description": "Optional linked artifact when created with thread context"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write",
+            "description": "Whether the current user may edit layout, widgets, and filters",
+            "default": false
           }
         },
         "type": "object",
@@ -10402,6 +10463,7 @@
     }
   },
   "operation_keys": {
+    "DELETE_/acl-shares/{resource_type}/{resource_id}/shares/tenant": "revoke_tenant_share_acl_shares__resource_type___resource_id__shares_tenant_delete",
     "DELETE_/acl-shares/{resource_type}/{resource_id}/shares/{user_id}": "revoke_resource_share_acl_shares__resource_type___resource_id__shares__user_id__delete",
     "DELETE_/agents/{agent_id}": "delete_agent_agents__agent_id__delete",
     "DELETE_/agents/{agent_id}/integrations/slack": "delete_agent_slack_integration_agents__agent_id__integrations_slack_delete",
@@ -17602,6 +17664,58 @@
               "title": "User Id"
             },
             "description": "User ID to revoke share from"
+          }
+        ]
+      },
+      "response": {
+        "success_status": "204",
+        "error_statuses": [
+          "422"
+        ]
+      },
+      "constraints": {
+        "side_effect": true,
+        "idempotent": true
+      }
+    },
+    "revoke_tenant_share_acl_shares__resource_type___resource_id__shares_tenant_delete": {
+      "operation_key": "DELETE_/acl-shares/{resource_type}/{resource_id}/shares/tenant",
+      "method": "DELETE",
+      "path": "/acl-shares/{resource_type}/{resource_id}/shares/tenant",
+      "summary": "Revoke Tenant Share",
+      "description": "",
+      "request": {
+        "path_params": [
+          {
+            "name": "resource_type",
+            "required": true,
+            "schema": {
+              "enum": [
+                "document",
+                "document_collection",
+                "asset",
+                "user",
+                "api_connector",
+                "data_source",
+                "agent",
+                "dashboard",
+                "report",
+                "scheduled_task",
+                "app"
+              ],
+              "type": "string",
+              "title": "Resource Type"
+            },
+            "description": ""
+          },
+          {
+            "name": "resource_id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Resource Id"
+            },
+            "description": ""
           }
         ]
       },

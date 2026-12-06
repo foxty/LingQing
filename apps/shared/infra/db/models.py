@@ -2364,7 +2364,7 @@ class AclPrincipal(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     tenant_id: Mapped[int] = mapped_column(Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
-    principal_type: Mapped[str] = mapped_column(String(20), nullable=False, comment="user or role")
+    principal_type: Mapped[str] = mapped_column(String(20), nullable=False, comment="user, role, or tenant")
     principal_id: Mapped[str] = mapped_column(String(128), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active", server_default="active")
     created_at: Mapped[datetime] = mapped_column(
@@ -2437,7 +2437,7 @@ class AclGrant(Base):
     tenant_id: Mapped[int] = mapped_column(Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
     resource_type: Mapped[str] = mapped_column(String(50), nullable=False)
     resource_id: Mapped[int] = mapped_column(Integer, nullable=False)
-    principal_type: Mapped[str] = mapped_column(String(20), nullable=False, comment="user or role")
+    principal_type: Mapped[str] = mapped_column(String(20), nullable=False, comment="user, role, or tenant")
     principal_id: Mapped[str] = mapped_column(String(128), nullable=False)
     permission: Mapped[str] = mapped_column(String(20), nullable=False, comment="read, write, manage")
     effect: Mapped[str] = mapped_column(String(10), nullable=False, default="allow", server_default="allow")

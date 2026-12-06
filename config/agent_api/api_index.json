@@ -1,7 +1,12 @@
 {
   "version": "v1",
-  "generated_at": "2026-12-01T04:49:12.788732+00:00",
+  "generated_at": "2026-12-06T13:57:45.737792+00:00",
   "operations": [
+    {
+      "operation_key": "DELETE_/acl-shares/{resource_type}/{resource_id}/shares/tenant",
+      "summary": "Revoke Tenant Share",
+      "risk_level": "write"
+    },
     {
       "operation_key": "DELETE_/acl-shares/{resource_type}/{resource_id}/shares/{user_id}",
       "summary": "Revoke Resource Share",
