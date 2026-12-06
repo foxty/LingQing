@@ -1,7 +1,5 @@
 """Unit tests for liveapp_job environment policy (DAI-31)."""
 
-import os
-
 import pytest
 
 from apps.shared.tasks.liveapp_job_policy import (
