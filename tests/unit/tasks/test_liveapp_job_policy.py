@@ -46,3 +46,23 @@ def test_runtime_normalize_without_persist_keeps_grandfather(monkeypatch):
         for_persist=False,
     )
     assert normalized["environment"] == "prod"
+
+
+def test_legacy_rollback_keeps_backfilled_environment_field(monkeypatch):
+    """Rollback switch affects only omitted env on write; persisted prod stays."""
+    monkeypatch.setenv("LIVEAPP_JOB_LEGACY_ENVIRONMENT_DEFAULT", "1")
+    backfilled = {
+        "app_id": 1,
+        "job_name": "j",
+        "entrypoint": "jobs/x.py",
+        "environment": "prod",
+    }
+    normalized = normalize_liveapp_job_task_config(backfilled, for_persist=True)
+    assert normalized["environment"] == "prod"
+
+    monkeypatch.delenv("LIVEAPP_JOB_LEGACY_ENVIRONMENT_DEFAULT", raising=False)
+    with pytest.raises(ValueError, match=LIVEAPP_JOB_ENVIRONMENT_REQUIRED_MESSAGE):
+        normalize_liveapp_job_task_config(
+            {"app_id": 1, "job_name": "j", "entrypoint": "jobs/x.py"},
+            for_persist=True,
+        )
