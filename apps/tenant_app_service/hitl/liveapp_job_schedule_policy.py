@@ -59,11 +59,12 @@ def _merged_liveapp_update_targets_prod(task, tool_args: dict[str, Any]) -> bool
     effective_type = tool_args.get("task_type") or task.task_type
     if effective_type != TASK_TYPE_LIVEAPP_JOB:
         return False
-    merged = dict(task.task_config or {})
+    current = dict(task.task_config or {})
+    merged = dict(current)
     patch = tool_args.get("task_config")
     if isinstance(patch, dict):
         merged.update(patch)
-    return liveapp_job_task_config_targets_prod(merged)
+    return liveapp_job_task_config_targets_prod(merged) or liveapp_job_task_config_targets_prod(current)
 
 
 async def augment_scheduled_task_hitl_decision(
