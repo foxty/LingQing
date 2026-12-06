@@ -46,6 +46,7 @@ from apps.shared.external_systems.api_connector.constants import (
 from apps.shared.external_systems.api_connector.domain import ApiConnectorDomain, RequestEncoding
 from apps.shared.external_systems.api_connector.outbound_url_policy import (
     assert_connector_relative_path,
+    assert_rendered_path_under_template,
     build_connector_absolute_url,
     outbound_connector_for_target,
     validate_outbound_http_url,
@@ -532,4 +533,5 @@ class ApiConnectorExecutionService:
         if "{" in rendered or "}" in rendered:
             raise ValidationError("Missing required path parameters")
         assert_connector_relative_path(rendered, field="path")
+        assert_rendered_path_under_template(path_template, rendered)
         return rendered

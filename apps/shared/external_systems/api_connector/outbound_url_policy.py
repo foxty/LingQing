@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import re
 import socket
 from dataclasses import dataclass
-from urllib.parse import urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 
 import aiohttp
 
@@ -70,6 +71,16 @@ class _FrozenHostResolver(aiohttp.abc.AbstractResolver):
         return None
 
 
+_SEGMENT_SPLIT = re.compile(r"[/\\]+")
+
+
+def _reject_dot_path_segments(value: str, *, field: str) -> None:
+    decoded = unquote(value)
+    for part in _SEGMENT_SPLIT.split(decoded):
+        if part in (".", ".."):
+            raise ValidationError(f"{field} must not contain '.' or '..' path segments")
+
+
 def assert_connector_relative_path(value: str, *, field: str) -> str:
     """Reject absolute URLs and scheme-relative paths in connector path segments."""
     if value is None:
@@ -84,12 +95,40 @@ def assert_connector_relative_path(value: str, *, field: str) -> str:
     parsed = urlparse(segment)
     if parsed.scheme or parsed.netloc:
         raise ValidationError(f"{field} must be a relative path without a host")
+    _reject_dot_path_segments(segment, field=field)
     return segment
+
+
+def _connector_base_path_prefix(base_url: str) -> str:
+    base_path = urlparse(base_url).path or "/"
+    if base_path == "/":
+        return "/"
+    return base_path.rstrip("/")
+
+
+def _assert_path_under_base_prefix(*, base_url: str, absolute_url: str) -> None:
+    base_prefix = _connector_base_path_prefix(base_url)
+    if base_prefix == "/":
+        return
+    result_path = urlparse(absolute_url).path or "/"
+    if result_path != base_prefix and not result_path.startswith(base_prefix + "/"):
+        raise ValidationError("path escapes connector base URL path prefix")
+
+
+def assert_rendered_path_under_template(path_template: str, rendered_path: str) -> None:
+    """Ensure rendered path stays under the static literal prefix of the operation template."""
+    static_prefix = path_template.split("{", 1)[0]
+    if not static_prefix:
+        return
+    if not rendered_path.startswith(static_prefix):
+        raise ValidationError("path escapes operation path template prefix")
 
 
 def build_connector_absolute_url(base_url: str, relative_path: str) -> str:
     assert_connector_relative_path(relative_path, field="path")
-    return urljoin(base_url.rstrip("/") + "/", relative_path.lstrip("/"))
+    absolute_url = urljoin(base_url.rstrip("/") + "/", relative_path.lstrip("/"))
+    _assert_path_under_base_prefix(base_url=base_url, absolute_url=absolute_url)
+    return absolute_url
 
 
 def _normalize_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
