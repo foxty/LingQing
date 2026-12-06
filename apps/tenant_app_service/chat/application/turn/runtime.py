@@ -166,6 +166,11 @@ class ChatTurnRuntimeMixin:
                 "db_session": pinned_db,
                 "runtime": runtime_ctx.model_dump(),
                 "thinking_effort": request.thinking_effort,
+                **(
+                    {"model_profile_id": request.model_profile_id}
+                    if request.model_profile_id is not None
+                    else {}
+                ),
                 **({"run_id": run_id} if run_id else {}),
                 **({"trigger_message_id": trigger_message_id} if trigger_message_id else {}),
                 "invoke_index": invoke_index,

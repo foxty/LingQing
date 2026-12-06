@@ -13,6 +13,8 @@ export interface WorkbenchClientSettings {
   lastAgentId: number
   artifactsAutoOpen: ArtifactsAutoOpenPreference
   thinkingEffort: ThinkingEffort
+  /** Per-agent optional LLM profile override (string agent id → profile id). */
+  modelProfileIdByAgent: Record<string, number>
 }
 
 export const WORKBENCH_CLIENT_SETTINGS_STORAGE_KEY = 'lingqing.workbench.settings.v1'
@@ -25,6 +27,7 @@ export const DEFAULT_WORKBENCH_CLIENT_SETTINGS: WorkbenchClientSettings = {
   lastAgentId: -1,
   artifactsAutoOpen: 'never',
   thinkingEffort: '',
+  modelProfileIdByAgent: {},
 }
 
 export function mergeWorkbenchClientSettings(
@@ -34,7 +37,34 @@ export function mergeWorkbenchClientSettings(
     ...DEFAULT_WORKBENCH_CLIENT_SETTINGS,
     ...partial,
     thinkingEffort: partial?.thinkingEffort ?? DEFAULT_WORKBENCH_CLIENT_SETTINGS.thinkingEffort,
+    modelProfileIdByAgent: {
+      ...DEFAULT_WORKBENCH_CLIENT_SETTINGS.modelProfileIdByAgent,
+      ...(partial?.modelProfileIdByAgent ?? {}),
+    },
   }
+}
+
+export function getWorkbenchModelProfileOverride(
+  settings: WorkbenchClientSettings,
+  agentId: number
+): number | undefined {
+  const value = settings.modelProfileIdByAgent[String(agentId)]
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+export function setWorkbenchModelProfileOverride(
+  settings: WorkbenchClientSettings,
+  agentId: number,
+  profileId: number | undefined
+): WorkbenchClientSettings {
+  const key = String(agentId)
+  const nextMap = { ...settings.modelProfileIdByAgent }
+  if (profileId === undefined) {
+    delete nextMap[key]
+  } else {
+    nextMap[key] = profileId
+  }
+  return { ...settings, modelProfileIdByAgent: nextMap }
 }
 
 export function parseWorkbenchClientSettingsJson(raw: string): WorkbenchClientSettings | null {

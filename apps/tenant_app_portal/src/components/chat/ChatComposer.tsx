@@ -7,7 +7,7 @@ import ChatComposerToolbar from './ChatComposerToolbar'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import type { ThreadLoadError } from '@/hooks/useChatHistory'
-import type { ThinkingEffortOption } from '@/lib/chatApi'
+import type { ThinkingEffortOption, WorkbenchModelOption } from '@/lib/chatApi'
 import {
   mentionResourceChipId,
   shouldOpenMentionPicker,
@@ -38,6 +38,9 @@ interface ChatComposerProps {
   thinkingEffortControlEnabled: boolean
   agentModelId: string
   agentProfileName: string
+  modelOptions: WorkbenchModelOption[]
+  selectedModelProfileId: number | null
+  onModelProfileChange: (profileId: number) => void
   onSendMessage: (message: string, resources: AttachedArtifact[]) => void
   onSendKeyPreferenceChange: (value: 'enter' | 'ctrl-enter') => void
   onArtifactsAutoOpenChange: (value: ArtifactsAutoOpenPreference) => void
@@ -61,6 +64,9 @@ export default function ChatComposer({
   thinkingEffortControlEnabled,
   agentModelId,
   agentProfileName,
+  modelOptions,
+  selectedModelProfileId,
+  onModelProfileChange,
   onSendMessage,
   onSendKeyPreferenceChange,
   onArtifactsAutoOpenChange,
@@ -88,15 +94,9 @@ export default function ChatComposer({
     return agentModelId
   }, [agentModelId, agentProfileName])
 
-  const modelDisplayLabel = useMemo(() => {
-    if (agentProfileName && agentProfileName !== agentModelId) {
-      return agentProfileName
-    }
-    return agentModelId
-  }, [agentModelId, agentProfileName])
-
   const showRuntimeControls =
-    Boolean(modelDisplayLabel) || (thinkingEffortControlEnabled && thinkingEffortOptions.length > 0)
+    modelOptions.length > 0 ||
+    (thinkingEffortControlEnabled && thinkingEffortOptions.length > 0)
 
   const sendKeyHint =
     sendKeyPreference === 'enter'
@@ -229,9 +229,10 @@ export default function ChatComposer({
           inputDisabled={inputDisabled}
           sendKeyHint={sendKeyHint}
           showRuntimeControls={showRuntimeControls}
-          modelDisplayLabel={modelDisplayLabel}
+          modelOptions={modelOptions}
+          selectedModelProfileId={selectedModelProfileId}
+          onModelProfileChange={onModelProfileChange}
           modelChipTitle={modelChipTitle}
-          agentModelId={agentModelId}
           thinkingEffortControlEnabled={thinkingEffortControlEnabled}
           thinkingEffortOptions={thinkingEffortOptions}
           thinkingEffort={thinkingEffort}

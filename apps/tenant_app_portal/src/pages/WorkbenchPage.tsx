@@ -8,6 +8,10 @@ import { useArtifacts } from '@/hooks/useArtifacts'
 import { useAuth } from '@/hooks/useAuth'
 import { useThread, useThreads } from '@/hooks/useThreads'
 import { useWorkbenchClientSettings } from '@/hooks/useWorkbenchClientSettings'
+import {
+  getWorkbenchModelProfileOverride,
+  setWorkbenchModelProfileOverride,
+} from '@/lib/workbenchClientSettings'
 import { useAgentThinkingEffortControl } from '@/hooks/useAgentThinkingEffortControl'
 import { resolveThreadLoadError } from '@/hooks/useChatHistory'
 import { useWorkbenchChat } from '@/hooks/useWorkbenchChat'
@@ -175,6 +179,51 @@ export default function WorkbenchPage() {
     Boolean(currentThreadId) &&
     (!isDeepLinkThread || (routeThreadFetched && Boolean(routeThread)))
 
+  const modelProfileOverride = useMemo(
+    () => getWorkbenchModelProfileOverride(settings, selectedAgentId),
+    [settings, selectedAgentId]
+  )
+
+  const {
+    thinkingEffortControlEnabled,
+    thinkingEffortOptions,
+    defaultThinkingEffortValue,
+    agentModelId,
+    agentProfileName,
+    agentModelProfileId,
+    effectiveModelProfileId,
+    modelOptions,
+  } = useAgentThinkingEffortControl(selectedAgentId, modelProfileOverride)
+
+  const selectedModelProfileId =
+    modelProfileOverride ?? effectiveModelProfileId ?? null
+
+  const handleModelProfileChange = useCallback(
+    (profileId: number) => {
+      const clearOverride =
+        (agentModelProfileId != null && profileId === agentModelProfileId) ||
+        (agentModelProfileId == null &&
+          effectiveModelProfileId != null &&
+          profileId === effectiveModelProfileId)
+      const next = setWorkbenchModelProfileOverride(
+        settings,
+        selectedAgentId,
+        clearOverride ? undefined : profileId
+      )
+      updateSettings({
+        modelProfileIdByAgent: next.modelProfileIdByAgent,
+        thinkingEffort: '',
+      })
+    },
+    [
+      agentModelProfileId,
+      effectiveModelProfileId,
+      selectedAgentId,
+      settings,
+      updateSettings,
+    ]
+  )
+
   const {
     displayMessages,
     historyLoading,
@@ -202,6 +251,7 @@ export default function WorkbenchPage() {
     setArtifactsPanelVisible: setArtifactsPanelVisibleFromChat,
     artifactsAutoOpen: settings.artifactsAutoOpen,
     thinkingEffort: settings.thinkingEffort,
+    modelProfileId: modelProfileOverride,
     isArtifactsPanelDismissedForThread: () => artifactsPanelDismissedForThreadRef.current,
     isArtifactsPanelVisible: () => rightPanelRef.current === 'artifacts',
     onNewArtifactsWhilePanelClosed: (newArtifacts) => {
@@ -230,13 +280,6 @@ export default function WorkbenchPage() {
   const latestThread = accessibleThreads[0] || null
   const currentThread = sortedThreads.find((thread) => thread.id === currentThreadId) || null
   const selectedAgent = agents.find((agent) => agent.id === selectedAgentId)
-  const {
-    thinkingEffortControlEnabled,
-    thinkingEffortOptions,
-    defaultThinkingEffortValue,
-    agentModelId,
-    agentProfileName,
-  } = useAgentThinkingEffortControl(selectedAgentId)
 
   useEffect(() => {
     if (!defaultThinkingEffortValue) {
@@ -491,6 +534,9 @@ export default function WorkbenchPage() {
             thinkingEffortControlEnabled={thinkingEffortControlEnabled}
             agentModelId={agentModelId}
             agentProfileName={agentProfileName}
+            modelOptions={modelOptions}
+            selectedModelProfileId={selectedModelProfileId}
+            onModelProfileChange={handleModelProfileChange}
             threadId={currentThreadId || undefined}
             isLoadingHistory={displayHistoryLoading}
             threadLoadError={displayThreadLoadError}

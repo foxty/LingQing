@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-12-03T13:36:51.786297+00:00",
+  "generated_at": "2026-12-06T02:54:06.347582+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -3085,6 +3085,18 @@
             ],
             "title": "Thinking Effort",
             "description": "Selected thinking_effort_options value from the agent model profile snapshot"
+          },
+          "model_profile_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Profile Id",
+            "description": "Optional workbench override for tenant LLM model profile (per turn)"
           },
           "agent_ids": {
             "anyOf": [

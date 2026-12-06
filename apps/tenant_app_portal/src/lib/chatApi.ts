@@ -139,17 +139,32 @@ export interface ThinkingEffortOption {
   value: string
 }
 
+export interface WorkbenchModelOption {
+  profile_id: number
+  name: string
+  model_id: string
+}
+
 export interface ThinkingEffortControl {
   enabled: boolean
   options: ThinkingEffortOption[]
   default_value: string
   model_id: string
   profile_name: string
+  agent_model_profile_id: number | null
+  effective_model_profile_id: number
+  model_options: WorkbenchModelOption[]
 }
 
-export async function fetchThinkingEffortControl(agentId: number): Promise<ThinkingEffortControl> {
+export async function fetchThinkingEffortControl(
+  agentId: number,
+  modelProfileId?: number
+): Promise<ThinkingEffortControl> {
   const response = await api.get<ThinkingEffortControl>('/chat/thinking-effort-control', {
-    params: { agent_id: agentId },
+    params: {
+      agent_id: agentId,
+      ...(modelProfileId !== undefined ? { model_profile_id: modelProfileId } : {}),
+    },
   })
   return response.data
 }
