@@ -123,9 +123,20 @@ async def test_execute_operation_returns_error_for_missing_path_param(async_db_s
     assert "Missing required path parameters" in result.error
 
 
-def test_validate_base_url_blocks_private_hosts():
-    with pytest.raises(ValidationError, match="loopback"):
-        ApiConnectorExecutionService._validate_base_url("http://127.0.0.1:8080")
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1:8080",
+        "http://10.0.0.5/",
+        "http://0.0.0.0:8000/",
+    ],
+)
+async def test_validate_outbound_url_blocks_private_hosts(url: str):
+    from apps.shared.external_systems.api_connector.outbound_url_policy import validate_outbound_http_url
+
+    with pytest.raises(ValidationError):
+        await validate_outbound_http_url(url)
 
 
 def test_request_encoding_prefers_openapi_media_type():
