@@ -1,4 +1,5 @@
-import { isTextWorkspacePreviewFile } from '@/lib/workspaceExplorer'
+import { isJsonWorkspacePreviewFile, isTextWorkspacePreviewFile } from '@/lib/workspaceExplorer'
+import { cn } from '@/lib/utils'
 import {
   fetchWorkspaceTextPreview,
   formatWorkspacePreviewBytes,
@@ -47,9 +48,10 @@ function WorkspaceTextPreview({ path }: { path: string }) {
   }
 
   const preview = query.data
+  const preserveJsonLines = isJsonWorkspacePreviewFile(path)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {preview?.truncated ? (
         <p className="shrink-0 border-b bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
           {t('workspacePanel.previewTruncated', {
@@ -57,7 +59,12 @@ function WorkspaceTextPreview({ path }: { path: string }) {
           })}
         </p>
       ) : null}
-      <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words border-0 bg-muted/30 p-3 font-mono text-xs">
+      <pre
+        className={cn(
+          'min-h-0 min-w-0 flex-1 overflow-auto border-0 bg-muted/30 p-3 font-mono text-xs',
+          preserveJsonLines ? 'whitespace-pre' : 'whitespace-pre-wrap break-words'
+        )}
+      >
         {preview?.text ?? ''}
       </pre>
     </div>
@@ -74,7 +81,7 @@ export function WorkspacePreviewPane({
   const useTextPreview = Boolean(selectedPath && isTextWorkspacePreviewFile(selectedPath))
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {previewUrl && selectedPath && useTextPreview ? (
         <WorkspaceTextPreview path={selectedPath} />
       ) : previewUrl ? (

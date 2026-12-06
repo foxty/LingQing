@@ -40,6 +40,10 @@ export function isTextWorkspacePreviewFile(path: string): boolean {
   return TEXT_PREVIEW_SUFFIX.test(path)
 }
 
+export function isJsonWorkspacePreviewFile(path: string): boolean {
+  return /\.json$/i.test(path)
+}
+
 export function defaultWorkspaceReportTitle(entryPath: string): string {
   const base = entryPath.split('/').pop() ?? 'Report'
   return base.replace(/\.html$/i, '').replace(/[-_]/g, ' ').trim() || 'Report'

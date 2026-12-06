@@ -4,6 +4,8 @@ export interface ResizeHandleProps {
   onMouseDown: (e: React.MouseEvent) => void
   isDragging: boolean
   position?: 'left' | 'right' | 'top' | 'bottom'
+  /** overlay: edge hit target on a positioned parent; bar: in-flow visible splitter */
+  variant?: 'overlay' | 'bar'
   className?: string
 }
 
@@ -11,9 +13,38 @@ export function ResizeHandle({
   onMouseDown,
   isDragging,
   position = 'left',
+  variant = 'overlay',
   className,
 }: ResizeHandleProps) {
   const isHorizontal = position === 'left' || position === 'right'
+
+  if (variant === 'bar') {
+    const isRow = position === 'top' || position === 'bottom'
+    return (
+      <div
+        role="separator"
+        aria-orientation={isRow ? 'horizontal' : 'vertical'}
+        onMouseDown={onMouseDown}
+        className={cn(
+          'relative z-20 shrink-0 touch-none',
+          isRow
+            ? 'flex h-3 w-full cursor-row-resize items-center justify-center border-y border-border bg-muted/60 hover:bg-primary/15'
+            : 'flex w-3 cursor-col-resize items-center justify-center border-x border-border bg-muted/60 hover:bg-primary/15',
+          isDragging && 'bg-primary/25',
+          className
+        )}
+        style={{ touchAction: 'none' }}
+      >
+        <div
+          className={cn(
+            'rounded-full bg-muted-foreground/40',
+            isRow ? 'h-1 w-10' : 'h-10 w-1',
+            isDragging && 'bg-primary'
+          )}
+        />
+      </div>
+    )
+  }
 
   const positionClasses = {
     left: 'left-0 w-2 hover:w-3 -ml-1',
