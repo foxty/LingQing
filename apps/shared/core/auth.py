@@ -11,9 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.config import get_settings
 from apps.shared.auth.membership_access import login_blocked_reason
-from apps.shared.common.domain.actor import ActorContext
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.authz.ta_rbac import role_has_permission
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.infra.db.base_repository import BaseRepository
 from apps.shared.infra.db.models import TenantMembership, User
 from apps.shared.infra.db.session import app_db_session, get_db

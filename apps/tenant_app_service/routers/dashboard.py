@@ -14,7 +14,12 @@ from apps.shared.common.exceptions import (
     ResourceNotFoundError,
     ValidationError,
 )
-from apps.shared.core.auth import actor_context_from_user, get_current_user, require_permission, require_permission_released
+from apps.shared.core.auth import (
+    actor_context_from_user,
+    get_current_user,
+    require_permission,
+    require_permission_released,
+)
 from apps.shared.dashboard.adapters import (
     chart_display_config_dto_to_domain,
     dashboard_config_dto_to_domain,
