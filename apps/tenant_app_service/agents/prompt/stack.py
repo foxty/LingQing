@@ -31,7 +31,7 @@ Cache keys (``system_prompt_cache``)
 | --- | --- |
 | ``agent_core`` | Never within a run |
 | ``skills_catalog`` | Never within a run |
-| ``loaded_skills:{sorted names}`` | Skill load/unload changes the set |
+| ``loaded_skills:{sorted names}`` | Skill load/unload changes the set (stale keys pruned each build) |
 | ``user`` | Never within a run (profile loaded at turn start) |
 | ``environment`` | Never within a run (anchored at first ``llm_call``) |
 | ``run_started_at`` | ISO timestamp used for environment (metadata) |
@@ -64,6 +64,14 @@ CACHE_RUN_STARTED_AT = "run_started_at"
 def _loaded_skills_cache_key(loaded_skills: list[str]) -> str:
     skills_key = ",".join(sorted(loaded_skills))
     return f"loaded_skills:{skills_key}"
+
+
+def _prune_stale_loaded_skills_cache(cache: dict[str, str], active_key: str) -> None:
+    """Drop prior ``loaded_skills:*`` entries when the active skill set changes."""
+    prefix = "loaded_skills:"
+    for key in list(cache):
+        if key.startswith(prefix) and key != active_key:
+            del cache[key]
 
 
 def _context_type_for_cache_key(key: str) -> str:
@@ -145,6 +153,7 @@ def build_ephemeral_system_messages(
         )
 
     loaded_key = _loaded_skills_cache_key(loaded_skills)
+    _prune_stale_loaded_skills_cache(cache, loaded_key)
     loaded_section = _cache_section(
         cache,
         loaded_key,

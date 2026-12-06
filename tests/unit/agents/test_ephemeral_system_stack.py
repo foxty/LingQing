@@ -184,11 +184,13 @@ def test_skill_set_change_rebuilds_only_loaded_skills_section():
     assert core_build.call_count == 1
     assert user_build.call_count == 1
     assert env_build.call_count == 1
-    assert loaded_build.call_count == 2
+    # skill_a → skill_a+skill_b (miss) → skill_a (miss after prune dropped prior skill_a entry)
+    assert loaded_build.call_count == 3
 
     cache = state["system_prompt_cache"]
     assert cache["loaded_skills:skill_a"] == "# Loaded Skills\n\nskill_a"
-    assert cache["loaded_skills:skill_a,skill_b"] == "# Loaded Skills\n\nskill_a,skill_b"
+    assert "loaded_skills:skill_a,skill_b" not in cache
+    assert [k for k in cache if k.startswith("loaded_skills:")] == ["loaded_skills:skill_a"]
 
     env_types = lambda msgs: [m for m in msgs if (m.additional_kwargs or {}).get("context_type") == "runtime_environment"]
     assert env_types(with_a)[0].content == env_types(with_ab)[0].content == env_types(with_a_again)[0].content
@@ -253,6 +255,36 @@ def test_full_context_type_order_when_loaded_skills_present():
     assert types.index("agent_core") < types.index("user_profile")
     if CACHE_SKILLS_CATALOG in state["system_prompt_cache"] and state["system_prompt_cache"][CACHE_SKILLS_CATALOG]:
         assert types.index("skills_catalog") < types.index("user_profile")
+
+
+def test_prune_stale_loaded_skills_cache_keys():
+    state: AgentState = {"messages": [], "loop_count": 0, "tool_call_counts": {}}
+    runtime = _runtime()
+    agent_config = AgentConfig(load_yaml_agent_config(-1))
+
+    with patch(
+        f"{_BUILDER_PATCH_ROOT}.build_loaded_skills_system_message",
+        side_effect=lambda _c, _r, skills: SystemMessage(
+            content=",".join(sorted(skills)),
+            additional_kwargs={"context_type": "loaded_skills"},
+        ),
+    ):
+        build_ephemeral_system_messages(
+            state=state,
+            agent_config=agent_config,
+            runtime=runtime,
+            loaded_skills=["a", "b"],
+        )
+        build_ephemeral_system_messages(
+            state=state,
+            agent_config=agent_config,
+            runtime=runtime,
+            loaded_skills=["a"],
+        )
+
+    cache = state["system_prompt_cache"]
+    assert "loaded_skills:a,b" not in cache
+    assert cache.get("loaded_skills:a") == "a"
 
 
 def test_ephemeral_stack_is_identical_across_loops():
