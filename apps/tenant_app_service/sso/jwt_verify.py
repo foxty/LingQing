@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import httpx
 from jose import JWTError, jwk, jwt
 
 from apps.shared.common.exceptions import AuthenticationError
-from apps.tenant_app_service.sso.outbound_url import allowed_oidc_jwt_algorithms, validate_sso_outbound_url
+from apps.tenant_app_service.sso.outbound_http import sso_http_get_json
+from apps.tenant_app_service.sso.outbound_url import allowed_oidc_jwt_algorithms
 
 
 def _invalid_signature(message: str = "id_token signature invalid") -> AuthenticationError:
@@ -20,15 +20,15 @@ def _reject_disallowed_alg(alg: str | None) -> None:
         raise _invalid_signature("id_token uses an unsupported signing algorithm")
 
 
-async def fetch_jwks(*, jwks_uri: str, http_client: httpx.AsyncClient) -> dict:
-    await validate_sso_outbound_url(jwks_uri, field="jwks_uri")
-    resp = await http_client.get(jwks_uri, timeout=10.0)
-    if resp.status_code != 200:
+async def fetch_jwks(*, jwks_uri: str) -> dict:
+    status, body = await sso_http_get_json(jwks_uri, field="jwks_uri")
+    if status != 200:
         raise AuthenticationError(
-            f"JWKS fetch failed: {resp.status_code}",
+            f"JWKS fetch failed: {status}",
             {"code": "SSO_JWKS_FETCH_FAILED"},
         )
-    body = resp.json()
+    if not isinstance(body, dict):
+        raise AuthenticationError("JWKS response invalid", {"code": "SSO_JWKS_FETCH_FAILED"})
     keys = body.get("keys")
     if not isinstance(keys, list) or not keys:
         raise AuthenticationError("JWKS response missing keys", {"code": "SSO_JWKS_FETCH_FAILED"})
@@ -53,7 +53,6 @@ async def verify_id_token(
     jwks_uri: str,
     issuer: str,
     client_id: str,
-    http_client: httpx.AsyncClient,
 ) -> dict:
     """Verify JWT signature and standard OIDC claims; returns decoded payload."""
     try:
@@ -64,7 +63,7 @@ async def verify_id_token(
     alg = header.get("alg")
     _reject_disallowed_alg(alg if isinstance(alg, str) else None)
 
-    jwks = await fetch_jwks(jwks_uri=jwks_uri, http_client=http_client)
+    jwks = await fetch_jwks(jwks_uri=jwks_uri)
     jwk_dict = _resolve_jwk(jwks, header.get("kid") if isinstance(header.get("kid"), str) else None)
     try:
         key = jwk.construct(jwk_dict)

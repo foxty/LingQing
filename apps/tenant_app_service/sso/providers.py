@@ -12,8 +12,6 @@ from dataclasses import dataclass
 from typing import Protocol
 from urllib.parse import urlencode
 
-import httpx
-
 from apps.shared.common.exceptions import AuthenticationError, ValidationError
 from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.sso.domain import (
@@ -23,10 +21,8 @@ from apps.tenant_app_service.sso.domain import (
     validate_provider_type,
 )
 from apps.tenant_app_service.sso.jwt_verify import verify_id_token
-from apps.tenant_app_service.sso.outbound_url import (
-    validate_oidc_discovery_urls,
-    validate_sso_outbound_url,
-)
+from apps.tenant_app_service.sso.outbound_http import sso_http_get_json, sso_http_post_form
+from apps.tenant_app_service.sso.outbound_url import validate_oidc_discovery_url_configs
 
 logger = get_logger(__name__)
 
@@ -74,7 +70,7 @@ class OidcDiscovery:
     issuer: str
 
 
-async def fetch_discovery(config: ProviderConfig, *, http_client: httpx.AsyncClient) -> OidcDiscovery:
+async def fetch_discovery(config: ProviderConfig) -> OidcDiscovery:
     """Fetch OIDC discovery doc, or build from explicit overrides."""
     if config.authorize_endpoint and config.token_endpoint and config.userinfo_endpoint and config.jwks_uri:
         discovery = OidcDiscovery(
@@ -84,7 +80,7 @@ async def fetch_discovery(config: ProviderConfig, *, http_client: httpx.AsyncCli
             jwks_uri=config.jwks_uri,
             issuer=config.issuer,
         )
-        await validate_oidc_discovery_urls(
+        validate_oidc_discovery_url_configs(
             issuer=discovery.issuer,
             authorization_endpoint=discovery.authorization_endpoint,
             token_endpoint=discovery.token_endpoint,
@@ -94,22 +90,26 @@ async def fetch_discovery(config: ProviderConfig, *, http_client: httpx.AsyncCli
         return discovery
 
     url = config.issuer.rstrip("/") + "/.well-known/openid-configuration"
-    await validate_sso_outbound_url(url, field="issuer")
-    resp = await http_client.get(url, timeout=10.0)
-    if resp.status_code != 200:
+    status, doc = await sso_http_get_json(url, field="issuer")
+    if status != 200 or not isinstance(doc, dict):
         raise AuthenticationError(
-            f"OIDC discovery failed: {resp.status_code}",
+            f"OIDC discovery failed: {status}",
             {"code": "SSO_DISCOVERY_FAILED"},
         )
-    doc = resp.json()
+    doc_issuer = doc.get("issuer")
+    if doc_issuer and doc_issuer != config.issuer:
+        raise AuthenticationError(
+            "OIDC discovery issuer does not match configured issuer",
+            {"code": "SSO_ISSUER_MISMATCH"},
+        )
     discovery = OidcDiscovery(
         authorization_endpoint=config.authorize_endpoint or doc["authorization_endpoint"],
         token_endpoint=config.token_endpoint or doc["token_endpoint"],
         userinfo_endpoint=config.userinfo_endpoint or doc.get("userinfo_endpoint"),
         jwks_uri=config.jwks_uri or doc.get("jwks_uri"),
-        issuer=doc.get("issuer", config.issuer),
+        issuer=config.issuer,
     )
-    await validate_oidc_discovery_urls(
+    validate_oidc_discovery_url_configs(
         issuer=discovery.issuer,
         authorization_endpoint=discovery.authorization_endpoint,
         token_endpoint=discovery.token_endpoint,
@@ -124,16 +124,8 @@ class OidcAdapter:
 
     provider_type = PROVIDER_TYPE_OIDC
 
-    def __init__(self, http_factory=None):
-        # http_factory returns an async context manager yielding httpx.AsyncClient
-        self._http_factory = http_factory or _default_http_factory
-
-    async def _with_client(self):
-        return self._http_factory()
-
     async def _discovery(self, config: ProviderConfig) -> OidcDiscovery:
-        async with await self._with_client() as client:
-            return await fetch_discovery(config, http_client=client)
+        return await fetch_discovery(config)
 
     def build_authorize_url(
         self,
@@ -192,16 +184,14 @@ class OidcAdapter:
             "client_secret": config.client_secret,
             "code_verifier": code_verifier,
         }
-        async with await self._with_client() as client:
-            await validate_sso_outbound_url(config.token_endpoint, field="token_endpoint")
-            resp = await client.post(config.token_endpoint, data=data, timeout=15.0)
-        if resp.status_code != 200:
-            logger.warning("OIDC token exchange failed: %s %s", resp.status_code, resp.text)
+        status, body = await sso_http_post_form(config.token_endpoint, field="token_endpoint", data=data)
+        if status != 200 or not isinstance(body, dict):
+            logger.warning("OIDC token exchange failed: %s %s", status, body)
             raise AuthenticationError(
                 "OIDC token exchange failed",
-                {"code": "SSO_TOKEN_EXCHANGE_FAILED", "status": resp.status_code},
+                {"code": "SSO_TOKEN_EXCHANGE_FAILED", "status": status},
             )
-        return resp.json()
+        return body
 
     async def extract_identity(
         self,
@@ -222,14 +212,12 @@ class OidcAdapter:
                 {"code": "SSO_MISSING_JWKS_URI"},
             )
 
-        async with await self._with_client() as client:
-            payload = await verify_id_token(
-                id_token=id_token,
-                jwks_uri=config.jwks_uri,
-                issuer=config.issuer,
-                client_id=config.client_id,
-                http_client=client,
-            )
+        payload = await verify_id_token(
+            id_token=id_token,
+            jwks_uri=config.jwks_uri,
+            issuer=config.issuer,
+            client_id=config.client_id,
+        )
 
         if payload.get("nonce") != expected_nonce:
             raise AuthenticationError("id_token nonce mismatch", {"code": "SSO_NONCE_MISMATCH"})
@@ -241,15 +229,13 @@ class OidcAdapter:
         # Optionally fetch userinfo for email if not in id_token
         if not email and config.userinfo_endpoint and token_response.get("access_token"):
             try:
-                async with await self._with_client() as client:
-                    await validate_sso_outbound_url(config.userinfo_endpoint, field="userinfo_endpoint")
-                    resp = await client.get(
-                        config.userinfo_endpoint,
-                        headers={"Authorization": f"Bearer {token_response['access_token']}"},
-                        timeout=10.0,
-                    )
-                if resp.status_code == 200:
-                    email = resp.json().get("email") or email
+                status, userinfo = await sso_http_get_json(
+                    config.userinfo_endpoint,
+                    field="userinfo_endpoint",
+                    headers={"Authorization": f"Bearer {token_response['access_token']}"},
+                )
+                if status == 200 and isinstance(userinfo, dict):
+                    email = userinfo.get("email") or email
             except Exception as exc:  # noqa: BLE001
                 logger.warning("userinfo fetch failed: %s", exc)
 
@@ -258,21 +244,6 @@ class OidcAdapter:
             email=email.lower() if isinstance(email, str) else None,
             display_name=payload.get("name"),
         )
-
-
-def _default_http_factory():
-    return _AsyncClientCM()
-
-
-class _AsyncClientCM:
-    """Async context manager wrapping httpx.AsyncClient for adapter injection."""
-
-    async def __aenter__(self) -> httpx.AsyncClient:
-        self._client = httpx.AsyncClient()
-        return self._client
-
-    async def __aexit__(self, exc_type, exc, tb) -> None:
-        await self._client.aclose()
 
 
 def get_adapter(provider_type: str) -> IdentityProvider:
