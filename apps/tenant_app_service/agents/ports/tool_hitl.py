@@ -29,6 +29,15 @@ class ToolHitlPort(Protocol):
 
     def evaluate_tool_approval(self, tool_config: ToolConfig | None) -> ToolHitlDecision: ...
 
+    async def resolve_tool_hitl_decision(
+        self,
+        tool_config: ToolConfig | None,
+        *,
+        tool_name: str,
+        tool_args: dict[str, Any],
+        config: RunnableConfig,
+    ) -> ToolHitlDecision: ...
+
     async def gate_tool_call(
         self,
         *,
