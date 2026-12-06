@@ -10,7 +10,15 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.chat.application.runs.thread_run_service import ThreadRunService
 from apps.tenant_app_service.chat.application.threads.thread_service import ThreadService
+from apps.tenant_app_service.chat.domain.thread.thread import thread_needs_auto_title
 from apps.tenant_app_service.chat.schemas import ChatRequest, ChatResponse
+
+
+def _fallback_thread_title_from_content(content: str) -> str:
+    trimmed = content.strip()
+    if len(trimmed) <= 20:
+        return trimmed
+    return trimmed[:15] + "..."
 
 
 class ChatTurnHelpersMixin:
@@ -68,30 +76,33 @@ class ChatTurnHelpersMixin:
             access_token=access_token,
         )
 
-    async def create_thread_title_if_1st_message(self, content: str, thread_id: str, session_id: str) -> str:
-        thread = await ThreadService(self.tenant_id, self.db).get_thread(thread_id)
-        if thread is None:
+    async def maybe_auto_generate_thread_title(
+        self, content: str, thread_id: str, session_id: str
+    ) -> str | None:
+        """When thread title is missing, derive one from incoming content (LLM, then fallback) and persist."""
+        thread_service = ThreadService(self.tenant_id, self.db)
+        thread = await thread_service.get_thread(thread_id)
+        if thread is None or not thread_needs_auto_title(thread.title):
             return None
-        if thread.message_count == 0:
-            from apps.tenant_app_service.agents.mini_agent import MiniAgentService
 
-            self.logger.info(f"Generating thread title for first message in thread {thread_id}")
-            thread_title = "New Thread"
-            # update thread title base on first message if title is default
-            mini_agent = MiniAgentService(tenant_id=self.tenant_id, db=self.db)
-            try:
-                thread_title = await mini_agent.common_llm_call(
-                    agent_name="ThreadTitleGenerator",
-                    user_prompt=content,
-                    thread_id=thread_id,
-                    session_id=session_id,
-                )
-            except Exception:
-                self.logger.exception("Failed to generate thread title using MiniAgent.")
-                thread_title = content[:15] + ("..." if len(content) > 20 else "")
-            return thread_title
-        else:
-            return None
+        from apps.tenant_app_service.agents.mini_agent import MiniAgentService
+
+        self.logger.info("Generating thread title for thread %s", thread_id)
+        mini_agent = MiniAgentService(self.db, self.tenant_id)
+        try:
+            generated = await mini_agent.common_llm_call(
+                agent_name="ThreadTitleGenerator",
+                user_prompt=content,
+                thread_id=thread_id,
+                session_id=session_id,
+            )
+            thread_title = (generated or "").strip() or _fallback_thread_title_from_content(content)
+        except Exception:
+            self.logger.exception("Failed to generate thread title using MiniAgent.")
+            thread_title = _fallback_thread_title_from_content(content)
+
+        await thread_service.update_thread_title(thread_id, thread_title)
+        return thread_title
 
     def _build_initial_agent_messages(self, lc_messages: list, request: ChatRequest) -> list:
         """Build agent initial state messages.

@@ -40,7 +40,7 @@ def patch_in_flight_agent_graph(
         fake_get_agent_graph,
     )
     monkeypatch.setattr(
-        "apps.tenant_app_service.chat.turn_service.ChatTurnService.create_thread_title_if_1st_message",
+        "apps.tenant_app_service.chat.turn_service.ChatTurnService.maybe_auto_generate_thread_title",
         AsyncMock(return_value=None),
     )
 

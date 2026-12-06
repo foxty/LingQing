@@ -52,6 +52,7 @@ class ChatTurnPrepareCompleteMixin:
         trigger_message_id: str | None = None
         invoke_index = 0
         session_id = str(uuid4())
+        thread_title: str | None = None
 
         agent_graph, capability_profile = await self._get_agent_graph(agent_id, current_user)
         lc_messages = self._convert_to_langchain_messages([request.message])
@@ -108,6 +109,17 @@ class ChatTurnPrepareCompleteMixin:
         elif effective_thread_id:
             run_service = self._thread_runs()
             agent_ids = request.agent_ids if request.agent_ids is not None else [agent_id]
+            thread_title = await self.maybe_auto_generate_thread_title(
+                request.message.content,
+                effective_thread_id,
+                session_id,
+            )
+            if thread_title:
+                self.logger.info(
+                    "Created thread title to '%s' for thread %s",
+                    thread_title,
+                    effective_thread_id,
+                )
             _, runs = await run_service.send_human_and_create_runs(
                 thread_id=effective_thread_id,
                 content=request.message.content,
@@ -136,12 +148,6 @@ class ChatTurnPrepareCompleteMixin:
                 trigger_message_id=trigger_message_id,
                 invoke_index=invoke_index,
             )
-
-        thread_title = await self.create_thread_title_if_1st_message(
-            request.message.content, request.thread_id, session_id
-        )
-        if thread_title:
-            self.logger.info(f"Created thread title to '{thread_title}' for thread {request.thread_id}")
 
         return PreparedChatStream(
             session_id=session_id,
