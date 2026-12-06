@@ -87,7 +87,7 @@ def patch_slack_chat_turn_complete_only(monkeypatch: Any) -> None:
         fake_get_agent_graph,
     )
     monkeypatch.setattr(
-        "apps.tenant_app_service.chat.turn_service.ChatTurnService.create_thread_title_if_1st_message",
+        "apps.tenant_app_service.chat.turn_service.ChatTurnService.maybe_auto_generate_thread_title",
         fake_thread_title,
     )
 

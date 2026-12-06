@@ -31,6 +31,13 @@ class MessageDomain(BaseDomainModel):
     message_metadata: dict[str, Any] | None = None
 
 
+def thread_needs_auto_title(title: str | None) -> bool:
+    """True when the thread has no user-facing title (LLM auto-title is appropriate)."""
+    if title is None:
+        return True
+    return not title.strip()
+
+
 @dataclass
 class ThreadDomain(BaseDomainModel):
     """Thread metadata plus optional checkpointer-backed messages."""
