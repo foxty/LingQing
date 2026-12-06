@@ -9,12 +9,12 @@ import ChatComposer from './ChatComposer'
 import ChatThreadEmptyState from './ChatThreadEmptyState'
 import MessageList from './MessageList'
 import { useTranslation } from 'react-i18next'
-import type { ThinkingEffortOption } from '@/lib/chatApi'
+import type { ThinkingEffortOption, WorkbenchModelOption } from '@/lib/chatApi'
 import { shouldShowStreamingTurn } from '@/lib/chatStream'
 import { buildStreamingTurn, StreamingToolCallState } from '@/lib/chatTurns'
 import type { ThreadLoadError } from '@/hooks/useChatHistory'
 import { useChatScroll } from '@/hooks/useChatScroll'
-import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/userPreferencesTypes'
+import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/workbenchClientSettings'
 import type { AttachedArtifact, Message } from '@/types'
 import { useMemo } from 'react'
 
@@ -31,6 +31,9 @@ interface ChatAreaProps {
   thinkingEffortControlEnabled?: boolean
   agentModelId?: string
   agentProfileName?: string
+  modelOptions?: WorkbenchModelOption[]
+  selectedModelProfileId?: number | null
+  onModelProfileChange?: (profileId: number) => void
   threadId?: string
   isLoadingHistory?: boolean
   threadLoadError?: ThreadLoadError | null
@@ -67,6 +70,9 @@ export default function ChatArea({
   thinkingEffortControlEnabled = true,
   agentModelId = '',
   agentProfileName = '',
+  modelOptions = [],
+  selectedModelProfileId = null,
+  onModelProfileChange = () => {},
   threadId,
   isLoadingHistory = false,
   threadLoadError = null,
@@ -164,6 +170,9 @@ export default function ChatArea({
         thinkingEffortControlEnabled={thinkingEffortControlEnabled}
         agentModelId={agentModelId}
         agentProfileName={agentProfileName}
+        modelOptions={modelOptions}
+        selectedModelProfileId={selectedModelProfileId}
+        onModelProfileChange={onModelProfileChange}
         onSendMessage={onSendMessage}
         onSendKeyPreferenceChange={onSendKeyPreferenceChange}
         onArtifactsAutoOpenChange={onArtifactsAutoOpenChange}

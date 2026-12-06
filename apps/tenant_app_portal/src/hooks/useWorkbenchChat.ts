@@ -9,7 +9,7 @@ import { shouldNavigateAfterStreamStart } from '@/lib/chatStream'
 import { cancelAgentRun, isActiveRunStatus } from '@/lib/chatApi'
 import { getApiErrorMessage } from '@/lib/api'
 import { isStreamTransportError } from '@/lib/streamErrors'
-import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/userPreferencesTypes'
+import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/workbenchClientSettings'
 import {
   getLatestMessageTimestamp,
   getLatestSessionWindow,
@@ -32,6 +32,7 @@ interface UseWorkbenchChatOptions {
   setArtifactsPanelVisible: (visible: boolean) => void
   artifactsAutoOpen: ArtifactsAutoOpenPreference
   thinkingEffort: ThinkingEffort
+  modelProfileId?: number
   isArtifactsPanelDismissedForThread: () => boolean
   isArtifactsPanelVisible: () => boolean
   onNewArtifactsWhilePanelClosed: (artifacts: Artifact[]) => void
@@ -60,6 +61,7 @@ export function useWorkbenchChat({
   setArtifactsPanelVisible,
   artifactsAutoOpen,
   thinkingEffort,
+  modelProfileId,
   isArtifactsPanelDismissedForThread,
   isArtifactsPanelVisible,
   onNewArtifactsWhilePanelClosed,
@@ -294,6 +296,7 @@ export function useWorkbenchChat({
               thread_id: activeThreadId,
               selected_artifact_ids: selectedResources.map((r) => r.artifact_id),
               thinking_effort: thinkingEffort || null,
+              ...(modelProfileId !== undefined ? { model_profile_id: modelProfileId } : {}),
             },
           },
           activeThreadId,
@@ -325,6 +328,7 @@ export function useWorkbenchChat({
       runHitlResumeStream,
       showWorkingIndicator,
       thinkingEffort,
+      modelProfileId,
       t,
       threadId,
       user,

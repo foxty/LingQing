@@ -32,6 +32,12 @@ class ChatTurnPrepareCompleteMixin:
         before invoking the agent.
         """
         agent_id = await self._resolve_agent_id(request)
+        if request.model_profile_id is not None:
+            from apps.shared.llm_providers.service import LLMProviderConfigService
+
+            await LLMProviderConfigService(self.tenant_id, self.db).validate_agent_model_profile(
+                request.model_profile_id
+            )
         self.logger.info(
             "%s turn prepare tenant=%s agent=%s user_id=%s thread_id=%s",
             log_label,

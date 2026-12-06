@@ -83,6 +83,23 @@ async def test_build_runtime_config_with_run_id_injects_chat_adapters():
 
 
 @pytest.mark.asyncio
+async def test_build_runtime_config_includes_model_profile_override():
+    service, tenant, user, request, db, _ = _minimal_turn_inputs()
+    request = request.model_copy(update={"model_profile_id": 99})
+    config = await service._build_runtime_config(
+        tenant,
+        user,
+        request,
+        agent_id=3,
+        agent_name="agent",
+        session_id=str(uuid4()),
+        db_session=db,
+        run_id=None,
+    )
+    assert config["configurable"]["model_profile_id"] == 99
+
+
+@pytest.mark.asyncio
 async def test_build_runtime_config_skip_load_history_flag():
     service, tenant, user, request, db, _ = _minimal_turn_inputs()
     run_id = str(uuid4())

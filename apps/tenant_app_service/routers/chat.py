@@ -148,13 +148,21 @@ async def chat_stream(
 @router.get("/thinking-effort-control", response_model=dict[str, Any], include_in_schema=False)
 async def get_thinking_effort_control(
     agent_id: int = Query(..., description="Agent id for the workbench selection"),
+    model_profile_id: int | None = Query(
+        None,
+        description="Optional workbench model profile override for option resolution",
+    ),
     current_user: UserDTO = Depends(require_permission(Permissions.CHAT_ACCESS)),
     db: AsyncSession = Depends(get_db),
 ):
-    """Thinking effort options from the agent model profile (DB snapshot)."""
+    """Workbench model list and thinking effort for the effective model profile."""
     actor = ActorContext(tenant_id=current_user.tenant_id, user_id=current_user.id, user_role=current_user.role)
     thread_service = ThreadService(current_user.tenant_id, db)
-    return await thread_service.agent_thinking_effort_control(agent_id, actor)
+    return await thread_service.agent_thinking_effort_control(
+        agent_id,
+        actor,
+        model_profile_id=model_profile_id,
+    )
 
 
 @router.get("/metrics/session/{session_id}", response_model=dict[str, Any], include_in_schema=False)

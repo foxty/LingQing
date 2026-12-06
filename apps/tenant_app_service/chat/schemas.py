@@ -68,6 +68,10 @@ class ChatRequest(BaseModel):
         default=None,
         description="Selected thinking_effort_options value from the agent model profile snapshot",
     )
+    model_profile_id: int | None = Field(
+        default=None,
+        description="Optional workbench override for tenant LLM model profile (per turn)",
+    )
     agent_ids: list[int] | None = Field(
         default=None,
         description="When set with agent-runs send API, agents to invoke for one human message",

@@ -7,7 +7,11 @@ import { Button } from '@/components/ui/button'
 import { useArtifacts } from '@/hooks/useArtifacts'
 import { useAuth } from '@/hooks/useAuth'
 import { useThread, useThreads } from '@/hooks/useThreads'
-import { useUserPreferences } from '@/hooks/useUserPreferences'
+import { useWorkbenchClientSettings } from '@/hooks/useWorkbenchClientSettings'
+import {
+  getWorkbenchModelProfileOverride,
+  setWorkbenchModelProfileOverride,
+} from '@/lib/workbenchClientSettings'
 import { useAgentThinkingEffortControl } from '@/hooks/useAgentThinkingEffortControl'
 import { resolveThreadLoadError } from '@/hooks/useChatHistory'
 import { useWorkbenchChat } from '@/hooks/useWorkbenchChat'
@@ -71,10 +75,10 @@ export default function WorkbenchPage() {
   const [searchParams] = useSearchParams()
   const { threadId: threadIdParam } = useParams<{ threadId?: string }>()
   const { data: agents = [], isSuccess: agentsLoaded, isError: agentsFailed } = useAgents()
-  const { preferences, updatePreferences } = useUserPreferences()
+  const { settings, updateSettings } = useWorkbenchClientSettings()
   const [currentThreadId, setCurrentThreadId] = useState<string | null>(null)
   const [selectedAgentId, setSelectedAgentId] = useState<number>(
-    Number(searchParams.get('agent')) || preferences.lastAgentId || SYSTEM_AGENT_ONE_ID
+    Number(searchParams.get('agent')) || settings.lastAgentId || SYSTEM_AGENT_ONE_ID
   )
   const [rightPanel, setRightPanel] = useState<WorkbenchRightPanel>('closed')
   const [departedThreadId, setDepartedThreadId] = useState<string | null>(null)
@@ -100,11 +104,11 @@ export default function WorkbenchPage() {
 
   const accessibleAgentIds = useMemo(() => new Set(agents.map((agent) => agent.id)), [agents])
   const fallbackAgentId = useMemo(() => {
-    if (accessibleAgentIds.has(preferences.lastAgentId)) {
-      return preferences.lastAgentId
+    if (accessibleAgentIds.has(settings.lastAgentId)) {
+      return settings.lastAgentId
     }
     return agents[0]?.id ?? SYSTEM_AGENT_ONE_ID
-  }, [accessibleAgentIds, agents, preferences.lastAgentId])
+  }, [accessibleAgentIds, agents, settings.lastAgentId])
   const {
     threads,
     isLoading: threadsLoading,
@@ -175,6 +179,51 @@ export default function WorkbenchPage() {
     Boolean(currentThreadId) &&
     (!isDeepLinkThread || (routeThreadFetched && Boolean(routeThread)))
 
+  const modelProfileOverride = useMemo(
+    () => getWorkbenchModelProfileOverride(settings, selectedAgentId),
+    [settings, selectedAgentId]
+  )
+
+  const {
+    thinkingEffortControlEnabled,
+    thinkingEffortOptions,
+    defaultThinkingEffortValue,
+    agentModelId,
+    agentProfileName,
+    agentModelProfileId,
+    effectiveModelProfileId,
+    modelOptions,
+  } = useAgentThinkingEffortControl(selectedAgentId, modelProfileOverride)
+
+  const selectedModelProfileId =
+    modelProfileOverride ?? effectiveModelProfileId ?? null
+
+  const handleModelProfileChange = useCallback(
+    (profileId: number) => {
+      const clearOverride =
+        (agentModelProfileId != null && profileId === agentModelProfileId) ||
+        (agentModelProfileId == null &&
+          effectiveModelProfileId != null &&
+          profileId === effectiveModelProfileId)
+      const next = setWorkbenchModelProfileOverride(
+        settings,
+        selectedAgentId,
+        clearOverride ? undefined : profileId
+      )
+      updateSettings({
+        modelProfileIdByAgent: next.modelProfileIdByAgent,
+        thinkingEffort: '',
+      })
+    },
+    [
+      agentModelProfileId,
+      effectiveModelProfileId,
+      selectedAgentId,
+      settings,
+      updateSettings,
+    ]
+  )
+
   const {
     displayMessages,
     historyLoading,
@@ -200,8 +249,9 @@ export default function WorkbenchPage() {
     reloadArtifacts,
     selectArtifact,
     setArtifactsPanelVisible: setArtifactsPanelVisibleFromChat,
-    artifactsAutoOpen: preferences.artifactsAutoOpen,
-    thinkingEffort: preferences.thinkingEffort,
+    artifactsAutoOpen: settings.artifactsAutoOpen,
+    thinkingEffort: settings.thinkingEffort,
+    modelProfileId: modelProfileOverride,
     isArtifactsPanelDismissedForThread: () => artifactsPanelDismissedForThreadRef.current,
     isArtifactsPanelVisible: () => rightPanelRef.current === 'artifacts',
     onNewArtifactsWhilePanelClosed: (newArtifacts) => {
@@ -230,28 +280,21 @@ export default function WorkbenchPage() {
   const latestThread = accessibleThreads[0] || null
   const currentThread = sortedThreads.find((thread) => thread.id === currentThreadId) || null
   const selectedAgent = agents.find((agent) => agent.id === selectedAgentId)
-  const {
-    thinkingEffortControlEnabled,
-    thinkingEffortOptions,
-    defaultThinkingEffortValue,
-    agentModelId,
-    agentProfileName,
-  } = useAgentThinkingEffortControl(selectedAgentId)
 
   useEffect(() => {
     if (!defaultThinkingEffortValue) {
       return
     }
     const allowed = new Set(thinkingEffortOptions.map((option) => option.value))
-    const current = preferences.thinkingEffort
+    const current = settings.thinkingEffort
     if (!current || !allowed.has(current)) {
-      updatePreferences({ thinkingEffort: defaultThinkingEffortValue })
+      updateSettings({ thinkingEffort: defaultThinkingEffortValue })
     }
   }, [
     defaultThinkingEffortValue,
-    preferences.thinkingEffort,
+    settings.thinkingEffort,
     thinkingEffortOptions,
-    updatePreferences,
+    updateSettings,
   ])
   const agentAccessRevoked =
     agentsLoaded && !agentsFailed && selectedAgentId > 0 && !agents.some((agent) => agent.id === selectedAgentId)
@@ -283,13 +326,13 @@ export default function WorkbenchPage() {
     if (hasQueryAgent) {
       if (!accessibleAgentIds.has(queryAgentId)) {
         setSelectedAgentId(fallbackAgentId)
-        updatePreferences({ lastAgentId: fallbackAgentId })
+        updateSettings({ lastAgentId: fallbackAgentId })
         navigate('/workbench', { replace: true })
         return
       }
       if (queryAgentId !== selectedAgentId) {
         setSelectedAgentId(queryAgentId)
-        updatePreferences({ lastAgentId: queryAgentId })
+        updateSettings({ lastAgentId: queryAgentId })
       }
       return
     }
@@ -305,13 +348,13 @@ export default function WorkbenchPage() {
       }
       if (routeThread.agent_id !== selectedAgentId) {
         setSelectedAgentId(routeThread.agent_id)
-        updatePreferences({ lastAgentId: routeThread.agent_id })
+        updateSettings({ lastAgentId: routeThread.agent_id })
       }
       return
     }
     if (!accessibleAgentIds.has(selectedAgentId)) {
       setSelectedAgentId(fallbackAgentId)
-      updatePreferences({ lastAgentId: fallbackAgentId })
+      updateSettings({ lastAgentId: fallbackAgentId })
     }
   }, [
     accessibleAgentIds,
@@ -326,7 +369,7 @@ export default function WorkbenchPage() {
     routeThreadFetched,
     selectedAgentId,
     threadIdParam,
-    updatePreferences,
+    updateSettings,
   ])
 
   useEffect(() => {
@@ -376,12 +419,12 @@ export default function WorkbenchPage() {
   const handleNewThread = useCallback(async () => {
     try {
       const newThread = await createThread({ agentId: selectedAgentId })
-      updatePreferences({ lastAgentId: selectedAgentId })
+      updateSettings({ lastAgentId: selectedAgentId })
       navigate(`/workbench/${newThread.id}`)
     } catch (error) {
       console.error('Failed to create thread:', error)
     }
-  }, [createThread, navigate, selectedAgentId, updatePreferences])
+  }, [createThread, navigate, selectedAgentId, updateSettings])
 
   const handleThreadSelect = useCallback(
     (threadId: string) => {
@@ -423,7 +466,7 @@ export default function WorkbenchPage() {
               onValueChange={(value) => {
                 const nextId = Number(value)
                 setSelectedAgentId(nextId)
-                updatePreferences({ lastAgentId: nextId })
+                updateSettings({ lastAgentId: nextId })
                 navigate(`/workbench?agent=${nextId}`)
               }}
             >
@@ -482,15 +525,18 @@ export default function WorkbenchPage() {
             isBusy={showWorkingIndicator}
             streamingContent={isStreaming ? streamingContent : ''}
             streamingToolCalls={isStreaming ? streamingToolCalls : []}
-            sendKeyPreference={preferences.sendKey}
-            artifactsAutoOpen={preferences.artifactsAutoOpen}
+            sendKeyPreference={settings.sendKey}
+            artifactsAutoOpen={settings.artifactsAutoOpen}
             thinkingEffort={
-              preferences.thinkingEffort || defaultThinkingEffortValue || ''
+              settings.thinkingEffort || defaultThinkingEffortValue || ''
             }
             thinkingEffortOptions={thinkingEffortOptions}
             thinkingEffortControlEnabled={thinkingEffortControlEnabled}
             agentModelId={agentModelId}
             agentProfileName={agentProfileName}
+            modelOptions={modelOptions}
+            selectedModelProfileId={selectedModelProfileId}
+            onModelProfileChange={handleModelProfileChange}
             threadId={currentThreadId || undefined}
             isLoadingHistory={displayHistoryLoading}
             threadLoadError={displayThreadLoadError}
@@ -505,13 +551,13 @@ export default function WorkbenchPage() {
             onLoadMore={handleLoadMore}
             onSendMessage={handleSendMessage}
             onSendKeyPreferenceChange={(value) => {
-              updatePreferences({ sendKey: value })
+              updateSettings({ sendKey: value })
             }}
             onArtifactsAutoOpenChange={(value) => {
-              updatePreferences({ artifactsAutoOpen: value })
+              updateSettings({ artifactsAutoOpen: value })
             }}
             onThinkingEffortChange={(value) => {
-              updatePreferences({ thinkingEffort: value })
+              updateSettings({ thinkingEffort: value })
             }}
             onHitlApprovedContinue={handleHitlApprovedContinue}
             onHitlRejected={handleHitlRejected}

@@ -337,7 +337,11 @@ class AgentBase(ABC):
 
         configurable = config.get("configurable") or {}
         thinking_effort = configurable.get("thinking_effort", "none")
-        model_profile_id = self.agent_config.model_profile_id()
+        override_profile_id = configurable.get("model_profile_id")
+        if override_profile_id is not None:
+            model_profile_id = int(override_profile_id)
+        else:
+            model_profile_id = self.agent_config.model_profile_id()
         run_id = configurable.get("run_id")
         agent_run_port = resolve_agent_run_port(config) if run_id else None
 
