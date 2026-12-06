@@ -41,7 +41,7 @@ import type {
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { Calendar, Clock3, FileText, Pause, Play, Share2, Trash2, XCircle, Zap } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 i18n.addResourceBundle('en', 'translation', {
   scheduledTask: {
@@ -80,6 +80,10 @@ i18n.addResourceBundle('en', 'translation', {
     confirmCancel: 'Cancel "{{name}}"?',
     confirmDeleteTitle: 'Delete task',
     confirmDelete: 'Delete "{{name}}"? This cannot be undone.',
+    scheduleLabel: 'Schedule',
+    instructionsLabel: 'Instructions',
+    advancedConfig: 'Advanced configuration',
+    taskIdLabel: 'Task ID',
   }
 }, true, true)
 
@@ -120,9 +124,14 @@ i18n.addResourceBundle('zh', 'translation', {
     confirmCancel: '取消“{{name}}”？',
     confirmDeleteTitle: '删除任务',
     confirmDelete: '删除“{{name}}”？此操作不可恢复。',
+    scheduleLabel: '调度',
+    instructionsLabel: '任务说明',
+    advancedConfig: '高级配置',
+    taskIdLabel: '任务 ID',
   }
 }, true, true)
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import type { ReactNode } from 'react'
 
 function formatDuration(durationMs?: number | null): string {
   if (durationMs === null || durationMs === undefined) return '—'
@@ -163,6 +172,42 @@ function getOriginThreadId(taskConfig: ScheduledTaskConfig): string | null {
     return taskConfig.origin_thread_id
   }
   return null
+}
+
+function formatScheduleSummary(
+  task: ScheduledTask,
+  formatUserDateTime: (value: string | null | undefined) => string
+): string {
+  const spec = task.schedule_spec
+  if (task.schedule_type === 'once' && spec && 'run_at' in spec) {
+    return formatUserDateTime(spec.run_at)
+  }
+  if (spec && 'cron' in spec && typeof spec.cron === 'string') {
+    const tz = spec.timezone
+    return tz ? `${spec.cron} · ${tz}` : spec.cron
+  }
+  return task.schedule_type
+}
+
+function getTaskInstruction(task: ScheduledTask): string | null {
+  const config = task.task_config
+  if ('task_description' in config && typeof config.task_description === 'string') {
+    const text = config.task_description.trim()
+    return text || null
+  }
+  if (task.task_type === 'liveapp_job' && 'job_name' in config && typeof config.job_name === 'string') {
+    return config.job_name.trim() || null
+  }
+  return null
+}
+
+function DetailItem({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm text-foreground">{children}</dd>
+    </div>
+  )
 }
 
 function LogStreamPanel({
@@ -257,6 +302,23 @@ export default function ScheduledTaskPage() {
   const deleteMutation = useDeleteScheduledTask()
   const runMutation = useRunScheduledTask()
 
+  useEffect(() => {
+    if (!isEmbedView) {
+      return
+    }
+    const html = document.documentElement
+    const body = document.body
+    const root = document.getElementById('root')
+    html.classList.add('h-full')
+    body.classList.add('h-full', 'overflow-hidden')
+    root?.classList.add('h-full', 'min-h-0')
+    return () => {
+      html.classList.remove('h-full')
+      body.classList.remove('h-full', 'overflow-hidden')
+      root?.classList.remove('h-full', 'min-h-0')
+    }
+  }, [isEmbedView])
+
   if (taskQuery.isLoading) {
     return (
       <div className="flex items-center justify-center py-24 text-muted-foreground text-sm">
@@ -275,6 +337,8 @@ export default function ScheduledTaskPage() {
 
   const task = taskQuery.data
   const originThreadId = getOriginThreadId(task.task_config)
+  const taskInstruction = getTaskInstruction(task)
+  const scheduleSummary = formatScheduleSummary(task, formatUserDateTime)
   const runsData = runsQuery.data
   const runs = runsData?.items ?? []
   const totalRuns = runsData?.total ?? 0
@@ -323,35 +387,46 @@ export default function ScheduledTaskPage() {
   }
 
   return (
-    <div className={`space-y-5 ${isEmbedView ? 'p-4' : ''}`}>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">{task.name}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" />
-              {t('scheduledTask.createdAt', { date: formatUserDateTime(task.created_at) })}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Clock3 className="w-3.5 h-3.5" />
-              {t('scheduledTask.nextRunAt', { date: formatUserDateTime(task.next_run_at) })}
-            </span>
-            <span>
-              {t('scheduledTask.taskTypeLabel')}: <code>{task.task_type}</code>
-            </span>
-            <span>
-              {t('scheduledTask.ownerLabel')}: <span className="text-foreground">{task.owner_name || t('dataSources.deletedUser')}</span>
-            </span>
-            <span>
-              {t('scheduledTask.scheduleTypeLabel')}: <code>{task.schedule_type}</code>
-            </span>
+    <div
+      className={
+        isEmbedView ? 'h-full min-h-0 space-y-5 overflow-y-auto p-4' : 'space-y-6'
+      }
+    >
+      <header
+        className={
+          isEmbedView
+            ? 'flex flex-col gap-3'
+            : 'flex items-start justify-between gap-4'
+        }
+      >
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1
+              className={
+                isEmbedView
+                  ? 'min-w-0 break-words text-base font-semibold leading-snug'
+                  : 'text-2xl font-semibold tracking-tight'
+              }
+            >
+              {task.name}
+            </h1>
             <Badge variant="outline" className={getScheduledTaskStatusClass(task.status)}>
               {task.status}
             </Badge>
           </div>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1">
+              <Clock3 className="h-3.5 w-3.5 shrink-0" />
+              {t('scheduledTask.nextRunAt', { date: formatUserDateTime(task.next_run_at) })}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Calendar className="h-3.5 w-3.5 shrink-0" />
+              {scheduleSummary}
+            </span>
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          {!isSystemTask(task) && (
+        <div className={`flex flex-wrap gap-2 ${isEmbedView ? '' : 'shrink-0 items-center'}`}>
+          {!isEmbedView && !isSystemTask(task) && (
             <Button variant="outline" size="sm" onClick={() => setSharingTask(task)}>
               <Share2 className="w-4 h-4 mr-1.5" />
               {t('scheduledTask.share')}
@@ -402,93 +477,91 @@ export default function ScheduledTaskPage() {
             </Button>
           )}
         </div>
-      </div>
+      </header>
 
-      {originThreadId && (
-        <div className="rounded-lg border bg-muted/20 p-3 text-sm">
-          {t('scheduledTask.sourceSessionLabel')}:
-          <Link
-            to={`/workbench/${originThreadId}`}
-            className="ml-2 underline underline-offset-2 hover:text-foreground"
-          >
-            {originThreadId}
-          </Link>
-        </div>
-      )}
-
-      {task.error_message && (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+      {task.error_message ? (
+        <p className="text-sm text-destructive" role="alert">
           {task.error_message}
-        </div>
-      )}
+        </p>
+      ) : null}
 
-      <div className="rounded-lg border p-4 space-y-3">
-        <p className="text-sm font-medium">{t('scheduledTask.taskDetails')}</p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+      <section className="space-y-4">
+        {taskInstruction ? (
           <div>
-            <span className="text-muted-foreground">Task ID:</span> {task.id}
+            <p className="text-xs text-muted-foreground">{t('scheduledTask.instructionsLabel')}</p>
+            <p className="mt-1 text-sm leading-relaxed text-foreground">{taskInstruction}</p>
           </div>
-          <div>
-            <span className="text-muted-foreground">{t('scheduledTask.statusLabel')}:</span> {task.status}
-          </div>
-          <div>
-            <span className="text-muted-foreground">{t('scheduledTask.taskTypeLabel')}:</span> {task.task_type}
-          </div>
-          <div>
-            <span className="text-muted-foreground">{t('scheduledTask.scheduleTypeLabel')}:</span> {task.schedule_type}
-          </div>
-          <div>
-            <span className="text-muted-foreground">{t('scheduledTask.createdAtLabel')}:</span> {formatUserDateTime(task.created_at)}
-          </div>
-          <div>
-            <span className="text-muted-foreground">{t('scheduledTask.updatedAtLabel')}:</span> {formatUserDateTime(task.updated_at)}
-          </div>
-          <div>
-            <span className="text-muted-foreground">{t('scheduledTask.nextRunAtLabel')}:</span> {formatUserDateTime(task.next_run_at)}
-          </div>
-          <div>
-            <span className="text-muted-foreground">{t('scheduledTask.lastRunAtLabel')}:</span> {formatUserDateTime(task.last_run_at)}
-          </div>
-        </div>
+        ) : null}
 
-        <div>
-          <p className="text-xs text-muted-foreground mb-1">{t('scheduledTask.notifyChannels')}</p>
-          {task.notification_channels && task.notification_channels.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {task.notification_channels.map((channel) => (
-                <Badge key={channel} variant="outline">
-                  {channel}
-                </Badge>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t('scheduledTask.defaultChannel')}</p>
-          )}
-        </div>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+          <DetailItem label={t('scheduledTask.ownerLabel')}>
+            {task.owner_name || t('dataSources.deletedUser')}
+          </DetailItem>
+          <DetailItem label={t('scheduledTask.taskTypeLabel')}>
+            <code className="font-mono text-xs">{task.task_type}</code>
+          </DetailItem>
+          <DetailItem label={t('scheduledTask.scheduleLabel')}>
+            <span className="font-mono text-xs">{scheduleSummary}</span>
+            <span className="ml-1 text-xs text-muted-foreground">({task.schedule_type})</span>
+          </DetailItem>
+          <DetailItem label={t('scheduledTask.lastRunAtLabel')}>
+            {formatUserDateTime(task.last_run_at)}
+          </DetailItem>
+          <DetailItem label={t('scheduledTask.createdAtLabel')}>
+            {formatUserDateTime(task.created_at)}
+          </DetailItem>
+          <DetailItem label={t('scheduledTask.updatedAtLabel')}>
+            {formatUserDateTime(task.updated_at)}
+          </DetailItem>
+          <DetailItem label={t('scheduledTask.taskIdLabel')}>#{task.id}</DetailItem>
+          <DetailItem label={t('scheduledTask.notifyChannels')}>
+            {task.notification_channels && task.notification_channels.length > 0 ? (
+              <span className="flex flex-wrap gap-1.5">
+                {task.notification_channels.map((channel) => (
+                  <Badge key={channel} variant="outline" className="font-normal">
+                    {channel}
+                  </Badge>
+                ))}
+              </span>
+            ) : (
+              <span className="text-muted-foreground">{t('scheduledTask.defaultChannel')}</span>
+            )}
+          </DetailItem>
+          {originThreadId ? (
+            <DetailItem label={t('scheduledTask.sourceSessionLabel')}>
+              <Link
+                to={`/workbench/${originThreadId}`}
+                className="font-mono text-xs underline underline-offset-2 hover:text-foreground"
+              >
+                {originThreadId}
+              </Link>
+            </DetailItem>
+          ) : null}
+        </dl>
 
-        <div>
-          <p className="text-xs text-muted-foreground mb-1">schedule_spec</p>
-          <pre className="rounded-md border bg-muted/20 p-3 text-xs overflow-x-auto">
-            {JSON.stringify(task.schedule_spec ?? {}, null, 2)}
+        <details className="group text-sm">
+          <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
+            {t('scheduledTask.advancedConfig')}
+          </summary>
+          <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/30 p-3 font-mono text-xs">
+            {JSON.stringify(
+              { schedule_spec: task.schedule_spec ?? {}, task_config: task.task_config ?? {} },
+              null,
+              2
+            )}
           </pre>
-        </div>
+        </details>
+      </section>
 
-        <div>
-          <p className="text-xs text-muted-foreground mb-1">task_config</p>
-          <pre className="rounded-md border bg-muted/20 p-3 text-xs overflow-x-auto">
-            {JSON.stringify(task.task_config ?? {}, null, 2)}
-          </pre>
-        </div>
-      </div>
-
-      <div className="rounded-lg border p-4">
-        <p className="text-sm font-medium mb-3">{t('scheduledTask.execRecords')}</p>
+      <section className="border-t pt-4">
+        <h2 className="mb-3 text-sm font-medium">{t('scheduledTask.execRecords')}</h2>
         {runsQuery.isLoading ? (
           <p className="text-sm text-muted-foreground">{t('scheduledTask.execRecordsLoading')}</p>
         ) : runs.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('scheduledTask.noExecRecords')}</p>
         ) : (
           <div className="space-y-3">
+            <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -542,6 +615,7 @@ export default function ScheduledTaskPage() {
                 ))}
               </TableBody>
             </Table>
+            </div>
             <PaginationBar
               page={runsPage}
               pageSize={runsPageSize}
@@ -552,7 +626,7 @@ export default function ScheduledTaskPage() {
             />
           </div>
         )}
-      </div>
+      </section>
 
       <ConfirmationDialog
         open={pendingAction === 'run'}

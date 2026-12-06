@@ -50,6 +50,7 @@ export default function WorkspacePanel({
         onMouseDown={resize.onWidthHandleMouseDown}
         isDragging={resize.isWidthDragging}
         position="left"
+        className="z-30 hover:bg-primary/15"
       />
 
       <div className="flex shrink-0 items-center justify-between gap-2 border-b p-3">
@@ -99,7 +100,7 @@ export default function WorkspacePanel({
       <div ref={resize.splitBodyRef} className="flex min-h-0 flex-1 flex-col">
         <div
           ref={resize.topPaneRef}
-          className="relative shrink-0 overflow-y-auto border-b"
+          className="min-h-0 shrink-0 overflow-x-hidden overflow-y-auto"
           style={{
             height: resize.topPaneHeight,
             willChange: resize.isHeightDragging ? 'height' : 'auto',
@@ -150,12 +151,14 @@ export default function WorkspacePanel({
               })}
             </div>
           )}
-          <ResizeHandle
-            position="bottom"
-            onMouseDown={resize.onHeightHandleMouseDown}
-            isDragging={resize.isHeightDragging}
-          />
         </div>
+
+        <ResizeHandle
+          variant="bar"
+          position="bottom"
+          onMouseDown={resize.onHeightHandleMouseDown}
+          isDragging={resize.isHeightDragging}
+        />
 
         <WorkspacePreviewPane
           previewUrl={explorer.previewUrl}
