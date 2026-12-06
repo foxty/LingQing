@@ -13,6 +13,8 @@ from apps.shared.tasks.liveapp_job_policy import liveapp_job_task_config_targets
 from apps.shared.tasks.service import ScheduledTaskService
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.ports.tool_hitl import HITL_ACTION_REQUIRE_HITL, ToolHitlDecision
+
+
 def _schedule_task_targets_prod(tool_args: dict[str, Any]) -> bool:
     task_type = tool_args.get("task_type", TASK_TYPE_AGENT_RUN)
     if task_type != TASK_TYPE_LIVEAPP_JOB:
