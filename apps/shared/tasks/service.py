@@ -9,6 +9,7 @@ from apps.shared.artifact.access import ArtifactAccessGuard
 from apps.shared.artifact.domain import ArtifactType
 from apps.shared.artifact.lifecycle import ArtifactLifecycle
 from apps.shared.artifact.schemas import Artifact
+from apps.shared.authz.acl_share_config import actor_has_resource_manage_bypass
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.authz.ta_rbac import role_has_permission
 from apps.shared.common.domain.actor import ActorContext
@@ -66,12 +67,12 @@ class ScheduledTaskService(TenantAwareService):
             artifact_type=ArtifactType.SCHEDULED_TASK.value,
         )
 
-    async def _has_manage(self, *, actor: ActorContext) -> bool:
-        return await role_has_permission(
-            db=self.db_session,
+    async def _has_manage_bypass(self, *, actor: ActorContext) -> bool:
+        return await actor_has_resource_manage_bypass(
+            self.db_session,
             tenant_id=actor.tenant_id,
-            role_key=actor.user_role,
-            permission=TenantAppPermissions.ARTIFACTS_MANAGE,
+            user_role=actor.user_role,
+            resource_type=ArtifactType.SCHEDULED_TASK.value,
         )
 
     async def _has_tenant_admin(self, *, actor: ActorContext) -> bool:
@@ -153,7 +154,7 @@ class ScheduledTaskService(TenantAwareService):
         limit: int = 50,
         offset: int = 0,
     ) -> list[ScheduledTask]:
-        has_manage = await self._has_manage(actor=actor)
+        has_manage = await self._has_manage_bypass(actor=actor)
         return await self.artifacts.list_entities(
             user_id=actor.user_id,
             has_manage=has_manage,
@@ -275,7 +276,7 @@ class ScheduledTaskService(TenantAwareService):
 
     async def cancel_task_for_actor(self, *, task_id: int, actor: ActorContext) -> bool:
         await self.require_write_access(task_id=task_id, actor=actor, allow_shared_write=True)
-        has_manage = await self._has_manage(actor=actor)
+        has_manage = await self._has_manage_bypass(actor=actor)
         user_id = None if has_manage else actor.user_id
         task = await self.repo.get_task_by_id(task_id, tenant_id=self.tenant_id, user_id=user_id)
         if not task:
@@ -286,7 +287,7 @@ class ScheduledTaskService(TenantAwareService):
 
     async def pause_task_for_actor(self, *, task_id: int, actor: ActorContext) -> bool:
         await self.require_write_access(task_id=task_id, actor=actor, allow_shared_write=True)
-        has_manage = await self._has_manage(actor=actor)
+        has_manage = await self._has_manage_bypass(actor=actor)
         user_id = None if has_manage else actor.user_id
         task = await self.repo.get_task_by_id(task_id, tenant_id=self.tenant_id, user_id=user_id)
         if not task:
@@ -297,7 +298,7 @@ class ScheduledTaskService(TenantAwareService):
 
     async def resume_task_for_actor(self, *, task_id: int, actor: ActorContext) -> bool:
         await self.require_write_access(task_id=task_id, actor=actor, allow_shared_write=True)
-        has_manage = await self._has_manage(actor=actor)
+        has_manage = await self._has_manage_bypass(actor=actor)
         user_id = None if has_manage else actor.user_id
         task = await self.repo.get_task_by_id(task_id, tenant_id=self.tenant_id, user_id=user_id)
         if not task:
@@ -324,7 +325,7 @@ class ScheduledTaskService(TenantAwareService):
         Returns True if the task was queued for execution, False if not eligible.
         """
         await self.require_write_access(task_id=task_id, actor=actor, allow_shared_write=True)
-        has_manage = await self._has_manage(actor=actor)
+        has_manage = await self._has_manage_bypass(actor=actor)
         user_id = None if has_manage else actor.user_id
         task = await self.repo.get_task_by_id(task_id, tenant_id=self.tenant_id, user_id=user_id)
         if not task:
@@ -374,7 +375,7 @@ class ScheduledTaskService(TenantAwareService):
         task = await self.require_owner_access(task_id=task_id, actor=actor)
         if is_system_scheduled_task(task):
             raise AuthorizationError("System tasks cannot be deleted")
-        has_manage = await self._has_manage(actor=actor)
+        has_manage = await self._has_manage_bypass(actor=actor)
         deleted = await self.repo.delete_task(
             task_id=task_id,
             tenant_id=self.tenant_id,

@@ -116,7 +116,7 @@ async def test_require_artifact_record_read_not_found(async_db_session):
 
 @pytest.mark.asyncio
 async def test_require_artifact_record_read_admin_manage_when_acl_not_configured(async_db_session):
-    """Inject path allows artifacts.manage when ResourceAcl row is absent."""
+    """Inject path allows tenant.admin manage bypass when ResourceAcl row is absent."""
     tenant = Tenant(name=f"tenant_{_suffix()}", slug=f"tenant_{_suffix()}", config=None)
     async_db_session.add(tenant)
     await async_db_session.flush()

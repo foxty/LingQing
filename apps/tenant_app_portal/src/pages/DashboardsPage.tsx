@@ -64,7 +64,7 @@ export default function DashboardsPage() {
   const { t } = useTranslation()
   const formatUserDateTime = useFormatUserDateTime()
   const { user, hasAny } = useAuth()
-  const canManageAllArtifacts = hasAny(actionRules.canManageAllArtifacts())
+  const canManageDashboards = hasAny(actionRules.canManageDashboards())
   const { data: dashboards = [], isLoading } = useDashboards()
   const deleteMutation = useDeleteDashboard()
   const { showError, showSuccess } = useNotification()
@@ -143,7 +143,7 @@ export default function DashboardsPage() {
                       >
                         <Share2 className="w-3.5 h-3.5" />
                       </Button>
-                      {canDeleteOwnedArtifact(dashboard.owner_id, user?.id, canManageAllArtifacts) && (
+                      {canDeleteOwnedArtifact(dashboard.owner_id, user?.id, canManageDashboards) && (
                         <Button
                           variant="ghost"
                           size="sm"

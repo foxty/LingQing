@@ -61,13 +61,13 @@ async def test_role_has_permission_defaults(async_db_session):
         db=async_db_session,
         tenant_id=tenant.id,
         role_key="admin",
-        permission=Permissions.ARTIFACTS_MANAGE,
+        permission=Permissions.DASHBOARDS_MANAGE,
     )
     assert not await role_has_permission(
         db=async_db_session,
         tenant_id=tenant.id,
         role_key="member",
-        permission=Permissions.ARTIFACTS_MANAGE,
+        permission=Permissions.DASHBOARDS_MANAGE,
     )
     assert await role_has_permission(
         db=async_db_session,

@@ -62,7 +62,7 @@ export default function ReportsPage() {
   const { t } = useTranslation()
   const formatUserDateTime = useFormatUserDateTime()
   const { user, hasAny } = useAuth()
-  const canManageAllArtifacts = hasAny(actionRules.canManageAllArtifacts())
+  const canManageReports = hasAny(actionRules.canManageReports())
   const { data: reports = [], isLoading } = useReports()
   const deleteMutation = useDeleteReport()
   const [sharingReport, setSharingReport] = useState<Report | null>(null)
@@ -143,7 +143,7 @@ export default function ReportsPage() {
                       >
                         <Share2 className="w-3.5 h-3.5" />
                       </Button>
-                      {canDeleteOwnedArtifact(report.owner_id, user?.id, canManageAllArtifacts) && (
+                      {canDeleteOwnedArtifact(report.owner_id, user?.id, canManageReports) && (
                         <Button
                           variant="ghost"
                           size="sm"

@@ -63,7 +63,7 @@ class ReportRepository(ArtifactAwareMixin):
         limit: int = 50,
         offset: int = 0,
     ) -> list[ReportDomain]:
-        """All reports in the tenant (caller must have verified ``artifacts.manage``)."""
+        """All reports in the tenant (caller must have verified manage bypass)."""
         return await self._list_entities(
             tenant_id=tenant_id,
             user_id=None,

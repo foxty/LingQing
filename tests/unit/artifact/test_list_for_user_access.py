@@ -203,7 +203,7 @@ async def test_list_for_user_access_title_query_filter(async_db_session):
 
 @pytest.mark.asyncio
 async def test_list_for_user_access_admin_without_acl_does_not_see_others(async_db_session):
-    """artifacts.manage does not widen context-picker listing."""
+    """Tenant admin role does not widen artifact context-picker listing (API uses user access SQL)."""
     tenant = Tenant(name=f"tenant_admin_{_suffix()}", slug=f"tenant_admin_{_suffix()}", config=None)
     async_db_session.add(tenant)
     await async_db_session.flush()

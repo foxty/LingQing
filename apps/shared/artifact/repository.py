@@ -102,7 +102,7 @@ class ArtifactRepository:
         limit: int = 50,
         offset: int = 0,
     ) -> list[Artifact]:
-        """All artifacts in the tenant (caller must have verified ``artifacts.manage``)."""
+        """All artifacts in the tenant (caller must have verified manage bypass)."""
         filters = self._tenant_type_filters(tenant_id, artifact_type)
         return await self._execute_artifact_list(*filters, limit=limit, offset=offset)
 
