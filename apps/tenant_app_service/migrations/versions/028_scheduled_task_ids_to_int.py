@@ -21,9 +21,7 @@ def upgrade() -> None:
     op.add_column("scheduled_tasks", sa.Column("id_int", sa.Integer(), nullable=True))
     op.execute("ALTER TABLE scheduled_tasks ALTER COLUMN id_int SET DEFAULT nextval('scheduled_tasks_id_seq')")
     op.execute("UPDATE scheduled_tasks SET id_int = nextval('scheduled_tasks_id_seq') WHERE id_int IS NULL")
-    op.execute(
-        "SELECT setval('scheduled_tasks_id_seq', COALESCE((SELECT MAX(id_int) FROM scheduled_tasks), 1), true)"
-    )
+    op.execute("SELECT setval('scheduled_tasks_id_seq', COALESCE((SELECT MAX(id_int) FROM scheduled_tasks), 1), true)")
 
     op.add_column("scheduled_task_runs", sa.Column("scheduled_task_id_int", sa.Integer(), nullable=True))
     op.execute(

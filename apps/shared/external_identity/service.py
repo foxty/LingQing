@@ -141,9 +141,7 @@ class IdentityBindingService(IdentityBindingPort):
         identity_source_id: int,
         external_subject: str,
     ) -> IdentityBindingResult | None:
-        identity = await self.repo.get_identity_by_subject(
-            tenant_id, identity_source_id, external_subject
-        )
+        identity = await self.repo.get_identity_by_subject(tenant_id, identity_source_id, external_subject)
         if not identity or identity.status != STATUS_ACTIVE:
             return None
         return IdentityBindingResult(

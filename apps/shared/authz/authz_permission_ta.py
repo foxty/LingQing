@@ -93,9 +93,7 @@ class TenantAppPermissions:
 
 
 TA_ALL_PERMISSIONS: set[str] = {
-    value
-    for key, value in TenantAppPermissions.__dict__.items()
-    if key.isupper() and isinstance(value, str)
+    value for key, value in TenantAppPermissions.__dict__.items() if key.isupper() and isinstance(value, str)
 }
 
 

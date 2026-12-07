@@ -33,7 +33,16 @@ import type { LogStream, ScheduledTask, ScheduledTaskRun } from '@/lib/scheduled
 import { getScheduledTaskStatusClass } from '@/lib/scheduledTaskUi'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
-import { Braces, CalendarClock, FileText, History, LayoutGrid, Pause, Play, Zap } from 'lucide-react'
+import {
+  Braces,
+  CalendarClock,
+  FileText,
+  History,
+  LayoutGrid,
+  Pause,
+  Play,
+  Zap,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 i18n.addResourceBundle(
@@ -291,7 +300,9 @@ function RunsDialog({ task, onClose }: { task: ScheduledTask; onClose: () => voi
                             {run.status}
                           </Badge>
                         </TableCell>
-                        <TableCell className="tabular-nums">{formatUserDateTime(run.started_at)}</TableCell>
+                        <TableCell className="tabular-nums">
+                          {formatUserDateTime(run.started_at)}
+                        </TableCell>
                         <TableCell className="tabular-nums">
                           {run.finished_at ? formatUserDateTime(run.finished_at) : '—'}
                         </TableCell>
@@ -388,21 +399,21 @@ export default function SettingsSystemJobsTab() {
         description={t('systemJobs.description')}
         contentClassName={!isLoading && !isError && sortedTasks.length > 0 ? 'p-0' : undefined}
       >
-      {isLoading ? (
-        <div className="flex items-center justify-center py-24 text-sm text-muted-foreground">
-          {t('common.loading')}
-        </div>
-      ) : isError ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-24 text-muted-foreground">
-          <LayoutGrid className="h-10 w-10 opacity-30" />
-          <p className="text-sm">{t('systemJobs.loadFailed')}</p>
-        </div>
-      ) : sortedTasks.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-24 text-muted-foreground">
-          <LayoutGrid className="h-10 w-10 opacity-30" />
-          <p className="text-sm">{t('systemJobs.noJobs')}</p>
-        </div>
-      ) : (
+        {isLoading ? (
+          <div className="flex items-center justify-center py-24 text-sm text-muted-foreground">
+            {t('common.loading')}
+          </div>
+        ) : isError ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-24 text-muted-foreground">
+            <LayoutGrid className="h-10 w-10 opacity-30" />
+            <p className="text-sm">{t('systemJobs.loadFailed')}</p>
+          </div>
+        ) : sortedTasks.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-24 text-muted-foreground">
+            <LayoutGrid className="h-10 w-10 opacity-30" />
+            <p className="text-sm">{t('systemJobs.noJobs')}</p>
+          </div>
+        ) : (
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -502,7 +513,7 @@ export default function SettingsSystemJobsTab() {
               ))}
             </TableBody>
           </Table>
-      )}
+        )}
       </SettingsSection>
 
       <ConfirmationDialog

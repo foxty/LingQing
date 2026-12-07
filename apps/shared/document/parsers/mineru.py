@@ -151,4 +151,3 @@ def _extract_markdown_from_zip(content: bytes) -> str:
         md_names.sort()
         with archive.open(md_names[0]) as md_file:
             return md_file.read().decode("utf-8", errors="replace")
-

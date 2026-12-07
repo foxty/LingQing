@@ -6,10 +6,10 @@ const HASH = 'a'.repeat(64)
 describe('documentImageApiPath', () => {
   it('accepts tenant document image paths', () => {
     expect(documentImageApiPath(`/documents/1/images/${HASH}.png`)).toBe(
-      `/documents/1/images/${HASH}.png`,
+      `/documents/1/images/${HASH}.png`
     )
     expect(documentImageApiPath(`/api/documents/14/images/${HASH}.jpeg`)).toBe(
-      `/documents/14/images/${HASH}.jpeg`,
+      `/documents/14/images/${HASH}.jpeg`
     )
   })
 

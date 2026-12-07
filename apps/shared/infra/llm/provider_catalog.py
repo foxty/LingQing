@@ -239,7 +239,9 @@ class ProviderCatalog:
         grouped = self._group_profiles(profiles_map)
 
         result: list[dict[str, Any]] = []
-        for preset_key in sorted(grouped.keys(), key=lambda key: self._presets.get(key, ProviderPreset(key, key, "openai-compatible")).name):
+        for preset_key in sorted(
+            grouped.keys(), key=lambda key: self._presets.get(key, ProviderPreset(key, key, "openai-compatible")).name
+        ):
             preset = self._presets.get(preset_key)
             if preset is None:
                 continue

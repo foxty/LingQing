@@ -69,13 +69,7 @@ export interface ApiConnectorUpdateRequest {
   agent_instructions?: string | null
 }
 
-export type ApiConnectorPackAuthType =
-  | 'none'
-  | 'api_key'
-  | 'bearer'
-  | 'basic'
-  | 'custom'
-  | 'oauth2'
+export type ApiConnectorPackAuthType = 'none' | 'api_key' | 'bearer' | 'basic' | 'custom' | 'oauth2'
 
 export interface ApiConnectorPackSummary {
   pack_id: string
@@ -340,9 +334,10 @@ export async function installApiConnectorPack(body: {
 export async function syncApiConnectorPack(
   connectorId: number
 ): Promise<{ connector: ApiConnector; summary: SyncApiConnectorPackSummary }> {
-  const response = await api.post<{ connector: ApiConnector; summary: SyncApiConnectorPackSummary }>(
-    `/api-connectors/${connectorId}/sync-pack`
-  )
+  const response = await api.post<{
+    connector: ApiConnector
+    summary: SyncApiConnectorPackSummary
+  }>(`/api-connectors/${connectorId}/sync-pack`)
   return response.data
 }
 

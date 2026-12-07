@@ -27,7 +27,7 @@ export default function IntegrationOAuthCallbackHost() {
   const oauthOutcome = parseIntegrationOAuthCallbackOutcome(searchParams)
   const dialogState = useMemo(
     () => (oauthOutcome ? buildIntegrationOAuthDialogState(oauthOutcome, searchParams) : null),
-    [oauthOutcome, searchParams],
+    [oauthOutcome, searchParams]
   )
 
   useEffect(() => {
@@ -41,7 +41,9 @@ export default function IntegrationOAuthCallbackHost() {
       isIntegrationOAuthDefaultLanding(location.pathname) &&
       shouldBounceIntegrationOAuthReturn(returnContext.path, location.pathname)
     ) {
-      navigate(appendIntegrationOAuthParamsToPath(returnContext.path, searchParams), { replace: true })
+      navigate(appendIntegrationOAuthParamsToPath(returnContext.path, searchParams), {
+        replace: true,
+      })
       return
     }
 

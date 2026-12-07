@@ -112,9 +112,7 @@ async def list_tenant_users(
     page_size: int = Query(10, ge=1, le=100, description="Items per page"),
     query: str | None = Query(None, description="Search by username (substring) or user id (exact)"),
     current_user: UserDTO = Depends(
-        require_permission(
-            (Permissions.TENANT_ADMIN, Permissions.USERS_MANAGE, Permissions.TENANT_SETTINGS_READ)
-        )
+        require_permission((Permissions.TENANT_ADMIN, Permissions.USERS_MANAGE, Permissions.TENANT_SETTINGS_READ))
     ),
     db: AsyncSession = Depends(get_db),
 ):

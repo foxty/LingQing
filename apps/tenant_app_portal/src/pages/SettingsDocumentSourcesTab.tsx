@@ -36,7 +36,8 @@ i18n.addResourceBundle(
     settings: {
       documentSourcesTab: {
         title: 'Document Sources',
-        description: 'Connect external file providers so users can sync folders into knowledge base collections.',
+        description:
+          'Connect external file providers so users can sync folders into knowledge base collections.',
         googleDrive: 'Google Drive',
         googleDriveDesc: 'Users connect their own Google account and choose folders to sync.',
         statusNotConfigured: 'Not configured',
@@ -52,7 +53,8 @@ i18n.addResourceBundle(
         clientIdHint: 'From your Google OAuth client — sent as client_id during authorization.',
         clientSecret: 'Client Secret',
         clientSecretHint: 'Leave blank when saving to keep the stored secret unchanged.',
-        clientSecretConfigured: 'A secret is already stored — enter a new value only to replace it.',
+        clientSecretConfigured:
+          'A secret is already stored — enter a new value only to replace it.',
         enabled: 'Allow Google Drive connections',
         enabledHint: 'When off, users cannot connect Google Drive or sync folders.',
         callbackUrl: 'Redirect URI',
@@ -142,7 +144,12 @@ function CopyableRedirectUri() {
 
   return (
     <div className="flex gap-2">
-      <Input readOnly value={callbackUrl} className="font-mono text-xs" aria-label={t('settings.documentSourcesTab.callbackUrl')} />
+      <Input
+        readOnly
+        value={callbackUrl}
+        className="font-mono text-xs"
+        aria-label={t('settings.documentSourcesTab.callbackUrl')}
+      />
       <Button type="button" variant="outline" size="icon" className="shrink-0" onClick={copy}>
         {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         <span className="sr-only">
@@ -288,15 +295,21 @@ export default function SettingsDocumentSourcesTab() {
               <Cloud className="h-5 w-5 text-muted-foreground" />
             </div>
             <div className="min-w-0 space-y-1">
-              <h3 className="text-base font-medium">{t('settings.documentSourcesTab.googleDrive')}</h3>
-              <p className="text-sm text-muted-foreground">{t('settings.documentSourcesTab.googleDriveDesc')}</p>
+              <h3 className="text-base font-medium">
+                {t('settings.documentSourcesTab.googleDrive')}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {t('settings.documentSourcesTab.googleDriveDesc')}
+              </p>
             </div>
           </div>
 
           <SetupChecklist />
 
           <section className="space-y-4 border-t pt-6">
-            <h3 className="text-sm font-medium">{t('settings.documentSourcesTab.credentialsTitle')}</h3>
+            <h3 className="text-sm font-medium">
+              {t('settings.documentSourcesTab.credentialsTitle')}
+            </h3>
             <div className="grid max-w-xl gap-5">
               <CredentialField
                 id="google-drive-client-id"
@@ -348,7 +361,9 @@ export default function SettingsDocumentSourcesTab() {
           <section className="border-t pt-6">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1">
-                <Label htmlFor="google-drive-enabled">{t('settings.documentSourcesTab.enabled')}</Label>
+                <Label htmlFor="google-drive-enabled">
+                  {t('settings.documentSourcesTab.enabled')}
+                </Label>
                 <p className="text-[13px] leading-snug text-muted-foreground">
                   {t('settings.documentSourcesTab.enabledHint')}
                 </p>
@@ -359,7 +374,9 @@ export default function SettingsDocumentSourcesTab() {
 
           <div className="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
             {isDirty ? (
-              <p className="text-[13px] text-muted-foreground">{t('settings.documentSourcesTab.unsavedHint')}</p>
+              <p className="text-[13px] text-muted-foreground">
+                {t('settings.documentSourcesTab.unsavedHint')}
+              </p>
             ) : (
               <span />
             )}

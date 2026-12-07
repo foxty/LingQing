@@ -49,7 +49,10 @@ export interface PublishWorkspaceReportResult {
 export async function publishWorkspaceReport(
   payload: PublishWorkspaceReportPayload
 ): Promise<PublishWorkspaceReportResult> {
-  const response = await api.post<PublishWorkspaceReportResult>('/reports/publish-workspace', payload)
+  const response = await api.post<PublishWorkspaceReportResult>(
+    '/reports/publish-workspace',
+    payload
+  )
   return response.data
 }
 
@@ -61,7 +64,9 @@ export interface WorkspacePublishStatus {
   title?: string | null
 }
 
-export async function getWorkspacePublishStatus(entryPath: string): Promise<WorkspacePublishStatus> {
+export async function getWorkspacePublishStatus(
+  entryPath: string
+): Promise<WorkspacePublishStatus> {
   const response = await api.get<WorkspacePublishStatus>('/reports/workspace-publish-status', {
     params: { entry_path: entryPath },
   })

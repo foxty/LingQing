@@ -1,6 +1,8 @@
 import ContainerDetailHeader from '@/components/ContainerDetailHeader'
 import ListDetailToolbar from '@/components/ListDetailToolbar'
-import ConnectionTestFeedback, { type ConnectionTestResult } from '@/components/ConnectionTestFeedback'
+import ConnectionTestFeedback, {
+  type ConnectionTestResult,
+} from '@/components/ConnectionTestFeedback'
 import { modelsRegistryKey, registerModelsRegistryI18n } from '@/components/models-registry/i18n'
 import ProfileEditDialog from '@/components/models-registry/ProfileEditDialog'
 import ProfileFormDialog from '@/components/models-registry/ProfileFormDialog'
@@ -76,7 +78,9 @@ export default function SettingsProviderDetailPage() {
   const [editingProfile, setEditingProfile] = useState<LLMModelProfile | null>(null)
   const [busy, setBusy] = useState(false)
   const [testingConnection, setTestingConnection] = useState(false)
-  const [connectionTestResult, setConnectionTestResult] = useState<ConnectionTestResult | null>(null)
+  const [connectionTestResult, setConnectionTestResult] = useState<ConnectionTestResult | null>(
+    null
+  )
   const provider = providers.find((item) => item.id === numericProviderId)
   const providerProfiles = useMemo(
     () => profiles.filter((profile) => profile.provider_id === numericProviderId),
@@ -89,8 +93,7 @@ export default function SettingsProviderDetailPage() {
     }
     return providerProfiles.filter(
       (profile) =>
-        profile.name.toLowerCase().includes(query) ||
-        profile.model_id.toLowerCase().includes(query)
+        profile.name.toLowerCase().includes(query) || profile.model_id.toLowerCase().includes(query)
     )
   }, [providerProfiles, searchQuery])
 
@@ -138,7 +141,12 @@ export default function SettingsProviderDetailPage() {
     }
   }
 
-  const quickAddCatalogModel = async (modelKey: string, modelId: string, modelName: string, category: string) => {
+  const quickAddCatalogModel = async (
+    modelKey: string,
+    modelId: string,
+    modelName: string,
+    category: string
+  ) => {
     if (!provider) {
       return
     }
@@ -280,7 +288,9 @@ export default function SettingsProviderDetailPage() {
 
       {catalogSuggestions.length > 0 ? (
         <div className="rounded-lg border border-dashed bg-card px-4 py-3 space-y-2">
-          <p className="text-xs font-medium text-muted-foreground">{t(modelsRegistryKey('catalogModels'))}</p>
+          <p className="text-xs font-medium text-muted-foreground">
+            {t(modelsRegistryKey('catalogModels'))}
+          </p>
           <div className="flex flex-wrap gap-2">
             {catalogSuggestions.map((model) => (
               <Button
@@ -336,8 +346,12 @@ export default function SettingsProviderDetailPage() {
                   <TableHead className="h-10">{t(modelsRegistryKey('profileName'))}</TableHead>
                   <TableHead className="h-10">{t(modelsRegistryKey('modelId'))}</TableHead>
                   <TableHead className="h-10 w-28">{t(modelsRegistryKey('category'))}</TableHead>
-                  <TableHead className="h-10 w-24 text-right">{t(modelsRegistryKey('contextWindowCol'))}</TableHead>
-                  <TableHead className="h-10 w-44">{t(modelsRegistryKey('runtimeDefaultCol'))}</TableHead>
+                  <TableHead className="h-10 w-24 text-right">
+                    {t(modelsRegistryKey('contextWindowCol'))}
+                  </TableHead>
+                  <TableHead className="h-10 w-44">
+                    {t(modelsRegistryKey('runtimeDefaultCol'))}
+                  </TableHead>
                   <TableHead className="h-10 w-16 text-right">{t('common.operation')}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -406,9 +420,7 @@ export default function SettingsProviderDetailPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => openProfileEditor(profile)}
-                          >
+                          <DropdownMenuItem onClick={() => openProfileEditor(profile)}>
                             {t(modelsRegistryKey('editModel'))}
                           </DropdownMenuItem>
                           <DropdownMenuItem

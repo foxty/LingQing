@@ -68,10 +68,7 @@ export default function ChatComposerToolbar({
           <>
             {modelOptions.length > 0 && selectedModelProfileId != null ? (
               <div className="flex min-w-0 items-center gap-1.5">
-                <span
-                  id="workbench-model-label"
-                  className="shrink-0 text-xs text-muted-foreground"
-                >
+                <span id="workbench-model-label" className="shrink-0 text-xs text-muted-foreground">
                   {modelLabel}
                 </span>
                 <Select
@@ -149,14 +146,18 @@ export default function ChatComposerToolbar({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          <p className="px-2 py-1.5 text-[11px] leading-snug text-muted-foreground">{sendKeyHint}</p>
+          <p className="px-2 py-1.5 text-[11px] leading-snug text-muted-foreground">
+            {sendKeyHint}
+          </p>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>{t('workbench.composerSettings')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={sendKeyPreference}
             onValueChange={(value) => onSendKeyPreferenceChange(value as 'enter' | 'ctrl-enter')}
           >
-            <DropdownMenuRadioItem value="enter">{t('workbench.enterToSend')}</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="enter">
+              {t('workbench.enterToSend')}
+            </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="ctrl-enter">
               {t('workbench.ctrlEnterToSend')}
             </DropdownMenuRadioItem>
@@ -165,7 +166,9 @@ export default function ChatComposerToolbar({
           <DropdownMenuLabel>{t('workbench.artifactsAutoOpen')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={artifactsAutoOpen}
-            onValueChange={(value) => onArtifactsAutoOpenChange(value as ArtifactsAutoOpenPreference)}
+            onValueChange={(value) =>
+              onArtifactsAutoOpenChange(value as ArtifactsAutoOpenPreference)
+            }
           >
             <DropdownMenuRadioItem value="never">
               {t('workbench.artifactsAutoOpenNever')}

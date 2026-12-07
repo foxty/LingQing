@@ -88,7 +88,6 @@ function invalidateDataSourceQueries(
   invalidateAgentAttachmentPickerQueries(queryClient, tenantId)
 }
 
-
 export function useDataSources() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
@@ -100,25 +99,28 @@ export function useDataSources() {
   const [total, setTotal] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
 
-  const fetchDataSources = useCallback(async (pageNum: number = 1, pageSizeNum: number = 10, query?: string) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const response = await listDataSources(pageNum, pageSizeNum, query)
-      setDataSources(response.items)
-      setTotal(response.total)
-      setPage(response.page)
-      setPageSize(response.page_size)
-      setTotalPages(response.total_pages)
-      return response
-    } catch (err: any) {
-      const errorMsg = err.response?.data?.detail || 'Failed to fetch data sources'
-      setError(errorMsg)
-      throw err
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const fetchDataSources = useCallback(
+    async (pageNum: number = 1, pageSizeNum: number = 10, query?: string) => {
+      setLoading(true)
+      setError(null)
+      try {
+        const response = await listDataSources(pageNum, pageSizeNum, query)
+        setDataSources(response.items)
+        setTotal(response.total)
+        setPage(response.page)
+        setPageSize(response.page_size)
+        setTotalPages(response.total_pages)
+        return response
+      } catch (err: any) {
+        const errorMsg = err.response?.data?.detail || 'Failed to fetch data sources'
+        setError(errorMsg)
+        throw err
+      } finally {
+        setLoading(false)
+      }
+    },
+    []
+  )
 
   const fetchDataSource = useCallback(async (id: number) => {
     setLoading(true)
@@ -135,55 +137,64 @@ export function useDataSources() {
     }
   }, [])
 
-  const addDataSource = useCallback(async (data: DataSourceCreate) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const newDataSource = await createDataSource(data)
-      setDataSources((prev) => [...prev, newDataSource])
-      invalidateDataSourceQueries(queryClient, user?.tenantId)
-      return newDataSource
-    } catch (err: any) {
-      const errorMsg = err.response?.data?.detail || 'Failed to create data source'
-      setError(errorMsg)
-      throw err
-    } finally {
-      setLoading(false)
-    }
-  }, [queryClient, user?.tenantId])
+  const addDataSource = useCallback(
+    async (data: DataSourceCreate) => {
+      setLoading(true)
+      setError(null)
+      try {
+        const newDataSource = await createDataSource(data)
+        setDataSources((prev) => [...prev, newDataSource])
+        invalidateDataSourceQueries(queryClient, user?.tenantId)
+        return newDataSource
+      } catch (err: any) {
+        const errorMsg = err.response?.data?.detail || 'Failed to create data source'
+        setError(errorMsg)
+        throw err
+      } finally {
+        setLoading(false)
+      }
+    },
+    [queryClient, user?.tenantId]
+  )
 
-  const modifyDataSource = useCallback(async (id: number, data: DataSourceUpdate) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const updated = await updateDataSource(id, data)
-      setDataSources((prev) => prev.map((ds) => (ds.id === id ? updated : ds)))
-      invalidateDataSourceQueries(queryClient, user?.tenantId)
-      return updated
-    } catch (err: any) {
-      const errorMsg = err.response?.data?.detail || 'Failed to update data source'
-      setError(errorMsg)
-      throw err
-    } finally {
-      setLoading(false)
-    }
-  }, [queryClient, user?.tenantId])
+  const modifyDataSource = useCallback(
+    async (id: number, data: DataSourceUpdate) => {
+      setLoading(true)
+      setError(null)
+      try {
+        const updated = await updateDataSource(id, data)
+        setDataSources((prev) => prev.map((ds) => (ds.id === id ? updated : ds)))
+        invalidateDataSourceQueries(queryClient, user?.tenantId)
+        return updated
+      } catch (err: any) {
+        const errorMsg = err.response?.data?.detail || 'Failed to update data source'
+        setError(errorMsg)
+        throw err
+      } finally {
+        setLoading(false)
+      }
+    },
+    [queryClient, user?.tenantId]
+  )
 
-  const removeDataSource = useCallback(async (id: number) => {
-    setLoading(true)
-    setError(null)
-    try {
-      await deleteDataSource(id)
-      setDataSources((prev) => prev.filter((ds) => ds.id !== id))
-      invalidateDataSourceQueries(queryClient, user?.tenantId)
-    } catch (err: any) {
-      const errorMsg = err.response?.data?.detail || 'Failed to delete data source'
-      setError(errorMsg)
-      throw err
-    } finally {
-      setLoading(false)
-    }
-  }, [queryClient, user?.tenantId])
+  const removeDataSource = useCallback(
+    async (id: number) => {
+      setLoading(true)
+      setError(null)
+      try {
+        await deleteDataSource(id)
+        setDataSources((prev) => prev.filter((ds) => ds.id !== id))
+        invalidateDataSourceQueries(queryClient, user?.tenantId)
+      } catch (err: any) {
+        const errorMsg = err.response?.data?.detail || 'Failed to delete data source'
+        setError(errorMsg)
+        throw err
+      } finally {
+        setLoading(false)
+      }
+    },
+    [queryClient, user?.tenantId]
+  )
 
   return {
     dataSources,

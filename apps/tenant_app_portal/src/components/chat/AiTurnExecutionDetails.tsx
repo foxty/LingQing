@@ -55,7 +55,9 @@ export default function AiTurnExecutionDetails({
           className="h-7 w-7 shrink-0 text-muted-foreground"
           onClick={onToggle}
           aria-expanded={expanded}
-          aria-label={expanded ? t('workbench.hideExecutionDetails') : t('workbench.showExecutionDetails')}
+          aria-label={
+            expanded ? t('workbench.hideExecutionDetails') : t('workbench.showExecutionDetails')
+          }
         >
           <ChevronDown className={cn('h-4 w-4 transition-transform', expanded && 'rotate-180')} />
         </Button>

@@ -532,9 +532,7 @@ class AssetMetadataService(TenantAwareService):
         include_row_count: bool = True,
     ) -> dict[str, Any]:
         """Sync asset metadata using an already-connected db manager."""
-        logger.info(
-            f"Syncing asset metadata: asset_id={asset_id}, data_source_id={data_source_id}, force={force}"
-        )
+        logger.info(f"Syncing asset metadata: asset_id={asset_id}, data_source_id={data_source_id}, force={force}")
 
         asset = await self.asset_repo.get_by_id_and_tenant(asset_id, self.tenant_id)
         if not asset or asset.data_source_id != data_source_id:
@@ -561,9 +559,7 @@ class AssetMetadataService(TenantAwareService):
         stats = {"previous_row_count": asset.row_count, "new_row_count": asset_domain.row_count}
 
         row_count_changed = (
-            include_row_count
-            and asset_domain.row_count is not None
-            and asset.row_count != asset_domain.row_count
+            include_row_count and asset_domain.row_count is not None and asset.row_count != asset_domain.row_count
         )
         columns_changed = asset.columns != asset_domain.columns
 

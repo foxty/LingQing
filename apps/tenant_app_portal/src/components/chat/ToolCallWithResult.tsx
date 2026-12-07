@@ -2,67 +2,79 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { useState } from 'react'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    toolCallWithResult: {
-      processing: 'Processing...',
-      awaitingApproval: 'Awaiting approval',
-      failed: 'Failed',
-      skipped: 'Skipped',
-      completed: 'Completed',
-      showDetails: 'Show details',
-      hideDetails: 'Hide details',
-      params: 'Parameters',
-      execResult: 'Execution Result',
-      showFullResult: 'Show full result',
-      hideFullResult: 'Hide full result',
-      executingWillShow: 'Result will appear when execution completes',
-      loadingToolDetails: 'Loading tool details...',
-      noToolDetails: 'No details available',
-      showMetrics: 'Show metrics',
-      hideMetrics: 'Hide metrics',
-      toolName: 'Tool Name',
-      toolStatus: 'Status',
-      success: 'Success',
-      error: 'Error',
-      duration: 'Duration',
-      inputSize: 'Input Size',
-      outputSize: 'Output Size',
-      errorInfo: 'Error Info',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      toolCallWithResult: {
+        processing: 'Processing...',
+        awaitingApproval: 'Awaiting approval',
+        failed: 'Failed',
+        skipped: 'Skipped',
+        completed: 'Completed',
+        showDetails: 'Show details',
+        hideDetails: 'Hide details',
+        params: 'Parameters',
+        execResult: 'Execution Result',
+        showFullResult: 'Show full result',
+        hideFullResult: 'Hide full result',
+        executingWillShow: 'Result will appear when execution completes',
+        loadingToolDetails: 'Loading tool details...',
+        noToolDetails: 'No details available',
+        showMetrics: 'Show metrics',
+        hideMetrics: 'Hide metrics',
+        toolName: 'Tool Name',
+        toolStatus: 'Status',
+        success: 'Success',
+        error: 'Error',
+        duration: 'Duration',
+        inputSize: 'Input Size',
+        outputSize: 'Output Size',
+        errorInfo: 'Error Info',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    toolCallWithResult: {
-      processing: '处理中...',
-      awaitingApproval: '等待审批',
-      failed: '失败',
-      skipped: '已跳过',
-      completed: '完成',
-      showDetails: '显示详情',
-      hideDetails: '隐藏详情',
-      params: '参数',
-      execResult: '执行结果',
-      showFullResult: '显示完整结果',
-      hideFullResult: '隐藏完整结果',
-      executingWillShow: '执行完成后将显示结果',
-      loadingToolDetails: '加载工具详情...',
-      noToolDetails: '暂无详情',
-      showMetrics: '显示指标',
-      hideMetrics: '隐藏指标',
-      toolName: '工具名称',
-      toolStatus: '状态',
-      success: '成功',
-      error: '错误',
-      duration: '时长',
-      inputSize: '输入大小',
-      outputSize: '输出大小',
-      errorInfo: '错误信息',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      toolCallWithResult: {
+        processing: '处理中...',
+        awaitingApproval: '等待审批',
+        failed: '失败',
+        skipped: '已跳过',
+        completed: '完成',
+        showDetails: '显示详情',
+        hideDetails: '隐藏详情',
+        params: '参数',
+        execResult: '执行结果',
+        showFullResult: '显示完整结果',
+        hideFullResult: '隐藏完整结果',
+        executingWillShow: '执行完成后将显示结果',
+        loadingToolDetails: '加载工具详情...',
+        noToolDetails: '暂无详情',
+        showMetrics: '显示指标',
+        hideMetrics: '隐藏指标',
+        toolName: '工具名称',
+        toolStatus: '状态',
+        success: '成功',
+        error: '错误',
+        duration: '时长',
+        inputSize: '输入大小',
+        outputSize: '输出大小',
+        errorInfo: '错误信息',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, ChevronUp, BarChart3, CheckCircle2, CircleSlash, XCircle } from 'lucide-react'
 import MarkdownDocument from '@/components/markdown/MarkdownDocument'
@@ -206,7 +218,9 @@ export default function ToolCallWithResult({
     <div className="divide-y divide-border/70 text-xs">
       {hasArgs && (
         <div className={sectionPadClass}>
-          <div className={`${sectionLabelClass} mb-0.5`}>{t('components.toolCallWithResult.params')}</div>
+          <div className={`${sectionLabelClass} mb-0.5`}>
+            {t('components.toolCallWithResult.params')}
+          </div>
           <pre className={TOOL_PANEL_MONO_CLASS}>{argsString}</pre>
         </div>
       )}
@@ -223,7 +237,9 @@ export default function ToolCallWithResult({
               onClick={() => setShowFullResult((prev) => !prev)}
               className="mt-1 text-[11px] text-muted-foreground hover:text-foreground hover:underline"
             >
-              {showFullResult ? t('components.toolCallWithResult.hideFullResult') : t('components.toolCallWithResult.showFullResult')}
+              {showFullResult
+                ? t('components.toolCallWithResult.hideFullResult')
+                : t('components.toolCallWithResult.showFullResult')}
             </button>
           )}
         </div>
@@ -246,24 +262,34 @@ export default function ToolCallWithResult({
             className="flex items-center gap-2 text-xs text-foreground hover:underline"
           >
             <BarChart3 className="w-3 h-3" />
-            {showToolMetrics ? t('components.toolCallWithResult.hideMetrics') : t('components.toolCallWithResult.showMetrics')}
+            {showToolMetrics
+              ? t('components.toolCallWithResult.hideMetrics')
+              : t('components.toolCallWithResult.showMetrics')}
           </button>
           {showToolMetrics && (
             <div className="mt-2 space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{t('components.toolCallWithResult.toolName')}</span>
+                <span className="text-muted-foreground">
+                  {t('components.toolCallWithResult.toolName')}
+                </span>
                 <span className="font-medium">{effectiveToolMetrics.tool_name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{t('components.toolCallWithResult.toolStatus')}</span>
+                <span className="text-muted-foreground">
+                  {t('components.toolCallWithResult.toolStatus')}
+                </span>
                 <span
                   className={`font-medium ${effectiveToolMetrics.status === 'success' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
                 >
-                  {effectiveToolMetrics.status === 'success' ? `✅ ${t('components.toolCallWithResult.success')}` : `❌ ${t('components.toolCallWithResult.error')}`}
+                  {effectiveToolMetrics.status === 'success'
+                    ? `✅ ${t('components.toolCallWithResult.success')}`
+                    : `❌ ${t('components.toolCallWithResult.error')}`}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{t('components.toolCallWithResult.duration')}</span>
+                <span className="text-muted-foreground">
+                  {t('components.toolCallWithResult.duration')}
+                </span>
                 <span className="font-medium">
                   {effectiveToolMetrics.duration_ms
                     ? `${effectiveToolMetrics.duration_ms.toFixed(2)}ms`
@@ -272,19 +298,25 @@ export default function ToolCallWithResult({
               </div>
               {effectiveToolMetrics.input_size !== undefined && (
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('components.toolCallWithResult.inputSize')}</span>
+                  <span className="text-muted-foreground">
+                    {t('components.toolCallWithResult.inputSize')}
+                  </span>
                   <span className="font-medium">{effectiveToolMetrics.input_size} bytes</span>
                 </div>
               )}
               {effectiveToolMetrics.output_size !== undefined && (
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('components.toolCallWithResult.outputSize')}</span>
+                  <span className="text-muted-foreground">
+                    {t('components.toolCallWithResult.outputSize')}
+                  </span>
                   <span className="font-medium">{effectiveToolMetrics.output_size} bytes</span>
                 </div>
               )}
               {effectiveToolMetrics.error_message && (
                 <div className="flex flex-col gap-1">
-                  <span className="text-muted-foreground">{t('components.toolCallWithResult.errorInfo')}</span>
+                  <span className="text-muted-foreground">
+                    {t('components.toolCallWithResult.errorInfo')}
+                  </span>
                   <span className="font-medium text-red-600 dark:text-red-400">
                     {effectiveToolMetrics.error_message}
                   </span>

@@ -336,9 +336,7 @@ class ThreadService(ChatServiceBase):
                 human = await main_repo.get_by_message_id(thread.id, run.trigger_message_id)
                 if human:
                     api_messages.append(
-                        main_timeline_row_to_api_message(
-                            human, thread_id=thread.id, default_agent_id=agent_id
-                        )
+                        main_timeline_row_to_api_message(human, thread_id=thread.id, default_agent_id=agent_id)
                     )
 
             run_rows = await run_msg_repo.list_for_run(run.id)
@@ -438,18 +436,14 @@ class ThreadService(ChatServiceBase):
         )
         llm = LLMProviderConfigService(self.tenant_id, self.db)
         agent_model_profile_id = agent.config.model_profile_id
-        effective_profile_id = (
-            model_profile_id if model_profile_id is not None else agent_model_profile_id
-        )
+        effective_profile_id = model_profile_id if model_profile_id is not None else agent_model_profile_id
         if model_profile_id is not None:
             await llm.validate_agent_model_profile(model_profile_id)
         resolved = await llm.resolve_for_agent(effective_profile_id, mini=False)
         options = list_thinking_effort_options(resolved)
         enabled = model_supports_thinking(resolved)
         profile_rows = await llm.list_profiles(category=ModelProfileCategory.LLM)
-        model_options = [
-            {"profile_id": row.id, "name": row.name, "model_id": row.model_id} for row in profile_rows
-        ]
+        model_options = [{"profile_id": row.id, "name": row.name, "model_id": row.model_id} for row in profile_rows]
         return {
             "enabled": enabled,
             "options": options,

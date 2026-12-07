@@ -81,8 +81,7 @@ export function showPerUserConnectionAction(
 function perUserStatusStyles(status: UserConnectionStatus) {
   if (status === 'connected') {
     return {
-      badge:
-        'border-success/35 bg-success/15 text-success [&_svg]:text-success',
+      badge: 'border-success/35 bg-success/15 text-success [&_svg]:text-success',
       Icon: CheckCircle2,
     }
   }

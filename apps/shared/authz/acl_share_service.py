@@ -280,9 +280,9 @@ class AclShareService:
         best_tenant_grant: Any | None = None
         for grant in grant_rows:
             if grant.principal_type == ACL_PRINCIPAL_TENANT:
-                if best_tenant_grant is None or _PERMISSION_PRIORITY.get(grant.permission, 0) > _PERMISSION_PRIORITY.get(
-                    best_tenant_grant.permission, 0
-                ):
+                if best_tenant_grant is None or _PERMISSION_PRIORITY.get(
+                    grant.permission, 0
+                ) > _PERMISSION_PRIORITY.get(best_tenant_grant.permission, 0):
                     best_tenant_grant = grant
                 continue
             if not str(grant.principal_id).isdigit():

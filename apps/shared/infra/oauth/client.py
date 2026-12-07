@@ -106,15 +106,11 @@ class OAuth2TokenClient:
                     payload = await self._response_payload(response)
                     if response.status < 200 or response.status >= 300:
                         hint = _oauth_token_payload_hint(payload)
-                        raise ValidationError(
-                            f"OAuth token endpoint returned HTTP {response.status}{hint}"
-                        )
+                        raise ValidationError(f"OAuth token endpoint returned HTTP {response.status}{hint}")
         except aiohttp.ClientResponseError as exc:
             status = exc.status
             message = _clip_oauth_error_text(exc.message or str(exc))
-            raise ValidationError(
-                f"OAuth token endpoint returned HTTP {status} ({message})"
-            ) from exc
+            raise ValidationError(f"OAuth token endpoint returned HTTP {status} ({message})") from exc
         except (aiohttp.ClientError, TimeoutError) as exc:
             cause = _clip_oauth_error_text(str(exc) or type(exc).__name__)
             raise ValidationError(f"OAuth token endpoint request failed ({cause})") from exc

@@ -61,14 +61,18 @@ export default function ChartWidget({ widget, data }: ChartWidgetProps) {
     return (
       <div className="flex h-full flex-col justify-center p-4 text-center">
         {widget.displayConfig?.title ? (
-          <p className="mb-2 text-sm font-medium text-muted-foreground">{widget.displayConfig.title}</p>
+          <p className="mb-2 text-sm font-medium text-muted-foreground">
+            {widget.displayConfig.title}
+          </p>
         ) : null}
         {value !== null ? (
           <p className="text-3xl font-semibold tabular-nums">{value.toLocaleString()}</p>
         ) : (
           <p className="text-sm font-medium text-warn">{t('components.chartWidget.incomplete')}</p>
         )}
-        <p className="mt-1 text-xs text-muted-foreground">{t('components.chartWidget.notEnoughPoints')}</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {t('components.chartWidget.notEnoughPoints')}
+        </p>
       </div>
     )
   }

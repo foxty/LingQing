@@ -222,7 +222,9 @@ class HitlApprovalService:
         approval.updated_at = datetime.now(UTC)
         return await self.repository.save(approval)
 
-    async def reject(self, proposal_id: str, version: int, user_id: int, comment: str | None = None) -> HitlResolveResult:
+    async def reject(
+        self, proposal_id: str, version: int, user_id: int, comment: str | None = None
+    ) -> HitlResolveResult:
         from apps.tenant_app_service.hitl.application.reject_flow import execute_hitl_reject
 
         return await execute_hitl_reject(

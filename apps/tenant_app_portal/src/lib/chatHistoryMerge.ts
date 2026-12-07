@@ -77,9 +77,7 @@ export function applySessionMetricsToHistory(
   metrics: Message['metrics']
 ): Message[] {
   return messages.map((msg) =>
-    msg.role === 'ai' && msg.session_id === sessionId && !msg.metrics
-      ? { ...msg, metrics }
-      : msg
+    msg.role === 'ai' && msg.session_id === sessionId && !msg.metrics ? { ...msg, metrics } : msg
   )
 }
 
@@ -129,10 +127,7 @@ export function collectPendingSessionIds(messages: Message[]): string[] {
   return [...pending]
 }
 
-export function reduceHistory(
-  state: ThreadHistoryPage,
-  action: HistoryAction
-): ThreadHistoryPage {
+export function reduceHistory(state: ThreadHistoryPage, action: HistoryAction): ThreadHistoryPage {
   switch (action.type) {
     case 'reset':
       return emptyHistoryPage

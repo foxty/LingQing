@@ -3,35 +3,47 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    manualOperation: {
-      createTitle: 'Create Manual Operation',
-      editTitle: 'Edit Manual Operation',
-      createDesc: 'Define a new API operation manually',
-      editDesc: 'Edit an existing manual API operation',
-      addOperation: 'Add Operation',
-      saveChanges: 'Save Changes',
-      requestSchema: 'Request Schema (JSON)',
-      responseSchema: 'Response Schema (JSON)',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      manualOperation: {
+        createTitle: 'Create Manual Operation',
+        editTitle: 'Edit Manual Operation',
+        createDesc: 'Define a new API operation manually',
+        editDesc: 'Edit an existing manual API operation',
+        addOperation: 'Add Operation',
+        saveChanges: 'Save Changes',
+        requestSchema: 'Request Schema (JSON)',
+        responseSchema: 'Response Schema (JSON)',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    manualOperation: {
-      createTitle: '创建手动操作',
-      editTitle: '编辑手动操作',
-      createDesc: '手动定义新的 API 操作',
-      editDesc: '编辑现有的手动 API 操作',
-      addOperation: '添加操作',
-      saveChanges: '保存更改',
-      requestSchema: '请求 Schema (JSON)',
-      responseSchema: '响应 Schema (JSON)',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      manualOperation: {
+        createTitle: '创建手动操作',
+        editTitle: '编辑手动操作',
+        createDesc: '手动定义新的 API 操作',
+        editDesc: '编辑现有的手动 API 操作',
+        addOperation: '添加操作',
+        saveChanges: '保存更改',
+        requestSchema: '请求 Schema (JSON)',
+        responseSchema: '响应 Schema (JSON)',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import ManualOperationForm from '@/components/ManualOperationForm'
 import { Button } from '@/components/ui/button'
 import {
@@ -173,9 +185,15 @@ export default function ManualOperationDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-5xl max-h-[85vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle>{isCreate ? t('components.manualOperation.createTitle') : t('components.manualOperation.editTitle')}</DialogTitle>
+          <DialogTitle>
+            {isCreate
+              ? t('components.manualOperation.createTitle')
+              : t('components.manualOperation.editTitle')}
+          </DialogTitle>
           <DialogDescription>
-            {isCreate ? t('components.manualOperation.createDesc') : t('components.manualOperation.editDesc')}
+            {isCreate
+              ? t('components.manualOperation.createDesc')
+              : t('components.manualOperation.editDesc')}
           </DialogDescription>
         </DialogHeader>
 

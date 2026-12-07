@@ -60,9 +60,7 @@ class LLMProviderRepository:
 
     async def list_providers(self, tenant_id: int) -> list[LLMProviderDomain]:
         result = await self.db.execute(
-            select(LLMProvider)
-            .where(LLMProvider.tenant_id == tenant_id)
-            .order_by(LLMProvider.display_name.asc())
+            select(LLMProvider).where(LLMProvider.tenant_id == tenant_id).order_by(LLMProvider.display_name.asc())
         )
         return [to_provider_domain(row) for row in result.scalars().all()]
 
@@ -86,7 +84,9 @@ class LLMProviderRepository:
         row = result.scalar_one_or_none()
         return to_provider_domain(row) if row else None
 
-    async def find_by_credentials(self, tenant_id: int, api_base: str, api_key_encrypted: str) -> LLMProviderDomain | None:
+    async def find_by_credentials(
+        self, tenant_id: int, api_base: str, api_key_encrypted: str
+    ) -> LLMProviderDomain | None:
         result = await self.db.execute(
             select(LLMProvider).where(
                 LLMProvider.tenant_id == tenant_id,

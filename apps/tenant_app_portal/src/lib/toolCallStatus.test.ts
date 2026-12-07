@@ -59,17 +59,20 @@ describe('getToolCallDisplayStatus', () => {
   })
 
   it('returns completed for success default', () => {
-    expect(getToolCallDisplayStatus({ status: 'completed', resultMessage: toolMsg('success') })).toBe(
-      'completed'
-    )
-    expect(getToolCallDisplayStatus({ status: 'completed', resultMessage: { role: 'tool', content: 'x' } })).toBe(
-      'completed'
-    )
+    expect(
+      getToolCallDisplayStatus({ status: 'completed', resultMessage: toolMsg('success') })
+    ).toBe('completed')
+    expect(
+      getToolCallDisplayStatus({
+        status: 'completed',
+        resultMessage: { role: 'tool', content: 'x' },
+      })
+    ).toBe('completed')
   })
 
   it('prefers running over result message', () => {
-    expect(
-      getToolCallDisplayStatus({ status: 'running', resultMessage: toolMsg('error') })
-    ).toBe('running')
+    expect(getToolCallDisplayStatus({ status: 'running', resultMessage: toolMsg('error') })).toBe(
+      'running'
+    )
   })
 })

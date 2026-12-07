@@ -40,9 +40,7 @@ def parse_usage_breakdown(
     if cache_read is None:
         input_details = usage_metadata.get("input_token_details")
         if isinstance(input_details, dict):
-            cache_read = _int_or_none(
-                input_details.get("cache_read") or input_details.get("cache_read_input_tokens")
-            )
+            cache_read = _int_or_none(input_details.get("cache_read") or input_details.get("cache_read_input_tokens"))
             if cache_creation is None:
                 cache_creation = _int_or_none(
                     input_details.get("cache_creation") or input_details.get("cache_creation_input_tokens")

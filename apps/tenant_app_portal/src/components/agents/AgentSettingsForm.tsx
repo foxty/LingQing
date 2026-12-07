@@ -56,7 +56,7 @@ const agentFormResources = {
     promptHelp:
       'Role-specific instructions only. Platform rules (tools, workspace, skills, security) are applied automatically.',
     rolePromptPlaceholder:
-      'Describe this agent\'s role, tone, and domain focus. Platform behavior is included automatically.',
+      "Describe this agent's role, tone, and domain focus. Platform behavior is included automatically.",
     sectionGeneral: 'General',
     sectionGeneralDesc: 'Name, model, and role instructions for this agent.',
     sectionMemory: 'Memory',
@@ -101,7 +101,8 @@ const agentFormResources = {
     validation: {
       nameRequired: 'Name is required.',
       promptRequired: 'System prompt is required.',
-      maxLoopIterationsRange: 'Enter a number from 1 to 200, or clear the field for the platform default.',
+      maxLoopIterationsRange:
+        'Enter a number from 1 to 200, or clear the field for the platform default.',
     },
   },
   zh: {
@@ -122,8 +123,7 @@ const agentFormResources = {
     platformReports: '报告',
     platformReportsHint: '创建和更新基于文件的报告。',
     platformWorkspace: '工作区',
-    platformWorkspaceHint:
-      '沙箱脚本与有界的工作区文件工具（/workspace；部分脚本类技能需要）。',
+    platformWorkspaceHint: '沙箱脚本与有界的工作区文件工具（/workspace；部分脚本类技能需要）。',
     skills: '技能',
     skillsHelp: '对话中通过 load_skill 加载的技能包。',
     knowledge: '知识库',
@@ -246,16 +246,19 @@ export default function AgentSettingsForm({
     [attachmentAccess]
   )
 
-  const rememberPickedLabel = useCallback((resourceType: string, option: { id: string; label: string }) => {
-    const id = Number(option.id)
-    if (!Number.isFinite(id)) {
-      return
-    }
-    setExtraLabels((prev) => ({
-      ...prev,
-      [attachmentLabelKey(resourceType, id)]: option.label,
-    }))
-  }, [])
+  const rememberPickedLabel = useCallback(
+    (resourceType: string, option: { id: string; label: string }) => {
+      const id = Number(option.id)
+      if (!Number.isFinite(id)) {
+        return
+      }
+      setExtraLabels((prev) => ({
+        ...prev,
+        [attachmentLabelKey(resourceType, id)]: option.label,
+      }))
+    },
+    []
+  )
 
   const makeAttachmentSearch = useCallback(
     (kind: AgentAttachmentPickerKind) => (query: string) =>
@@ -346,7 +349,10 @@ export default function AgentSettingsForm({
     },
     [formConfig, onConfigChange]
   )
-  const maxLoopField = useAgentMaxLoopIterationsField(formConfig.max_loop_iterations, onMaxLoopValueChange)
+  const maxLoopField = useAgentMaxLoopIterationsField(
+    formConfig.max_loop_iterations,
+    onMaxLoopValueChange
+  )
   const inRunMemory = inRunSummaryFromConfig(formConfig)
   const defaultInRunRatio = platformDefaultInRunInputBudgetRatio ?? '—'
 
@@ -358,7 +364,10 @@ export default function AgentSettingsForm({
         </Alert>
       ) : null}
 
-      <SettingsSection title={t('agents.sectionGeneral')} description={t('agents.sectionGeneralDesc')}>
+      <SettingsSection
+        title={t('agents.sectionGeneral')}
+        description={t('agents.sectionGeneralDesc')}
+      >
         <div className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2 md:col-span-2">
@@ -441,7 +450,10 @@ export default function AgentSettingsForm({
         </div>
       </SettingsSection>
 
-      <SettingsSection title={t('agents.sectionMemory')} description={t('agents.sectionMemoryDesc')}>
+      <SettingsSection
+        title={t('agents.sectionMemory')}
+        description={t('agents.sectionMemoryDesc')}
+      >
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="agent-in-run-ratio">{t('agents.inRunSummaryInputBudgetRatio')}</Label>
@@ -455,7 +467,11 @@ export default function AgentSettingsForm({
               max={1}
               step={0.05}
               inputMode="decimal"
-              placeholder={platformDefaultInRunInputBudgetRatio != null ? String(platformDefaultInRunInputBudgetRatio) : undefined}
+              placeholder={
+                platformDefaultInRunInputBudgetRatio != null
+                  ? String(platformDefaultInRunInputBudgetRatio)
+                  : undefined
+              }
               value={formatInRunBudgetRatioInput(inRunMemory.input_budget_ratio)}
               onChange={(event) => {
                 const parsed = parseInRunBudgetRatioInput(event.target.value)
@@ -470,7 +486,9 @@ export default function AgentSettingsForm({
           </div>
           <div className="space-y-2">
             <Label htmlFor="agent-in-run-soft">{t('agents.inRunSummarySoftTokenBudget')}</Label>
-            <p className="text-xs text-muted-foreground">{t('agents.inRunSummarySoftTokenBudgetHint')}</p>
+            <p className="text-xs text-muted-foreground">
+              {t('agents.inRunSummarySoftTokenBudgetHint')}
+            </p>
             <Input
               id="agent-in-run-soft"
               type="number"
@@ -491,7 +509,10 @@ export default function AgentSettingsForm({
         </div>
       </SettingsSection>
 
-      <SettingsSection title={t('agents.sectionAccess')} description={t('agents.sectionAccessDesc')}>
+      <SettingsSection
+        title={t('agents.sectionAccess')}
+        description={t('agents.sectionAccessDesc')}
+      >
         <div className="space-y-4">
           <MultiSelectField
             label={t('agents.skills')}
@@ -523,7 +544,9 @@ export default function AgentSettingsForm({
             selectedIds={formConfig.knowledge_base_ids.map(String)}
             disabled={readOnly}
             searchOptions={searchCollections}
-            onPickOption={(option) => rememberPickedLabel(AGENT_ATTACHMENT_RESOURCE.knowledge, option)}
+            onPickOption={(option) =>
+              rememberPickedLabel(AGENT_ATTACHMENT_RESOURCE.knowledge, option)
+            }
             onChange={(ids) =>
               onConfigChange({
                 ...formConfig,
@@ -538,7 +561,9 @@ export default function AgentSettingsForm({
             selectedIds={formConfig.data_source_ids.map(String)}
             disabled={readOnly}
             searchOptions={searchDataSources}
-            onPickOption={(option) => rememberPickedLabel(AGENT_ATTACHMENT_RESOURCE.dataSource, option)}
+            onPickOption={(option) =>
+              rememberPickedLabel(AGENT_ATTACHMENT_RESOURCE.dataSource, option)
+            }
             onChange={(ids) =>
               onConfigChange({
                 ...formConfig,
@@ -553,7 +578,9 @@ export default function AgentSettingsForm({
             selectedIds={formConfig.api_connector_ids.map(String)}
             disabled={readOnly}
             searchOptions={searchConnectors}
-            onPickOption={(option) => rememberPickedLabel(AGENT_ATTACHMENT_RESOURCE.apiConnector, option)}
+            onPickOption={(option) =>
+              rememberPickedLabel(AGENT_ATTACHMENT_RESOURCE.apiConnector, option)
+            }
             onChange={(ids) =>
               onConfigChange({
                 ...formConfig,

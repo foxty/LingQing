@@ -17,7 +17,9 @@ export default function DataSourceFormSectionHeader({
         {Icon ? <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> : null}
         <h3 className="text-sm font-semibold leading-tight">{title}</h3>
       </div>
-      {description ? <p className="text-xs text-muted-foreground leading-relaxed">{description}</p> : null}
+      {description ? (
+        <p className="text-xs text-muted-foreground leading-relaxed">{description}</p>
+      ) : null}
     </div>
   )
 }

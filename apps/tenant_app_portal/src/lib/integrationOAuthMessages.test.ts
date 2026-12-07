@@ -4,7 +4,7 @@ import { describeIntegrationOAuthError } from '@/lib/integrationOAuthMessages'
 const t = ((
   key: string,
   defaultValue?: string,
-  options?: { hint?: string; defaultValue?: string },
+  options?: { hint?: string; defaultValue?: string }
 ) => {
   const base = defaultValue ?? options?.defaultValue ?? key
   if (options?.hint) {
@@ -19,7 +19,7 @@ describe('describeIntegrationOAuthError', () => {
       t,
       'invalid_scope',
       'App has no authorized scopes configured.',
-      null,
+      null
     )
     expect(copy.description).toContain('permission scopes')
     expect(copy.detailLine).toContain('authorized scopes')

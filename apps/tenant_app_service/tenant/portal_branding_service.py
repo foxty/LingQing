@@ -32,6 +32,7 @@ def portal_branding_from_tenant(tenant: Tenant | TenantDomain) -> PortalBranding
         return tenant.config.portal_branding
     return TenantConfig.from_dict(tenant.config).portal_branding
 
+
 logger = get_logger(__name__)
 
 MAX_LOGO_BYTES = 512 * 1024
@@ -84,9 +85,7 @@ class PortalBrandingService:
             raise ResourceNotFoundError("Tenant not found", {"slug": slug})
         return self._public_dto(domain.config.portal_branding, slug)
 
-    async def update_for_tenant(
-        self, tenant_id: int, request: UpdatePortalBrandingRequest
-    ) -> PortalBrandingDTO:
+    async def update_for_tenant(self, tenant_id: int, request: UpdatePortalBrandingRequest) -> PortalBrandingDTO:
         tenant = await self.tenant_repo.get_by_id(tenant_id)
         if not tenant:
             raise ResourceNotFoundError("Tenant not found", {"tenant_id": tenant_id})

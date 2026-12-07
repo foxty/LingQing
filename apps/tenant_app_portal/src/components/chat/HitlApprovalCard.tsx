@@ -3,69 +3,81 @@ import i18n from '@/i18n/config'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    hitlApproval: {
-      loadDetailFailed: 'Failed to load details',
-      loadingDetail: 'Loading...',
-      agentWillUse: 'The agent wants to use "{{tool}}"',
-      needsConfirmation: 'Needs your confirmation',
-      pending: 'Pending',
-      approved: 'Approved',
-      rejected: 'Rejected',
-      approve: 'Approve',
-      reject: 'Reject',
-      approveFailed: 'Failed to approve',
-      approvedSuccess: 'Approved',
-      rejectedSuccess: 'Rejected',
-      rejectFailed: 'Failed to reject',
-      copied: 'Copied',
-      copyFailed: 'Failed to copy',
-      tool: 'Tool',
-      copyToolName: 'Copy',
-      riskLevel: 'Risk Level',
-      expiresAt: 'Expires At',
-      approvedAt: 'Approved At',
-      rejectedAt: 'Rejected At',
-      copyProposalId: 'Proposal ID',
-      callParams: 'Call Parameters',
-      expandToView: 'Click to view',
-      remark: '{{reason}}',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      hitlApproval: {
+        loadDetailFailed: 'Failed to load details',
+        loadingDetail: 'Loading...',
+        agentWillUse: 'The agent wants to use "{{tool}}"',
+        needsConfirmation: 'Needs your confirmation',
+        pending: 'Pending',
+        approved: 'Approved',
+        rejected: 'Rejected',
+        approve: 'Approve',
+        reject: 'Reject',
+        approveFailed: 'Failed to approve',
+        approvedSuccess: 'Approved',
+        rejectedSuccess: 'Rejected',
+        rejectFailed: 'Failed to reject',
+        copied: 'Copied',
+        copyFailed: 'Failed to copy',
+        tool: 'Tool',
+        copyToolName: 'Copy',
+        riskLevel: 'Risk Level',
+        expiresAt: 'Expires At',
+        approvedAt: 'Approved At',
+        rejectedAt: 'Rejected At',
+        copyProposalId: 'Proposal ID',
+        callParams: 'Call Parameters',
+        expandToView: 'Click to view',
+        remark: '{{reason}}',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    hitlApproval: {
-      loadDetailFailed: '加载详情失败',
-      loadingDetail: '加载中...',
-      agentWillUse: '助手想要使用 "{{tool}}"',
-      needsConfirmation: '需要你的确认',
-      pending: '待审批',
-      approved: '已批准',
-      rejected: '已拒绝',
-      approve: '批准',
-      reject: '拒绝',
-      approveFailed: '批准失败',
-      approvedSuccess: '已批准',
-      rejectedSuccess: '已拒绝',
-      rejectFailed: '拒绝失败',
-      copied: '已复制',
-      copyFailed: '复制失败',
-      tool: '工具',
-      copyToolName: '复制',
-      riskLevel: '风险级别',
-      expiresAt: '过期时间',
-      approvedAt: '批准时间',
-      rejectedAt: '拒绝时间',
-      copyProposalId: '提案 ID',
-      callParams: '调用参数',
-      expandToView: '点击查看',
-      remark: '{{reason}}',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      hitlApproval: {
+        loadDetailFailed: '加载详情失败',
+        loadingDetail: '加载中...',
+        agentWillUse: '助手想要使用 "{{tool}}"',
+        needsConfirmation: '需要你的确认',
+        pending: '待审批',
+        approved: '已批准',
+        rejected: '已拒绝',
+        approve: '批准',
+        reject: '拒绝',
+        approveFailed: '批准失败',
+        approvedSuccess: '已批准',
+        rejectedSuccess: '已拒绝',
+        rejectFailed: '拒绝失败',
+        copied: '已复制',
+        copyFailed: '复制失败',
+        tool: '工具',
+        copyToolName: '复制',
+        riskLevel: '风险级别',
+        expiresAt: '过期时间',
+        approvedAt: '批准时间',
+        rejectedAt: '拒绝时间',
+        copyProposalId: '提案 ID',
+        callParams: '调用参数',
+        expandToView: '点击查看',
+        remark: '{{reason}}',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import { AlertTriangle, CheckCircle2, Copy, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useHitlApproval } from '@/hooks/useHitlApproval'
@@ -81,7 +93,12 @@ interface HitlApprovalCardProps {
   className?: string
 }
 
-export default function HitlApprovalCard({ hitl, onApproved, onRejected, className }: HitlApprovalCardProps) {
+export default function HitlApprovalCard({
+  hitl,
+  onApproved,
+  onRejected,
+  className,
+}: HitlApprovalCardProps) {
   const { t } = useTranslation()
   const formatUserDateTime = useFormatUserDateTime()
   const queryClient = useQueryClient()
@@ -138,9 +155,7 @@ export default function HitlApprovalCard({ hitl, onApproved, onRejected, classNa
   const version = approval?.version || hitl.version
   const toolName = approval?.tool_name || hitl.tool_name || 'unknown'
   const riskLevel = approval?.risk_level || hitl.risk_level || '-'
-  const summary =
-    hitl.summary ||
-    t('components.hitlApproval.agentWillUse', { tool: toolName })
+  const summary = hitl.summary || t('components.hitlApproval.agentWillUse', { tool: toolName })
   const title = hitl.title || t('components.hitlApproval.needsConfirmation')
   const expiresAt = approval?.expires_at || hitl.expires_at
   const reason = approval?.reason
@@ -275,7 +290,9 @@ export default function HitlApprovalCard({ hitl, onApproved, onRejected, classNa
 
       <div className={`mt-2 text-sm font-semibold ${toneTextClass}`}>{summary}</div>
 
-      {loadingDetail && <div className={`mt-1 ${toneTextClass}`}>{t('components.hitlApproval.loadingDetail')}</div>}
+      {loadingDetail && (
+        <div className={`mt-1 ${toneTextClass}`}>{t('components.hitlApproval.loadingDetail')}</div>
+      )}
       {detailError && (
         <div className={`mt-1 flex items-center gap-2 ${toneTextClass}`}>
           <span>{detailError}</span>
@@ -343,7 +360,9 @@ export default function HitlApprovalCard({ hitl, onApproved, onRejected, classNa
             <>
               <div className="opacity-70">{t('components.hitlApproval.callParams')}</div>
               <details>
-                <summary className={`cursor-pointer ${toneTextClass}`}>{t('components.hitlApproval.expandToView')}</summary>
+                <summary className={`cursor-pointer ${toneTextClass}`}>
+                  {t('components.hitlApproval.expandToView')}
+                </summary>
                 <pre className="mt-1 max-h-40 overflow-auto rounded bg-black/5 p-2 text-[11px] text-current dark:bg-white/10">
                   {JSON.stringify(toolArgs, null, 2)}
                 </pre>
@@ -353,7 +372,11 @@ export default function HitlApprovalCard({ hitl, onApproved, onRejected, classNa
         </div>
       </div>
 
-      {reason && <div className={`mt-1 ${toneTextClass}`}>{t('components.hitlApproval.remark', { reason })}</div>}
+      {reason && (
+        <div className={`mt-1 ${toneTextClass}`}>
+          {t('components.hitlApproval.remark', { reason })}
+        </div>
+      )}
 
       {isPending && (
         <div className="mt-3 flex gap-2">

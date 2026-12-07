@@ -40,7 +40,9 @@ export function IntegrationSecretField({
       id={`integration-secret-${fieldKey}`}
       label={label}
       binding={secret}
-      maskedPreview={maskedPreview ? getSecretMaskedPreview(maskedPreview) ?? undefined : undefined}
+      maskedPreview={
+        maskedPreview ? (getSecretMaskedPreview(maskedPreview) ?? undefined) : undefined
+      }
       disabled={disabled}
       errorMsg={errorMsg}
       onStartEdit={() => {

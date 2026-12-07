@@ -5,7 +5,12 @@ import * as z from 'zod'
 import { useUserProfile, usePreferredTimezone } from '@/hooks/useUserProfile'
 import { formatInstant } from '@/lib/dateTime'
 import { resolveDateTimeFormat, type DateTimeFormatId } from '@/lib/datetimeFormats'
-import { listTagKeys, listTagsForCurrentUser, type TagKeyDTO, type TagValueDTO } from '@/lib/tagsApi'
+import {
+  listTagKeys,
+  listTagsForCurrentUser,
+  type TagKeyDTO,
+  type TagValueDTO,
+} from '@/lib/tagsApi'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import UserProfileAgentContextCard from '@/components/user-profile/UserProfileAgentContextCard'
@@ -152,7 +157,9 @@ export default function UserProfilePage() {
           <UserIcon className="h-6 w-6" />
           <h1 className="text-2xl font-semibold">{t('userProfile.title')}</h1>
         </div>
-        <p className="hidden text-sm text-muted-foreground md:block">{t('userProfile.description')}</p>
+        <p className="hidden text-sm text-muted-foreground md:block">
+          {t('userProfile.description')}
+        </p>
       </div>
 
       {error && !profile ? (

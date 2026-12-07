@@ -27,8 +27,7 @@ def _parse_relative_datetime(value: str, reference: datetime) -> datetime:
     matched = re.fullmatch(r"\+(\d+)([smhdw])", value)
     if not matched:
         raise ValueError(
-            "Invalid once schedule_spec. Use ISO datetime with timezone "
-            "or relative offset like +5m, +2h, +1d"
+            "Invalid once schedule_spec. Use ISO datetime with timezone or relative offset like +5m, +2h, +1d"
         )
 
     amount = int(matched.group(1))

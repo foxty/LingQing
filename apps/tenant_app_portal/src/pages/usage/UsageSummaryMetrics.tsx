@@ -107,15 +107,30 @@ function UsageSummaryMetricsBody({
   const locale = i18nInstance.language
 
   const statItems: StatItem[] = [
-    { label: t('settings.usageTab.llmCalls'), value: formatNumber(summary?.total_llm_calls ?? 0, locale) },
-    { label: t('settings.usageTab.toolCalls'), value: formatNumber(summary?.total_tool_calls ?? 0, locale) },
+    {
+      label: t('settings.usageTab.llmCalls'),
+      value: formatNumber(summary?.total_llm_calls ?? 0, locale),
+    },
+    {
+      label: t('settings.usageTab.toolCalls'),
+      value: formatNumber(summary?.total_tool_calls ?? 0, locale),
+    },
   ]
 
   if (showReachMetrics) {
     statItems.push(
-      { label: t('agentDetail.metricsThreads'), value: formatNumber(summary?.unique_threads ?? 0, locale) },
-      { label: t('agentDetail.metricsSessions'), value: formatNumber(summary?.unique_sessions ?? 0, locale) },
-      { label: t('settings.usageTab.activeUsers'), value: formatNumber(summary?.unique_users ?? 0, locale) }
+      {
+        label: t('agentDetail.metricsThreads'),
+        value: formatNumber(summary?.unique_threads ?? 0, locale),
+      },
+      {
+        label: t('agentDetail.metricsSessions'),
+        value: formatNumber(summary?.unique_sessions ?? 0, locale),
+      },
+      {
+        label: t('settings.usageTab.activeUsers'),
+        value: formatNumber(summary?.unique_users ?? 0, locale),
+      }
     )
   } else {
     statItems.push({
@@ -133,8 +148,14 @@ function UsageSummaryMetricsBody({
       label: t('settings.usageTab.toolErrorRate'),
       value: formatRate(summary?.total_tool_errors ?? 0, summary?.total_tool_calls ?? 0),
     },
-    { label: t('settings.usageTab.avgLlmDuration'), value: formatDurationMs(summary?.avg_llm_duration_ms) },
-    { label: t('settings.usageTab.avgToolDuration'), value: formatDurationMs(summary?.avg_tool_duration_ms) }
+    {
+      label: t('settings.usageTab.avgLlmDuration'),
+      value: formatDurationMs(summary?.avg_llm_duration_ms),
+    },
+    {
+      label: t('settings.usageTab.avgToolDuration'),
+      value: formatDurationMs(summary?.avg_tool_duration_ms),
+    }
   )
 
   return (
@@ -165,7 +186,11 @@ export default function UsageSummaryMetrics({
   embedded = false,
 }: UsageSummaryMetricsProps) {
   const body = (
-    <UsageSummaryMetricsBody summary={summary} periodLabel={periodLabel} showReachMetrics={showReachMetrics} />
+    <UsageSummaryMetricsBody
+      summary={summary}
+      periodLabel={periodLabel}
+      showReachMetrics={showReachMetrics}
+    />
   )
 
   if (embedded) {

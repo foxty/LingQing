@@ -34,7 +34,9 @@ export interface ListAuditEventsParams {
   page_size?: number
 }
 
-export async function listAuditEvents(params: ListAuditEventsParams = {}): Promise<AuditEventListResponse> {
+export async function listAuditEvents(
+  params: ListAuditEventsParams = {}
+): Promise<AuditEventListResponse> {
   const res = await api.get<AuditEventListResponse>('/audit/events', { params })
   return res.data
 }

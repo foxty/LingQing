@@ -59,7 +59,7 @@ export function shouldBounceIntegrationOAuthReturn(returnPath: string, pathname:
 
 export function appendIntegrationOAuthParamsToPath(
   path: string,
-  searchParams: URLSearchParams,
+  searchParams: URLSearchParams
 ): string {
   const oauth = searchParams.get('oauth')?.trim()
   if (!oauth) {
@@ -88,7 +88,7 @@ export function appendIntegrationOAuthParamsToPath(
 
 export function resolveOAuthResourceFromLocation(
   pathname: string,
-  searchParams: URLSearchParams,
+  searchParams: URLSearchParams
 ): { resourceKind: IntegrationOAuthResourceKind; resourceId: number } | null {
   const connectorMatch = pathname.match(/^\/api-connectors\/(\d+)/)
   if (connectorMatch) {

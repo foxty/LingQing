@@ -71,6 +71,9 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
+      - name: Verify lockfile
+        run: npm run check:lock
+
       - name: Install dependencies
         run: |
           uv sync --all-groups
@@ -80,7 +83,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
       - name: Lint
-        run: npx nx run root:lint:check
+        run: npm run check:python
 
       - name: Test
         run: npx nx run root:test:ci
@@ -114,7 +117,9 @@ jobs:
           npm ci --prefix apps/tenant_app_portal
 
       - name: Lint
-        run: npx nx run tenant_app_portal:lint
+        run: |
+          npm run lint --prefix apps/tenant_app_portal
+          npm run format:check --prefix apps/tenant_app_portal
 
       - name: Build
         run: npx nx run tenant_app_portal:build
@@ -145,7 +150,9 @@ jobs:
           npm ci --prefix apps/tenant_manager_portal
 
       - name: Lint
-        run: npx nx run tenant_manager_portal:lint
+        run: |
+          npm run lint --prefix apps/tenant_manager_portal
+          npm run format:check --prefix apps/tenant_manager_portal
 
       - name: Build
         run: npx nx run tenant_manager_portal:build

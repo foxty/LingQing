@@ -43,6 +43,8 @@ def set_access_token_cookie(response, token: str) -> None:
         max_age=max_age,
         path="/",
     )
+
+
 # Allow cookie auth fallback for browser navigation (iframes, img/script/link) without Bearer.
 _COOKIE_AUTH_GET_PATHS: tuple[re.Pattern[str], ...] = (
     # Live app entry, embed, and static assets under /apps/{id}/{env}/...
@@ -56,9 +58,7 @@ _COOKIE_AUTH_GET_PATHS: tuple[re.Pattern[str], ...] = (
     re.compile(r"^(/api)?/documents/\d+/images/.+$"),
 )
 # Allow cookie auth for v1 data API routes used by the embedded SDK.
-_COOKIE_AUTH_DATA_PATH = re.compile(
-    r"^(/api)?/apps/v1/\d+/[A-Za-z0-9_-]+/data/(query|mutate|import)$"
-)
+_COOKIE_AUTH_DATA_PATH = re.compile(r"^(/api)?/apps/v1/\d+/[A-Za-z0-9_-]+/data/(query|mutate|import)$")
 
 
 def _allow_cookie_auth(request: Request) -> bool:

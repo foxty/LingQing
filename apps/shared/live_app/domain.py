@@ -88,7 +88,9 @@ class LiveAppConfig:
         }
 
     def with_deployed_commit(self, *, environment: str, commit: str) -> "LiveAppConfig":
-        return LiveAppConfig(deployed_commits=self.deployed_commits.with_environment(environment=environment, commit=commit))
+        return LiveAppConfig(
+            deployed_commits=self.deployed_commits.with_environment(environment=environment, commit=commit)
+        )
 
 
 @dataclass(frozen=True, slots=True)

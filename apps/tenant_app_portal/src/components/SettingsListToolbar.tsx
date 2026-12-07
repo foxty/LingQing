@@ -39,7 +39,9 @@ export default function SettingsListToolbar({
   const PrimaryIcon = primaryAction?.icon ?? Plus
 
   return (
-    <div className={`flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${className ?? ''}`}>
+    <div
+      className={`flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${className ?? ''}`}
+    >
       {search ? (
         <div className="relative min-w-0 w-full sm:max-w-xs sm:flex-1">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />

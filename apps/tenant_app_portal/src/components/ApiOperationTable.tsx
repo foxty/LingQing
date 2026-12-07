@@ -3,51 +3,63 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import PaginationBar from '@/components/PaginationBar'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    apiOperationTable: {
-      searchPlaceholder: 'Search operations...',
-      methodCol: 'Method',
-      pathCol: 'Path',
-      sourceCol: 'Source',
-      statusCol: 'Status',
-      syncCol: 'Sync',
-      editOperation: 'Edit',
-      deleteOperation: 'Delete',
-      confirmDelete: 'Confirm Delete',
-      deleteDesc: 'Are you sure you want to delete this operation?',
-      confirmDeleteBtn: 'Delete',
-      disableOperation: 'Disable',
-      enableOperation: 'Enable',
-      testOperation: 'Test',
-      noOperations: 'No operations found',
-      rowActions: 'Operation actions',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      apiOperationTable: {
+        searchPlaceholder: 'Search operations...',
+        methodCol: 'Method',
+        pathCol: 'Path',
+        sourceCol: 'Source',
+        statusCol: 'Status',
+        syncCol: 'Sync',
+        editOperation: 'Edit',
+        deleteOperation: 'Delete',
+        confirmDelete: 'Confirm Delete',
+        deleteDesc: 'Are you sure you want to delete this operation?',
+        confirmDeleteBtn: 'Delete',
+        disableOperation: 'Disable',
+        enableOperation: 'Enable',
+        testOperation: 'Test',
+        noOperations: 'No operations found',
+        rowActions: 'Operation actions',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    apiOperationTable: {
-      searchPlaceholder: '搜索操作...',
-      methodCol: '方法',
-      pathCol: '路径',
-      sourceCol: '来源',
-      statusCol: '状态',
-      syncCol: '同步',
-      editOperation: '编辑',
-      deleteOperation: '删除',
-      confirmDelete: '确认删除',
-      deleteDesc: '确定要删除此操作吗？',
-      confirmDeleteBtn: '删除',
-      disableOperation: '停用',
-      enableOperation: '启用',
-      testOperation: '测试',
-      noOperations: '暂无操作',
-      rowActions: '操作菜单',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      apiOperationTable: {
+        searchPlaceholder: '搜索操作...',
+        methodCol: '方法',
+        pathCol: '路径',
+        sourceCol: '来源',
+        statusCol: '状态',
+        syncCol: '同步',
+        editOperation: '编辑',
+        deleteOperation: '删除',
+        confirmDelete: '确认删除',
+        deleteDesc: '确定要删除此操作吗？',
+        confirmDeleteBtn: '删除',
+        disableOperation: '停用',
+        enableOperation: '启用',
+        testOperation: '测试',
+        noOperations: '暂无操作',
+        rowActions: '操作菜单',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import SyncStatusIndicator from '@/components/SyncStatusIndicator'
 import {
   AlertDialog,
@@ -118,11 +130,19 @@ export default function ApiOperationTable({
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="h-10 w-20">{t('components.apiOperationTable.methodCol')}</TableHead>
+              <TableHead className="h-10 w-20">
+                {t('components.apiOperationTable.methodCol')}
+              </TableHead>
               <TableHead className="h-10">{t('components.apiOperationTable.pathCol')}</TableHead>
-              <TableHead className="h-10 w-24">{t('components.apiOperationTable.sourceCol')}</TableHead>
-              <TableHead className="h-10 w-24">{t('components.apiOperationTable.statusCol')}</TableHead>
-              <TableHead className="h-10 w-28">{t('components.apiOperationTable.syncCol')}</TableHead>
+              <TableHead className="h-10 w-24">
+                {t('components.apiOperationTable.sourceCol')}
+              </TableHead>
+              <TableHead className="h-10 w-24">
+                {t('components.apiOperationTable.statusCol')}
+              </TableHead>
+              <TableHead className="h-10 w-28">
+                {t('components.apiOperationTable.syncCol')}
+              </TableHead>
               <TableHead className="h-10 w-12 text-right">{t('common.action')}</TableHead>
             </TableRow>
           </TableHeader>
@@ -176,15 +196,11 @@ export default function ApiOperationTable({
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => onTestOperation(operation)}
-                        >
+                        <DropdownMenuItem onClick={() => onTestOperation(operation)}>
                           <Play className="w-4 h-4 mr-2" />
                           {t('components.apiOperationTable.testOperation')}
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => onToggleOperationStatus(operation)}
-                        >
+                        <DropdownMenuItem onClick={() => onToggleOperationStatus(operation)}>
                           <Power className="w-4 h-4 mr-2" />
                           {operation.status === 'active'
                             ? t('components.apiOperationTable.disableOperation')
@@ -229,11 +245,16 @@ export default function ApiOperationTable({
         onPageChange={onPageChange}
       />
 
-      <AlertDialog open={deleteTarget != null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <AlertDialog
+        open={deleteTarget != null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('components.apiOperationTable.confirmDelete')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('components.apiOperationTable.deleteDesc')}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {t('components.apiOperationTable.deleteDesc')}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>

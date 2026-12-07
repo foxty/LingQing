@@ -2,33 +2,45 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    importSkillDialog: {
-      title: 'Import Skill from URL',
-      description: 'Paste a skills.sh or GitHub skill link to install it.',
-      urlLabel: 'Skill URL',
-      urlPlaceholder: 'https://skills.sh/owner/repo/skill-name',
-      hint: 'Also supports GitHub tree URLs and owner/repo shorthand.',
-      import: 'Import',
-      cancel: 'Cancel',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      importSkillDialog: {
+        title: 'Import Skill from URL',
+        description: 'Paste a skills.sh or GitHub skill link to install it.',
+        urlLabel: 'Skill URL',
+        urlPlaceholder: 'https://skills.sh/owner/repo/skill-name',
+        hint: 'Also supports GitHub tree URLs and owner/repo shorthand.',
+        import: 'Import',
+        cancel: 'Cancel',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    importSkillDialog: {
-      title: '从 URL 导入技能',
-      description: '粘贴 skills.sh 或 GitHub 技能链接进行安装。',
-      urlLabel: '技能 URL',
-      urlPlaceholder: 'https://skills.sh/owner/repo/skill-name',
-      hint: '也支持 GitHub tree 链接和 owner/repo 简写。',
-      import: '导入',
-      cancel: '取消',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      importSkillDialog: {
+        title: '从 URL 导入技能',
+        description: '粘贴 skills.sh 或 GitHub 技能链接进行安装。',
+        urlLabel: '技能 URL',
+        urlPlaceholder: 'https://skills.sh/owner/repo/skill-name',
+        hint: '也支持 GitHub tree 链接和 owner/repo 简写。',
+        import: '导入',
+        cancel: '取消',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 import { Button } from '@/components/ui/button'
 import {

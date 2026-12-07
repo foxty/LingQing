@@ -63,7 +63,8 @@ i18n.addResourceBundle(
       answerAbbr: 'A',
       createdAt: 'Created',
       noData: 'No feedback yet',
-      noDataHint: 'Ratings appear here after users respond to agent messages in the portal or Slack.',
+      noDataHint:
+        'Ratings appear here after users respond to agent messages in the portal or Slack.',
       loadFailed: 'Failed to load feedback data',
       openThread: 'Open conversation',
       loadMore: 'Load more',
@@ -127,7 +128,10 @@ type FeedbackTruncatedTextCellProps = {
   tooltipThreshold?: number
 }
 
-function FeedbackTruncatedTextCell({ text, tooltipThreshold = 40 }: FeedbackTruncatedTextCellProps) {
+function FeedbackTruncatedTextCell({
+  text,
+  tooltipThreshold = 40,
+}: FeedbackTruncatedTextCellProps) {
   const value = text?.trim() ?? ''
   if (!value) {
     return null
@@ -166,7 +170,12 @@ type FeedbackQaCellProps = {
   answerLabel: string
 }
 
-function FeedbackQaCell({ humanPreview, aiPreview, questionLabel, answerLabel }: FeedbackQaCellProps) {
+function FeedbackQaCell({
+  humanPreview,
+  aiPreview,
+  questionLabel,
+  answerLabel,
+}: FeedbackQaCellProps) {
   const human = humanPreview?.trim() ?? ''
   const ai = aiPreview?.trim() ?? ''
   if (!human && !ai) {
@@ -196,7 +205,10 @@ function FeedbackQaCell({ humanPreview, aiPreview, questionLabel, answerLabel }:
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button type="button" className="w-full min-w-0 cursor-default text-left focus:outline-none">
+        <button
+          type="button"
+          className="w-full min-w-0 cursor-default text-left focus:outline-none"
+        >
           {body}
         </button>
       </TooltipTrigger>
@@ -416,97 +428,101 @@ export default function AgentFeedbackPanel({
       {isInitialListLoading && items.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">{t('common.loading')}</p>
       ) : items.length === 0 ? (
-        <EmptyState
-          title={t('agentFeedback.noData')}
-          description={t('agentFeedback.noDataHint')}
-        />
+        <EmptyState title={t('agentFeedback.noData')} description={t('agentFeedback.noDataHint')} />
       ) : (
         <div className="overflow-hidden rounded-lg border bg-card">
           <TooltipProvider delayDuration={200}>
             <div className="overflow-x-auto">
               <Table className="table-fixed w-full min-w-[52rem]">
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="h-10 w-28">{t('agentFeedback.rating')}</TableHead>
-                  <TableHead className="h-10 w-24">{t('agentFeedback.source')}</TableHead>
-                  {showAgentColumn ? (
-                    <TableHead className="h-10 w-28">{t('agentFeedback.agent')}</TableHead>
-                  ) : null}
-                  <TableHead className="h-10 w-28">{t('agentFeedback.user')}</TableHead>
-                  <TableHead
-                    className={
-                      showAgentColumn
-                        ? 'h-10 w-[30%] min-w-[9rem]'
-                        : 'h-10 w-[34%] min-w-[9rem]'
-                    }
-                  >
-                    {t('agentFeedback.qaPreview')}
-                  </TableHead>
-                  <TableHead className="h-10 w-28">{t('agentFeedback.comment')}</TableHead>
-                  <TableHead className="h-10 w-14 text-center">{t('agentFeedback.thread')}</TableHead>
-                  <TableHead className="h-10 w-44 whitespace-nowrap">{t('agentFeedback.createdAt')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                      <Badge variant="secondary" className="gap-1">
-                        {item.rating === 'positive' ? (
-                          <ThumbsUp className="h-3 w-3" />
-                        ) : (
-                          <ThumbsDown className="h-3 w-3" />
-                        )}
-                        {item.rating === 'positive'
-                          ? t('agentFeedback.positive')
-                          : t('agentFeedback.negative')}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {item.source === 'slack'
-                        ? t('agentFeedback.slack')
-                        : t('agentFeedback.portal')}
-                    </TableCell>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="h-10 w-28">{t('agentFeedback.rating')}</TableHead>
+                    <TableHead className="h-10 w-24">{t('agentFeedback.source')}</TableHead>
                     {showAgentColumn ? (
-                      <TableCell className="max-w-0 truncate">
-                        {agentNameById.get(item.agent_id) ?? item.agent_id}
-                      </TableCell>
+                      <TableHead className="h-10 w-28">{t('agentFeedback.agent')}</TableHead>
                     ) : null}
-                    <TableCell className="max-w-0 truncate">{item.username ?? item.user_id}</TableCell>
-                    <TableCell className="max-w-0 align-top">
-                      <FeedbackQaCell
-                        humanPreview={item.human_message_preview}
-                        aiPreview={item.ai_message_preview}
-                        questionLabel={t('agentFeedback.questionAbbr')}
-                        answerLabel={t('agentFeedback.answerAbbr')}
-                      />
-                    </TableCell>
-                    <TableCell className="max-w-0 align-top">
-                      <FeedbackTruncatedTextCell text={item.comment} />
-                    </TableCell>
-                    <TableCell className="w-14 text-center">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Link
-                            to={`/workbench/${item.thread_id}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-primary hover:bg-muted"
-                            aria-label={t('agentFeedback.openThread')}
-                          >
-                            <MessageSquare className="h-4 w-4" />
-                          </Link>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs font-mono text-xs break-all">
-                          {item.thread_id}
-                        </TooltipContent>
-                      </Tooltip>
-                    </TableCell>
-                    <TableCell className="w-44 whitespace-nowrap text-sm tabular-nums text-muted-foreground">
-                      {formatUserDateTime(item.created_at, { fallback: '' })}
-                    </TableCell>
+                    <TableHead className="h-10 w-28">{t('agentFeedback.user')}</TableHead>
+                    <TableHead
+                      className={
+                        showAgentColumn ? 'h-10 w-[30%] min-w-[9rem]' : 'h-10 w-[34%] min-w-[9rem]'
+                      }
+                    >
+                      {t('agentFeedback.qaPreview')}
+                    </TableHead>
+                    <TableHead className="h-10 w-28">{t('agentFeedback.comment')}</TableHead>
+                    <TableHead className="h-10 w-14 text-center">
+                      {t('agentFeedback.thread')}
+                    </TableHead>
+                    <TableHead className="h-10 w-44 whitespace-nowrap">
+                      {t('agentFeedback.createdAt')}
+                    </TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {items.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell>
+                        <Badge variant="secondary" className="gap-1">
+                          {item.rating === 'positive' ? (
+                            <ThumbsUp className="h-3 w-3" />
+                          ) : (
+                            <ThumbsDown className="h-3 w-3" />
+                          )}
+                          {item.rating === 'positive'
+                            ? t('agentFeedback.positive')
+                            : t('agentFeedback.negative')}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {item.source === 'slack'
+                          ? t('agentFeedback.slack')
+                          : t('agentFeedback.portal')}
+                      </TableCell>
+                      {showAgentColumn ? (
+                        <TableCell className="max-w-0 truncate">
+                          {agentNameById.get(item.agent_id) ?? item.agent_id}
+                        </TableCell>
+                      ) : null}
+                      <TableCell className="max-w-0 truncate">
+                        {item.username ?? item.user_id}
+                      </TableCell>
+                      <TableCell className="max-w-0 align-top">
+                        <FeedbackQaCell
+                          humanPreview={item.human_message_preview}
+                          aiPreview={item.ai_message_preview}
+                          questionLabel={t('agentFeedback.questionAbbr')}
+                          answerLabel={t('agentFeedback.answerAbbr')}
+                        />
+                      </TableCell>
+                      <TableCell className="max-w-0 align-top">
+                        <FeedbackTruncatedTextCell text={item.comment} />
+                      </TableCell>
+                      <TableCell className="w-14 text-center">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Link
+                              to={`/workbench/${item.thread_id}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-primary hover:bg-muted"
+                              aria-label={t('agentFeedback.openThread')}
+                            >
+                              <MessageSquare className="h-4 w-4" />
+                            </Link>
+                          </TooltipTrigger>
+                          <TooltipContent
+                            side="top"
+                            className="max-w-xs font-mono text-xs break-all"
+                          >
+                            {item.thread_id}
+                          </TooltipContent>
+                        </Tooltip>
+                      </TableCell>
+                      <TableCell className="w-44 whitespace-nowrap text-sm tabular-nums text-muted-foreground">
+                        {formatUserDateTime(item.created_at, { fallback: '' })}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
           </TooltipProvider>
           {listQuery.data?.has_more ? (

@@ -43,6 +43,7 @@ def validate_databricks_oauth_authorize_scopes(scope_list: list[str]) -> None:
     if not scope_list:
         raise ValidationError(DATABRICKS_OAUTH_SCOPES_REQUIRED_MSG)
 
+
 def user_credential_auth_type_from_config(config: dict[str, Any] | None) -> UserCredentialAuthTypeStr:
     """Return ``pat`` or ``oauth2`` from persisted data-source config (default ``pat``)."""
     raw = (config or {}).get(USER_CREDENTIAL_AUTH_TYPE_KEY)

@@ -110,7 +110,9 @@ export default function WorkspacePanel({
             <p className="p-3 text-xs text-muted-foreground">{t('common.loading')}</p>
           ) : explorer.isEmptyListing ? (
             <p className="p-3 text-xs text-muted-foreground">
-              {explorer.appliedGlob ? t('workspacePanel.emptySearch') : t('workspacePanel.emptyDir')}
+              {explorer.appliedGlob
+                ? t('workspacePanel.emptySearch')
+                : t('workspacePanel.emptyDir')}
             </p>
           ) : (
             <div className="divide-y">

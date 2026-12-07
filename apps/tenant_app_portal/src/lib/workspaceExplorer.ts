@@ -26,8 +26,7 @@ export function isHtmlWorkspaceFile(path: string): boolean {
   return /\.html?$/i.test(path)
 }
 
-const PREVIEWABLE_SUFFIX =
-  /\.(html?|css|js|mjs|md|json|svg|png|jpe?g|gif|webp|ico|mp4|webm|txt)$/i
+const PREVIEWABLE_SUFFIX = /\.(html?|css|js|mjs|md|json|svg|png|jpe?g|gif|webp|ico|mp4|webm|txt)$/i
 
 export function canPreviewWorkspaceFile(path: string): boolean {
   return PREVIEWABLE_SUFFIX.test(path)
@@ -46,5 +45,10 @@ export function isJsonWorkspacePreviewFile(path: string): boolean {
 
 export function defaultWorkspaceReportTitle(entryPath: string): string {
   const base = entryPath.split('/').pop() ?? 'Report'
-  return base.replace(/\.html$/i, '').replace(/[-_]/g, ' ').trim() || 'Report'
+  return (
+    base
+      .replace(/\.html$/i, '')
+      .replace(/[-_]/g, ' ')
+      .trim() || 'Report'
+  )
 }

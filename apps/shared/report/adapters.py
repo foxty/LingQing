@@ -7,9 +7,7 @@ from apps.shared.report.schemas import ReportDTO, ReportResponse
 
 def db_report_to_domain(db_report: Report) -> ReportDomain:
     """Convert Report DB model to ReportDomain."""
-    report_format = (
-        db_report.format if isinstance(db_report.format, ReportFormat) else ReportFormat(db_report.format)
-    )
+    report_format = db_report.format if isinstance(db_report.format, ReportFormat) else ReportFormat(db_report.format)
     return ReportDomain(
         id=db_report.id,
         tenant_id=db_report.tenant_id,

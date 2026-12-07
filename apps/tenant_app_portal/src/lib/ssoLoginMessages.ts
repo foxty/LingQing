@@ -20,8 +20,9 @@ const EXCHANGE_CODE_TO_REASON: Record<string, string> = {
 
 /** Map SSO ticket exchange API errors to user-facing login messages. */
 export function messageForSsoExchangeError(err: unknown, t: TFunction): string {
-  const data = (err as { response?: { data?: { code?: string; message?: string; detail?: string } } })
-    ?.response?.data
+  const data = (
+    err as { response?: { data?: { code?: string; message?: string; detail?: string } } }
+  )?.response?.data
   const code = data?.code
   if (code === 'SSO_INVALID_TICKET') {
     return t('login.ssoInvalidTicket')

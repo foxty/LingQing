@@ -1,8 +1,5 @@
 import { Button } from '@/components/ui/button'
-import {
-  buttonCompactActionClass,
-  buttonDestructiveOutlineClass,
-} from '@/lib/uiControlPatterns'
+import { buttonCompactActionClass, buttonDestructiveOutlineClass } from '@/lib/uiControlPatterns'
 import { cn } from '@/lib/utils'
 import { resolveDriveSyncUiState } from '@/lib/driveSyncDisplay'
 import { driveFolderViewUrl } from '@/lib/documentsApi'

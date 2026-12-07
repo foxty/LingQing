@@ -5,4 +5,6 @@ npm run gen-api-spec || exit 1
 
 git add "apps/tenant_app_service/routers/sdk/lq-sdk.v1.0.js" "apps/tenant_app_service/routers/sdk/lq-sdk.v1.0.d.ts" "config/agent_api"
 
-npm run lint:all || exit 1
+npm run check:lock || exit 1
+npm run check:python || exit 1
+npm run check:portals || exit 1

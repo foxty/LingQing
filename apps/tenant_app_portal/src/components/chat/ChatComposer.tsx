@@ -1,8 +1,6 @@
 import './workbenchChatI18n'
 import ContextChipsBar from './ContextChipsBar'
-import ResourcePickerPopover, {
-  type ResourcePickerPopoverHandle,
-} from './ResourcePickerPopover'
+import ResourcePickerPopover, { type ResourcePickerPopoverHandle } from './ResourcePickerPopover'
 import ChatComposerToolbar from './ChatComposerToolbar'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -95,8 +93,7 @@ export default function ChatComposer({
   }, [agentModelId, agentProfileName])
 
   const showRuntimeControls =
-    modelOptions.length > 0 ||
-    (thinkingEffortControlEnabled && thinkingEffortOptions.length > 0)
+    modelOptions.length > 0 || (thinkingEffortControlEnabled && thinkingEffortOptions.length > 0)
 
   const sendKeyHint =
     sendKeyPreference === 'enter'
@@ -104,7 +101,10 @@ export default function ChatComposer({
       : t('workbench.composerSendHintCtrlEnter')
 
   const inputDisabled =
-    isBusy || Boolean(threadLoadError) || agentAccessRevoked || (isLoadingHistory && Boolean(threadId))
+    isBusy ||
+    Boolean(threadLoadError) ||
+    agentAccessRevoked ||
+    (isLoadingHistory && Boolean(threadId))
 
   const selectedIds = useMemo(
     () => new Set(selectedResources.map((r) => mentionResourceChipId(r.artifact_id))),

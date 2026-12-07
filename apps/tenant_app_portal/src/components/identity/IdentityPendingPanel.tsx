@@ -16,7 +16,10 @@ export default function IdentityPendingPanel({ pending, onApprove, onReject, t }
   return (
     <div className="divide-y divide-border/60">
       {pending.map((p) => (
-        <div key={p.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          key={p.id}
+          className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+        >
           <div>
             <p className="text-sm font-medium">{p.email || p.external_subject}</p>
             <p className="text-xs text-muted-foreground">

@@ -13,8 +13,12 @@ type AuthenticatedMarkdownImageProps = {
 }
 
 /** Fetches auth-backed markdown images (document parse + chart artifacts). */
-export function AuthenticatedMarkdownImage({ src, alt, className }: AuthenticatedMarkdownImageProps) {
-  const apiPath = src ? documentImageApiPath(src) ?? chartImageApiPath(src) : null
+export function AuthenticatedMarkdownImage({
+  src,
+  alt,
+  className,
+}: AuthenticatedMarkdownImageProps) {
+  const apiPath = src ? (documentImageApiPath(src) ?? chartImageApiPath(src)) : null
   const [objectUrl, setObjectUrl] = useState<string | null>(null)
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading')
 
@@ -76,7 +80,5 @@ export function AuthenticatedMarkdownImage({ src, alt, className }: Authenticate
     return null
   }
 
-  return (
-    <ExpandableMarkdownImage displaySrc={objectUrl} alt={alt} className={className} />
-  )
+  return <ExpandableMarkdownImage displaySrc={objectUrl} alt={alt} className={className} />
 }

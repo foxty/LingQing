@@ -35,7 +35,7 @@ export type IntegrationOAuthDialogState =
     }
 
 export function parseIntegrationOAuthCallbackOutcome(
-  searchParams: URLSearchParams,
+  searchParams: URLSearchParams
 ): IntegrationOAuthCallbackOutcome | null {
   const oauth = searchParams.get('oauth')?.trim()
   if (oauth === 'connected' || oauth === 'error') {
@@ -46,7 +46,7 @@ export function parseIntegrationOAuthCallbackOutcome(
 
 export function buildIntegrationOAuthDialogState(
   oauth: IntegrationOAuthCallbackOutcome,
-  searchParams: URLSearchParams,
+  searchParams: URLSearchParams
 ): IntegrationOAuthDialogState {
   if (oauth === 'connected') {
     return { status: 'connected' }
@@ -87,7 +87,9 @@ export function consumeIntegrationOAuthResultOnce(searchParams: URLSearchParams)
   return true
 }
 
-export function stripIntegrationOAuthCallbackParams(searchParams: URLSearchParams): URLSearchParams {
+export function stripIntegrationOAuthCallbackParams(
+  searchParams: URLSearchParams
+): URLSearchParams {
   const next = new URLSearchParams(searchParams)
   next.delete('oauth')
   next.delete('ds')

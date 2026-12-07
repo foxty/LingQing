@@ -32,9 +32,7 @@ export async function fetchHitlStatusMap(proposalIds: string[]): Promise<HitlSta
   )
 }
 
-export function isHitlApprovalOpen(
-  status: HitlRecordStatus | undefined
-): boolean {
+export function isHitlApprovalOpen(status: HitlRecordStatus | undefined): boolean {
   return !status || status === 'pending' || status === 'approved'
 }
 

@@ -7,7 +7,11 @@ export {
   resolvePanelWidthBounds,
 } from '@/components/resizable/defaults'
 export { ResizeHandle, type ResizeHandleProps } from '@/components/resizable/ResizeHandle'
-export { RESIZABLE_STORAGE_KEYS, readStoredDimension, writeStoredDimension } from '@/components/resizable/storage'
+export {
+  RESIZABLE_STORAGE_KEYS,
+  readStoredDimension,
+  writeStoredDimension,
+} from '@/components/resizable/storage'
 export {
   useResizableWidth,
   type UseResizableWidthOptions,
@@ -18,4 +22,8 @@ export {
   type UseResizableHeightOptions,
   type UseResizableHeightReturn,
 } from '@/components/resizable/useResizableHeight'
-export { useResizablePane, type ResizablePaneOptions, type ResizablePaneSplitOptions } from '@/components/resizable/useResizablePane'
+export {
+  useResizablePane,
+  type ResizablePaneOptions,
+  type ResizablePaneSplitOptions,
+} from '@/components/resizable/useResizablePane'

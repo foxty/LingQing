@@ -196,8 +196,7 @@ export async function parseHttpStreamError(response: Response): Promise<HttpStre
       detail?: string
       code?: string
     }
-    const message =
-      errorData.message || errorData.detail || getStatusErrorMessage(response.status)
+    const message = errorData.message || errorData.detail || getStatusErrorMessage(response.status)
     return new HttpStreamError(message, response.status, errorData.code)
   } catch {
     return new HttpStreamError(getStatusErrorMessage(response.status), response.status)

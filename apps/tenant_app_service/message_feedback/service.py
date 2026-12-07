@@ -198,9 +198,7 @@ class MessageFeedbackService:
         await self._ensure_thread_access(thread_id, user_id)
         rows = await self.repository.list_for_thread(self.tenant_id, thread_id)
         feedback_map = {
-            row.message_id: _to_response(feedback_row_to_domain(row))
-            for row in rows
-            if row.user_id == user_id
+            row.message_id: _to_response(feedback_row_to_domain(row)) for row in rows if row.user_id == user_id
         }
         return ThreadFeedbackMapResponse(thread_id=thread_id, feedback=feedback_map)
 
@@ -289,11 +287,7 @@ class MessageFeedbackService:
         message_ids = [row.message_id for row, _ in rows]
         session_keys = [(row.thread_id, row.session_id) for row, _ in rows]
         ai_by_id = await self.repository.get_ai_messages_by_ids(self.tenant_id, message_ids)
-        trigger_keys = [
-            (ai.thread_id, ai.trigger_message_id)
-            for ai in ai_by_id.values()
-            if ai.trigger_message_id
-        ]
+        trigger_keys = [(ai.thread_id, ai.trigger_message_id) for ai in ai_by_id.values() if ai.trigger_message_id]
         human_by_trigger = await self.repository.get_human_contents_by_triggers(
             self.tenant_id,
             trigger_keys,
@@ -357,11 +351,7 @@ class MessageFeedbackService:
         message_ids = [row.message_id for row, _ in rows]
         session_keys = [(row.thread_id, row.session_id) for row, _ in rows]
         ai_by_id = await self.repository.get_ai_messages_by_ids(self.tenant_id, message_ids)
-        trigger_keys = [
-            (ai.thread_id, ai.trigger_message_id)
-            for ai in ai_by_id.values()
-            if ai.trigger_message_id
-        ]
+        trigger_keys = [(ai.thread_id, ai.trigger_message_id) for ai in ai_by_id.values() if ai.trigger_message_id]
         human_by_trigger = await self.repository.get_human_contents_by_triggers(
             self.tenant_id,
             trigger_keys,

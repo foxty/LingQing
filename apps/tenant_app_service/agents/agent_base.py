@@ -271,10 +271,7 @@ class AgentBase(ABC):
     def _is_finalize_text_only(self, state: AgentState, loop_count: int | None = None) -> bool:
         """True when the next LLM turn must not bind tools (tool limit or max loop)."""
         current = loop_count if loop_count is not None else state.get("loop_count", 0)
-        return bool(
-            state.get("tool_limit_blocked", False)
-            or current >= self.agent_config.max_loop_iterations
-        )
+        return bool(state.get("tool_limit_blocked", False) or current >= self.agent_config.max_loop_iterations)
 
     def _finalize_system_message(self, state: AgentState, loop_count: int) -> SystemMessage | None:
         if not self._is_finalize_text_only(state, loop_count):
@@ -476,8 +473,7 @@ class AgentBase(ABC):
         duration_ms = (time.time() - start_time) * 1000
         skill_info = f"(loaded_skills={loaded_skills})"
         self.logger.info(
-            "LLM call completed for agent %s %s with %s messages "
-            "(iteration %s, tool usage: %s, duration: %.2fms)",
+            "LLM call completed for agent %s %s with %s messages (iteration %s, tool usage: %s, duration: %.2fms)",
             self.agent_config.agent_name,
             skill_info,
             prompt_message_count,

@@ -85,8 +85,7 @@ export default function AiTurnMessage({
   const thinkingPlaceholder = t('workbench.thinking')
   const hasRunningTool = turn.toolItems.some((item) => item.status === 'running')
   const finalContent = turn.finalMessage.content?.trim() || ''
-  const hasRealFinalContent =
-    finalContent.length > 0 && finalContent !== thinkingPlaceholder
+  const hasRealFinalContent = finalContent.length > 0 && finalContent !== thinkingPlaceholder
   const agentRunStatus = messageAgentRunStatus(turn.finalMessage)
   const isCancelled = agentRunStatus === AGENT_RUN_STATUS.CANCELLED
   const showCancelledNoticeOnly = isCancelled && !hasRealFinalContent
@@ -100,7 +99,7 @@ export default function AiTurnMessage({
 
   const turnShellClassName = cn(
     AI_TURN_CANVAS_CLASS,
-    isError && 'rounded-md bg-destructive/[0.05] px-2 py-2',
+    isError && 'rounded-md bg-destructive/[0.05] px-2 py-2'
   )
 
   return (
@@ -139,7 +138,9 @@ export default function AiTurnMessage({
         ) : (
           <div
             className={cn(bubbleWidthClass, turnShellClassName)}
-            aria-label={hasProcessArea ? t('workbench.executionDetails') : t('workbench.finalResponse')}
+            aria-label={
+              hasProcessArea ? t('workbench.executionDetails') : t('workbench.finalResponse')
+            }
           >
             {!showCancelledNoticeOnly && hasProcessArea ? (
               <AiTurnExecutionDetails
@@ -158,11 +159,7 @@ export default function AiTurnMessage({
             ) : null}
 
             {showAnswerSection ? (
-              <div
-                className={cn(
-                  hasProcessArea && (hasRealFinalContent || isStreaming) && 'mt-4',
-                )}
-              >
+              <div className={cn(hasProcessArea && (hasRealFinalContent || isStreaming) && 'mt-4')}>
                 {hasRealFinalContent ? (
                   <div className="min-w-0 text-base text-foreground">
                     <CollapsibleMessageBody
@@ -192,7 +189,9 @@ export default function AiTurnMessage({
                 )}
 
                 {!isStreaming && copyStatus === 'error' ? (
-                  <div className="mt-1 text-[11px] text-destructive">{t('workbench.copyFailed')}</div>
+                  <div className="mt-1 text-[11px] text-destructive">
+                    {t('workbench.copyFailed')}
+                  </div>
                 ) : null}
 
                 {!isStreaming ? (

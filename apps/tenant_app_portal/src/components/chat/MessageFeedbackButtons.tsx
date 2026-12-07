@@ -163,7 +163,9 @@ export default function MessageFeedbackButtons({
           </DialogHeader>
           <Textarea
             value={comment}
-            onChange={(event) => setComment(event.target.value.slice(0, FEEDBACK_COMMENT_MAX_LENGTH))}
+            onChange={(event) =>
+              setComment(event.target.value.slice(0, FEEDBACK_COMMENT_MAX_LENGTH))
+            }
             placeholder={t('workbench.feedbackCommentPlaceholder')}
             rows={4}
             maxLength={FEEDBACK_COMMENT_MAX_LENGTH}

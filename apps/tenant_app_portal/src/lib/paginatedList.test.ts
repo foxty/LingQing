@@ -18,13 +18,15 @@ describe('fetchAllPaginatedPages', () => {
   })
 
   it('returns first page only when total_pages is 1', async () => {
-    const fetchPage = vi.fn(async (): Promise<PaginatedListResponse<{ id: number }>> => ({
-      items: [{ id: 9 }],
-      total: 1,
-      page: 1,
-      page_size: 100,
-      total_pages: 1,
-    }))
+    const fetchPage = vi.fn(
+      async (): Promise<PaginatedListResponse<{ id: number }>> => ({
+        items: [{ id: 9 }],
+        total: 1,
+        page: 1,
+        page_size: 100,
+        total_pages: 1,
+      })
+    )
 
     const all = await fetchAllPaginatedPages(fetchPage)
     expect(all).toEqual([{ id: 9 }])

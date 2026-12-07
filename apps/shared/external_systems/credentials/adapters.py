@@ -23,11 +23,7 @@ def redact_user_integration_secrets_for_api(
     """Build GET ``secrets`` + root-relative ``masked_fields`` paths."""
     if not decrypted:
         return {}, []
-    normalized = {
-        key: value
-        for key, value in decrypted.items()
-        if isinstance(value, str) and value.strip()
-    }
+    normalized = {key: value for key, value in decrypted.items() if isinstance(value, str) and value.strip()}
     redacted, masked_fields = redact_for_get(
         normalized,
         USER_BINDING_POLICY,

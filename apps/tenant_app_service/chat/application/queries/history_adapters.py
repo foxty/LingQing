@@ -35,9 +35,7 @@ def enrich_messages_with_trigger_runs(
     """Attach ``trigger_runs`` to humans and ``agent_run_status`` on promoted AI rows."""
     if not runs_by_trigger:
         return messages
-    status_by_run_id = {
-        run.id: run.status for runs in runs_by_trigger.values() for run in runs
-    }
+    status_by_run_id = {run.id: run.status for runs in runs_by_trigger.values() for run in runs}
     enriched: list[Message] = []
     for message in messages:
         msg = message

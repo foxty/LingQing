@@ -30,7 +30,7 @@
 ## Backend Guidelines
 
 - Runtime: `uv`, local env via `.env.local`. Commands: `uv run --env-file .env.local <script>`, `uv add <pkg>`, `uv run pytest`.
-- Lint/format: ruff + black.
+- Lint/format: `ruff check` + `ruff format` via `uv run` / `npm run format` (see [docs/dev-guide.md](docs/dev-guide.md#4-code-style-python-and-portals)).
 - Fixtures: check `tests/conftest.py`.
 
 ### Layers and models (DDD)
@@ -161,7 +161,7 @@ _When to promote a file to a package:_
 ## Frontend Guidelines
 
 - Monorepo, npm, node 24, and React.
-- Lint/format: ESLint + Prettier.
+- Lint/format: ESLint + Prettier (`npm run check:portals` / `fix:portals`; same [dev-guide](docs/dev-guide.md#4-code-style-python-and-portals) section).
 - Stack: shadcn/ui, Tailwind, React Query, React Router. Path alias: `@/...` from `tsconfig.json`.
 - Architecture: Components → Hooks(React Query) → `lib/*Api.ts`.
 - Components: render/UI state only; no raw HTTP. Always prefer small, shareable components over large monolithic ones.
@@ -200,10 +200,7 @@ _When to promote a file to a package:_
 - Do not paste conversation snippets, screenshots, or live metadata verbatim into assertions or fixtures.
 - Integration tests may seed DB rows, but names must still be synthetic and unique per run.
 
-**CI Gates (all must pass):**
-
-- **Python:** ruff lint/format, `uv run pytest`.
-- **Frontend:** ESLint, Prettier, `npm run typecheck`, `npm run build`.
+**CI:** Enforced in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on every PR — see [testing-guide → CI](docs/testing-guide.md#ci). Agents run local checks from the [Final check](#final-check-required) and `npm run check:*` / `test:unit` before claiming done; no need to mirror the full gate list here.
 
 ## Common Pitfalls
 

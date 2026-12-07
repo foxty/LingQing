@@ -12,8 +12,7 @@ USER_BINDING_POLICY = JsonSecretPolicy(
     root=USER_INTEGRATION_SECRETS_ROOT,
     encrypt_leaves=INTEGRATION_SECRET_LEAF_KEYS,
     get_specs=tuple(
-        SecretLeafSpec(f"{USER_INTEGRATION_SECRETS_ROOT}.{key}", (key,))
-        for key in sorted(INTEGRATION_SECRET_LEAF_KEYS)
+        SecretLeafSpec(f"{USER_INTEGRATION_SECRETS_ROOT}.{key}", (key,)) for key in sorted(INTEGRATION_SECRET_LEAF_KEYS)
     ),
     merge_preserve_leaves=INTEGRATION_SECRET_LEAF_KEYS,
     template_strip=None,

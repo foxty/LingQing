@@ -14,7 +14,9 @@ interface CollectionDriveSyncListCellProps {
   collection: DocumentCollection
 }
 
-export default function CollectionDriveSyncListCell({ collection }: CollectionDriveSyncListCellProps) {
+export default function CollectionDriveSyncListCell({
+  collection,
+}: CollectionDriveSyncListCellProps) {
   const { t } = useTranslation()
   const formatUserDateTime = useFormatUserDateTime()
 

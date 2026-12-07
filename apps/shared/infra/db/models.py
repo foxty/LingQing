@@ -1403,7 +1403,9 @@ class LLMProvider(Base):
     tenant_id: Mapped[int] = mapped_column(Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
     display_name: Mapped[str] = mapped_column(String(100), nullable=False)
     preset_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    type: Mapped[str] = mapped_column(String(32), nullable=False, default="openai-compatible", server_default="openai-compatible")
+    type: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="openai-compatible", server_default="openai-compatible"
+    )
     api_base: Mapped[str] = mapped_column(String(1024), nullable=False)
     embedding_api_base: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     api_key_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
@@ -1441,7 +1443,9 @@ class LLMModelProfile(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     tenant_id: Mapped[int] = mapped_column(Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
-    provider_id: Mapped[int] = mapped_column(Integer, ForeignKey("llm_providers.id", ondelete="RESTRICT"), nullable=False)
+    provider_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("llm_providers.id", ondelete="RESTRICT"), nullable=False
+    )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     category: Mapped[str] = mapped_column(String(20), nullable=False)
     model_id: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -2331,9 +2335,7 @@ class Chart(Base):
     """Persisted chart resource (artifact-backed, thread-scoped creation)."""
 
     __tablename__ = "charts"
-    __table_args__ = (
-        Index("idx_charts_tenant_thread", "tenant_id", "thread_id"),
-    )
+    __table_args__ = (Index("idx_charts_tenant_thread", "tenant_id", "thread_id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     tenant_id: Mapped[int] = mapped_column(

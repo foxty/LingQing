@@ -91,14 +91,9 @@ export const PERMISSIONS = {
  * since users may have items shared with them regardless of creation permission.
  */
 export const navRules = {
-  showConversationMenu: () => [
-    PERMISSIONS.CHAT_ACCESS,
-  ],
+  showConversationMenu: () => [PERMISSIONS.CHAT_ACCESS],
 
-  showSkillsMenu: () => [
-    PERMISSIONS.SKILLS_READ,
-    PERMISSIONS.SKILLS_WRITE,
-  ],
+  showSkillsMenu: () => [PERMISSIONS.SKILLS_READ, PERMISSIONS.SKILLS_WRITE],
 
   showAgentsMenu: () => [
     PERMISSIONS.AGENTS_READ,
@@ -106,15 +101,9 @@ export const navRules = {
     PERMISSIONS.AGENTS_MANAGE,
   ],
 
-  showDocumentsMenu: () => [
-    PERMISSIONS.DOCUMENTS_READ,
-    PERMISSIONS.DOCUMENTS_WRITE,
-  ],
+  showDocumentsMenu: () => [PERMISSIONS.DOCUMENTS_READ, PERMISSIONS.DOCUMENTS_WRITE],
 
-  showDataSourcesMenu: () => [
-    PERMISSIONS.DATA_SOURCES_READ,
-    PERMISSIONS.DATA_SOURCES_WRITE,
-  ],
+  showDataSourcesMenu: () => [PERMISSIONS.DATA_SOURCES_READ, PERMISSIONS.DATA_SOURCES_WRITE],
 
   showSettingsMenu: () => [
     PERMISSIONS.TENANT_SETTINGS_READ,
@@ -163,7 +152,10 @@ export const actionRules = {
 
   canCreateApiConnector: () => [PERMISSIONS.API_CONNECTORS_CREATE],
   canEditApiConnector: () => [PERMISSIONS.API_CONNECTORS_CREATE, PERMISSIONS.API_CONNECTORS_MANAGE],
-  canDeleteApiConnector: () => [PERMISSIONS.API_CONNECTORS_CREATE, PERMISSIONS.API_CONNECTORS_MANAGE],
+  canDeleteApiConnector: () => [
+    PERMISSIONS.API_CONNECTORS_CREATE,
+    PERMISSIONS.API_CONNECTORS_MANAGE,
+  ],
 
   canExecuteSQL: () => [PERMISSIONS.DASHBOARDS_SQL_EXECUTE],
 
@@ -183,7 +175,7 @@ export const actionRules = {
 export function canDeleteOwnedArtifact(
   ownerId: number | null | undefined,
   userId: number | null | undefined,
-  hasManageBypass: boolean,
+  hasManageBypass: boolean
 ): boolean {
   if (hasManageBypass) {
     return true
@@ -201,15 +193,9 @@ export function canDeleteOwnedArtifact(
  * open shared dashboards, apps, reports, etc. when their role allows.
  */
 export const routeRules = {
-  canAccessDocuments: () => [
-    PERMISSIONS.DOCUMENTS_READ,
-    PERMISSIONS.DOCUMENTS_WRITE,
-  ],
+  canAccessDocuments: () => [PERMISSIONS.DOCUMENTS_READ, PERMISSIONS.DOCUMENTS_WRITE],
 
-  canAccessDataSources: () => [
-    PERMISSIONS.DATA_SOURCES_READ,
-    PERMISSIONS.DATA_SOURCES_WRITE,
-  ],
+  canAccessDataSources: () => [PERMISSIONS.DATA_SOURCES_READ, PERMISSIONS.DATA_SOURCES_WRITE],
 
   canAccessArtifacts: () => [
     PERMISSIONS.TENANT_ADMIN,
@@ -231,10 +217,7 @@ export const routeRules = {
     PERMISSIONS.TAGS_MANAGE,
   ],
 
-  canAccessSkills: () => [
-    PERMISSIONS.SKILLS_READ,
-    PERMISSIONS.SKILLS_WRITE,
-  ],
+  canAccessSkills: () => [PERMISSIONS.SKILLS_READ, PERMISSIONS.SKILLS_WRITE],
 
   canAccessAgents: () => [
     PERMISSIONS.AGENTS_READ,

@@ -22,49 +22,61 @@ import { useEffect, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    collectionFormDialog: {
-      createTitle: 'New Collection',
-      editTitle: 'Rename Collection',
-      createDescription: 'Organize documents into a collection for access control and retrieval.',
-      editDescription: 'Update the collection name or description.',
-      name: 'Name',
-      namePlaceholder: 'Engineering',
-      description: 'Description',
-      descriptionPlaceholder: 'Optional description',
-      nameRequired: 'Collection name is required',
-      nameTooLong: 'Name must be at most {{max}} characters',
-      descriptionTooLong: 'Description must be at most {{max}} characters',
-      charCount: '{{count}} / {{max}}',
-      cancel: 'Cancel',
-      create: 'Create',
-      save: 'Save',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      collectionFormDialog: {
+        createTitle: 'New Collection',
+        editTitle: 'Rename Collection',
+        createDescription: 'Organize documents into a collection for access control and retrieval.',
+        editDescription: 'Update the collection name or description.',
+        name: 'Name',
+        namePlaceholder: 'Engineering',
+        description: 'Description',
+        descriptionPlaceholder: 'Optional description',
+        nameRequired: 'Collection name is required',
+        nameTooLong: 'Name must be at most {{max}} characters',
+        descriptionTooLong: 'Description must be at most {{max}} characters',
+        charCount: '{{count}} / {{max}}',
+        cancel: 'Cancel',
+        create: 'Create',
+        save: 'Save',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    collectionFormDialog: {
-      createTitle: '新建集合',
-      editTitle: '编辑集合',
-      createDescription: '将文档组织到集合中，便于权限管理与检索。',
-      editDescription: '更新集合名称或描述。',
-      name: '名称',
-      namePlaceholder: '工程文档',
-      description: '描述',
-      descriptionPlaceholder: '可选描述',
-      nameRequired: '请输入集合名称',
-      nameTooLong: '名称最多 {{max}} 个字符',
-      descriptionTooLong: '描述最多 {{max}} 个字符',
-      charCount: '{{count}} / {{max}}',
-      cancel: '取消',
-      create: '创建',
-      save: '保存',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      collectionFormDialog: {
+        createTitle: '新建集合',
+        editTitle: '编辑集合',
+        createDescription: '将文档组织到集合中，便于权限管理与检索。',
+        editDescription: '更新集合名称或描述。',
+        name: '名称',
+        namePlaceholder: '工程文档',
+        description: '描述',
+        descriptionPlaceholder: '可选描述',
+        nameRequired: '请输入集合名称',
+        nameTooLong: '名称最多 {{max}} 个字符',
+        descriptionTooLong: '描述最多 {{max}} 个字符',
+        charCount: '{{count}} / {{max}}',
+        cancel: '取消',
+        create: '创建',
+        save: '保存',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 export interface CollectionFormValues {
   name: string

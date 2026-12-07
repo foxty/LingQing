@@ -104,9 +104,7 @@ def upgrade() -> None:
         )
         source_id = result.scalar_one()
         conn.execute(
-            sa.text(
-                "UPDATE auth_providers SET identity_source_id = :source_id WHERE id = :provider_id"
-            ),
+            sa.text("UPDATE auth_providers SET identity_source_id = :source_id WHERE id = :provider_id"),
             {"source_id": source_id, "provider_id": provider_id},
         )
 
@@ -170,9 +168,7 @@ def upgrade() -> None:
         else:
             source_id = source_row[0]
         conn.execute(
-            sa.text(
-                "UPDATE agent_ingress_endpoints SET identity_source_id = :source_id WHERE id = :endpoint_id"
-            ),
+            sa.text("UPDATE agent_ingress_endpoints SET identity_source_id = :source_id WHERE id = :endpoint_id"),
             {"source_id": source_id, "endpoint_id": endpoint_id},
         )
 

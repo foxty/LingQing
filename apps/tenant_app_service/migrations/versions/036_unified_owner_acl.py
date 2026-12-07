@@ -69,7 +69,9 @@ def upgrade() -> None:
         unique=False,
     )
     op.create_index("idx_dashboards_owner", "dashboards", ["tenant_id", "owner_id"], unique=False)
-    op.create_index("idx_reports_tenant_owner_created", "reports", ["tenant_id", "owner_id", "created_at"], unique=False)
+    op.create_index(
+        "idx_reports_tenant_owner_created", "reports", ["tenant_id", "owner_id", "created_at"], unique=False
+    )
     op.create_index("idx_live_apps_tenant_owner", "live_apps", ["tenant_id", "owner_id"], unique=False)
     op.create_index("idx_scheduled_tasks_tenant_owner", "scheduled_tasks", ["tenant_id", "owner_id"], unique=False)
     op.create_index(
@@ -99,8 +101,12 @@ def upgrade() -> None:
         sa.Column("principal_type", sa.String(length=20), nullable=False),
         sa.Column("principal_id", sa.String(length=128), nullable=False),
         sa.Column("status", sa.String(length=20), nullable=False, server_default="active"),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")
+        ),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("tenant_id", "principal_type", "principal_id", name="uq_acl_principal"),
@@ -122,15 +128,21 @@ def upgrade() -> None:
         sa.Column("inherit_from_type", sa.String(length=50), nullable=True),
         sa.Column("inherit_from_id", sa.Integer(), nullable=True),
         sa.Column("status", sa.String(length=20), nullable=False, server_default="active"),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")
+        ),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["owner_id"], ["users.id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("tenant_id", "resource_type", "resource_id", name="uq_resource_acl_resource"),
     )
     op.create_index("idx_resource_acl_owner", "resource_acl", ["tenant_id", "owner_id"], unique=False)
-    op.create_index("idx_resource_acl_resource", "resource_acl", ["tenant_id", "resource_type", "resource_id"], unique=False)
+    op.create_index(
+        "idx_resource_acl_resource", "resource_acl", ["tenant_id", "resource_type", "resource_id"], unique=False
+    )
 
     op.create_table(
         "acl_grants",
@@ -143,7 +155,9 @@ def upgrade() -> None:
         sa.Column("permission", sa.String(length=20), nullable=False),
         sa.Column("effect", sa.String(length=10), nullable=False, server_default="allow"),
         sa.Column("created_by", sa.Integer(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")
+        ),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["created_by"], ["users.id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("id"),
@@ -157,7 +171,9 @@ def upgrade() -> None:
             name="uq_acl_grant",
         ),
     )
-    op.create_index("idx_acl_grants_resource", "acl_grants", ["tenant_id", "resource_type", "resource_id"], unique=False)
+    op.create_index(
+        "idx_acl_grants_resource", "acl_grants", ["tenant_id", "resource_type", "resource_id"], unique=False
+    )
     op.create_index(
         "idx_acl_grants_principal",
         "acl_grants",

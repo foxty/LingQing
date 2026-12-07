@@ -33,7 +33,9 @@ export function useFileUpload(collectionId?: number) {
           fileName: file.name,
           progress: 0,
           status: 'error' as const,
-          error: i18n.t('components.csvUploadDialog.unsupportedType', { types: SUPPORTED_DOCUMENT_TYPES_DESCRIPTION }),
+          error: i18n.t('components.csvUploadDialog.unsupportedType', {
+            types: SUPPORTED_DOCUMENT_TYPES_DESCRIPTION,
+          }),
         }))
         setUploadProgress(errorItems)
 

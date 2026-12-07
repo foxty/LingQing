@@ -39,7 +39,9 @@ export function ConnectorPackCard({ pack, selected, disabled, onSelect }: Connec
         </div>
       </div>
       {pack.description ? (
-        <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">{pack.description}</p>
+        <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">
+          {pack.description}
+        </p>
       ) : null}
       <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
         {pack.auth_type} · {pack.credential_mode}

@@ -60,7 +60,10 @@ export function WorkspaceExplorerToolbar({
           breadcrumb.map((segment, index) => {
             const isLast = index === breadcrumb.length - 1
             return (
-              <span key={`${segment}-${index}`} className="inline-flex min-w-0 items-center gap-0.5">
+              <span
+                key={`${segment}-${index}`}
+                className="inline-flex min-w-0 items-center gap-0.5"
+              >
                 <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground/50" />
                 <button
                   type="button"
@@ -77,7 +80,9 @@ export function WorkspaceExplorerToolbar({
               </span>
             )
           })}
-        {truncated ? <span className="ml-1 text-muted-foreground">· {t('workspacePanel.truncated')}</span> : null}
+        {truncated ? (
+          <span className="ml-1 text-muted-foreground">· {t('workspacePanel.truncated')}</span>
+        ) : null}
       </nav>
     </div>
   )

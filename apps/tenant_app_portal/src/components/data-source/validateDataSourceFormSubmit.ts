@@ -33,18 +33,24 @@ const connectionFieldKeys = new Set<keyof DataSourceConnectionFieldErrors>([
 
 function applyZodIssuesToFieldErrors(
   issues: { path: (string | number)[]; message: string }[],
-  target: DataSourceConnectionFieldErrors,
+  target: DataSourceConnectionFieldErrors
 ) {
   for (const issue of issues) {
     const key = issue.path[0]
-    if (typeof key !== 'string' || !connectionFieldKeys.has(key as keyof DataSourceConnectionFieldErrors)) {
+    if (
+      typeof key !== 'string' ||
+      !connectionFieldKeys.has(key as keyof DataSourceConnectionFieldErrors)
+    ) {
       continue
     }
     target[key as keyof DataSourceConnectionFieldErrors] = issue.message
   }
 }
 
-function mergeSecretFieldError(existing: string | undefined, next: string | null): string | undefined {
+function mergeSecretFieldError(
+  existing: string | undefined,
+  next: string | null
+): string | undefined {
   if (!next) {
     return existing
   }
@@ -85,22 +91,22 @@ export async function validateDataSourceFormSubmit(options: {
         fieldErrors.metadataSyncPassword,
         validateSecretRequired(
           syncPasswordSecret,
-          'Sync access token is required for per-user Databricks sources.',
-        ),
+          'Sync access token is required for per-user Databricks sources.'
+        )
       )
       fieldErrors.metadataSyncPassword = mergeSecretFieldError(
         fieldErrors.metadataSyncPassword,
-        validateSecretWhenEditing(syncPasswordSecret, 'Enter a new sync token or keep saved'),
+        validateSecretWhenEditing(syncPasswordSecret, 'Enter a new sync token or keep saved')
       )
     } else if (data.type === 'databricks') {
       await databricksConnectionSchema.omit({ password: true }).parseAsync(formData)
       fieldErrors.password = mergeSecretFieldError(
         fieldErrors.password,
-        validateSecretRequired(sharedPasswordSecret, 'Access token is required'),
+        validateSecretRequired(sharedPasswordSecret, 'Access token is required')
       )
       fieldErrors.password = mergeSecretFieldError(
         fieldErrors.password,
-        validateSecretWhenEditing(sharedPasswordSecret, 'Enter a new access token or keep saved'),
+        validateSecretWhenEditing(sharedPasswordSecret, 'Enter a new access token or keep saved')
       )
     } else if (data.credentialMode === 'user') {
       await rdbmsUserTemplateConnectionSchema.parseAsync(formData)
@@ -108,12 +114,12 @@ export async function validateDataSourceFormSubmit(options: {
         fieldErrors.metadataSyncPassword,
         validateSecretRequired(
           syncPasswordSecret,
-          'Sync login password is required for per-user data sources.',
-        ),
+          'Sync login password is required for per-user data sources.'
+        )
       )
       fieldErrors.metadataSyncPassword = mergeSecretFieldError(
         fieldErrors.metadataSyncPassword,
-        validateSecretWhenEditing(syncPasswordSecret, 'Enter a new sync password or keep saved'),
+        validateSecretWhenEditing(syncPasswordSecret, 'Enter a new sync password or keep saved')
       )
       if (!data.metadataSyncUsername?.trim()) {
         fieldErrors.metadataSyncUsername =
@@ -123,16 +129,19 @@ export async function validateDataSourceFormSubmit(options: {
       await rdbmsConnectionSchema.omit({ password: true }).parseAsync(formData)
       fieldErrors.password = mergeSecretFieldError(
         fieldErrors.password,
-        validateSecretRequired(sharedPasswordSecret, 'Password is required'),
+        validateSecretRequired(sharedPasswordSecret, 'Password is required')
       )
       fieldErrors.password = mergeSecretFieldError(
         fieldErrors.password,
-        validateSecretWhenEditing(sharedPasswordSecret, 'Enter a new password or keep saved'),
+        validateSecretWhenEditing(sharedPasswordSecret, 'Enter a new password or keep saved')
       )
     }
   } catch (error: unknown) {
     if (error && typeof error === 'object' && 'errors' in error) {
-      applyZodIssuesToFieldErrors((error as { errors: { path: (string | number)[]; message: string }[] }).errors, fieldErrors)
+      applyZodIssuesToFieldErrors(
+        (error as { errors: { path: (string | number)[]; message: string }[] }).errors,
+        fieldErrors
+      )
     }
     return { ok: false, connectionFieldErrors: fieldErrors }
   }
@@ -150,13 +159,16 @@ export async function validateDataSourceFormSubmit(options: {
     if (!options.oauth2Config.clientId.trim()) {
       oauthErrors.oauthClientId = 'OAuth client ID is required'
     }
-    const clientSecretErr = validateSecretRequired(oauthClientSecret, 'OAuth client secret is required')
+    const clientSecretErr = validateSecretRequired(
+      oauthClientSecret,
+      'OAuth client secret is required'
+    )
     if (clientSecretErr) {
       oauthErrors.oauthClientSecret = clientSecretErr
     }
     const clientSecretEditErr = validateSecretWhenEditing(
       oauthClientSecret,
-      'Enter a new client secret or keep saved',
+      'Enter a new client secret or keep saved'
     )
     if (clientSecretEditErr) {
       oauthErrors.oauthClientSecret = clientSecretEditErr

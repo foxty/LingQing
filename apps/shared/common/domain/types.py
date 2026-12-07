@@ -49,6 +49,7 @@ def acl_tenant_principal_id(tenant_id: int) -> str:
     """Stable principal_id for org-wide ACL grants scoped to one tenant."""
     return str(tenant_id)
 
+
 ResourceType: TypeAlias = Literal[
     "document",
     "document_collection",

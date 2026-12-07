@@ -31,33 +31,46 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { Share2 } from 'lucide-react'
 
-i18n.addResourceBundle('en', 'translation', {
-  dashboard: {
-    newFilter: 'New Filter',
-    share: 'Share',
-    editMode: 'Edit Mode',
-    previewMode: 'Preview Mode',
-    switchToPreview: 'Preview',
-    switchToEdit: 'Edit',
-    loadFailed: 'Could not load this dashboard',
-    loadFailedHint: 'It may have been deleted, or you do not have access. Return to the dashboard list.',
-    backToDashboards: 'Back to dashboards',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    dashboard: {
+      newFilter: 'New Filter',
+      share: 'Share',
+      editMode: 'Edit Mode',
+      previewMode: 'Preview Mode',
+      switchToPreview: 'Preview',
+      switchToEdit: 'Edit',
+      loadFailed: 'Could not load this dashboard',
+      loadFailedHint:
+        'It may have been deleted, or you do not have access. Return to the dashboard list.',
+      backToDashboards: 'Back to dashboards',
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  dashboard: {
-    newFilter: '新建筛选器',
-    share: '分享',
-    editMode: '编辑模式',
-    previewMode: '预览模式',
-    switchToPreview: '切换预览',
-    switchToEdit: '编辑模式',
-    loadFailed: '无法加载此仪表盘',
-    loadFailedHint: '仪表盘可能已删除，或你没有访问权限。请返回仪表盘列表。',
-    backToDashboards: '返回仪表盘列表',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    dashboard: {
+      newFilter: '新建筛选器',
+      share: '分享',
+      editMode: '编辑模式',
+      previewMode: '预览模式',
+      switchToPreview: '切换预览',
+      switchToEdit: '编辑模式',
+      loadFailed: '无法加载此仪表盘',
+      loadFailedHint: '仪表盘可能已删除，或你没有访问权限。请返回仪表盘列表。',
+      backToDashboards: '返回仪表盘列表',
+    },
+  },
+  true,
+  true
+)
 
 /**
  * Clean Dashboard Embed Page - for iframe embedding

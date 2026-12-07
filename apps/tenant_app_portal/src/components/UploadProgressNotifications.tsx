@@ -2,25 +2,37 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    uploadProgress: {
-      success: 'Uploaded',
-      duplicate: 'Duplicate',
-      failed: 'Failed',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      uploadProgress: {
+        success: 'Uploaded',
+        duplicate: 'Duplicate',
+        failed: 'Failed',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    uploadProgress: {
-      success: '上传成功',
-      duplicate: '重复文件',
-      failed: '上传失败',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      uploadProgress: {
+        success: '上传成功',
+        duplicate: '重复文件',
+        failed: '上传失败',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import { Progress } from '@/components/ui/progress'
 import { AlertCircle, CheckCircle, Upload } from 'lucide-react'
 import type { UploadProgress } from '@/hooks/useFileUpload'

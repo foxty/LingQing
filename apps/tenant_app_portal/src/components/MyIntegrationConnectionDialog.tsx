@@ -45,8 +45,7 @@ i18n.addResourceBundle(
       titleApiConnector: '连接 API 凭证',
       descriptionDataSource: '填写用于查询此数据仓库的凭证。保存前会先测试连接。',
       descriptionApiConnector: '填写用于调用此 API 的凭证。保存前会先测试连接。',
-      connectorAuthUnsupported:
-        '此连接器不支持按用户凭证。请联系管理员使用支持的用户凭证模式。',
+      connectorAuthUnsupported: '此连接器不支持按用户凭证。请联系管理员使用支持的用户凭证模式。',
     },
   },
   true,

@@ -39,7 +39,9 @@ export default function ResetUserPasswordDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('settings.usersTab.resetPasswordDialog.title')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('settings.usersTab.resetPasswordDialog.description')}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {t('settings.usersTab.resetPasswordDialog.description')}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         {formError ? (
           <Alert variant="destructive">
@@ -47,8 +49,12 @@ export default function ResetUserPasswordDialog({
           </Alert>
         ) : null}
         <div className="space-y-2">
-          <Label htmlFor="reset-password">{t('settings.usersTab.resetPasswordDialog.newPassword')}</Label>
-          <p className="text-xs text-muted-foreground">{t('settings.usersTab.resetPasswordDialog.passwordRequirements')}</p>
+          <Label htmlFor="reset-password">
+            {t('settings.usersTab.resetPasswordDialog.newPassword')}
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            {t('settings.usersTab.resetPasswordDialog.passwordRequirements')}
+          </p>
           <Input
             id="reset-password"
             type="password"

@@ -43,63 +43,75 @@ import { Cable } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 
-i18n.addResourceBundle('en', 'translation', {
-  apiConnectors: {
-    title: 'API Connectors',
-    description: 'Manage and configure API connectors to expose external APIs',
-    searchPlaceholder: 'Search connectors...',
-    addButton: 'Add Connector',
-    installPack: 'Install Pack',
-    noConnectors: 'No connectors found',
-    noMatchingConnectors: 'No matching connectors found',
-    nameCol: 'Name',
-    ownerCol: 'Owner',
-    baseUrlCol: 'Base URL',
-    authCol: 'Auth Type',
-    schemaCol: 'Schema',
-    lastSyncCol: 'Last Synced',
-    share: 'Share',
-    manageTags: 'Manage tags',
-    editConnector: 'Edit connector',
-    deleteConnector: 'Delete connector',
-    deletedUser: 'Deleted User',
-    fetchError: 'Failed to fetch API connectors',
-    confirmDelete: 'Are you sure you want to delete "{{name}}"?',
-    deleteSuccess: 'API connector deleted successfully',
-    deleteFailed: 'Failed to delete API connector',
-    packUpdateBadge: 'Pack update',
-    packUpdateBadgeAction: 'Apply connector pack update',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    apiConnectors: {
+      title: 'API Connectors',
+      description: 'Manage and configure API connectors to expose external APIs',
+      searchPlaceholder: 'Search connectors...',
+      addButton: 'Add Connector',
+      installPack: 'Install Pack',
+      noConnectors: 'No connectors found',
+      noMatchingConnectors: 'No matching connectors found',
+      nameCol: 'Name',
+      ownerCol: 'Owner',
+      baseUrlCol: 'Base URL',
+      authCol: 'Auth Type',
+      schemaCol: 'Schema',
+      lastSyncCol: 'Last Synced',
+      share: 'Share',
+      manageTags: 'Manage tags',
+      editConnector: 'Edit connector',
+      deleteConnector: 'Delete connector',
+      deletedUser: 'Deleted User',
+      fetchError: 'Failed to fetch API connectors',
+      confirmDelete: 'Are you sure you want to delete "{{name}}"?',
+      deleteSuccess: 'API connector deleted successfully',
+      deleteFailed: 'Failed to delete API connector',
+      packUpdateBadge: 'Pack update',
+      packUpdateBadgeAction: 'Apply connector pack update',
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  apiConnectors: {
-    title: 'API连接器',
-    description: '管理和配置API连接器以暴露外部API',
-    searchPlaceholder: '搜索连接器...',
-    addButton: '添加连接器',
-    installPack: '安装模板',
-    noConnectors: '暂无连接器',
-    noMatchingConnectors: '未找到匹配的连接器',
-    nameCol: '名称',
-    ownerCol: '所有者',
-    baseUrlCol: '基础URL',
-    authCol: '认证类型',
-    schemaCol: '模式',
-    lastSyncCol: '最后同步',
-    share: '分享',
-    manageTags: '管理标签',
-    editConnector: '编辑连接器',
-    deleteConnector: '删除连接器',
-    deletedUser: '已删除用户',
-    fetchError: '获取API连接器失败',
-    confirmDelete: '确定要删除"{{name}}"吗？',
-    deleteSuccess: 'API连接器删除成功',
-    deleteFailed: '删除API连接器失败',
-    packUpdateBadge: '模板有更新',
-    packUpdateBadgeAction: '应用连接器模板更新',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    apiConnectors: {
+      title: 'API连接器',
+      description: '管理和配置API连接器以暴露外部API',
+      searchPlaceholder: '搜索连接器...',
+      addButton: '添加连接器',
+      installPack: '安装模板',
+      noConnectors: '暂无连接器',
+      noMatchingConnectors: '未找到匹配的连接器',
+      nameCol: '名称',
+      ownerCol: '所有者',
+      baseUrlCol: '基础URL',
+      authCol: '认证类型',
+      schemaCol: '模式',
+      lastSyncCol: '最后同步',
+      share: '分享',
+      manageTags: '管理标签',
+      editConnector: '编辑连接器',
+      deleteConnector: '删除连接器',
+      deletedUser: '已删除用户',
+      fetchError: '获取API连接器失败',
+      confirmDelete: '确定要删除"{{name}}"吗？',
+      deleteSuccess: 'API连接器删除成功',
+      deleteFailed: '删除API连接器失败',
+      packUpdateBadge: '模板有更新',
+      packUpdateBadgeAction: '应用连接器模板更新',
+    },
+  },
+  true,
+  true
+)
 
 export default function ApiConnectorsPage() {
   const { t } = useTranslation()
@@ -134,8 +146,11 @@ export default function ApiConnectorsPage() {
   const [connectDialogOpen, setConnectDialogOpen] = useState(false)
   const [connectConnector, setConnectConnector] = useState<ApiConnector | null>(null)
   const deleteConfirm = useConfirmation<ApiConnector>()
-  const { tagKeys, tagsMap: connectorTagsMap, setTagsForResource: setConnectorTags } =
-    useResourceListTags(TAG_RESOURCE_TYPES.API_CONNECTOR, connectors, canReadTags)
+  const {
+    tagKeys,
+    tagsMap: connectorTagsMap,
+    setTagsForResource: setConnectorTags,
+  } = useResourceListTags(TAG_RESOURCE_TYPES.API_CONNECTOR, connectors, canReadTags)
 
   const CONNECTORS_PAGE_SIZE = 10
   const [currentPage, setCurrentPage] = useState(1)
@@ -162,7 +177,7 @@ export default function ApiConnectorsPage() {
       }
       void fetchConnectors(currentPage, CONNECTORS_PAGE_SIZE, searchParam).catch(() => undefined)
     },
-    [CONNECTORS_PAGE_SIZE, currentPage, fetchConnectors, searchParam],
+    [CONNECTORS_PAGE_SIZE, currentPage, fetchConnectors, searchParam]
   )
   useIntegrationOAuthCompleteListener(onOAuthComplete)
 
@@ -255,7 +270,9 @@ export default function ApiConnectorsPage() {
         ) : connectors.length === 0 ? (
           <div className="text-center py-12 border rounded-lg bg-card">
             <Cable className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-50" />
-            <p className="text-sm text-muted-foreground">{t('apiConnectors.noMatchingConnectors')}</p>
+            <p className="text-sm text-muted-foreground">
+              {t('apiConnectors.noMatchingConnectors')}
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -266,7 +283,9 @@ export default function ApiConnectorsPage() {
                     <TableHead className="h-10">{t('apiConnectors.nameCol')}</TableHead>
                     <TableHead className="h-10 w-32">{t('apiConnectors.ownerCol')}</TableHead>
                     <TableHead className="h-10">{t('apiConnectors.baseUrlCol')}</TableHead>
-                    <TableHead className="h-10 w-[8.5rem]">{t('integrationCredentials.columnTitle')}</TableHead>
+                    <TableHead className="h-10 w-[8.5rem]">
+                      {t('integrationCredentials.columnTitle')}
+                    </TableHead>
                     <TableHead className="h-10 w-28">{t('apiConnectors.authCol')}</TableHead>
                     <TableHead className="h-10 w-36">{t('apiConnectors.schemaCol')}</TableHead>
                     <TableHead className="h-10 w-40">{t('apiConnectors.lastSyncCol')}</TableHead>
@@ -310,19 +329,27 @@ export default function ApiConnectorsPage() {
                             ) : null}
                           </div>
                           {canReadTags && (connectorTagsMap[connector.id]?.length || 0) > 0 && (
-                            <TagChips tags={connectorTagsMap[connector.id]} tagKeys={tagKeys} compact />
+                            <TagChips
+                              tags={connectorTagsMap[connector.id]}
+                              tagKeys={tagKeys}
+                              compact
+                            />
                           )}
                         </div>
                       </TableCell>
                       <TableCell className="py-2.5">
-                        <span className="text-sm">{connector.owner_name || t('apiConnectors.deletedUser')}</span>
+                        <span className="text-sm">
+                          {connector.owner_name || t('apiConnectors.deletedUser')}
+                        </span>
                       </TableCell>
                       <TableCell className="py-2.5 font-mono text-xs">
                         {connector.base_url}
                       </TableCell>
                       <TableCell className="py-2.5">
                         <IntegrationCredentialsCell
-                          credentialMode={(connector.credential_mode ?? 'shared') as 'shared' | 'user'}
+                          credentialMode={
+                            (connector.credential_mode ?? 'shared') as 'shared' | 'user'
+                          }
                           userConnectionStatus={connector.user_connection_status ?? 'not_connected'}
                         />
                       </TableCell>
@@ -409,7 +436,9 @@ export default function ApiConnectorsPage() {
         open={packDialogOpen}
         onOpenChange={setPackDialogOpen}
         onInstallSuccess={() => {
-          void fetchConnectors(currentPage, CONNECTORS_PAGE_SIZE, searchParam).catch(() => undefined)
+          void fetchConnectors(currentPage, CONNECTORS_PAGE_SIZE, searchParam).catch(
+            () => undefined
+          )
         }}
         onOpenConnector={(connector) => openConnectorManagement(connector.id)}
       />

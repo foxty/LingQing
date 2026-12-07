@@ -2,45 +2,57 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { useMemo } from 'react'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    dataSourceEditor: {
-      selectDataSource: 'Select Data Source',
-      readOnlySelect: 'Read-only SELECT queries only',
-      validating: 'Validating...',
-      validateSql: 'Validate & Preview',
-      availableFilterVars: 'Available Filter Variables',
-      filterVarHint: 'Usage in SQL: {{helper}}',
-      filterVarDesc: 'Use these variables in your SQL query to make it filter-aware',
-      queryPreview: 'Query Preview',
-      loadingPreview: 'Loading preview...',
-      previewFailed: 'Failed to preview query',
-      fields: 'Fields',
-      dataSample: 'Data Sample ({{count}} rows)',
-      noData: 'No data returned',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      dataSourceEditor: {
+        selectDataSource: 'Select Data Source',
+        readOnlySelect: 'Read-only SELECT queries only',
+        validating: 'Validating...',
+        validateSql: 'Validate & Preview',
+        availableFilterVars: 'Available Filter Variables',
+        filterVarHint: 'Usage in SQL: {{helper}}',
+        filterVarDesc: 'Use these variables in your SQL query to make it filter-aware',
+        queryPreview: 'Query Preview',
+        loadingPreview: 'Loading preview...',
+        previewFailed: 'Failed to preview query',
+        fields: 'Fields',
+        dataSample: 'Data Sample ({{count}} rows)',
+        noData: 'No data returned',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    dataSourceEditor: {
-      selectDataSource: '选择数据源',
-      readOnlySelect: '仅支持只读 SELECT 查询',
-      validating: '验证中...',
-      validateSql: '验证并预览',
-      availableFilterVars: '可用筛选变量',
-      filterVarHint: 'SQL 中的用法: {{helper}}',
-      filterVarDesc: '在 SQL 查询中使用这些变量以实现筛选感知',
-      queryPreview: '查询预览',
-      loadingPreview: '加载预览中...',
-      previewFailed: '预览查询失败',
-      fields: '字段',
-      dataSample: '数据样本（{{count}} 行）',
-      noData: '无返回数据',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      dataSourceEditor: {
+        selectDataSource: '选择数据源',
+        readOnlySelect: '仅支持只读 SELECT 查询',
+        validating: '验证中...',
+        validateSql: '验证并预览',
+        availableFilterVars: '可用筛选变量',
+        filterVarHint: 'SQL 中的用法: {{helper}}',
+        filterVarDesc: '在 SQL 查询中使用这些变量以实现筛选感知',
+        queryPreview: '查询预览',
+        loadingPreview: '加载预览中...',
+        previewFailed: '预览查询失败',
+        fields: '字段',
+        dataSample: '数据样本（{{count}} 行）',
+        noData: '无返回数据',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import CodeMirror from '@uiw/react-codemirror'
 import { sql } from '@codemirror/lang-sql'
 import type { DashboardFilter, DashboardWidget, QueryPreviewResult } from '@/lib/dashboardApi'
@@ -84,7 +96,9 @@ export default function DataSourceEditor({
   const previewErrorMessage = useMemo(() => {
     if (!previewError) return null
     return (
-      previewError?.response.data.detail || previewError?.response.data.message || t('components.dataSourceEditor.previewFailed')
+      previewError?.response.data.detail ||
+      previewError?.response.data.message ||
+      t('components.dataSourceEditor.previewFailed')
     )
   }, [previewError])
 
@@ -118,7 +132,9 @@ export default function DataSourceEditor({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="datasource-select">{t('components.dataSourceEditor.selectDataSource')}</Label>
+        <Label htmlFor="datasource-select">
+          {t('components.dataSourceEditor.selectDataSource')}
+        </Label>
         <Select
           value={widget.dataSourceId?.toString() ?? ''}
           onValueChange={(value) => onFieldChange('dataSourceId', Number(value))}
@@ -161,7 +177,9 @@ export default function DataSourceEditor({
             onClick={onVerify}
             disabled={!widget.query || !widget.dataSourceId || isPreviewLoading}
           >
-            {isPreviewLoading ? t('components.dataSourceEditor.validating') : t('components.dataSourceEditor.validateSql')}
+            {isPreviewLoading
+              ? t('components.dataSourceEditor.validating')
+              : t('components.dataSourceEditor.validateSql')}
           </Button>
         </div>
       </div>
@@ -180,7 +198,11 @@ export default function DataSourceEditor({
                     </span>
                   ))}
                 </div>
-                {filter.helper && <div className="mt-2 text-xs">{t('components.dataSourceEditor.filterVarHint', { helper: filter.helper })}</div>}
+                {filter.helper && (
+                  <div className="mt-2 text-xs">
+                    {t('components.dataSourceEditor.filterVarHint', { helper: filter.helper })}
+                  </div>
+                )}
               </div>
             ))}
             <div className="text-xs">{t('components.dataSourceEditor.filterVarDesc')}</div>
@@ -191,7 +213,11 @@ export default function DataSourceEditor({
       {widget.query && (
         <div className="space-y-2">
           <Label>{t('components.dataSourceEditor.queryPreview')}</Label>
-          {isPreviewLoading && <div className="text-xs text-muted-foreground">{t('components.dataSourceEditor.loadingPreview')}</div>}
+          {isPreviewLoading && (
+            <div className="text-xs text-muted-foreground">
+              {t('components.dataSourceEditor.loadingPreview')}
+            </div>
+          )}
           {previewErrorMessage && (
             <div className="text-xs text-destructive whitespace-pre-wrap">
               {previewErrorMessage}
@@ -240,7 +266,9 @@ export default function DataSourceEditor({
             </div>
           )}
           {preview && preview.rows.length === 0 && !isPreviewLoading && (
-            <div className="text-xs text-muted-foreground">{t('components.dataSourceEditor.noData')}</div>
+            <div className="text-xs text-muted-foreground">
+              {t('components.dataSourceEditor.noData')}
+            </div>
           )}
         </div>
       )}

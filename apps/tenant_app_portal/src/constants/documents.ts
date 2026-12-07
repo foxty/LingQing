@@ -36,4 +36,3 @@ export function isValidFileType(filename: string): boolean {
 export function getFileExtension(filename: string): string | null {
   return filename.toLowerCase().match(/\.[^.]+$/)?.[0] || null
 }
-

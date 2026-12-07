@@ -5,7 +5,7 @@ import {
 } from '@/lib/integrationOAuthEvents'
 
 export function useIntegrationOAuthCompleteListener(
-  onComplete: (detail: IntegrationOAuthCompleteDetail) => void,
+  onComplete: (detail: IntegrationOAuthCompleteDetail) => void
 ): void {
   useEffect(() => {
     const handler = (event: Event) => {

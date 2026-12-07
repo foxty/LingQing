@@ -13,7 +13,7 @@ import {
   resumeScheduledTask,
   runScheduledTask,
   type LogStream,
-  type ScheduledTask
+  type ScheduledTask,
 } from '@/lib/scheduledTasksApi'
 
 export function useScheduledTasks(taskStatus?: string) {
@@ -36,7 +36,11 @@ export function useScheduledTaskDetail(taskId: number | null) {
   })
 }
 
-export function useScheduledTaskRuns(taskId: number | null, page: number = 1, pageSize: number = 20) {
+export function useScheduledTaskRuns(
+  taskId: number | null,
+  page: number = 1,
+  pageSize: number = 20
+) {
   return useQuery({
     queryKey: ['scheduled-task-runs', taskId, page, pageSize],
     queryFn: () => {
@@ -49,7 +53,10 @@ export function useScheduledTaskRuns(taskId: number | null, page: number = 1, pa
   })
 }
 
-function invalidateScheduledTaskQueries(queryClient: ReturnType<typeof useQueryClient>, taskId?: number) {
+function invalidateScheduledTaskQueries(
+  queryClient: ReturnType<typeof useQueryClient>,
+  taskId?: number
+) {
   queryClient.invalidateQueries({ queryKey: ['scheduled-tasks'] })
   if (taskId) {
     queryClient.invalidateQueries({ queryKey: ['scheduled-task-detail', taskId] })

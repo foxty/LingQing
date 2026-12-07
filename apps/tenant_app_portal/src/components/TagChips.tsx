@@ -6,25 +6,37 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils'
 import type { TagKeyDTO, TagValueDTO } from '@/lib/tagsApi'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    tagChips: {
-      valueLabel: '{{key}}: {{value}}',
-      moreTags: '+{{count}}',
-      allTags: 'All tags',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      tagChips: {
+        valueLabel: '{{key}}: {{value}}',
+        moreTags: '+{{count}}',
+        allTags: 'All tags',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    tagChips: {
-      valueLabel: '{{key}}: {{value}}',
-      moreTags: '+{{count}}',
-      allTags: '全部标签',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      tagChips: {
+        valueLabel: '{{key}}: {{value}}',
+        moreTags: '+{{count}}',
+        allTags: '全部标签',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 interface TagChipsProps {
   tags: TagValueDTO[]
@@ -120,7 +132,10 @@ export default function TagChips({
                   value={tag.value}
                   color={tag.color}
                   maxWidthClass="max-w-[240px]"
-                  title={t('components.tagChips.valueLabel', { key: tag.keyName, value: tag.value })}
+                  title={t('components.tagChips.valueLabel', {
+                    key: tag.keyName,
+                    value: tag.value,
+                  })}
                 />
               ))}
             </div>

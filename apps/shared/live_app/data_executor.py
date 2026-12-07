@@ -220,11 +220,7 @@ class LiveAppDataExecutor:
                 params[param_name] = _coerce_value(val, col_types.get(col, ""))
                 where_clauses.append(f'"{col}" = :{param_name}')
 
-            sql = (
-                f'UPDATE "{schema}"."{table}" '
-                f'SET {", ".join(set_clauses)} '
-                f'WHERE {" AND ".join(where_clauses)}'
-            )
+            sql = f'UPDATE "{schema}"."{table}" SET {", ".join(set_clauses)} WHERE {" AND ".join(where_clauses)}'
             return await db_manager.execute(sql, params=params)
 
     async def update_by_id(
@@ -251,11 +247,7 @@ class LiveAppDataExecutor:
                 params[param_name] = _coerce_value(val, col_types.get(col, ""))
                 set_clauses.append(f'"{col}" = :{param_name}')
 
-            sql = (
-                f'UPDATE "{schema}"."{table}" '
-                f'SET {", ".join(set_clauses)} '
-                f'WHERE "id" = :pk_id'
-            )
+            sql = f'UPDATE "{schema}"."{table}" SET {", ".join(set_clauses)} WHERE "id" = :pk_id'
             return await db_manager.execute(sql, params=params)
 
     async def delete_by_id(

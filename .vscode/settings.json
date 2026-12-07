@@ -1,55 +1,22 @@
 {
-  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
-  "terminal.integrated.env.osx": {
-    "PYTHONPATH": "${workspaceFolder}/apps"
-  },
-  "terminal.integrated.env.linux": {
-    "PYTHONPATH": "${workspaceFolder}/apps"
-  },
-  "terminal.integrated.env.windows": {
-    "PYTHONPATH": "${workspaceFolder}/apps"
-  },
-  "python.autoComplete.extraPaths": ["${workspaceFolder}/apps"],
-  "cSpell.words": [
-    "abac",
-    "ainvoke",
-    "astream",
-    "checkpointer",
-    "deepseek",
-    "FAISS",
-    "HITL",
-    "kwargs",
-    "Langfuse",
-    "lingqing",
-    "Qing",
-    "RDBMS",
-    "SILICONFLOW",
-    "unprovision",
-    "unsummarized",
-    "vectordb",
-    "vectorstore",
-    "vectorstores"
-  ],
-  "python.testing.pytestArgs": [
-    "tests"
-  ],
-  "python.testing.unittestEnabled": false,
-  "python.testing.pytestEnabled": true,
   "[python]": {
     "editor.defaultFormatter": "charliermarsh.ruff",
     "editor.formatOnSave": true,
     "editor.codeActionsOnSave": {
-      "source.fixAll.ruff": "always"
+      "source.fixAll.ruff": "explicit",
+      "source.organizeImports.ruff": "explicit"
     }
   },
-  "ruff.path": ["${workspaceFolder}/.venv/bin/ruff"],
-  "ruff.interpreter": ["${workspaceFolder}/.venv/bin/python"],
-  "[sql]": {
-    "editor.formatOnSave": false,
-    "editor.formatOnType": false
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
   },
-  "chat.tools.terminal.autoApprove": {
-    "npx nx": true,
-    "uv": true
-  }
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true
+  },
+  "ruff.configurationPreference": "filesystemFirst",
+  "ruff.importStrategy": "fromEnvironment",
+  "ruff.path": ["${workspaceFolder}/.venv/bin/ruff"],
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python"
 }

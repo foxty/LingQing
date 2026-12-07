@@ -1,11 +1,7 @@
 import { AGENT_RUN_STATUS } from '@/lib/agentRunStatus'
 import { HitlPayload, Message, SessionMetrics } from '@/types'
 import i18n from '@/i18n/config'
-import {
-  isHitlApprovalOpen,
-  resolveHitlToolStatus,
-  type HitlStatusMap,
-} from '@/lib/hitlStatus'
+import { isHitlApprovalOpen, resolveHitlToolStatus, type HitlStatusMap } from '@/lib/hitlStatus'
 import { isToolResultFailed, isToolResultSkipped } from '@/lib/toolCallStatus'
 
 export type ToolCallProgressStatus = 'running' | 'completed' | 'hitl_pending'
@@ -97,11 +93,7 @@ function promotedMainTimelineRunIds(messages: Message[]): Set<string> {
   return ids
 }
 
-function humanTurnWasCancelled(
-  message: Message,
-  messages: Message[],
-  humanIndex: number
-): boolean {
+function humanTurnWasCancelled(message: Message, messages: Message[], humanIndex: number): boolean {
   if (turnHasAiBeforeNextHuman(messages, humanIndex)) {
     return false
   }
@@ -110,9 +102,7 @@ function humanTurnWasCancelled(
   if (!runs?.length) {
     return false
   }
-  return runs.some(
-    (run) => run.status === AGENT_RUN_STATUS.CANCELLED && !promoted.has(run.run_id)
-  )
+  return runs.some((run) => run.status === AGENT_RUN_STATUS.CANCELLED && !promoted.has(run.run_id))
 }
 
 function turnHasAiBeforeNextHuman(messages: Message[], startIndex: number): boolean {
@@ -128,9 +118,7 @@ function turnHasAiBeforeNextHuman(messages: Message[], startIndex: number): bool
 }
 
 function buildCancelledPlaceholderAi(human: Message): Message {
-  const cancelledRun = human.trigger_runs?.find(
-    (run) => run.status === AGENT_RUN_STATUS.CANCELLED
-  )
+  const cancelledRun = human.trigger_runs?.find((run) => run.status === AGENT_RUN_STATUS.CANCELLED)
   return {
     role: 'ai',
     content: '',
@@ -143,10 +131,7 @@ function buildCancelledPlaceholderAi(human: Message): Message {
   }
 }
 
-function applyHitlStatusMap(
-  processItems: TurnProcessItem[],
-  hitlStatusMap?: HitlStatusMap
-): void {
+function applyHitlStatusMap(processItems: TurnProcessItem[], hitlStatusMap?: HitlStatusMap): void {
   if (!hitlStatusMap) {
     return
   }
@@ -224,7 +209,8 @@ function buildTurn(
     const normalizedHitl: HitlPayload | undefined = rawHitl?.proposal_id
       ? {
           ...rawHitl,
-          tool_name: rawHitl.tool_name || aiMsg.additional_kwargs?.tool_name || aiMsg.tool_calls?.[0]?.name,
+          tool_name:
+            rawHitl.tool_name || aiMsg.additional_kwargs?.tool_name || aiMsg.tool_calls?.[0]?.name,
         }
       : undefined
     const hasHitl = !!normalizedHitl?.proposal_id
@@ -415,9 +401,7 @@ function buildTurn(
     .find((toolCall) => toolCall.id)?.id
 
   return {
-    id:
-      sessionId ||
-      `turn-${timestamp ?? firstToolCallId ?? finalMessage.content.slice(0, 32)}`,
+    id: sessionId || `turn-${timestamp ?? firstToolCallId ?? finalMessage.content.slice(0, 32)}`,
     sessionId,
     finalMessage,
     metrics,

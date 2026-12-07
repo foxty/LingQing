@@ -93,7 +93,8 @@ i18n.addResourceBundle(
       confirmDisconnectFolderDesc:
         '将解除 Drive 文件夹与此集合的绑定。已导入文档会保留，之后可重新选择文件夹。',
       confirmDisconnectAccount: '断开 Google 账号？',
-      confirmDisconnectAccountDesc: '使用此账号的文件夹同步将停止。已导入的文档会保留在各自集合中。',
+      confirmDisconnectAccountDesc:
+        '使用此账号的文件夹同步将停止。已导入的文档会保留在各自集合中。',
       lastSynced: '上次同步 {{time}}',
       neverSynced: '尚未同步',
       resumeSuccess: '已恢复文件夹同步',

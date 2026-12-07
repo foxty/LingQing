@@ -69,4 +69,3 @@ class TenantAwareService(ABC):
                 f"Access denied: entity belongs to tenant {entity_tenant_id}, "
                 f"current context is tenant {self.tenant_id}"
             )
-

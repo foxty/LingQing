@@ -236,9 +236,7 @@ class ChatTurnPrepareCompleteMixin:
                     session_id,
                 )
 
-                effective_thread_id = request.thread_id or create_thread_id(
-                    current_user.id, self.tenant_id, agent_id
-                )
+                effective_thread_id = request.thread_id or create_thread_id(current_user.id, self.tenant_id, agent_id)
 
                 return ChatResponse(
                     response=Message(

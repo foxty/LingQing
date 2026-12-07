@@ -632,4 +632,3 @@ class DashboardFilterOptionsResponse(BaseModel):
     options: list[DashboardFilterOptionResponse]
     has_error: bool = Field(default=False, description="Whether option query failed")
     error_message: str | None = Field(default=None, description="Option query error message")
-

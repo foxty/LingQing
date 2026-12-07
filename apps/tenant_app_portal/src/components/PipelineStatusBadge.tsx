@@ -84,7 +84,9 @@ export default function PipelineStatusBadge({
         <div className="font-medium">{title}</div>
         <div className="text-xs text-muted-foreground">{label}</div>
         {timestamp ? (
-          <div className="text-xs tabular-nums text-muted-foreground">{formatUserDateTime(timestamp)}</div>
+          <div className="text-xs tabular-nums text-muted-foreground">
+            {formatUserDateTime(timestamp)}
+          </div>
         ) : null}
         {error ? <div className="text-xs text-destructive break-words">{error}</div> : null}
       </PopoverContent>

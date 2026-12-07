@@ -39,7 +39,9 @@ export async function listDocumentCollections(
   query?: string
 ): Promise<DocumentCollectionListResponse> {
   const params = { page, page_size: pageSize, ...(query ? { query } : {}) }
-  const response = await api.get<DocumentCollectionListResponse>('/document-collections', { params })
+  const response = await api.get<DocumentCollectionListResponse>('/document-collections', {
+    params,
+  })
   return response.data
 }
 
@@ -59,7 +61,10 @@ export async function updateDocumentCollection(
   collectionId: number,
   payload: DocumentCollectionUpdate
 ): Promise<DocumentCollection> {
-  const response = await api.put<DocumentCollection>(`/document-collections/${collectionId}`, payload)
+  const response = await api.put<DocumentCollection>(
+    `/document-collections/${collectionId}`,
+    payload
+  )
   return response.data
 }
 

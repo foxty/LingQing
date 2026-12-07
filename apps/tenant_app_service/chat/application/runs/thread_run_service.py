@@ -382,9 +382,7 @@ class ThreadRunService:
         run = runs[0] if runs else None
 
         pending_hitl = None
-        pending_row = await HitlApprovalRepository(self.db).get_latest_pending_by_thread(
-            self.tenant_id, thread_id
-        )
+        pending_row = await HitlApprovalRepository(self.db).get_latest_pending_by_thread(self.tenant_id, thread_id)
         if pending_row:
             pending_hitl = PendingHitlInfo(
                 proposal_id=pending_row.proposal_id,

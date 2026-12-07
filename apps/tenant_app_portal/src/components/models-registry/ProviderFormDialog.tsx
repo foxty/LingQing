@@ -149,14 +149,18 @@ export default function ProviderFormDialog({
             <Label>{t(modelsRegistryKey('displayName'))}</Label>
             <Input
               value={form.display_name}
-              onChange={(event) => setForm((current) => ({ ...current, display_name: event.target.value }))}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, display_name: event.target.value }))
+              }
             />
           </div>
           <div className="space-y-2">
             <Label>{t(modelsRegistryKey('apiBase'))}</Label>
             <Input
               value={form.api_base}
-              onChange={(event) => setForm((current) => ({ ...current, api_base: event.target.value }))}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, api_base: event.target.value }))
+              }
             />
           </div>
           <div className="space-y-2">
@@ -167,14 +171,18 @@ export default function ProviderFormDialog({
                 setForm((current) => ({ ...current, embedding_api_base: event.target.value }))
               }
             />
-            <p className="text-xs text-muted-foreground">{t(modelsRegistryKey('embeddingApiBaseHint'))}</p>
+            <p className="text-xs text-muted-foreground">
+              {t(modelsRegistryKey('embeddingApiBaseHint'))}
+            </p>
           </div>
           <div className="space-y-2">
             <Label>{t(modelsRegistryKey('apiKey'))}</Label>
             <Input
               type="password"
               value={form.api_key}
-              onChange={(event) => setForm((current) => ({ ...current, api_key: event.target.value }))}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, api_key: event.target.value }))
+              }
               placeholder={
                 editingProvider
                   ? t(modelsRegistryKey('currentKey'), { key: editingProvider.api_key_masked })
@@ -184,7 +192,9 @@ export default function ProviderFormDialog({
               }
             />
             {isLocalPreset && !editingProvider ? (
-              <p className="text-xs text-muted-foreground">{t(modelsRegistryKey('apiKeyLocalHint'))}</p>
+              <p className="text-xs text-muted-foreground">
+                {t(modelsRegistryKey('apiKeyLocalHint'))}
+              </p>
             ) : null}
           </div>
         </div>

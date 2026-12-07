@@ -14,35 +14,48 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { Calendar, Copy, Share2 } from 'lucide-react'
 
-i18n.addResourceBundle('en', 'translation', {
-  report: {
-    contentCopied: 'Content copied to clipboard',
-    copyFailed: 'Failed to copy content',
-    notFound: 'Report not found',
-    author: 'By {{name}}',
-    sourceSession: 'Source session',
-    share: 'Share',
-    copy: 'Copy',
-    loadFailed: 'Could not load this report',
-    loadFailedHint: 'It may have been deleted, or you do not have access. Return to the report list.',
-    backToReports: 'Back to reports',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    report: {
+      contentCopied: 'Content copied to clipboard',
+      copyFailed: 'Failed to copy content',
+      notFound: 'Report not found',
+      author: 'By {{name}}',
+      sourceSession: 'Source session',
+      share: 'Share',
+      copy: 'Copy',
+      loadFailed: 'Could not load this report',
+      loadFailedHint:
+        'It may have been deleted, or you do not have access. Return to the report list.',
+      backToReports: 'Back to reports',
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  report: {
-    contentCopied: '内容已复制到剪贴板',
-    copyFailed: '复制内容失败',
-    notFound: '未找到报告',
-    author: '作者：{{name}}',
-    sourceSession: '来源会话',
-    share: '分享',
-    copy: '复制',
-    loadFailed: '无法加载此报告',
-    loadFailedHint: '报告可能已删除，或你没有访问权限。请返回报告列表。',
-    backToReports: '返回报告列表',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    report: {
+      contentCopied: '内容已复制到剪贴板',
+      copyFailed: '复制内容失败',
+      notFound: '未找到报告',
+      author: '作者：{{name}}',
+      sourceSession: '来源会话',
+      share: '分享',
+      copy: '复制',
+      loadFailed: '无法加载此报告',
+      loadFailedHint: '报告可能已删除，或你没有访问权限。请返回报告列表。',
+      backToReports: '返回报告列表',
+    },
+  },
+  true,
+  true
+)
 import MarkdownDocument from '@/components/markdown/MarkdownDocument'
 import { isValidElement, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -188,7 +201,13 @@ function renderReportContent(
     default: {
       const markdown = stripLeadingMarkdownTitle(preprocessMarkdown(content), pageTitle)
       const components = createMarkdownComponents(pageTitle)
-      return <MarkdownDocument content={markdown} components={components} className="prose-pre:overflow-x-auto" />
+      return (
+        <MarkdownDocument
+          content={markdown}
+          components={components}
+          className="prose-pre:overflow-x-auto"
+        />
+      )
     }
   }
 }
@@ -274,7 +293,9 @@ export default function ReportPage() {
       <article className="w-full">
         <header className="mb-8 flex items-start justify-between gap-4">
           <div className="min-w-0 space-y-2">
-            <h1 className="document-title text-[32px] font-semibold tracking-tight">{report.title}</h1>
+            <h1 className="document-title text-[32px] font-semibold tracking-tight">
+              {report.title}
+            </h1>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5" />
@@ -309,7 +330,13 @@ export default function ReportPage() {
             </div>
           )}
         </header>
-        {renderReportContent(report.content, report.format, report.title, report.id, reportMetadata)}
+        {renderReportContent(
+          report.content,
+          report.format,
+          report.title,
+          report.id,
+          reportMetadata
+        )}
       </article>
 
       <ResourceAclShareDialog

@@ -7,8 +7,7 @@ _HINT_CONNECTOR_GUIDANCE = (
     "load connector detail once per connector before the first API call on that connector."
 )
 _HINT_OPERATION_SCHEMA = (
-    "Confirm path, query, header, and body parameters from the operation schema "
-    "for this hit before invoking the API."
+    "Confirm path, query, header, and body parameters from the operation schema for this hit before invoking the API."
 )
 _HINT_CLIENT_ERROR_RETRY = (
     "Client error: verify the operation schema and parameter shapes before retrying; "

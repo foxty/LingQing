@@ -2,13 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import AgentSettingsForm, { emptyAgentConfig } from '@/components/agents/AgentSettingsForm'
 import { Button } from '@/components/ui/button'
-import {
-  Sheet,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useCreateAgent } from '@/hooks/useAgents'
 import { useAgentFormOptions } from '@/hooks/useAgentFormOptions'
 import { getApiErrorMessage } from '@/lib/api'

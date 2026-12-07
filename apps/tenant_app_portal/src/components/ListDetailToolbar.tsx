@@ -125,7 +125,9 @@ export default function ListDetailToolbar({
                 <div key={`${item.label}-${index}`}>
                   {item.separatorBefore && index > 0 ? <DropdownMenuSeparator /> : null}
                   <DropdownMenuItem
-                    className={item.destructive ? 'text-destructive focus:text-destructive' : undefined}
+                    className={
+                      item.destructive ? 'text-destructive focus:text-destructive' : undefined
+                    }
                     onClick={item.onClick}
                   >
                     {item.icon ? <item.icon className="mr-2 h-4 w-4" /> : null}

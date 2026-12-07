@@ -2,10 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  AGENT_CONTEXT_BIO_MAX_CHARS,
-  AGENT_CONTEXT_INSTRUCTIONS_MAX_CHARS,
-} from '@/lib/authApi'
+import { AGENT_CONTEXT_BIO_MAX_CHARS, AGENT_CONTEXT_INSTRUCTIONS_MAX_CHARS } from '@/lib/authApi'
 import { useTranslation } from 'react-i18next'
 
 type Props = {
@@ -51,7 +48,9 @@ export default function UserProfileAgentContextCard({
           </p>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="user-profile-agent-instructions">{t('userProfile.agentInstructionsLabel')}</Label>
+          <Label htmlFor="user-profile-agent-instructions">
+            {t('userProfile.agentInstructionsLabel')}
+          </Label>
           <p className="text-xs text-muted-foreground">{t('userProfile.agentInstructionsDesc')}</p>
           <Textarea
             id="user-profile-agent-instructions"

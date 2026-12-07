@@ -53,9 +53,7 @@ class AgentContextPreferences(BaseDomainModel):
         bio = raw.get("bio")
         instructions = raw.get("agent_instructions")
         bio_str = bio.strip() if isinstance(bio, str) and bio.strip() else None
-        instructions_str = (
-            instructions.strip() if isinstance(instructions, str) and instructions.strip() else None
-        )
+        instructions_str = instructions.strip() if isinstance(instructions, str) and instructions.strip() else None
         if bio_str is None and instructions_str is None:
             return None
         return cls(bio=bio_str, agent_instructions=instructions_str)

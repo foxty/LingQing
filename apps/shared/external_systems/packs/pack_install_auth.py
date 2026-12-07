@@ -30,9 +30,7 @@ def resolve_pack_install_base_url(
     if override:
         return override.rstrip("/")
     if manifest.connector.base_url_overridable:
-        raise ValidationError(
-            "base_url is required for this pack install (self-hosted or regional API endpoint)"
-        )
+        raise ValidationError("base_url is required for this pack install (self-hosted or regional API endpoint)")
     return manifest.connector.base_url.rstrip("/")
 
 

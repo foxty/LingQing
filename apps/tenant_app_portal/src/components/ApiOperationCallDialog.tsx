@@ -124,7 +124,9 @@ export default function ApiOperationCallDialog({
               {/* Request */}
               <section className="flex min-h-0 flex-col border-b md:border-b-0 md:border-r">
                 <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2">
-                  <span className="text-sm font-medium">{t('components.apiOperationCall.request')}</span>
+                  <span className="text-sm font-medium">
+                    {t('components.apiOperationCall.request')}
+                  </span>
                   <Button
                     type="button"
                     size="sm"
@@ -188,7 +190,9 @@ export default function ApiOperationCallDialog({
               {/* Response */}
               <section className="flex min-h-0 flex-col">
                 <div className="flex shrink-0 items-center gap-2 border-b px-4 py-2">
-                  <span className="text-sm font-medium">{t('components.apiOperationCall.response')}</span>
+                  <span className="text-sm font-medium">
+                    {t('components.apiOperationCall.response')}
+                  </span>
                   {callResult ? (
                     <>
                       <Badge variant={callResult.error ? 'destructive' : 'outline'}>

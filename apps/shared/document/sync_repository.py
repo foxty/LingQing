@@ -24,9 +24,7 @@ from apps.shared.infra.db.models import (
 )
 
 _SOURCE_CONNECTION_LOAD = (
-    selectinload(DocumentSyncConnector.source_connection).selectinload(
-        DocumentSourceConnection.source_provider
-    ),
+    selectinload(DocumentSyncConnector.source_connection).selectinload(DocumentSourceConnection.source_provider),
     selectinload(DocumentSyncConnector.source_connection).selectinload(DocumentSourceConnection.owner_user),
 )
 

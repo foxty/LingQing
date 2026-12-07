@@ -11,7 +11,8 @@ export const buttonDestructiveOutlineClass =
 export const buttonCompactActionClass = 'h-8 min-w-0 gap-1 px-2 text-xs'
 
 /** Icon-only control beside a chip or table cell (Info, overflow). */
-export const iconButtonDenseClass = 'h-6 w-6 shrink-0 p-0 text-muted-foreground hover:text-foreground'
+export const iconButtonDenseClass =
+  'h-6 w-6 shrink-0 p-0 text-muted-foreground hover:text-foreground'
 
 /** Table / list row overflow trigger (⋮). */
 export const iconButtonRowClass = 'h-8 w-8 p-0'

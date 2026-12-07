@@ -36,145 +36,160 @@ import { useNotification } from '@/hooks/useNotification'
 import { useFormatUserDateTime } from '@/hooks/useUserDateTimeFormat'
 import { getApiErrorMessage } from '@/lib/api'
 import { iconButtonRowClass } from '@/lib/uiControlPatterns'
+import { resolveAssetDescription, syncAssetMetadata, type AssetMetadata } from '@/lib/dataSourceApi'
 import {
-  resolveAssetDescription,
-  syncAssetMetadata,
-  type AssetMetadata,
-} from '@/lib/dataSourceApi'
-import { Info, MoreHorizontal, RefreshCw, Table2, Trash2, TriangleAlert, Upload } from 'lucide-react'
+  Info,
+  MoreHorizontal,
+  RefreshCw,
+  Table2,
+  Trash2,
+  TriangleAlert,
+  Upload,
+} from 'lucide-react'
 import axios from 'axios'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 
-i18n.addResourceBundle('en', 'translation', {
-  dataAssets: {
-    title: 'Data Assets',
-    parentLabel: 'Data Sources',
-    back: 'Back',
-    dataSource: 'Data Source: {{name}} ({{type}})',
-    platformManaged: 'Platform Managed',
-    searchPlaceholder: 'Search assets...',
-    noDataAssets: 'No data assets found',
-    noMatchingAssets: 'No matching assets found',
-    uploadCsv: 'Upload CSV',
-    addAsset: 'Add Asset',
-    batchTag: 'Batch Tag',
-    batchTagCount: 'Tag ({{count}})',
-    deleteSelected: 'Delete ({{count}})',
-    uploadFirstCsv: 'Upload Your First CSV',
-    assetNameCol: 'Asset Name',
-    typeCol: 'Type',
-    rowCountCol: 'Rows',
-    columnCountCol: 'Cols',
-    descCol: 'Description',
-    ownerCol: 'Owner',
-    updatedCol: 'Updated',
-    metaSyncCol: 'Meta Sync',
-    vectorSyncCol: 'Vector Sync',
-    metaSyncStatus: 'Metadata Sync Status',
-    vectorSyncStatus: 'Vector Sync Status',
-    shareDataSource: 'Share Data Source',
-    dataSourceTags: 'Data Source Tags',
-    deleteAsset: 'Delete',
-    syncMetadata: 'Sync metadata',
-    rowActions: 'Asset actions',
-    dataSourceNotExists: 'Data source not found',
-    fetchFailed: 'Failed to fetch data',
-    metadataUpdated: 'Metadata updated for {{name}}',
-    metadataNoChange: 'No changes for {{name}}',
-    syncFailed: 'Metadata sync failed',
-    deleteCountSuccess: 'Successfully deleted {{count}} assets',
-    deleteCountFailed: 'Failed to delete {{count}} assets',
-    batchDeleteFailed: 'Batch delete failed',
-    assetDeleteSuccess: 'Asset deleted successfully',
-    deleteFailed: 'Failed to delete asset',
-    confirmDelete: 'Delete Asset',
-    confirmDeleteDesc: 'Are you sure you want to delete {{name}}?',
-    deleteTableDataWarning: 'This will permanently delete the table data.',
-    confirmDeleteButton: 'Delete',
-    batchDeleteConfirmTitle: 'Delete Multiple Assets',
-    batchDeleteConfirmDesc: 'Are you sure you want to delete {{count}} assets?',
-    batchDeleteWarning: 'This action will permanently delete the selected assets.',
-    willDelete: 'Will delete: {{items}}',
-    confirmBatchDeleteButton: 'Delete {{count}} assets',
-    sharedCredentialsNote:
-      'This data source uses shared tenant credentials. To connect with your own database login, ask an admin to set credential mode to User on the data source.',
-    userCredentialsNotConnectedTitle: 'Warehouse login required',
-    userCredentialsNotConnected:
-      'Agents and SQL will not run until you connect. In <0>Data Sources</0>, use <1>Connect</1> in the Actions column for this source.',
-    userCredentialsExpiredTitle: 'Warehouse login expired',
-    userCredentialsExpired:
-      'Reconnect in <0>Data Sources</0> via <1>Reconnect</1> in the Actions column, then save new credentials.',
-    tabAssets: 'Assets',
-    tabUserAccess: 'User access',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    dataAssets: {
+      title: 'Data Assets',
+      parentLabel: 'Data Sources',
+      back: 'Back',
+      dataSource: 'Data Source: {{name}} ({{type}})',
+      platformManaged: 'Platform Managed',
+      searchPlaceholder: 'Search assets...',
+      noDataAssets: 'No data assets found',
+      noMatchingAssets: 'No matching assets found',
+      uploadCsv: 'Upload CSV',
+      addAsset: 'Add Asset',
+      batchTag: 'Batch Tag',
+      batchTagCount: 'Tag ({{count}})',
+      deleteSelected: 'Delete ({{count}})',
+      uploadFirstCsv: 'Upload Your First CSV',
+      assetNameCol: 'Asset Name',
+      typeCol: 'Type',
+      rowCountCol: 'Rows',
+      columnCountCol: 'Cols',
+      descCol: 'Description',
+      ownerCol: 'Owner',
+      updatedCol: 'Updated',
+      metaSyncCol: 'Meta Sync',
+      vectorSyncCol: 'Vector Sync',
+      metaSyncStatus: 'Metadata Sync Status',
+      vectorSyncStatus: 'Vector Sync Status',
+      shareDataSource: 'Share Data Source',
+      dataSourceTags: 'Data Source Tags',
+      deleteAsset: 'Delete',
+      syncMetadata: 'Sync metadata',
+      rowActions: 'Asset actions',
+      dataSourceNotExists: 'Data source not found',
+      fetchFailed: 'Failed to fetch data',
+      metadataUpdated: 'Metadata updated for {{name}}',
+      metadataNoChange: 'No changes for {{name}}',
+      syncFailed: 'Metadata sync failed',
+      deleteCountSuccess: 'Successfully deleted {{count}} assets',
+      deleteCountFailed: 'Failed to delete {{count}} assets',
+      batchDeleteFailed: 'Batch delete failed',
+      assetDeleteSuccess: 'Asset deleted successfully',
+      deleteFailed: 'Failed to delete asset',
+      confirmDelete: 'Delete Asset',
+      confirmDeleteDesc: 'Are you sure you want to delete {{name}}?',
+      deleteTableDataWarning: 'This will permanently delete the table data.',
+      confirmDeleteButton: 'Delete',
+      batchDeleteConfirmTitle: 'Delete Multiple Assets',
+      batchDeleteConfirmDesc: 'Are you sure you want to delete {{count}} assets?',
+      batchDeleteWarning: 'This action will permanently delete the selected assets.',
+      willDelete: 'Will delete: {{items}}',
+      confirmBatchDeleteButton: 'Delete {{count}} assets',
+      sharedCredentialsNote:
+        'This data source uses shared tenant credentials. To connect with your own database login, ask an admin to set credential mode to User on the data source.',
+      userCredentialsNotConnectedTitle: 'Warehouse login required',
+      userCredentialsNotConnected:
+        'Agents and SQL will not run until you connect. In <0>Data Sources</0>, use <1>Connect</1> in the Actions column for this source.',
+      userCredentialsExpiredTitle: 'Warehouse login expired',
+      userCredentialsExpired:
+        'Reconnect in <0>Data Sources</0> via <1>Reconnect</1> in the Actions column, then save new credentials.',
+      tabAssets: 'Assets',
+      tabUserAccess: 'User access',
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  dataAssets: {
-    title: '数据资产',
-    parentLabel: '数据源',
-    back: '返回',
-    dataSource: '数据源：{{name}}（{{type}}）',
-    platformManaged: '平台管理',
-    searchPlaceholder: '搜索资产...',
-    noDataAssets: '暂无数据资产',
-    noMatchingAssets: '未找到匹配的资产',
-    uploadCsv: '上传CSV',
-    addAsset: '添加资产',
-    batchTag: '批量标签',
-    batchTagCount: '标签（{{count}}）',
-    deleteSelected: '删除（{{count}}）',
-    uploadFirstCsv: '上传您的第一个CSV',
-    assetNameCol: '资产名称',
-    typeCol: '类型',
-    rowCountCol: '行数',
-    columnCountCol: '列数',
-    descCol: '描述',
-    ownerCol: '所有者',
-    updatedCol: '更新于',
-    metaSyncCol: '元数据同步',
-    vectorSyncCol: '向量同步',
-    metaSyncStatus: '元数据同步状态',
-    vectorSyncStatus: '向量同步状态',
-    shareDataSource: '分享数据源',
-    dataSourceTags: '数据源标签',
-    syncMetadata: '同步元数据',
-    deleteAsset: '删除',
-    rowActions: '资产操作',
-    dataSourceNotExists: '数据源不存在',
-    fetchFailed: '获取数据失败',
-    metadataUpdated: '{{name}}的元数据已更新',
-    metadataNoChange: '{{name}}没有变化',
-    syncFailed: '元数据同步失败',
-    deleteCountSuccess: '成功删除{{count}}个资产',
-    deleteCountFailed: '删除{{count}}个资产失败',
-    batchDeleteFailed: '批量删除失败',
-    assetDeleteSuccess: '资产删除成功',
-    deleteFailed: '删除资产失败',
-    confirmDelete: '删除资产',
-    confirmDeleteDesc: '确定要删除{{name}}吗？',
-    deleteTableDataWarning: '这将永久删除表数据。',
-    confirmDeleteButton: '删除',
-    batchDeleteConfirmTitle: '批量删除资产',
-    batchDeleteConfirmDesc: '确定要删除{{count}}个资产吗？',
-    batchDeleteWarning: '此操作将永久删除所选资产。',
-    willDelete: '将删除：{{items}}',
-    confirmBatchDeleteButton: '删除{{count}}个资产',
-    sharedCredentialsNote:
-      '此数据源使用租户共享凭证。如需使用个人数据库账号，请管理员将凭证模式设为「用户」。',
-    userCredentialsNotConnectedTitle: '需要连接仓库登录',
-    userCredentialsNotConnected:
-      '连接个人登录前，智能体与 SQL 无法使用此源。请在<0>数据源</0>列表操作列点击<1>连接</1>。',
-    userCredentialsExpiredTitle: '仓库登录已过期',
-    userCredentialsExpired:
-      '请在<0>数据源</0>列表操作列点击<1>重新连接</1>并保存新凭证。',
-    tabAssets: '数据资产',
-    tabUserAccess: '用户访问',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    dataAssets: {
+      title: '数据资产',
+      parentLabel: '数据源',
+      back: '返回',
+      dataSource: '数据源：{{name}}（{{type}}）',
+      platformManaged: '平台管理',
+      searchPlaceholder: '搜索资产...',
+      noDataAssets: '暂无数据资产',
+      noMatchingAssets: '未找到匹配的资产',
+      uploadCsv: '上传CSV',
+      addAsset: '添加资产',
+      batchTag: '批量标签',
+      batchTagCount: '标签（{{count}}）',
+      deleteSelected: '删除（{{count}}）',
+      uploadFirstCsv: '上传您的第一个CSV',
+      assetNameCol: '资产名称',
+      typeCol: '类型',
+      rowCountCol: '行数',
+      columnCountCol: '列数',
+      descCol: '描述',
+      ownerCol: '所有者',
+      updatedCol: '更新于',
+      metaSyncCol: '元数据同步',
+      vectorSyncCol: '向量同步',
+      metaSyncStatus: '元数据同步状态',
+      vectorSyncStatus: '向量同步状态',
+      shareDataSource: '分享数据源',
+      dataSourceTags: '数据源标签',
+      syncMetadata: '同步元数据',
+      deleteAsset: '删除',
+      rowActions: '资产操作',
+      dataSourceNotExists: '数据源不存在',
+      fetchFailed: '获取数据失败',
+      metadataUpdated: '{{name}}的元数据已更新',
+      metadataNoChange: '{{name}}没有变化',
+      syncFailed: '元数据同步失败',
+      deleteCountSuccess: '成功删除{{count}}个资产',
+      deleteCountFailed: '删除{{count}}个资产失败',
+      batchDeleteFailed: '批量删除失败',
+      assetDeleteSuccess: '资产删除成功',
+      deleteFailed: '删除资产失败',
+      confirmDelete: '删除资产',
+      confirmDeleteDesc: '确定要删除{{name}}吗？',
+      deleteTableDataWarning: '这将永久删除表数据。',
+      confirmDeleteButton: '删除',
+      batchDeleteConfirmTitle: '批量删除资产',
+      batchDeleteConfirmDesc: '确定要删除{{count}}个资产吗？',
+      batchDeleteWarning: '此操作将永久删除所选资产。',
+      willDelete: '将删除：{{items}}',
+      confirmBatchDeleteButton: '删除{{count}}个资产',
+      sharedCredentialsNote:
+        '此数据源使用租户共享凭证。如需使用个人数据库账号，请管理员将凭证模式设为「用户」。',
+      userCredentialsNotConnectedTitle: '需要连接仓库登录',
+      userCredentialsNotConnected:
+        '连接个人登录前，智能体与 SQL 无法使用此源。请在<0>数据源</0>列表操作列点击<1>连接</1>。',
+      userCredentialsExpiredTitle: '仓库登录已过期',
+      userCredentialsExpired: '请在<0>数据源</0>列表操作列点击<1>重新连接</1>并保存新凭证。',
+      tabAssets: '数据资产',
+      tabUserAccess: '用户访问',
+    },
+  },
+  true,
+  true
+)
 
 const TAB_ASSETS = 'assets'
 const TAB_USER_ACCESS = 'user-access'
@@ -198,14 +213,9 @@ export default function DataAssetsPage() {
   const dataSourceQuery = useDataSourceDetail(parsedDataSourceId)
   const dataSource = dataSourceQuery.data
 
-  const {
-    assets,
-    fetchAssets,
-    removeAssets,
-    pageSize,
-    total,
-    totalPages,
-  } = useAssets(parsedDataSourceId ?? 0)
+  const { assets, fetchAssets, removeAssets, pageSize, total, totalPages } = useAssets(
+    parsedDataSourceId ?? 0
+  )
 
   const skipSearchFetchRef = useRef(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -456,8 +466,7 @@ export default function DataAssetsPage() {
   const isUserCredentialMode = (dataSource.credential_mode ?? 'shared') === 'user'
   const showUserAccessTab = isUserCredentialMode && canProvisionUserConnections
   const tabParam = searchParams.get('tab')
-  const activeTab =
-    showUserAccessTab && tabParam === TAB_USER_ACCESS ? TAB_USER_ACCESS : TAB_ASSETS
+  const activeTab = showUserAccessTab && tabParam === TAB_USER_ACCESS ? TAB_USER_ACCESS : TAB_ASSETS
   const showConnectionWarn =
     isUserCredentialMode && connectionStatus !== 'connected' && activeTab === TAB_ASSETS
 
@@ -489,12 +498,18 @@ export default function DataAssetsPage() {
                 ? 'dataAssets.userCredentialsExpired'
                 : 'dataAssets.userCredentialsNotConnected'
             }
-            components={[userCredentialAccessLink, <span key="action" className="font-medium text-foreground" />]}
+            components={[
+              userCredentialAccessLink,
+              <span key="action" className="font-medium text-foreground" />,
+            ]}
           />
         </ListDetailInlineNotice>
       ) : null}
       {!isUserCredentialMode && !dataSource.managed ? (
-        <ListDetailInlineNotice tone="info" icon={<Info className="text-muted-foreground" aria-hidden />}>
+        <ListDetailInlineNotice
+          tone="info"
+          icon={<Info className="text-muted-foreground" aria-hidden />}
+        >
           {t('dataAssets.sharedCredentialsNote')}
         </ListDetailInlineNotice>
       ) : null}
@@ -561,7 +576,9 @@ export default function DataAssetsPage() {
                         checked={isAllSelected}
                         onCheckedChange={handleSelectAll}
                         aria-label="Select all assets"
-                        className={isIndeterminate ? 'data-[state=checked]:bg-muted-foreground' : ''}
+                        className={
+                          isIndeterminate ? 'data-[state=checked]:bg-muted-foreground' : ''
+                        }
                       />
                     </TableHead>
                   ) : null}
@@ -609,14 +626,16 @@ export default function DataAssetsPage() {
                     <TableCell className="py-2.5 text-sm max-w-xs truncate">
                       {resolveAssetDescription(asset) || '-'}
                     </TableCell>
-                    <TableCell className="py-2.5 text-sm">
-                      {asset.owner_name || '-'}
-                    </TableCell>
+                    <TableCell className="py-2.5 text-sm">{asset.owner_name || '-'}</TableCell>
                     <TableCell className="py-2.5 text-sm text-muted-foreground">
                       <span className="tabular-nums">{formatUserDateTime(asset.updated_at)}</span>
                     </TableCell>
-                    <TableCell className="py-2.5 text-sm">{renderMetadataSyncStatus(asset)}</TableCell>
-                    <TableCell className="py-2.5 text-sm">{renderVectorSyncStatus(asset)}</TableCell>
+                    <TableCell className="py-2.5 text-sm">
+                      {renderMetadataSyncStatus(asset)}
+                    </TableCell>
+                    <TableCell className="py-2.5 text-sm">
+                      {renderVectorSyncStatus(asset)}
+                    </TableCell>
                     {canWriteAssets ? (
                       <TableCell className="py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
                         <DropdownMenu>
@@ -707,11 +726,7 @@ export default function DataAssetsPage() {
             {assetsPanel}
           </TabsContent>
           <TabsContent value={TAB_USER_ACCESS} className="mt-3">
-            <AdminUserConnectionsSection
-              kind="data_source"
-              dataSource={dataSource}
-              embeddedInTab
-            />
+            <AdminUserConnectionsSection kind="data_source" dataSource={dataSource} embeddedInTab />
           </TabsContent>
         </Tabs>
       ) : (
@@ -758,7 +773,7 @@ export default function DataAssetsPage() {
         title={t('dataAssets.confirmDelete')}
         description={(asset) => (
           <>
-            <Trans i18nKey="dataAssets.confirmDeleteDesc" values={{ name: asset?.asset_name }} />            
+            <Trans i18nKey="dataAssets.confirmDeleteDesc" values={{ name: asset?.asset_name }} />
             <br />
             <span className="text-red-600">{t('dataAssets.deleteTableDataWarning')}</span>
           </>
@@ -777,15 +792,19 @@ export default function DataAssetsPage() {
         title={t('dataAssets.batchDeleteConfirmTitle')}
         description={(items) => (
           <>
-            <Trans i18nKey="dataAssets.batchDeleteConfirmDesc" count={items?.length || 0} />            
+            <Trans i18nKey="dataAssets.batchDeleteConfirmDesc" count={items?.length || 0} />
             <br />
             <span className="text-red-600">{t('dataAssets.batchDeleteWarning')}</span>
             {items && items.length > 0 && (
-              <div className="mt-2 p-2 bg-muted rounded text-xs">{t('dataAssets.willDelete', { items: items.join(', ') })}</div>
+              <div className="mt-2 p-2 bg-muted rounded text-xs">
+                {t('dataAssets.willDelete', { items: items.join(', ') })}
+              </div>
             )}
           </>
         )}
-        confirmText={t('dataAssets.confirmBatchDeleteButton', { count: batchDeleteConfirm.item?.length || 0 })}
+        confirmText={t('dataAssets.confirmBatchDeleteButton', {
+          count: batchDeleteConfirm.item?.length || 0,
+        })}
         isDangerous
         onConfirm={handleBatchDeleteConfirm}
         onCancel={batchDeleteConfirm.close}

@@ -29,7 +29,7 @@ export function removeScope(current: string[], scope: string): string[] {
 export function filterScopeSuggestions(
   suggestions: readonly string[],
   selected: string[],
-  query: string,
+  query: string
 ): string[] {
   const selectedSet = new Set(selected)
   const normalized = query.trim().toLowerCase()

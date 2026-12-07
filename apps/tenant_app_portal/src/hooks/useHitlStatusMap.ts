@@ -1,11 +1,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { Message } from '@/types'
-import {
-  collectHitlProposalIds,
-  fetchHitlStatusMap,
-  type HitlStatusMap,
-} from '@/lib/hitlStatus'
+import { collectHitlProposalIds, fetchHitlStatusMap, type HitlStatusMap } from '@/lib/hitlStatus'
 
 export function useHitlStatusMap(messages: Message[], enabled = true) {
   const proposalIds = useMemo(() => collectHitlProposalIds(messages), [messages])

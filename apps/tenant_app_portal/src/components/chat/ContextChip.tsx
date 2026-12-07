@@ -5,15 +5,7 @@
 
 import { Button } from '@/components/ui/button'
 import type { AttachedArtifact } from '@/types'
-import {
-  BarChart3,
-  FileText,
-  Database,
-  Clock,
-  AppWindow,
-  X,
-  FileSpreadsheet,
-} from 'lucide-react'
+import { BarChart3, FileText, Database, Clock, AppWindow, X, FileSpreadsheet } from 'lucide-react'
 
 interface ContextChipProps {
   resource: AttachedArtifact

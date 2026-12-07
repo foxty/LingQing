@@ -270,5 +270,3 @@ def filter_main_timeline_for_context_load(
         agent_id=agent_id,
         turn_limit=None,
     )
-
-

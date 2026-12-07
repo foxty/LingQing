@@ -652,9 +652,7 @@ class ApiConnectorService:
         connector_id: int,
         catalog: IntegrationPackCatalog[ApiConnectorPackManifest],
     ) -> tuple[ApiConnectorResponse, PackSyncSummaryDTO]:
-        return await sync_installed_pack_for_connector(
-            self, actor=actor, connector_id=connector_id, catalog=catalog
-        )
+        return await sync_installed_pack_for_connector(self, actor=actor, connector_id=connector_id, catalog=catalog)
 
     async def apply_pack_manifest_for_actor(
         self,

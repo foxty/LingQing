@@ -80,12 +80,15 @@ i18n.addResourceBundle(
         forceSsoEnableFailed: 'Cannot enable force SSO without a break-glass admin',
         forceSsoNoBreakGlass:
           'Designate at least one break-glass admin in the Users tab before enabling Force SSO.',
-        forceSsoEnabled: 'Force SSO enabled. Password login is disabled except for break-glass admins.',
+        forceSsoEnabled:
+          'Force SSO enabled. Password login is disabled except for break-glass admins.',
         forceSsoDisabled: 'Force SSO disabled. Password login is available to all users.',
         domainClaimed: 'Domain already claimed by another tenant',
-        confirmDeleteProvider: 'Delete identity provider "{{name}}"? Sign-in with this IdP will stop.',
+        confirmDeleteProvider:
+          'Delete identity provider "{{name}}"? Sign-in with this IdP will stop.',
         confirmRejectPending: 'Reject identity request for "{{name}}"?',
-        confirmRemoveDomain: 'Remove login domain "{{name}}"? Emails on this domain will no longer route here.',
+        confirmRemoveDomain:
+          'Remove login domain "{{name}}"? Emails on this domain will no longer route here.',
         goToAgents: 'Manage on Agents',
       },
     },
@@ -129,7 +132,8 @@ i18n.addResourceBundle(
         approveSuccess: '已通过',
         rejectSuccess: '已拒绝',
         forceSsoEnableFailed: '无 break-glass 管理员，无法启用强制 SSO',
-        forceSsoNoBreakGlass: '请先在“用户”标签页中指定至少一名 break-glass 管理员，再启用强制 SSO。',
+        forceSsoNoBreakGlass:
+          '请先在“用户”标签页中指定至少一名 break-glass 管理员，再启用强制 SSO。',
         forceSsoEnabled: '强制 SSO 已启用。除 break-glass 管理员外，密码登录已禁用。',
         forceSsoDisabled: '强制 SSO 已禁用。所有用户均可使用密码登录。',
         domainClaimed: '域名已被其他租户占用',
@@ -149,8 +153,7 @@ export default function SettingsIdentityTab() {
   const { showSuccess, showError } = useNotification()
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
-  const activeTab =
-    tabParam === TAB_LOGIN || tabParam === TAB_REQUESTS ? tabParam : TAB_SOURCES
+  const activeTab = tabParam === TAB_LOGIN || tabParam === TAB_REQUESTS ? tabParam : TAB_SOURCES
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -273,7 +276,9 @@ export default function SettingsIdentityTab() {
       setForceSso(s.force_sso)
       setBreakGlassCount(s.break_glass_admin_count)
       showSuccess(
-        value ? t('settings.identityTab.forceSsoEnabled') : t('settings.identityTab.forceSsoDisabled')
+        value
+          ? t('settings.identityTab.forceSsoEnabled')
+          : t('settings.identityTab.forceSsoDisabled')
       )
     } catch (e: any) {
       const code = e?.response?.data?.code
@@ -427,7 +432,9 @@ export default function SettingsIdentityTab() {
         isLoading={rejectPendingConfirm.isLoading}
         title={t('settings.identityTab.reject')}
         description={(item) =>
-          t('settings.identityTab.confirmRejectPending', { name: item.email || item.external_subject })
+          t('settings.identityTab.confirmRejectPending', {
+            name: item.email || item.external_subject,
+          })
         }
         confirmText={t('settings.identityTab.reject')}
         isDangerous
@@ -439,9 +446,7 @@ export default function SettingsIdentityTab() {
         item={removeDomainConfirm.item}
         isLoading={removeDomainConfirm.isLoading}
         title={t('common.delete')}
-        description={(item) =>
-          t('settings.identityTab.confirmRemoveDomain', { name: item.domain })
-        }
+        description={(item) => t('settings.identityTab.confirmRemoveDomain', { name: item.domain })}
         confirmText={t('common.delete')}
         isDangerous
         onConfirm={removeDomain}
