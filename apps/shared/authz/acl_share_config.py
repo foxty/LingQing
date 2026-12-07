@@ -1,9 +1,12 @@
-"""Resource-type registry for ACL share management (control plane `/acl-shares`)."""
+"""Resource-type registry for ACL sharing and RBAC manage bypass."""
 
 from dataclasses import dataclass
 from typing import Any
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
+from apps.shared.authz.ta_rbac import role_has_permission
 from apps.shared.common.domain.types import (
     RESOURCE_TYPE_AGENT,
     RESOURCE_TYPE_API_CONNECTOR,
@@ -71,3 +74,20 @@ RESOURCE_SHARE_CONFIG: dict[AclShareResourceType, ResourceShareConfig] = {
 
 def get_resource_share_config(resource_type: AclShareResourceType) -> ResourceShareConfig | None:
     return RESOURCE_SHARE_CONFIG.get(resource_type)
+
+
+async def actor_has_resource_manage_bypass(
+    db: AsyncSession,
+    *,
+    tenant_id: int,
+    user_role: str | None,
+    resource_type: str,
+) -> bool:
+    """RBAC manage bypass for ACL data plane (tenant.admin + per-type *_MANAGE from this registry)."""
+    role_key = user_role or ""
+    if await role_has_permission(db, tenant_id, role_key, Permissions.TENANT_ADMIN):
+        return True
+    config = RESOURCE_SHARE_CONFIG.get(resource_type)  # type: ignore[arg-type]
+    if config is None:
+        return False
+    return await role_has_permission(db, tenant_id, role_key, config.manage_permission)
