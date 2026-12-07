@@ -162,6 +162,47 @@ async def test_run_sql_query_on_datasource_calls_query_data(monkeypatch, runnabl
 
 
 @pytest.mark.asyncio
+async def test_run_sql_query_on_datasource_integration_reconnect_required(monkeypatch, runnable_config):
+    from apps.shared.common.domain.types import RESOURCE_TYPE_DATA_SOURCE
+    from apps.shared.common.exceptions import IntegrationNotConnectedError
+    from apps.shared.external_systems.credentials.integration_codes import INTEGRATION_RECONNECT_REQUIRED
+
+    class _FakeSessionContext:
+        async def __aenter__(self):
+            return object()
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    class _FakeService:
+        def __init__(self, tenant_id, data_source_repo, asset_repo):
+            pass
+
+        async def query_data_for_actor(self, **kwargs):
+            raise IntegrationNotConnectedError(
+                "Integration credentials expired; reconnect to continue",
+                {
+                    "code": INTEGRATION_RECONNECT_REQUIRED,
+                    "resource_type": RESOURCE_TYPE_DATA_SOURCE,
+                    "resource_id": 7,
+                },
+            )
+
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agents.tools.database.app_db_session", lambda: _FakeSessionContext()
+    )
+    monkeypatch.setattr("apps.tenant_app_service.agents.tools.database.DataSourceService", _FakeService)
+
+    result = await run_sql_query_on_datasource.ainvoke(
+        {"data_source_id": 7, "sql_query": "SELECT 1"},
+        config=runnable_config,
+    )
+    assert result.status == ToolResultStatus.ERROR
+    assert result.error.code == INTEGRATION_RECONNECT_REQUIRED
+    assert result.error.details["connection_path"] == "/data-sources/7/assets"
+
+
+@pytest.mark.asyncio
 async def test_run_sql_query_on_datasource_returns_error_on_auth_block(monkeypatch, runnable_config):
     class _FakeSessionContext:
         async def __aenter__(self):
