@@ -43,93 +43,105 @@ import i18n from '@/i18n/config'
 import { Calendar, Clock3, FileText, Pause, Play, Share2, Trash2, XCircle, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
-i18n.addResourceBundle('en', 'translation', {
-  scheduledTask: {
-    resume: 'Resume',
-    pause: 'Pause',
-    notFound: 'Task not found',
-    createdAt: 'Created: {{date}}',
-    nextRunAt: 'Next run: {{date}}',
-    taskTypeLabel: 'Task Type',
-    ownerLabel: 'Owner',
-    scheduleTypeLabel: 'Schedule Type',
-    share: 'Share',
-    cancel: 'Cancel',
-    delete: 'Delete Task',
-    sourceSessionLabel: 'Source Session',
-    taskDetails: 'Task Details',
-    statusLabel: 'Status',
-    createdAtLabel: 'Created At',
-    updatedAtLabel: 'Updated At',
-    nextRunAtLabel: 'Next Run',
-    lastRunAtLabel: 'Last Run',
-    notifyChannels: 'Notification Channels',
-    defaultChannel: 'No notification channels configured',
-    execRecords: 'Execution Records',
-    execRecordsLoading: 'Loading execution records...',
-    noExecRecords: 'No execution records yet',
-    execStatusCol: 'Status',
-    execStartCol: 'Started',
-    execEndCol: 'Finished',
-    execDurationCol: 'Duration',
-    execActionsCol: 'Actions',
-    viewDetails: 'View Details',
-    confirmRunTitle: 'Run now',
-    confirmRun: 'Run "{{name}}" immediately?',
-    confirmCancelTitle: 'Cancel task',
-    confirmCancel: 'Cancel "{{name}}"?',
-    confirmDeleteTitle: 'Delete task',
-    confirmDelete: 'Delete "{{name}}"? This cannot be undone.',
-    scheduleLabel: 'Schedule',
-    instructionsLabel: 'Instructions',
-    advancedConfig: 'Advanced configuration',
-    taskIdLabel: 'Task ID',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    scheduledTask: {
+      resume: 'Resume',
+      pause: 'Pause',
+      notFound: 'Task not found',
+      createdAt: 'Created: {{date}}',
+      nextRunAt: 'Next run: {{date}}',
+      taskTypeLabel: 'Task Type',
+      ownerLabel: 'Owner',
+      scheduleTypeLabel: 'Schedule Type',
+      share: 'Share',
+      cancel: 'Cancel',
+      delete: 'Delete Task',
+      sourceSessionLabel: 'Source Session',
+      taskDetails: 'Task Details',
+      statusLabel: 'Status',
+      createdAtLabel: 'Created At',
+      updatedAtLabel: 'Updated At',
+      nextRunAtLabel: 'Next Run',
+      lastRunAtLabel: 'Last Run',
+      notifyChannels: 'Notification Channels',
+      defaultChannel: 'No notification channels configured',
+      execRecords: 'Execution Records',
+      execRecordsLoading: 'Loading execution records...',
+      noExecRecords: 'No execution records yet',
+      execStatusCol: 'Status',
+      execStartCol: 'Started',
+      execEndCol: 'Finished',
+      execDurationCol: 'Duration',
+      execActionsCol: 'Actions',
+      viewDetails: 'View Details',
+      confirmRunTitle: 'Run now',
+      confirmRun: 'Run "{{name}}" immediately?',
+      confirmCancelTitle: 'Cancel task',
+      confirmCancel: 'Cancel "{{name}}"?',
+      confirmDeleteTitle: 'Delete task',
+      confirmDelete: 'Delete "{{name}}"? This cannot be undone.',
+      scheduleLabel: 'Schedule',
+      instructionsLabel: 'Instructions',
+      advancedConfig: 'Advanced configuration',
+      taskIdLabel: 'Task ID',
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  scheduledTask: {
-    resume: '恢复',
-    pause: '暂停',
-    notFound: '未找到任务',
-    createdAt: '创建于：{{date}}',
-    nextRunAt: '下次执行：{{date}}',
-    taskTypeLabel: '任务类型',
-    ownerLabel: '所有者',
-    scheduleTypeLabel: '调度类型',
-    share: '分享',
-    cancel: '取消',
-    delete: '删除任务',
-    sourceSessionLabel: '来源会话',
-    taskDetails: '任务详情',
-    statusLabel: '状态',
-    createdAtLabel: '创建时间',
-    updatedAtLabel: '更新时间',
-    nextRunAtLabel: '下次执行',
-    lastRunAtLabel: '上次执行',
-    notifyChannels: '通知渠道',
-    defaultChannel: '未配置通知渠道',
-    execRecords: '执行记录',
-    execRecordsLoading: '正在加载执行记录...',
-    noExecRecords: '暂无执行记录',
-    execStatusCol: '状态',
-    execStartCol: '开始时间',
-    execEndCol: '结束时间',
-    execDurationCol: '耗时',
-    execActionsCol: '操作',
-    viewDetails: '查看详情',
-    confirmRunTitle: '立即执行',
-    confirmRun: '立即执行“{{name}}”？',
-    confirmCancelTitle: '取消任务',
-    confirmCancel: '取消“{{name}}”？',
-    confirmDeleteTitle: '删除任务',
-    confirmDelete: '删除“{{name}}”？此操作不可恢复。',
-    scheduleLabel: '调度',
-    instructionsLabel: '任务说明',
-    advancedConfig: '高级配置',
-    taskIdLabel: '任务 ID',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    scheduledTask: {
+      resume: '恢复',
+      pause: '暂停',
+      notFound: '未找到任务',
+      createdAt: '创建于：{{date}}',
+      nextRunAt: '下次执行：{{date}}',
+      taskTypeLabel: '任务类型',
+      ownerLabel: '所有者',
+      scheduleTypeLabel: '调度类型',
+      share: '分享',
+      cancel: '取消',
+      delete: '删除任务',
+      sourceSessionLabel: '来源会话',
+      taskDetails: '任务详情',
+      statusLabel: '状态',
+      createdAtLabel: '创建时间',
+      updatedAtLabel: '更新时间',
+      nextRunAtLabel: '下次执行',
+      lastRunAtLabel: '上次执行',
+      notifyChannels: '通知渠道',
+      defaultChannel: '未配置通知渠道',
+      execRecords: '执行记录',
+      execRecordsLoading: '正在加载执行记录...',
+      noExecRecords: '暂无执行记录',
+      execStatusCol: '状态',
+      execStartCol: '开始时间',
+      execEndCol: '结束时间',
+      execDurationCol: '耗时',
+      execActionsCol: '操作',
+      viewDetails: '查看详情',
+      confirmRunTitle: '立即执行',
+      confirmRun: '立即执行“{{name}}”？',
+      confirmCancelTitle: '取消任务',
+      confirmCancel: '取消“{{name}}”？',
+      confirmDeleteTitle: '删除任务',
+      confirmDelete: '删除“{{name}}”？此操作不可恢复。',
+      scheduleLabel: '调度',
+      instructionsLabel: '任务说明',
+      advancedConfig: '高级配置',
+      taskIdLabel: '任务 ID',
+    },
+  },
+  true,
+  true
+)
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import type { ReactNode } from 'react'
 
@@ -195,7 +207,11 @@ function getTaskInstruction(task: ScheduledTask): string | null {
     const text = config.task_description.trim()
     return text || null
   }
-  if (task.task_type === 'liveapp_job' && 'job_name' in config && typeof config.job_name === 'string') {
+  if (
+    task.task_type === 'liveapp_job' &&
+    'job_name' in config &&
+    typeof config.job_name === 'string'
+  ) {
     return config.job_name.trim() || null
   }
   return null
@@ -254,8 +270,8 @@ function TaskRunLogDialog({
         <DialogHeader>
           <DialogTitle>执行日志 — Run #{run.id}</DialogTitle>
           <DialogDescription>
-            {run.status === 'failed' ? '❌ 失败' : '✅ 成功'} · {formatUserDateTime(run.started_at)} · 耗时{' '}
-            {formatDuration(run.duration_ms)}
+            {run.status === 'failed' ? '❌ 失败' : '✅ 成功'} · {formatUserDateTime(run.started_at)}{' '}
+            · 耗时 {formatDuration(run.duration_ms)}
           </DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="stdout" className="flex-1 min-h-0 flex flex-col">
@@ -387,17 +403,9 @@ export default function ScheduledTaskPage() {
   }
 
   return (
-    <div
-      className={
-        isEmbedView ? 'h-full min-h-0 space-y-5 overflow-y-auto p-4' : 'space-y-6'
-      }
-    >
+    <div className={isEmbedView ? 'h-full min-h-0 space-y-5 overflow-y-auto p-4' : 'space-y-6'}>
       <header
-        className={
-          isEmbedView
-            ? 'flex flex-col gap-3'
-            : 'flex items-start justify-between gap-4'
-        }
+        className={isEmbedView ? 'flex flex-col gap-3' : 'flex items-start justify-between gap-4'}
       >
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -562,59 +570,64 @@ export default function ScheduledTaskPage() {
         ) : (
           <div className="space-y-3">
             <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[100px]">ID</TableHead>
-                  <TableHead>{t('scheduledTask.execStatusCol')}</TableHead>
-                  <TableHead>{t('scheduledTask.execStartCol')}</TableHead>
-                  <TableHead>{t('scheduledTask.execEndCol')}</TableHead>
-                  <TableHead>{t('scheduledTask.execDurationCol')}</TableHead>
-                  <TableHead className="w-[150px]">{t('scheduledTask.execActionsCol')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {runs.map((run) => (
-                  <TableRow key={run.id}>
-                    <TableCell className="font-medium">#{run.id}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={getScheduledTaskStatusClass(run.status)}>
-                        {run.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{formatUserDateTime(run.started_at)}</TableCell>
-                    <TableCell>{run.finished_at ? formatUserDateTime(run.finished_at) : '—'}</TableCell>
-                    <TableCell>{formatDuration(run.duration_ms)}</TableCell>
-                    <TableCell className="flex items-center gap-1.5">
-                      {run.result?.has_logs && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-xs"
-                          onClick={() => setViewingLogRun(run)}
-                        >
-                          <FileText className="w-3.5 h-3.5 mr-1" />
-                          日志
-                        </Button>
-                      )}
-                      <details>
-                        <summary className="text-xs text-muted-foreground cursor-pointer">
-                          {t('scheduledTask.viewDetails')}
-                        </summary>
-                        <div className="mt-2 space-y-2 text-xs">
-                          {run.error_message && (
-                            <div className="text-destructive">{run.error_message}</div>
-                          )}
-                          <pre className="rounded-md border bg-muted/20 p-2 overflow-x-auto">
-                            {JSON.stringify(run.result?.data ?? {}, null, 2)}
-                          </pre>
-                        </div>
-                      </details>
-                    </TableCell>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[100px]">ID</TableHead>
+                    <TableHead>{t('scheduledTask.execStatusCol')}</TableHead>
+                    <TableHead>{t('scheduledTask.execStartCol')}</TableHead>
+                    <TableHead>{t('scheduledTask.execEndCol')}</TableHead>
+                    <TableHead>{t('scheduledTask.execDurationCol')}</TableHead>
+                    <TableHead className="w-[150px]">{t('scheduledTask.execActionsCol')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {runs.map((run) => (
+                    <TableRow key={run.id}>
+                      <TableCell className="font-medium">#{run.id}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className={getScheduledTaskStatusClass(run.status)}
+                        >
+                          {run.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{formatUserDateTime(run.started_at)}</TableCell>
+                      <TableCell>
+                        {run.finished_at ? formatUserDateTime(run.finished_at) : '—'}
+                      </TableCell>
+                      <TableCell>{formatDuration(run.duration_ms)}</TableCell>
+                      <TableCell className="flex items-center gap-1.5">
+                        {run.result?.has_logs && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2 text-xs"
+                            onClick={() => setViewingLogRun(run)}
+                          >
+                            <FileText className="w-3.5 h-3.5 mr-1" />
+                            日志
+                          </Button>
+                        )}
+                        <details>
+                          <summary className="text-xs text-muted-foreground cursor-pointer">
+                            {t('scheduledTask.viewDetails')}
+                          </summary>
+                          <div className="mt-2 space-y-2 text-xs">
+                            {run.error_message && (
+                              <div className="text-destructive">{run.error_message}</div>
+                            )}
+                            <pre className="rounded-md border bg-muted/20 p-2 overflow-x-auto">
+                              {JSON.stringify(run.result?.data ?? {}, null, 2)}
+                            </pre>
+                          </div>
+                        </details>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
             <PaginationBar
               page={runsPage}

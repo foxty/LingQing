@@ -24,8 +24,10 @@ i18n.addResourceBundle(
       noSkills: 'No skills',
       noTenantSkills: 'No tenant skills yet',
       noPersonalSkills: 'No personal skills yet',
-      uploadHintTenant: 'Upload a .zip skill package or import from GitHub / skills.sh to share with your tenant.',
-      uploadHintPersonal: 'Upload a .zip skill package or import from GitHub / skills.sh for your account only.',
+      uploadHintTenant:
+        'Upload a .zip skill package or import from GitHub / skills.sh to share with your tenant.',
+      uploadHintPersonal:
+        'Upload a .zip skill package or import from GitHub / skills.sh for your account only.',
       all: 'All',
       builtin: 'Built-in',
       tenant: 'Tenant',

@@ -11,7 +11,11 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { ProfileResponse } from '@/lib/authApi'
-import { DATETIME_FORMAT_IDS, resolveDateTimeFormat, type DateTimeFormatId } from '@/lib/datetimeFormats'
+import {
+  DATETIME_FORMAT_IDS,
+  resolveDateTimeFormat,
+  type DateTimeFormatId,
+} from '@/lib/datetimeFormats'
 import { AlertCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 

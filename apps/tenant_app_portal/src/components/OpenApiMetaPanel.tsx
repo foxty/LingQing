@@ -2,25 +2,37 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    openApiMetaPanel: {
-      title: 'API Metadata',
-      name: 'Name',
-      version: 'OpenAPI Version',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      openApiMetaPanel: {
+        title: 'API Metadata',
+        name: 'Name',
+        version: 'OpenAPI Version',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    openApiMetaPanel: {
-      title: 'API 元数据',
-      name: '名称',
-      version: 'OpenAPI 版本',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      openApiMetaPanel: {
+        title: 'API 元数据',
+        name: '名称',
+        version: 'OpenAPI 版本',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 import { Badge } from '@/components/ui/badge'
 import { ChevronDown, ExternalLink, Info } from 'lucide-react'
@@ -79,7 +91,9 @@ export default function OpenApiMetaPanel({ metadata }: OpenApiMetaPanelProps) {
             </div>
             {metadata.openapi_version && (
               <div>
-                <span className="text-muted-foreground">{t('components.openApiMetaPanel.version')}</span>
+                <span className="text-muted-foreground">
+                  {t('components.openApiMetaPanel.version')}
+                </span>
                 <span>{metadata.openapi_version}</span>
               </div>
             )}

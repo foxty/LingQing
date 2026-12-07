@@ -417,7 +417,10 @@ export default function MyIntegrationConnectionPanel({
   })
   const busy = saveMutation.isPending || testMutation.isPending || starting
 
-  if ((resourceKind === 'api_connector' || resourceKind === 'data_source') && authTypeHint === 'oauth2') {
+  if (
+    (resourceKind === 'api_connector' || resourceKind === 'data_source') &&
+    authTypeHint === 'oauth2'
+  ) {
     const isAdminTarget = targetUserId != null
     const oauthAlreadyLinked = statusKey === 'connected' || statusKey === 'expired'
     const oauthPrimaryLabel = oauthAlreadyLinked

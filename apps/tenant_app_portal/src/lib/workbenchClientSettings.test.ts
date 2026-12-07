@@ -28,7 +28,9 @@ function memoryStorage(): Storage {
 describe('readWorkbenchClientSettingsFromStorage', () => {
   it('returns defaults when storage is empty', () => {
     const storage = memoryStorage()
-    expect(readWorkbenchClientSettingsFromStorage(storage)).toEqual(DEFAULT_WORKBENCH_CLIENT_SETTINGS)
+    expect(readWorkbenchClientSettingsFromStorage(storage)).toEqual(
+      DEFAULT_WORKBENCH_CLIENT_SETTINGS
+    )
   })
 
   it('migrates legacy user_preferences key', () => {

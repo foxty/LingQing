@@ -291,9 +291,7 @@ class AgentCatalogService(TenantAwareService):
             agent_id=record.id,
             name=record.name,
         )
-        return await self._to_response(
-            db_agent_to_custom(record), actor=actor, assignable_skills=assignable_skills
-        )
+        return await self._to_response(db_agent_to_custom(record), actor=actor, assignable_skills=assignable_skills)
 
     async def update_agent(
         self,
@@ -351,9 +349,7 @@ class AgentCatalogService(TenantAwareService):
                 agent_id=agent_id,
                 change_summary=sorted(changed_fields),
             )
-        return await self._to_response(
-            db_agent_to_custom(record), actor=actor, assignable_skills=assignable_skills
-        )
+        return await self._to_response(db_agent_to_custom(record), actor=actor, assignable_skills=assignable_skills)
 
     async def delete_agent(self, *, agent_id: int, actor: ActorContext) -> None:
         await self.require_agent_access(agent_id=agent_id, actor=actor, action=ABAC_ACTION_WRITE)
@@ -572,9 +568,7 @@ class AgentCatalogService(TenantAwareService):
             system_prompt=domain.system_prompt,
             config=capability_config_dto_for_response(
                 domain.profile,
-                default_tools=self.derived_tool_names(
-                    domain.profile, assignable_skills=assignable_skills
-                ),
+                default_tools=self.derived_tool_names(domain.profile, assignable_skills=assignable_skills),
             ),
             tags=domain.tags,
             example_questions=domain.example_questions,
@@ -597,9 +591,7 @@ class AgentCatalogService(TenantAwareService):
         from apps.tenant_app_service.agents.memory.in_run_budget import DEFAULT_INPUT_BUDGET_RATIO
 
         memory_raw = yaml_config.get("memory")
-        memory_dto = (
-            AgentMemoryConfigDTO.model_validate(memory_raw) if isinstance(memory_raw, dict) else None
-        )
+        memory_dto = AgentMemoryConfigDTO.model_validate(memory_raw) if isinstance(memory_raw, dict) else None
         return AgentResponse(
             id=SYSTEM_AGENT_ONE_ID,
             name=yaml_config.get("name") or SYSTEM_AGENT_ONE_NAME,

@@ -21,22 +21,12 @@ def upgrade() -> None:
     op.create_table(
         "slack_integrations",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column(
-            "tenant_id", sa.Integer(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
-        ),
+        sa.Column("tenant_id", sa.Integer(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
         sa.Column("slack_team_id", sa.String(length=50), nullable=True, comment="Slack workspace T..."),
-        sa.Column(
-            "bot_token_encrypted", sa.Text(), nullable=False, comment="Encrypted xoxb-..."
-        ),
-        sa.Column(
-            "signing_secret_encrypted", sa.Text(), nullable=False, comment="Encrypted signing secret"
-        ),
-        sa.Column(
-            "default_agent_id", sa.Integer(), nullable=False, server_default="-1"
-        ),
-        sa.Column(
-            "enabled", sa.Boolean(), nullable=False, server_default=sa.text("false")
-        ),
+        sa.Column("bot_token_encrypted", sa.Text(), nullable=False, comment="Encrypted xoxb-..."),
+        sa.Column("signing_secret_encrypted", sa.Text(), nullable=False, comment="Encrypted signing secret"),
+        sa.Column("default_agent_id", sa.Integer(), nullable=False, server_default="-1"),
+        sa.Column("enabled", sa.Boolean(), nullable=False, server_default=sa.text("false")),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
@@ -51,16 +41,12 @@ def upgrade() -> None:
         ),
         sa.UniqueConstraint("tenant_id", name="uq_slack_integration_tenant"),
     )
-    op.create_index(
-        "idx_slack_integrations_team_enabled", "slack_integrations", ["slack_team_id", "enabled"]
-    )
+    op.create_index("idx_slack_integrations_team_enabled", "slack_integrations", ["slack_team_id", "enabled"])
 
     op.create_table(
         "slack_conversation_mappings",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column(
-            "tenant_id", sa.Integer(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
-        ),
+        sa.Column("tenant_id", sa.Integer(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
         sa.Column("slack_user_id", sa.String(length=50), nullable=False, comment="Slack user U..."),
         sa.Column("slack_channel_id", sa.String(length=50), nullable=False, comment="Slack channel C/D..."),
         sa.Column("thread_id", sa.String(length=255), nullable=False, comment="LingQing chat thread id"),
@@ -77,20 +63,14 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.text("CURRENT_TIMESTAMP"),
         ),
-        sa.UniqueConstraint(
-            "tenant_id", "slack_user_id", "slack_channel_id", name="uq_slack_conversation_mapping"
-        ),
+        sa.UniqueConstraint("tenant_id", "slack_user_id", "slack_channel_id", name="uq_slack_conversation_mapping"),
     )
-    op.create_index(
-        "idx_slack_conversation_mappings_tenant", "slack_conversation_mappings", ["tenant_id"]
-    )
+    op.create_index("idx_slack_conversation_mappings_tenant", "slack_conversation_mappings", ["tenant_id"])
 
     op.create_table(
         "slack_processed_events",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column(
-            "tenant_id", sa.Integer(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
-        ),
+        sa.Column("tenant_id", sa.Integer(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
         sa.Column("event_id", sa.String(length=50), nullable=False, comment="Slack event id"),
         sa.Column(
             "created_at",
@@ -100,9 +80,7 @@ def upgrade() -> None:
         ),
         sa.UniqueConstraint("tenant_id", "event_id", name="uq_slack_processed_event"),
     )
-    op.create_index(
-        "idx_slack_processed_events_created", "slack_processed_events", ["created_at"]
-    )
+    op.create_index("idx_slack_processed_events_created", "slack_processed_events", ["created_at"])
 
 
 def downgrade() -> None:

@@ -46,7 +46,8 @@ i18n.addResourceBundle(
       emptyHint: 'Create an agent for a specific job, then open it in conversation.',
       onlyBuiltIn: 'Only the built-in assistant is available. Create one for a specific job.',
       deleteTitle: 'Delete agent',
-      deleteDesc: 'Delete "{{name}}"? Existing conversations stay, but this agent can no longer be used.',
+      deleteDesc:
+        'Delete "{{name}}"? Existing conversations stay, but this agent can no longer be used.',
       slackStatusConnected: 'Slack connected',
       slackStatusDisabled: 'Slack disabled',
       rowActions: 'Agent actions',

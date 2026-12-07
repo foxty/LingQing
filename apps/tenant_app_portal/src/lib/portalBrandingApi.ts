@@ -31,7 +31,9 @@ export async function getPortalBranding(): Promise<PortalBranding> {
   return response.data
 }
 
-export async function updatePortalBranding(payload: UpdatePortalBrandingPayload): Promise<PortalBranding> {
+export async function updatePortalBranding(
+  payload: UpdatePortalBrandingPayload
+): Promise<PortalBranding> {
   const response = await api.put<PortalBranding>('/tenants/portal-branding', payload)
   return response.data
 }
@@ -51,6 +53,8 @@ export async function deletePortalLogo(): Promise<PortalBranding> {
 }
 
 export async function getPublicPortalBranding(slug: string): Promise<PortalBranding> {
-  const response = await api.get<PortalBranding>(`/public/tenants/${encodeURIComponent(slug)}/portal-branding`)
+  const response = await api.get<PortalBranding>(
+    `/public/tenants/${encodeURIComponent(slug)}/portal-branding`
+  )
   return response.data
 }

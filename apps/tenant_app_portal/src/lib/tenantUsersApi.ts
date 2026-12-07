@@ -41,7 +41,9 @@ export type TenantUserListResponse = PaginatedListResponse<TenantUser> & {
   active_admin_count: number
 }
 
-export async function listTenantUsers(params?: TenantUserListParams): Promise<TenantUserListResponse> {
+export async function listTenantUsers(
+  params?: TenantUserListParams
+): Promise<TenantUserListResponse> {
   const response = await api.get<TenantUserListResponse>('/tenants/users', { params })
   return response.data
 }

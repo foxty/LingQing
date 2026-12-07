@@ -1,5 +1,7 @@
 import { catalogModelHasReasoningControl } from '@/components/models-registry/utils'
-import ConnectionTestFeedback, { type ConnectionTestResult } from '@/components/ConnectionTestFeedback'
+import ConnectionTestFeedback, {
+  type ConnectionTestResult,
+} from '@/components/ConnectionTestFeedback'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -93,7 +95,9 @@ export default function ProfileEditDialog({
   const [defaultThinkingEffort, setDefaultThinkingEffort] = useState('')
   const [busy, setBusy] = useState(false)
   const [testingConnection, setTestingConnection] = useState(false)
-  const [connectionTestResult, setConnectionTestResult] = useState<ConnectionTestResult | null>(null)
+  const [connectionTestResult, setConnectionTestResult] = useState<ConnectionTestResult | null>(
+    null
+  )
   const [error, setError] = useState<string | null>(null)
 
   const catalogModels = useMemo(() => {
@@ -173,10 +177,7 @@ export default function ProfileEditDialog({
       thinking_effort_options,
     }
     const defaultWire = defaultThinkingEffort.trim()
-    if (
-      defaultWire &&
-      thinking_effort_options.some((option) => option.value === defaultWire)
-    ) {
+    if (defaultWire && thinking_effort_options.some((option) => option.value === defaultWire)) {
       result.default_thinking_effort = defaultWire
     } else {
       delete result.default_thinking_effort
@@ -336,7 +337,9 @@ export default function ProfileEditDialog({
         <DialogHeader className="space-y-1.5 px-6 py-4 text-left">
           <DialogTitle>{t(modelsRegistryKey('editModelProfile'))}</DialogTitle>
           <DialogDescription className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-muted-foreground">{t(modelsRegistryKey('profileIdHint'), { id: profile.id })}</span>
+            <span className="text-muted-foreground">
+              {t(modelsRegistryKey('profileIdHint'), { id: profile.id })}
+            </span>
             <Badge variant="outline" className="font-normal">
               {profile.category === 'embedding'
                 ? t(modelsRegistryKey('categoryEmbedding'))
@@ -403,7 +406,9 @@ export default function ProfileEditDialog({
                         : ''}
                     </SelectItem>
                   ))}
-                  <SelectItem value={CUSTOM_CATALOG_MODEL_KEY}>{t(modelsRegistryKey('customModel'))}</SelectItem>
+                  <SelectItem value={CUSTOM_CATALOG_MODEL_KEY}>
+                    {t(modelsRegistryKey('customModel'))}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -424,7 +429,9 @@ export default function ProfileEditDialog({
                   clearTestOnFieldChange()
                 }}
               />
-              <p className="text-xs text-muted-foreground">{t(modelsRegistryKey('customModelHint'))}</p>
+              <p className="text-xs text-muted-foreground">
+                {t(modelsRegistryKey('customModelHint'))}
+              </p>
             </div>
           ) : modelId ? (
             <div className="space-y-1">
@@ -435,7 +442,9 @@ export default function ProfileEditDialog({
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="space-y-2">
-              <Label htmlFor="profile-edit-temperature">{t(modelsRegistryKey('paramTemperature'))}</Label>
+              <Label htmlFor="profile-edit-temperature">
+                {t(modelsRegistryKey('paramTemperature'))}
+              </Label>
               <Input
                 id="profile-edit-temperature"
                 inputMode="decimal"
@@ -448,7 +457,9 @@ export default function ProfileEditDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="profile-edit-max-tokens">{t(modelsRegistryKey('paramMaxTokens'))}</Label>
+              <Label htmlFor="profile-edit-max-tokens">
+                {t(modelsRegistryKey('paramMaxTokens'))}
+              </Label>
               <Input
                 id="profile-edit-max-tokens"
                 inputMode="numeric"
@@ -477,7 +488,9 @@ export default function ProfileEditDialog({
 
           {profile.category === 'llm' ? (
             <div className="space-y-2">
-              <Label htmlFor="profile-edit-context-window">{t(modelsRegistryKey('paramContextWindow'))}</Label>
+              <Label htmlFor="profile-edit-context-window">
+                {t(modelsRegistryKey('paramContextWindow'))}
+              </Label>
               <Input
                 id="profile-edit-context-window"
                 inputMode="numeric"
@@ -489,7 +502,9 @@ export default function ProfileEditDialog({
                   clearTestOnFieldChange()
                 }}
               />
-              <p className="text-xs text-muted-foreground">{t(modelsRegistryKey('paramContextWindowHint'))}</p>
+              <p className="text-xs text-muted-foreground">
+                {t(modelsRegistryKey('paramContextWindowHint'))}
+              </p>
             </div>
           ) : null}
 
@@ -520,13 +535,17 @@ export default function ProfileEditDialog({
                               className="font-mono text-sm"
                               placeholder={t(modelsRegistryKey('reasoningOptionValue'))}
                               value={row.value}
-                              onChange={(event) => updateOption(index, { value: event.target.value })}
+                              onChange={(event) =>
+                                updateOption(index, { value: event.target.value })
+                              }
                             />
                             <Input
                               className="text-sm"
                               placeholder={t(modelsRegistryKey('reasoningOptionName'))}
                               value={row.name}
-                              onChange={(event) => updateOption(index, { name: event.target.value })}
+                              onChange={(event) =>
+                                updateOption(index, { name: event.target.value })
+                              }
                             />
                           </div>
                           <Button
@@ -578,7 +597,9 @@ export default function ProfileEditDialog({
             </div>
           ) : null}
 
-          <p className="text-xs text-muted-foreground">{t(modelsRegistryKey('runtimeConfigHint'))}</p>
+          <p className="text-xs text-muted-foreground">
+            {t(modelsRegistryKey('runtimeConfigHint'))}
+          </p>
         </div>
 
         {connectionTestResult ? (

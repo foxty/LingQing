@@ -64,9 +64,7 @@ class ChatTurnRuntimeMixin:
         from apps.tenant_app_service.agents.system_agent_config import get_config_loader
 
         loader = get_config_loader()
-        assignable_skills = resolve_assignable_skills(
-            tenant_id=current_user.tenant_id, user_id=current_user.id
-        )
+        assignable_skills = resolve_assignable_skills(tenant_id=current_user.tenant_id, user_id=current_user.id)
         derived_tool_names = catalog.derived_tool_names(
             domain.profile,
             assignable_skills=assignable_skills,
@@ -166,11 +164,7 @@ class ChatTurnRuntimeMixin:
                 "db_session": pinned_db,
                 "runtime": runtime_ctx.model_dump(),
                 "thinking_effort": request.thinking_effort,
-                **(
-                    {"model_profile_id": request.model_profile_id}
-                    if request.model_profile_id is not None
-                    else {}
-                ),
+                **({"model_profile_id": request.model_profile_id} if request.model_profile_id is not None else {}),
                 **({"run_id": run_id} if run_id else {}),
                 **({"trigger_message_id": trigger_message_id} if trigger_message_id else {}),
                 "invoke_index": invoke_index,

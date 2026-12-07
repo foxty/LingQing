@@ -302,11 +302,15 @@ def _build_acl_allows_clause(
     if resource_owner_id_column is not None:
         # ResourceAcl.owner_id has priority; model owner column is fallback for legacy rows.
         owner_expr = func.coalesce(ResourceAcl.owner_id, resource_owner_id_column)
-    owner_allow = select(ResourceAcl.id).where(
-        resource_acl_base,
-        ResourceAcl.status == "active",
-        owner_expr == user_id,
-    ).exists()
+    owner_allow = (
+        select(ResourceAcl.id)
+        .where(
+            resource_acl_base,
+            ResourceAcl.status == "active",
+            owner_expr == user_id,
+        )
+        .exists()
+    )
 
     principal_filters = sqlalchemy_acl_principal_match_filters(
         tenant_id=tenant_id,

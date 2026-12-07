@@ -252,7 +252,10 @@ function App() {
         <Route path="/dashboards" element={<Navigate to="/artifacts/dashboards" replace />} />
         <Route path="/reports" element={<Navigate to="/artifacts/reports" replace />} />
         <Route path="/live-apps" element={<Navigate to="/artifacts/live-apps" replace />} />
-        <Route path="/scheduled-tasks" element={<RedirectWithSearch to="/artifacts/scheduled-tasks" />} />
+        <Route
+          path="/scheduled-tasks"
+          element={<RedirectWithSearch to="/artifacts/scheduled-tasks" />}
+        />
         <Route
           path="/scheduled-tasks/:taskId"
           element={
@@ -317,17 +320,18 @@ function App() {
           <Route path="tags" element={<SettingsTagsTab />} />
           <Route path="abac" element={<SettingsAbacTab />} />
           <Route path="identity" element={<SettingsIdentityTab />} />
-          <Route
-            path="document-sources"
-            element={<SettingsDocumentSourcesTab />}
-          />
+          <Route path="document-sources" element={<SettingsDocumentSourcesTab />} />
           <Route path="sso" element={<Navigate to="/settings/identity" replace />} />
           <Route
             path="users"
             element={
               <ProtectedRoute
                 withLayout={false}
-                permission={[PERMISSIONS.TENANT_ADMIN, PERMISSIONS.TENANT_SETTINGS_READ, PERMISSIONS.USERS_MANAGE]}
+                permission={[
+                  PERMISSIONS.TENANT_ADMIN,
+                  PERMISSIONS.TENANT_SETTINGS_READ,
+                  PERMISSIONS.USERS_MANAGE,
+                ]}
               >
                 <SettingsUsersTab />
               </ProtectedRoute>

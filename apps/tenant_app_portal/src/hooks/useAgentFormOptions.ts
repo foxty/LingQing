@@ -30,7 +30,6 @@ export function useAgentFormOptions(enabled = true) {
     platformMaxLoopIterations: platformAgentQuery.data?.config.max_loop_iterations,
     platformDefaultInRunInputBudgetRatio:
       platformAgentQuery.data?.platform_defaults?.in_run_input_budget_ratio,
-    isLoading:
-      skillsQuery.isLoading || llmProfilesQuery.isLoading || platformAgentQuery.isLoading,
+    isLoading: skillsQuery.isLoading || llmProfilesQuery.isLoading || platformAgentQuery.isLoading,
   }
 }

@@ -20,46 +20,58 @@ import { getApiErrorMessage } from '@/lib/api'
 import type { PortalBranding } from '@/lib/portalBrandingApi'
 import { convertApiUserToUser } from '@/types'
 
-i18n.addResourceBundle('en', 'translation', {
-  login: {
-    resolve: 'Work email or account',
-    resolvePlaceholder: 'you@company.com',
-    resolveButton: 'Continue',
-    continueWith: 'Continue with {{provider}}',
-    usePasswordInstead: 'Sign in with password instead',
-    adminSignIn: 'Administrator sign-in',
-    orDivider: 'or',
-    back: 'Back',
-    ssoPending: 'Your login is pending admin approval.',
-    ssoDenied: 'Sign-in was denied. Please contact your administrator.',
-    tenantNotFound:
-      'We could not find an organization for this sign-in. Try your work email or account@tenant-slug.',
-    identifierInvalid: 'Enter your work email (e.g. you@company.com) or account@tenant-slug.',
-    ssoRequired: 'Password sign-in is disabled for this organization. Use SSO instead.',
-    ssoDiscoveryFailed: 'Could not reach the sign-in provider. Contact your administrator.',
-    rateLimitExceeded: 'Too many sign-in attempts. Please wait a few minutes and try again.',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    login: {
+      resolve: 'Work email or account',
+      resolvePlaceholder: 'you@company.com',
+      resolveButton: 'Continue',
+      continueWith: 'Continue with {{provider}}',
+      usePasswordInstead: 'Sign in with password instead',
+      adminSignIn: 'Administrator sign-in',
+      orDivider: 'or',
+      back: 'Back',
+      ssoPending: 'Your login is pending admin approval.',
+      ssoDenied: 'Sign-in was denied. Please contact your administrator.',
+      tenantNotFound:
+        'We could not find an organization for this sign-in. Try your work email or account@tenant-slug.',
+      identifierInvalid: 'Enter your work email (e.g. you@company.com) or account@tenant-slug.',
+      ssoRequired: 'Password sign-in is disabled for this organization. Use SSO instead.',
+      ssoDiscoveryFailed: 'Could not reach the sign-in provider. Contact your administrator.',
+      rateLimitExceeded: 'Too many sign-in attempts. Please wait a few minutes and try again.',
+    },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  login: {
-    resolve: '工作邮箱或账号',
-    resolvePlaceholder: 'you@company.com',
-    resolveButton: '继续',
-    continueWith: '使用 {{provider}} 继续',
-    usePasswordInstead: '改用密码登录',
-    adminSignIn: '管理员应急登录',
-    orDivider: '或',
-    back: '返回',
-    ssoPending: '您的登录正在等待管理员审批。',
-    ssoDenied: '登录被拒绝，请联系管理员。',
-    tenantNotFound: '未能识别该登录信息。请使用工作邮箱或 账号@租户标识。',
-    identifierInvalid: '请输入工作邮箱（例如 you@company.com）或 账号@租户标识。',
-    ssoRequired: '该组织已禁用密码登录，请使用 SSO。',
-    ssoDiscoveryFailed: '无法连接登录提供商，请联系管理员。',
-    rateLimitExceeded: '登录尝试过于频繁，请稍后再试。',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    login: {
+      resolve: '工作邮箱或账号',
+      resolvePlaceholder: 'you@company.com',
+      resolveButton: '继续',
+      continueWith: '使用 {{provider}} 继续',
+      usePasswordInstead: '改用密码登录',
+      adminSignIn: '管理员应急登录',
+      orDivider: '或',
+      back: '返回',
+      ssoPending: '您的登录正在等待管理员审批。',
+      ssoDenied: '登录被拒绝，请联系管理员。',
+      tenantNotFound: '未能识别该登录信息。请使用工作邮箱或 账号@租户标识。',
+      identifierInvalid: '请输入工作邮箱（例如 you@company.com）或 账号@租户标识。',
+      ssoRequired: '该组织已禁用密码登录，请使用 SSO。',
+      ssoDiscoveryFailed: '无法连接登录提供商，请联系管理员。',
+      rateLimitExceeded: '登录尝试过于频繁，请稍后再试。',
+    },
   },
-}, true, true)
+  true,
+  true
+)
 
 type LoginStep = 'credentials' | 'signin'
 
@@ -271,7 +283,9 @@ export default function LoginPage() {
             <AppBrandHeader branding={portalBranding} centered forLogin showTenantMeta={false} />
           ) : (
             <>
-              <CardTitle className="text-3xl font-semibold text-center">{t('login.title')}</CardTitle>
+              <CardTitle className="text-3xl font-semibold text-center">
+                {t('login.title')}
+              </CardTitle>
               <CardDescription className="text-center">{t('login.subtitle')}</CardDescription>
             </>
           )}
@@ -337,7 +351,12 @@ export default function LoginPage() {
                 </form>
               )}
 
-              <Button variant="ghost" className="w-full" onClick={backToCredentials} disabled={isLoading}>
+              <Button
+                variant="ghost"
+                className="w-full"
+                onClick={backToCredentials}
+                disabled={isLoading}
+              >
                 {t('login.back')}
               </Button>
             </div>

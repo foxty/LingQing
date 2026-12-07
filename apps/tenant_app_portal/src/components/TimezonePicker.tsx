@@ -13,7 +13,12 @@ interface TimezonePickerProps {
   id?: string
 }
 
-export default function TimezonePicker({ value, onChange, disabled = false, id }: TimezonePickerProps) {
+export default function TimezonePicker({
+  value,
+  onChange,
+  disabled = false,
+  id,
+}: TimezonePickerProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -57,7 +62,9 @@ export default function TimezonePicker({ value, onChange, disabled = false, id }
         />
         <div className="mt-2 max-h-60 space-y-0.5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
           {options.length === 0 ? (
-            <p className="px-2 py-3 text-sm text-muted-foreground">{t('userProfile.timezoneNoResults')}</p>
+            <p className="px-2 py-3 text-sm text-muted-foreground">
+              {t('userProfile.timezoneNoResults')}
+            </p>
           ) : (
             options.map((tz) => {
               const selected = tz === value
@@ -84,7 +91,9 @@ export default function TimezonePicker({ value, onChange, disabled = false, id }
           )}
         </div>
         {!query.trim() ? (
-          <p className="mt-2 px-1 text-[11px] text-muted-foreground">{t('userProfile.timezoneSearchHint')}</p>
+          <p className="mt-2 px-1 text-[11px] text-muted-foreground">
+            {t('userProfile.timezoneSearchHint')}
+          </p>
         ) : null}
       </PopoverContent>
     </Popover>

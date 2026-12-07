@@ -164,7 +164,9 @@ export async function listRegistryProviders(): Promise<LLMProvider[]> {
   return response.data
 }
 
-export async function createRegistryProvider(payload: CreateLLMProviderRequest): Promise<LLMProvider> {
+export async function createRegistryProvider(
+  payload: CreateLLMProviderRequest
+): Promise<LLMProvider> {
   const response = await api.post<LLMProvider>('/llm-config/registry/providers', payload)
   return response.data
 }
@@ -173,7 +175,10 @@ export async function updateRegistryProvider(
   providerId: number,
   payload: UpdateLLMProviderRequest
 ): Promise<LLMProvider> {
-  const response = await api.put<LLMProvider>(`/llm-config/registry/providers/${providerId}`, payload)
+  const response = await api.put<LLMProvider>(
+    `/llm-config/registry/providers/${providerId}`,
+    payload
+  )
   return response.data
 }
 
@@ -197,13 +202,17 @@ export async function testRegistryProviderConnection(
   return response.data
 }
 
-export async function listRegistryProfiles(category?: ModelProfileCategory): Promise<LLMModelProfile[]> {
+export async function listRegistryProfiles(
+  category?: ModelProfileCategory
+): Promise<LLMModelProfile[]> {
   const query = category ? `?category=${category}` : ''
   const response = await api.get<LLMModelProfile[]>(`/llm-config/registry/profiles${query}`)
   return response.data
 }
 
-export async function createRegistryProfile(payload: CreateLLMModelProfileRequest): Promise<LLMModelProfile> {
+export async function createRegistryProfile(
+  payload: CreateLLMModelProfileRequest
+): Promise<LLMModelProfile> {
   const response = await api.post<LLMModelProfile>('/llm-config/registry/profiles', payload)
   return response.data
 }
@@ -212,7 +221,10 @@ export async function updateRegistryProfile(
   profileId: number,
   payload: UpdateLLMModelProfileRequest
 ): Promise<LLMModelProfile> {
-  const response = await api.put<LLMModelProfile>(`/llm-config/registry/profiles/${profileId}`, payload)
+  const response = await api.put<LLMModelProfile>(
+    `/llm-config/registry/profiles/${profileId}`,
+    payload
+  )
   return response.data
 }
 
@@ -236,7 +248,9 @@ export async function getRegistryDefaults(): Promise<LLMDefaults> {
   return response.data
 }
 
-export async function updateRegistryDefaults(payload: UpdateLLMDefaultsRequest): Promise<LLMDefaults> {
+export async function updateRegistryDefaults(
+  payload: UpdateLLMDefaultsRequest
+): Promise<LLMDefaults> {
   const response = await api.put<LLMDefaults>('/llm-config/registry/defaults', payload)
   return response.data
 }

@@ -204,6 +204,7 @@ Execution service copies SDK files to job workspace before running.
    ```python
    from lingqing_sdk import LiveAppClient
 
+
    async def main():
        # Reads TASK_RUNTIME_CONTEXT automatically
        async with LiveAppClient.from_environment() as client:
@@ -250,6 +251,7 @@ Execution service copies SDK files to job workspace before running.
 from lingqing_sdk import LiveAppClient
 import json
 
+
 async def main():
     # Auto-initialize from TASK_RUNTIME_CONTEXT
     async with LiveAppClient.from_environment() as client:
@@ -260,22 +262,24 @@ async def main():
             name, lat, lon = city
 
             # Call weather API (credentials managed by platform)
-            result = await client.call_api_connector(
-                "weather-api-uid",
-                parameters={"query": {"lat": lat, "lon": lon}}
-            )
+            result = await client.call_api_connector("weather-api-uid", parameters={"query": {"lat": lat, "lon": lon}})
 
             if result.status_code == 200:
-                await client.mutate_insert("weather_readings", {
-                    "city": name,
-                    "temperature": result.body["main"]["temp"],
-                    "humidity": result.body["main"]["humidity"]
-                })
+                await client.mutate_insert(
+                    "weather_readings",
+                    {
+                        "city": name,
+                        "temperature": result.body["main"]["temp"],
+                        "humidity": result.body["main"]["humidity"],
+                    },
+                )
 
         print(json.dumps({"status": "success", "synced": len(cities.rows)}))
 
+
 if __name__ == "__main__":
     import asyncio
+
     asyncio.run(main())
 ```
 
@@ -295,7 +299,7 @@ if __name__ == "__main__":
 2. Token embedded in `TASK_RUNTIME_CONTEXT`
 3. SDK reads token and includes in all API calls:
    ```python
-   headers={"Authorization": f"Bearer {access_token}"}
+   headers = {"Authorization": f"Bearer {access_token}"}
    ```
 4. Backend validates token on each request
 

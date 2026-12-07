@@ -90,10 +90,14 @@ export default function MetricWidget({ widget, data }: MetricWidgetProps) {
       {incomplete ? (
         <div className="space-y-1 text-center">
           <p className="text-sm font-medium text-warn">{t('components.metricWidget.incomplete')}</p>
-          <p className="text-xs text-muted-foreground">{t('components.metricWidget.incompleteHint')}</p>
+          <p className="text-xs text-muted-foreground">
+            {t('components.metricWidget.incompleteHint')}
+          </p>
         </div>
       ) : (
-        <div className={cn('text-center text-3xl font-semibold tabular-nums')}>{formattedValue}</div>
+        <div className={cn('text-center text-3xl font-semibold tabular-nums')}>
+          {formattedValue}
+        </div>
       )}
     </div>
   )

@@ -343,7 +343,9 @@ def check() -> int:
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     parser = argparse.ArgumentParser(description="Generate/check compact agent API spec artifacts.")
-    parser.add_argument("--check", action="store_true", help="Validate artifacts are up to date without rewriting files.")
+    parser.add_argument(
+        "--check", action="store_true", help="Validate artifacts are up to date without rewriting files."
+    )
     args = parser.parse_args()
     if args.check:
         raise SystemExit(check())

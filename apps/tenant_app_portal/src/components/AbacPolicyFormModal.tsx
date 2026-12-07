@@ -2,71 +2,83 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    abacPolicyForm: {
-      createTitle: 'Create Policy',
-      editTitle: 'Edit Policy',
-      name: 'Name',
-      namePlaceholder: 'My Access Policy',
-      description: 'Description',
-      descPlaceholder: 'Optional description',
-      resourceType: 'Resource Type',
-      action: 'Action',
-      dslExpression: 'DSL Expression',
-      validating: 'Validating...',
-      valid: 'Valid expression',
-      humanReadable: '{{text}}',
-      hideReference: 'Hide Reference',
-      showReference: 'Show DSL Reference',
-      testExpression: 'Test Expression',
-      userId: 'User ID',
-      resourceId: 'Resource ID',
-      userRole: 'User Role',
-      running: 'Running...',
-      runTest: 'Run Test',
-      allowed: 'Access Allowed',
-      denied: 'Access Denied',
-      reason: '{{reason}}',
-      cancel: 'Cancel',
-      saving: 'Saving...',
-      save: 'Save',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      abacPolicyForm: {
+        createTitle: 'Create Policy',
+        editTitle: 'Edit Policy',
+        name: 'Name',
+        namePlaceholder: 'My Access Policy',
+        description: 'Description',
+        descPlaceholder: 'Optional description',
+        resourceType: 'Resource Type',
+        action: 'Action',
+        dslExpression: 'DSL Expression',
+        validating: 'Validating...',
+        valid: 'Valid expression',
+        humanReadable: '{{text}}',
+        hideReference: 'Hide Reference',
+        showReference: 'Show DSL Reference',
+        testExpression: 'Test Expression',
+        userId: 'User ID',
+        resourceId: 'Resource ID',
+        userRole: 'User Role',
+        running: 'Running...',
+        runTest: 'Run Test',
+        allowed: 'Access Allowed',
+        denied: 'Access Denied',
+        reason: '{{reason}}',
+        cancel: 'Cancel',
+        saving: 'Saving...',
+        save: 'Save',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    abacPolicyForm: {
-      createTitle: '创建策略',
-      editTitle: '编辑策略',
-      name: '名称',
-      namePlaceholder: '我的访问策略',
-      description: '描述',
-      descPlaceholder: '可选描述',
-      resourceType: '资源类型',
-      action: '操作',
-      dslExpression: 'DSL 表达式',
-      validating: '验证中...',
-      valid: '有效的表达式',
-      humanReadable: '{{text}}',
-      hideReference: '隐藏参考',
-      showReference: '显示 DSL 参考',
-      testExpression: '测试表达式',
-      userId: '用户 ID',
-      resourceId: '资源 ID',
-      userRole: '用户角色',
-      running: '运行中...',
-      runTest: '运行测试',
-      allowed: '允许访问',
-      denied: '拒绝访问',
-      reason: '{{reason}}',
-      cancel: '取消',
-      saving: '保存中...',
-      save: '保存',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      abacPolicyForm: {
+        createTitle: '创建策略',
+        editTitle: '编辑策略',
+        name: '名称',
+        namePlaceholder: '我的访问策略',
+        description: '描述',
+        descPlaceholder: '可选描述',
+        resourceType: '资源类型',
+        action: '操作',
+        dslExpression: 'DSL 表达式',
+        validating: '验证中...',
+        valid: '有效的表达式',
+        humanReadable: '{{text}}',
+        hideReference: '隐藏参考',
+        showReference: '显示 DSL 参考',
+        testExpression: '测试表达式',
+        userId: '用户 ID',
+        resourceId: '资源 ID',
+        userRole: '用户角色',
+        running: '运行中...',
+        runTest: '运行测试',
+        allowed: '允许访问',
+        denied: '拒绝访问',
+        reason: '{{reason}}',
+        cancel: '取消',
+        saving: '保存中...',
+        save: '保存',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -96,7 +108,12 @@ import type {
   ResourceType,
 } from '@/lib/abacPolicyApi'
 
-const RESOURCE_TYPES: ResourceType[] = ['document_collection', 'data_source', 'api_connector', 'user']
+const RESOURCE_TYPES: ResourceType[] = [
+  'document_collection',
+  'data_source',
+  'api_connector',
+  'user',
+]
 const ABAC_ACTIONS: AbacAction[] = ['read', 'write']
 
 const DSL_REFERENCE = `Attribute reference:
@@ -211,13 +228,21 @@ export default function AbacPolicyFormModal({
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{initial ? t('components.abacPolicyForm.editTitle') : t('components.abacPolicyForm.createTitle')}</DialogTitle>
+          <DialogTitle>
+            {initial
+              ? t('components.abacPolicyForm.editTitle')
+              : t('components.abacPolicyForm.createTitle')}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div>
             <Label>{t('components.abacPolicyForm.name')}</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('components.abacPolicyForm.namePlaceholder')} />
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('components.abacPolicyForm.namePlaceholder')}
+            />
           </div>
 
           <div>
@@ -274,15 +299,27 @@ export default function AbacPolicyFormModal({
 
             {expression.trim() && (
               <div className="mt-2">
-                {isValidating && <p className="text-xs text-muted-foreground">{t('components.abacPolicyForm.validating')}</p>}
+                {isValidating && (
+                  <p className="text-xs text-muted-foreground">
+                    {t('components.abacPolicyForm.validating')}
+                  </p>
+                )}
                 {!isValidating && validation && (
                   <div>
                     {validation.valid ? (
                       <Alert className="border-green-500 bg-green-50 dark:bg-green-950">
                         <AlertDescription className="text-green-700 dark:text-green-300 text-xs">
-                          <span className="font-semibold">✓ {t('components.abacPolicyForm.valid')}</span>
+                          <span className="font-semibold">
+                            ✓ {t('components.abacPolicyForm.valid')}
+                          </span>
                           {validation.human_readable && (
-                            <> &mdash; {t('components.abacPolicyForm.humanReadable', { text: validation.human_readable })}</>
+                            <>
+                              {' '}
+                              &mdash;{' '}
+                              {t('components.abacPolicyForm.humanReadable', {
+                                text: validation.human_readable,
+                              })}
+                            </>
                           )}
                         </AlertDescription>
                       </Alert>
@@ -304,7 +341,9 @@ export default function AbacPolicyFormModal({
                 className="text-xs text-muted-foreground underline"
                 onClick={() => setShowReference((v) => !v)}
               >
-                {showReference ? t('components.abacPolicyForm.hideReference') : t('components.abacPolicyForm.showReference')}
+                {showReference
+                  ? t('components.abacPolicyForm.hideReference')
+                  : t('components.abacPolicyForm.showReference')}
               </button>
               {showReference && (
                 <pre className="mt-2 text-xs bg-muted rounded p-3 whitespace-pre-wrap font-mono">
@@ -359,7 +398,9 @@ export default function AbacPolicyFormModal({
                   onClick={handleSimulate}
                   disabled={simLoading || !expression.trim() || !simUserId || !simResourceId}
                 >
-                  {simLoading ? t('components.abacPolicyForm.running') : t('components.abacPolicyForm.runTest')}
+                  {simLoading
+                    ? t('components.abacPolicyForm.running')
+                    : t('components.abacPolicyForm.runTest')}
                 </Button>
                 {simError && <p className="text-xs text-destructive">{simError}</p>}
                 {simResult && (
@@ -373,7 +414,10 @@ export default function AbacPolicyFormModal({
                     <AlertDescription
                       className={`text-xs ${simResult.allowed ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}`}
                     >
-                      {simResult.allowed ? `✓ ${t('components.abacPolicyForm.allowed')}` : `✗ ${t('components.abacPolicyForm.denied')}`} &mdash; {t('components.abacPolicyForm.reason', { reason: simResult.reason })}
+                      {simResult.allowed
+                        ? `✓ ${t('components.abacPolicyForm.allowed')}`
+                        : `✗ ${t('components.abacPolicyForm.denied')}`}{' '}
+                      &mdash; {t('components.abacPolicyForm.reason', { reason: simResult.reason })}
                     </AlertDescription>
                   </Alert>
                 )}

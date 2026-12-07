@@ -420,7 +420,7 @@ export function useApiConnectorForm({ open, connector, mode }: UseApiConnectorFo
 
   const oauthScopeSuggestions = useMemo(
     () => apiConnectorOAuthScopeSuggestions(connector?.pack_ref, oauth2Config.authorizeUrl),
-    [connector?.pack_ref, oauth2Config.authorizeUrl],
+    [connector?.pack_ref, oauth2Config.authorizeUrl]
   )
 
   return {

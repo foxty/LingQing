@@ -304,15 +304,15 @@ async def join_cross_datasource(
             # BYOT egress: join materialization lands in shared managed DB. If _temp_ tables are
             # whitelisted for SQL re-query later, enforce thread-scoped TempTableMetadata reads.
             join_meta: dict = {
-                    "type": "cross_datasource_join",
-                    "left_ds_id": left_data_source_id,
-                    "left_ds_name": left_ds.name,
-                    "right_ds_id": right_data_source_id,
-                    "right_ds_name": right_ds.name,
-                    "join_type": join_type,
-                    "row_count": total_rows,
-                    "columns": result_df.columns.tolist(),
-                    "created_at": datetime.now(UTC).isoformat(),
+                "type": "cross_datasource_join",
+                "left_ds_id": left_data_source_id,
+                "left_ds_name": left_ds.name,
+                "right_ds_id": right_data_source_id,
+                "right_ds_name": right_ds.name,
+                "join_type": join_type,
+                "row_count": total_rows,
+                "columns": result_df.columns.tolist(),
+                "created_at": datetime.now(UTC).isoformat(),
             }
             if left_ds.credential_mode == "user" or right_ds.credential_mode == "user":
                 join_meta["fetched_by_user_id"] = user_id

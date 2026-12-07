@@ -31,39 +31,50 @@ import { useAgents } from '@/hooks/useAgents'
 import { SYSTEM_AGENT_ONE_ID } from '@/lib/agentsApi'
 import { FolderOpen, PanelRight } from 'lucide-react'
 
-i18n.addResourceBundle('en', 'translation', {
-  workbench: {
-    createThreadFailed: 'Failed to create chat thread. Please try again.',
-    streamDisconnected:
-      'Connection lost while the agent was working. Waiting for the response…',
-    streamFailed: 'The agent could not finish this turn. Please try again.',
-    threadBusy:
-      'The previous turn is still finishing on the server. Wait a moment, then send again.',
-    authRequired: 'Your session expired. Sign in again and retry.',
-    openArtifacts: 'Open artifacts',
-    openWorkspace: 'Workspace files',
-    artifactReady: 'New artifact ready',
-    viewArtifact: 'View',
-    untitledThread: 'Conversation',
-    selectAgent: 'Agent',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    workbench: {
+      createThreadFailed: 'Failed to create chat thread. Please try again.',
+      streamDisconnected: 'Connection lost while the agent was working. Waiting for the response…',
+      streamFailed: 'The agent could not finish this turn. Please try again.',
+      threadBusy:
+        'The previous turn is still finishing on the server. Wait a moment, then send again.',
+      authRequired: 'Your session expired. Sign in again and retry.',
+      openArtifacts: 'Open artifacts',
+      openWorkspace: 'Workspace files',
+      artifactReady: 'New artifact ready',
+      viewArtifact: 'View',
+      untitledThread: 'Conversation',
+      selectAgent: 'Agent',
+    },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  workbench: {
-    createThreadFailed: '创建对话失败，请重试。',
-    streamDisconnected: '连接中断，智能体仍在后台处理，正在等待回复…',
-    streamFailed: '智能体未能完成本轮对话，请重试。',
-    threadBusy: '上一轮仍在服务器上收尾，请稍候再发送。',
-    authRequired: '登录已过期，请重新登录后再试。',
-    openArtifacts: '打开产物',
-    openWorkspace: '工作区文件',
-    artifactReady: '新产物已就绪',
-    viewArtifact: '查看',
-    untitledThread: '对话',
-    selectAgent: '智能体',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    workbench: {
+      createThreadFailed: '创建对话失败，请重试。',
+      streamDisconnected: '连接中断，智能体仍在后台处理，正在等待回复…',
+      streamFailed: '智能体未能完成本轮对话，请重试。',
+      threadBusy: '上一轮仍在服务器上收尾，请稍候再发送。',
+      authRequired: '登录已过期，请重新登录后再试。',
+      openArtifacts: '打开产物',
+      openWorkspace: '工作区文件',
+      artifactReady: '新产物已就绪',
+      viewArtifact: '查看',
+      untitledThread: '对话',
+      selectAgent: '智能体',
+    },
   },
-}, true, true)
+  true,
+  true
+)
 
 type WorkbenchRightPanel = 'closed' | 'artifacts' | 'workspace'
 
@@ -176,8 +187,7 @@ export default function WorkbenchPage() {
   }, [])
 
   const chatHistoryEnabled =
-    Boolean(currentThreadId) &&
-    (!isDeepLinkThread || (routeThreadFetched && Boolean(routeThread)))
+    Boolean(currentThreadId) && (!isDeepLinkThread || (routeThreadFetched && Boolean(routeThread)))
 
   const modelProfileOverride = useMemo(
     () => getWorkbenchModelProfileOverride(settings, selectedAgentId),
@@ -195,8 +205,7 @@ export default function WorkbenchPage() {
     modelOptions,
   } = useAgentThinkingEffortControl(selectedAgentId, modelProfileOverride)
 
-  const selectedModelProfileId =
-    modelProfileOverride ?? effectiveModelProfileId ?? null
+  const selectedModelProfileId = modelProfileOverride ?? effectiveModelProfileId ?? null
 
   const handleModelProfileChange = useCallback(
     (profileId: number) => {
@@ -215,13 +224,7 @@ export default function WorkbenchPage() {
         thinkingEffort: '',
       })
     },
-    [
-      agentModelProfileId,
-      effectiveModelProfileId,
-      selectedAgentId,
-      settings,
-      updateSettings,
-    ]
+    [agentModelProfileId, effectiveModelProfileId, selectedAgentId, settings, updateSettings]
   )
 
   const {
@@ -290,14 +293,12 @@ export default function WorkbenchPage() {
     if (!current || !allowed.has(current)) {
       updateSettings({ thinkingEffort: defaultThinkingEffortValue })
     }
-  }, [
-    defaultThinkingEffortValue,
-    settings.thinkingEffort,
-    thinkingEffortOptions,
-    updateSettings,
-  ])
+  }, [defaultThinkingEffortValue, settings.thinkingEffort, thinkingEffortOptions, updateSettings])
   const agentAccessRevoked =
-    agentsLoaded && !agentsFailed && selectedAgentId > 0 && !agents.some((agent) => agent.id === selectedAgentId)
+    agentsLoaded &&
+    !agentsFailed &&
+    selectedAgentId > 0 &&
+    !agents.some((agent) => agent.id === selectedAgentId)
   const sessionTitle = currentThread?.title || t('workbench.untitledThread')
   const isRightPanelOpen = rightPanel !== 'closed'
   const showArtifactsPanel = rightPanel === 'artifacts' && artifacts.length > 0
@@ -459,7 +460,9 @@ export default function WorkbenchPage() {
   return (
     <div id="workbench" className="flex h-full overflow-hidden">
       <div className="flex-1 flex overflow-hidden">
-        <div className={`flex flex-col overflow-hidden flex-1 ${isRightPanelOpen ? 'min-w-[16rem]' : ''}`}>
+        <div
+          className={`flex flex-col overflow-hidden flex-1 ${isRightPanelOpen ? 'min-w-[16rem]' : ''}`}
+        >
           <div className="flex items-center gap-2 px-3 py-1.5 border-b min-h-11">
             <Select
               value={String(selectedAgentId)}
@@ -512,7 +515,9 @@ export default function WorkbenchPage() {
                   aria-label={t('workbench.openArtifacts')}
                 >
                   <PanelRight className="h-4 w-4" />
-                  <span className="ml-1.5 tabular-nums text-xs text-muted-foreground">{artifacts.length}</span>
+                  <span className="ml-1.5 tabular-nums text-xs text-muted-foreground">
+                    {artifacts.length}
+                  </span>
                 </Button>
               ) : null}
             </div>
@@ -527,9 +532,7 @@ export default function WorkbenchPage() {
             streamingToolCalls={isStreaming ? streamingToolCalls : []}
             sendKeyPreference={settings.sendKey}
             artifactsAutoOpen={settings.artifactsAutoOpen}
-            thinkingEffort={
-              settings.thinkingEffort || defaultThinkingEffortValue || ''
-            }
+            thinkingEffort={settings.thinkingEffort || defaultThinkingEffortValue || ''}
             thinkingEffortOptions={thinkingEffortOptions}
             thinkingEffortControlEnabled={thinkingEffortControlEnabled}
             agentModelId={agentModelId}

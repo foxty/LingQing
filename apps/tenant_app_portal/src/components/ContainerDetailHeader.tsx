@@ -14,7 +14,7 @@ i18n.addResourceBundle(
     },
   },
   true,
-  true,
+  true
 )
 
 i18n.addResourceBundle(
@@ -26,7 +26,7 @@ i18n.addResourceBundle(
     },
   },
   true,
-  true,
+  true
 )
 
 interface ContainerDetailHeaderProps {
@@ -82,7 +82,10 @@ export default function ContainerDetailHeader({
                 <Info className="h-4 w-4" aria-hidden />
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] text-sm text-muted-foreground">
+            <PopoverContent
+              align="start"
+              className="w-80 max-w-[calc(100vw-2rem)] text-sm text-muted-foreground"
+            >
               {meta}
             </PopoverContent>
           </Popover>

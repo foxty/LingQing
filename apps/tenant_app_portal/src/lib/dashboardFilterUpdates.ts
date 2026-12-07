@@ -1,4 +1,8 @@
-import type { DashboardFilter, DashboardFilterValueOverride, DashboardWidget } from '@/lib/dashboardApi'
+import type {
+  DashboardFilter,
+  DashboardFilterValueOverride,
+  DashboardWidget,
+} from '@/lib/dashboardApi'
 
 export const FILTER_VALUE_PERSIST_DEBOUNCE_MS = 400
 
@@ -12,7 +16,9 @@ export function getDatasourceOptionsSourceKey(filters: DashboardFilter[]): strin
 }
 
 export function getDatasourceOptionFilterIds(filters: DashboardFilter[]): string[] {
-  return filters.filter((filter) => filter.type === 'dropdown_datasource').map((filter) => filter.id)
+  return filters
+    .filter((filter) => filter.type === 'dropdown_datasource')
+    .map((filter) => filter.id)
 }
 
 export function widgetUsesFilter(query: string | undefined, filter: DashboardFilter): boolean {
@@ -48,7 +54,9 @@ export function getWidgetFilterSignature(
   if (used.length === 0) {
     return ''
   }
-  return JSON.stringify(used.map((filter) => [filter.id, filter.paramKey ?? '', filter.value ?? null]))
+  return JSON.stringify(
+    used.map((filter) => [filter.id, filter.paramKey ?? '', filter.value ?? null])
+  )
 }
 
 export function toFilterValueOverrides(filters: DashboardFilter[]): DashboardFilterValueOverride[] {
@@ -59,10 +67,7 @@ export function toFilterValueOverrides(filters: DashboardFilter[]): DashboardFil
   }))
 }
 
-export function isValueOnlyFilterChange(
-  previous: DashboardFilter,
-  next: DashboardFilter
-): boolean {
+export function isValueOnlyFilterChange(previous: DashboardFilter, next: DashboardFilter): boolean {
   if (previous.id !== next.id) {
     return false
   }

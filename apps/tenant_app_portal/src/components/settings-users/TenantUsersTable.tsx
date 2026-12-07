@@ -66,7 +66,11 @@ export default function TenantUsersTable({
   userTags: Record<number, TagValueDTO[]>
   activeAdminCount: number
   currentUserId: number | undefined
-  deactivateBlockedReason: (userId: number, role: TenantUserRole, membershipStatus: string) => string | null
+  deactivateBlockedReason: (
+    userId: number,
+    role: TenantUserRole,
+    membershipStatus: string
+  ) => string | null
   onRoleChange: (userId: number, nextRole: TenantUserRole) => void
   onBreakGlassChange: (userId: number, next: boolean) => void
   onTagsUpdated: (resourceId: number, tags: TagValueDTO[]) => void
@@ -76,13 +80,14 @@ export default function TenantUsersTable({
 }) {
   const { t } = useTranslation()
 
-  const listMessage = loading && totalInTenant === 0
-    ? { colSpan: 6 as const, text: t('common.loading') }
-    : !loading && totalInTenant === 0
-      ? { colSpan: 6 as const, text: t('settings.usersTab.noUsers') }
-      : !loading && totalFiltered === 0
-        ? { colSpan: 6 as const, text: t('settings.usersTab.searchNoMatches') }
-        : null
+  const listMessage =
+    loading && totalInTenant === 0
+      ? { colSpan: 6 as const, text: t('common.loading') }
+      : !loading && totalInTenant === 0
+        ? { colSpan: 6 as const, text: t('settings.usersTab.noUsers') }
+        : !loading && totalFiltered === 0
+          ? { colSpan: 6 as const, text: t('settings.usersTab.searchNoMatches') }
+          : null
 
   return (
     <div>
@@ -116,13 +121,20 @@ export default function TenantUsersTable({
         <TableBody>
           {listMessage ? (
             <TableRow>
-              <TableCell colSpan={listMessage.colSpan} className="py-10 text-center text-sm text-muted-foreground">
+              <TableCell
+                colSpan={listMessage.colSpan}
+                className="py-10 text-center text-sm text-muted-foreground"
+              >
                 {listMessage.text}
               </TableCell>
             </TableRow>
           ) : (
             users.map((user) => {
-              const blockedReason = deactivateBlockedReason(user.id, user.role, user.membership_status)
+              const blockedReason = deactivateBlockedReason(
+                user.id,
+                user.role,
+                user.membership_status
+              )
               return (
                 <TableRow key={user.id}>
                   <TableCell className="py-3 text-sm text-muted-foreground">{user.id}</TableCell>
@@ -202,12 +214,20 @@ export default function TenantUsersTable({
                         </Button>
                       </TagBindingsDialog>
                       {user.membership_status === 'inactive' ? (
-                        <Button size="sm" variant="outline" onClick={() => onOpenReactivate(user.id)}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => onOpenReactivate(user.id)}
+                        >
                           {t('settings.usersTab.reactivate')}
                         </Button>
                       ) : (
                         <>
-                          <Button size="sm" variant="outline" onClick={() => onOpenResetPassword(user.id)}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => onOpenResetPassword(user.id)}
+                          >
                             {t('settings.usersTab.resetPassword')}
                           </Button>
                           <DeactivateUserButton

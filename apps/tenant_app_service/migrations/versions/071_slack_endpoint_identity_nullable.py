@@ -27,14 +27,10 @@ def upgrade() -> None:
 def downgrade() -> None:
     conn = op.get_bind()
     orphan_count = conn.execute(
-        sa.text(
-            "SELECT COUNT(*) FROM agent_ingress_endpoints WHERE identity_source_id IS NULL"
-        )
+        sa.text("SELECT COUNT(*) FROM agent_ingress_endpoints WHERE identity_source_id IS NULL")
     ).scalar_one()
     if orphan_count:
-        raise RuntimeError(
-            "Cannot downgrade: agent_ingress_endpoints rows exist without identity_source_id"
-        )
+        raise RuntimeError("Cannot downgrade: agent_ingress_endpoints rows exist without identity_source_id")
     op.alter_column(
         "agent_ingress_endpoints",
         "identity_source_id",

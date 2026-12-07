@@ -33,7 +33,9 @@ export function getDataSourceFormSchema() {
 
 export type DataSourceFormValues = z.infer<typeof baseSchema>
 
-export function getDataSourceFormDefaultValues(dataSource?: DataSource | null): DataSourceFormValues {
+export function getDataSourceFormDefaultValues(
+  dataSource?: DataSource | null
+): DataSourceFormValues {
   if (!dataSource) {
     return {
       name: '',
@@ -76,7 +78,7 @@ export function getDataSourceFormDefaultValues(dataSource?: DataSource | null): 
 export function attachMetadataSyncConfig(
   config: Record<string, unknown>,
   data: Pick<DataSourceFormValues, 'credentialMode' | 'type' | 'metadataSyncUsername'>,
-  syncPasswordSecret?: SecretCredentialFieldHandle,
+  syncPasswordSecret?: SecretCredentialFieldHandle
 ): Record<string, unknown> {
   if (data.credentialMode !== 'user') {
     return config

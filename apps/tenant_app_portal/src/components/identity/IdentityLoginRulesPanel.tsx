@@ -60,7 +60,10 @@ export default function IdentityLoginRulesPanel({
             </p>
           ) : (
             domains.map((d) => (
-              <div key={d.id} className="flex items-center justify-between rounded border px-3 py-2">
+              <div
+                key={d.id}
+                className="flex items-center justify-between rounded border px-3 py-2"
+              >
                 <span className="text-sm">{d.domain}</span>
                 <Button variant="ghost" size="sm" onClick={() => onRemoveDomain(d)}>
                   <Trash2 className="h-4 w-4" />

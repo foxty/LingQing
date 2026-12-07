@@ -28,7 +28,9 @@ export default function DeactivateUserDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('settings.usersTab.deactivateDialog.title')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('settings.usersTab.deactivateDialog.description')}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {t('settings.usersTab.deactivateDialog.description')}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>

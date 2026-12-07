@@ -2,65 +2,77 @@ import i18n from '@/i18n/config'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-i18n.addResourceBundle('en', 'translation', {
-  settings: {
-    abacTab: {
-      title: 'ABAC Policies',
-      description: 'Configure attribute-based access control policies',
-      policyUpdated: 'Policy updated',
-      policyCreated: 'Policy created',
-      operationFailed: 'Operation failed',
-      policyEnabled: 'Policy enabled',
-      policyDisabled: 'Policy disabled',
-      policyDeleted: 'Policy deleted',
-      delete: 'Delete',
-      applyDefaultsSuccess: 'Defaults applied ({{created}} created, {{skipped}} skipped)',
-      initFailed: 'Failed to initialize',
-      applying: 'Applying...',
-      applyDefaults: 'Apply Defaults',
-      newPolicy: 'New Policy',
-      noPolicies: 'No policies configured',
-      nameCol: 'Name',
-      resourceTypeCol: 'Resource Type',
-      actionCol: 'Action',
-      expressionCol: 'Expression',
-      statusCol: 'Status',
-      edit: 'Edit',
-      confirmDeleteTitle: 'Confirm Delete',
-      confirmDeleteDesc: 'Are you sure you want to delete policy "{{name}}"?',
-    }
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    settings: {
+      abacTab: {
+        title: 'ABAC Policies',
+        description: 'Configure attribute-based access control policies',
+        policyUpdated: 'Policy updated',
+        policyCreated: 'Policy created',
+        operationFailed: 'Operation failed',
+        policyEnabled: 'Policy enabled',
+        policyDisabled: 'Policy disabled',
+        policyDeleted: 'Policy deleted',
+        delete: 'Delete',
+        applyDefaultsSuccess: 'Defaults applied ({{created}} created, {{skipped}} skipped)',
+        initFailed: 'Failed to initialize',
+        applying: 'Applying...',
+        applyDefaults: 'Apply Defaults',
+        newPolicy: 'New Policy',
+        noPolicies: 'No policies configured',
+        nameCol: 'Name',
+        resourceTypeCol: 'Resource Type',
+        actionCol: 'Action',
+        expressionCol: 'Expression',
+        statusCol: 'Status',
+        edit: 'Edit',
+        confirmDeleteTitle: 'Confirm Delete',
+        confirmDeleteDesc: 'Are you sure you want to delete policy "{{name}}"?',
+      },
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  settings: {
-    abacTab: {
-      title: 'ABAC 策略',
-      description: '配置基于属性的访问控制策略',
-      policyUpdated: '策略已更新',
-      policyCreated: '策略已创建',
-      operationFailed: '操作失败',
-      policyEnabled: '策略已启用',
-      policyDisabled: '策略已禁用',
-      policyDeleted: '策略已删除',
-      delete: '删除',
-      applyDefaultsSuccess: '已应用默认值（创建 {{created}}，跳过 {{skipped}}）',
-      initFailed: '初始化失败',
-      applying: '正在应用...',
-      applyDefaults: '应用默认值',
-      newPolicy: '新建策略',
-      noPolicies: '暂无策略配置',
-      nameCol: '名称',
-      resourceTypeCol: '资源类型',
-      actionCol: '操作',
-      expressionCol: '表达式',
-      statusCol: '状态',
-      edit: '编辑',
-      confirmDeleteTitle: '确认删除',
-      confirmDeleteDesc: '确定要删除策略"{{name}}"吗？',
-    }
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    settings: {
+      abacTab: {
+        title: 'ABAC 策略',
+        description: '配置基于属性的访问控制策略',
+        policyUpdated: '策略已更新',
+        policyCreated: '策略已创建',
+        operationFailed: '操作失败',
+        policyEnabled: '策略已启用',
+        policyDisabled: '策略已禁用',
+        policyDeleted: '策略已删除',
+        delete: '删除',
+        applyDefaultsSuccess: '已应用默认值（创建 {{created}}，跳过 {{skipped}}）',
+        initFailed: '初始化失败',
+        applying: '正在应用...',
+        applyDefaults: '应用默认值',
+        newPolicy: '新建策略',
+        noPolicies: '暂无策略配置',
+        nameCol: '名称',
+        resourceTypeCol: '资源类型',
+        actionCol: '操作',
+        expressionCol: '表达式',
+        statusCol: '状态',
+        edit: '编辑',
+        confirmDeleteTitle: '确认删除',
+        confirmDeleteDesc: '确定要删除策略"{{name}}"吗？',
+      },
+    },
+  },
+  true,
+  true
+)
 
 import AbacPolicyFormModal from '@/components/AbacPolicyFormModal'
 import SettingsPageShell from '@/components/SettingsPageShell'
@@ -132,7 +144,11 @@ export default function SettingsAbacTab() {
   const handleToggle = async (policy: AbacPolicy) => {
     try {
       await toggleStatus(policy.id, policy.status === 'disabled')
-      showSuccess(policy.status === 'disabled' ? t('settings.abacTab.policyEnabled') : t('settings.abacTab.policyDisabled'))
+      showSuccess(
+        policy.status === 'disabled'
+          ? t('settings.abacTab.policyEnabled')
+          : t('settings.abacTab.policyDisabled')
+      )
     } catch {
       showError(t('settings.abacTab.operationFailed'))
     }
@@ -154,7 +170,12 @@ export default function SettingsAbacTab() {
     setSeeding(true)
     try {
       const result = await seed()
-      showSuccess(t('settings.abacTab.applyDefaultsSuccess', { created: result.created, skipped: result.skipped }))
+      showSuccess(
+        t('settings.abacTab.applyDefaultsSuccess', {
+          created: result.created,
+          skipped: result.skipped,
+        })
+      )
     } catch {
       showError(t('settings.abacTab.initFailed'))
     } finally {
@@ -191,69 +212,69 @@ export default function SettingsAbacTab() {
         }
         contentClassName={loading || policies.length === 0 ? undefined : 'p-0'}
       >
-      {loading ? (
-        <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
-      ) : policies.length === 0 ? (
-        <div className="space-y-3 py-6 text-center">
-          <p className="text-muted-foreground">{t('settings.abacTab.noPolicies')}</p>
-          <Button variant="outline" onClick={handleSeed} disabled={seeding}>
-            {seeding ? t('settings.abacTab.applying') : t('settings.abacTab.applyDefaults')}
-          </Button>
-        </div>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('settings.abacTab.nameCol')}</TableHead>
-              <TableHead>{t('settings.abacTab.resourceTypeCol')}</TableHead>
-              <TableHead>{t('settings.abacTab.actionCol')}</TableHead>
-              <TableHead>{t('settings.abacTab.expressionCol')}</TableHead>
-              <TableHead>{t('settings.abacTab.statusCol')}</TableHead>
-              <TableHead className="text-right">{t('common.operation')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {policies.map((policy) => (
-              <TableRow key={policy.id}>
-                <TableCell>
-                  <div>
-                    <p className="font-medium text-sm">{policy.name}</p>
-                    {policy.description && (
-                      <p className="text-xs text-muted-foreground">{policy.description}</p>
-                    )}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="outline">{policy.resource_type}</Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="secondary">{policy.action}</Badge>
-                </TableCell>
-                <TableCell>
-                  <code className="text-xs bg-muted rounded px-1 py-0.5 break-all">
-                    {policy.expression}
-                  </code>
-                </TableCell>
-                <TableCell>
-                  <Switch
-                    checked={policy.status === 'active'}
-                    onCheckedChange={() => handleToggle(policy)}
-                  />
-                </TableCell>
-                <TableCell className="text-right">
-                  <SettingsRowActions
-                    onEdit={() => {
-                      setEditTarget(policy)
-                      setModalOpen(true)
-                    }}
-                    onDelete={() => setDeleteTarget(policy)}
-                  />
-                </TableCell>
+        {loading ? (
+          <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
+        ) : policies.length === 0 ? (
+          <div className="space-y-3 py-6 text-center">
+            <p className="text-muted-foreground">{t('settings.abacTab.noPolicies')}</p>
+            <Button variant="outline" onClick={handleSeed} disabled={seeding}>
+              {seeding ? t('settings.abacTab.applying') : t('settings.abacTab.applyDefaults')}
+            </Button>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('settings.abacTab.nameCol')}</TableHead>
+                <TableHead>{t('settings.abacTab.resourceTypeCol')}</TableHead>
+                <TableHead>{t('settings.abacTab.actionCol')}</TableHead>
+                <TableHead>{t('settings.abacTab.expressionCol')}</TableHead>
+                <TableHead>{t('settings.abacTab.statusCol')}</TableHead>
+                <TableHead className="text-right">{t('common.operation')}</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+            </TableHeader>
+            <TableBody>
+              {policies.map((policy) => (
+                <TableRow key={policy.id}>
+                  <TableCell>
+                    <div>
+                      <p className="font-medium text-sm">{policy.name}</p>
+                      {policy.description && (
+                        <p className="text-xs text-muted-foreground">{policy.description}</p>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{policy.resource_type}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{policy.action}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <code className="text-xs bg-muted rounded px-1 py-0.5 break-all">
+                      {policy.expression}
+                    </code>
+                  </TableCell>
+                  <TableCell>
+                    <Switch
+                      checked={policy.status === 'active'}
+                      onCheckedChange={() => handleToggle(policy)}
+                    />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <SettingsRowActions
+                      onEdit={() => {
+                        setEditTarget(policy)
+                        setModalOpen(true)
+                      }}
+                      onDelete={() => setDeleteTarget(policy)}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </SettingsSection>
 
       {/* Policy form modal */}

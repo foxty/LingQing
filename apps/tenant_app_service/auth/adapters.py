@@ -96,9 +96,7 @@ async def domain_user_to_profile_response(
             timezone_iana=domain_user.preferences.timezone_iana,
             datetime_format=domain_user.preferences.datetime_format,
             agent_context=AgentContextPreferencesDTO(
-                bio=domain_user.preferences.agent_context.bio
-                if domain_user.preferences.agent_context
-                else None,
+                bio=domain_user.preferences.agent_context.bio if domain_user.preferences.agent_context else None,
                 agent_instructions=domain_user.preferences.agent_context.agent_instructions
                 if domain_user.preferences.agent_context
                 else None,

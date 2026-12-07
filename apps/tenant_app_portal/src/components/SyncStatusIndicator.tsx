@@ -2,29 +2,41 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    syncStatusIndicator: {
-      title: 'Sync Status',
-      synced: 'Synced',
-      unsynced: 'Not synced',
-      error: 'Error',
-      clickForDetails: 'Click for details',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      syncStatusIndicator: {
+        title: 'Sync Status',
+        synced: 'Synced',
+        unsynced: 'Not synced',
+        error: 'Error',
+        clickForDetails: 'Click for details',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    syncStatusIndicator: {
-      title: '同步状态',
-      synced: '已同步',
-      unsynced: '未同步',
-      error: '错误',
-      clickForDetails: '点击查看详情',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      syncStatusIndicator: {
+        title: '同步状态',
+        synced: '已同步',
+        unsynced: '未同步',
+        error: '错误',
+        clickForDetails: '点击查看详情',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import { useFormatUserDateTime } from '@/hooks/useUserDateTimeFormat'
 
 interface SyncStatusIndicatorProps {
@@ -68,7 +80,9 @@ export default function SyncStatusIndicator({
           <span
             className={`w-1.5 h-1.5 rounded-full ${hasError ? 'bg-destructive' : 'bg-success'}`}
           />
-          {hasError ? t('components.syncStatusIndicator.error') : t('components.syncStatusIndicator.synced')}
+          {hasError
+            ? t('components.syncStatusIndicator.error')
+            : t('components.syncStatusIndicator.synced')}
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-64 p-3" align="start">
@@ -100,7 +114,9 @@ export default function SyncStatusIndicator({
                 </div>
               )}
               {hasError && <div className="text-xs text-destructive break-words">{error}</div>}
-              {!hasSynced && <div className="text-xs text-muted-foreground">{resolvedUnsyncedText}</div>}
+              {!hasSynced && (
+                <div className="text-xs text-muted-foreground">{resolvedUnsyncedText}</div>
+              )}
             </div>
           </div>
         </div>

@@ -111,9 +111,7 @@ class SkillSourceFetcher:
 
             if len(skill_md_paths) > 1 and not path_filter:
                 dirs = sorted({os.path.dirname(p) for p in skill_md_paths})
-                raise ValidationError(
-                    f"Repository contains multiple skills. Specify a path: {', '.join(dirs)}"
-                )
+                raise ValidationError(f"Repository contains multiple skills. Specify a path: {', '.join(dirs)}")
 
             base_dir = skill_md_base_prefix(skill_md_paths[0])
 
@@ -125,9 +123,7 @@ class SkillSourceFetcher:
                         continue
                     if member_path.startswith("..") or member_path.startswith("/"):
                         continue
-                    if base_dir and not (
-                        member_path == base_dir or member_path.startswith(base_dir + "/")
-                    ):
+                    if base_dir and not (member_path == base_dir or member_path.startswith(base_dir + "/")):
                         continue
 
                     if base_dir and member_path.startswith(base_dir + "/"):
@@ -185,9 +181,7 @@ class SkillSourceFetcher:
                 raise ValidationError(f"Redirect to disallowed host: {redirect_host or location}")
             raise ValidationError(f"Unexpected redirect from {urlparse(url).hostname}")
         if resp.status_code >= 400:
-            raise ValidationError(
-                f"Failed to fetch from {urlparse(url).hostname}: HTTP {resp.status_code}"
-            )
+            raise ValidationError(f"Failed to fetch from {urlparse(url).hostname}: HTTP {resp.status_code}")
 
     def close(self) -> None:
         if self._owns_client and self._client is not None:

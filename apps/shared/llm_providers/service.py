@@ -154,8 +154,10 @@ class LLMProviderConfigService:
             created_at=datetime.now(UTC),
             updated_at=datetime.now(UTC),
         )
-        params = dict(request.params) if request.params is not None else seed_params_from_catalog(
-            draft, provider_preset_key=preset_key
+        params = (
+            dict(request.params)
+            if request.params is not None
+            else seed_params_from_catalog(draft, provider_preset_key=preset_key)
         )
         params = normalize_model_params(params)
         reasoning_config = (
@@ -179,7 +181,9 @@ class LLMProviderConfigService:
         )
         return self._profile_to_dto(profile)
 
-    async def update_profile(self, profile_id: int, request: UpdateLLMModelProfileRequest) -> LLMModelProfileResponseDTO:
+    async def update_profile(
+        self, profile_id: int, request: UpdateLLMModelProfileRequest
+    ) -> LLMModelProfileResponseDTO:
         profile = await self._require_profile(profile_id)
         source = ModelProfileSource(request.source) if request.source else None
 
@@ -187,9 +191,7 @@ class LLMProviderConfigService:
         if request.model_id is not None:
             profile_for_catalog = replace(profile_for_catalog, model_id=request.model_id)
         if "catalog_model_key" in request.model_fields_set:
-            profile_for_catalog = replace(
-                profile_for_catalog, catalog_model_key=request.catalog_model_key
-            )
+            profile_for_catalog = replace(profile_for_catalog, catalog_model_key=request.catalog_model_key)
 
         catalog_model_key: object = _UNSET
         if "catalog_model_key" in request.model_fields_set:
@@ -254,16 +256,16 @@ class LLMProviderConfigService:
     async def update_defaults(self, request: UpdateLLMDefaultsRequest) -> LLMDefaultsResponseDTO:
         current = await self._load_defaults()
 
-        agent_profile_id = request.agent_profile_id if request.agent_profile_id is not None else current.agent_profile_id
+        agent_profile_id = (
+            request.agent_profile_id if request.agent_profile_id is not None else current.agent_profile_id
+        )
         mini_profile_id = (
             request.mini_agent_profile_id
             if request.mini_agent_profile_id is not None
             else current.mini_agent_profile_id
         )
         embedding_profile_id = (
-            request.embedding_profile_id
-            if request.embedding_profile_id is not None
-            else current.embedding_profile_id
+            request.embedding_profile_id if request.embedding_profile_id is not None else current.embedding_profile_id
         )
 
         await self._validate_default_profile(agent_profile_id, ModelProfileCategory.LLM)
@@ -396,9 +398,7 @@ class LLMProviderConfigService:
             profile_id=0,
             profile_name="catalog-test",
             category=(
-                ModelProfileCategory.EMBEDDING
-                if category == ModelCategory.EMBEDDING
-                else ModelProfileCategory.LLM
+                ModelProfileCategory.EMBEDDING if category == ModelCategory.EMBEDDING else ModelProfileCategory.LLM
             ),
             model_id=model_id,
             params=None,
@@ -438,9 +438,7 @@ class LLMProviderConfigService:
             profile_id=0,
             profile_name="test",
             category=(
-                ModelProfileCategory.EMBEDDING
-                if category == ModelCategory.EMBEDDING
-                else ModelProfileCategory.LLM
+                ModelProfileCategory.EMBEDDING if category == ModelCategory.EMBEDDING else ModelProfileCategory.LLM
             ),
             model_id=model_id,
             params=None,

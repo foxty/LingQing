@@ -54,9 +54,9 @@ describe('reduceMentionPickerKeyDown', () => {
   const base = { open: true, resultCount: 3, activeIndex: 0 }
 
   it('returns none when picker is closed', () => {
-    expect(
-      reduceMentionPickerKeyDown({ ...base, open: false, key: 'ArrowDown' })
-    ).toEqual({ type: 'none' })
+    expect(reduceMentionPickerKeyDown({ ...base, open: false, key: 'ArrowDown' })).toEqual({
+      type: 'none',
+    })
   })
 
   it('closes on Escape', () => {
@@ -82,9 +82,9 @@ describe('reduceMentionPickerKeyDown', () => {
   })
 
   it('ignores arrows when there are no results', () => {
-    expect(
-      reduceMentionPickerKeyDown({ ...base, resultCount: 0, key: 'ArrowDown' })
-    ).toEqual({ type: 'none' })
+    expect(reduceMentionPickerKeyDown({ ...base, resultCount: 0, key: 'ArrowDown' })).toEqual({
+      type: 'none',
+    })
   })
 })
 

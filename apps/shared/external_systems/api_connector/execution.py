@@ -427,9 +427,7 @@ class ApiConnectorExecutionService:
         try:
             async with aiohttp.ClientSession(timeout=timeout, connector=connector) as session:
                 request_kwargs = (
-                    {"data": body}
-                    if content_type.startswith("application/x-www-form-urlencoded")
-                    else {"json": body}
+                    {"data": body} if content_type.startswith("application/x-www-form-urlencoded") else {"json": body}
                 )
                 async with session.request(
                     method=method,

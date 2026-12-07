@@ -102,9 +102,7 @@ export default function SidebarNavGroup({ collapsed, icon, label, items }: Sideb
   )
 }
 
-export function getArtifactNavItems(
-  t: (key: string) => string
-): SidebarNavItem[] {
+export function getArtifactNavItems(t: (key: string) => string): SidebarNavItem[] {
   return [
     {
       to: '/artifacts/reports',
@@ -177,7 +175,11 @@ export function getSettingsNavItems(
     })
   }
 
-  items.push({ to: '/settings/usage', label: t('settings.usage'), matchPrefixes: ['/settings/usage'] })
+  items.push({
+    to: '/settings/usage',
+    label: t('settings.usage'),
+    matchPrefixes: ['/settings/usage'],
+  })
 
   if (options.includeSystemJobs) {
     items.push({

@@ -57,9 +57,7 @@ async def cleanup_expired_temp_tables(
                 logger.info("[SKIP] No tenants with temp tables to clean up")
                 return system_task_success(cleaned=0, errors=0, skipped=0, total_processed=0)
 
-            logger.info(
-                f"[INFO] Resolved {len(resolved_tenant_ids)} tenant(s) with temp tables: {resolved_tenant_ids}"
-            )
+            logger.info(f"[INFO] Resolved {len(resolved_tenant_ids)} tenant(s) with temp tables: {resolved_tenant_ids}")
 
             # Initialize repositories
             ds_repo = DataSourceRepository(session)

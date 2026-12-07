@@ -19,7 +19,7 @@ export function describeIntegrationOAuthError(
   t: TFunction,
   code: string | null,
   detail: string | null,
-  reason: string | null,
+  reason: string | null
 ): IntegrationOAuthErrorCopy {
   const c = normalizedCode(code)
   const d = normalizedDetail(detail)
@@ -30,7 +30,7 @@ export function describeIntegrationOAuthError(
       title: t('integrationOAuth.error.title', 'Could not connect'),
       description: t(
         'integrationOAuth.error.invalidScope',
-        'The OAuth app is missing permission scopes. In the provider’s developer console, enable the scopes this connector requests, publish the app version, then try Connect again.',
+        'The OAuth app is missing permission scopes. In the provider’s developer console, enable the scopes this connector requests, publish the app version, then try Connect again.'
       ),
       detailLine: d || c || undefined,
     }
@@ -41,13 +41,17 @@ export function describeIntegrationOAuthError(
       title: t('integrationOAuth.error.title', 'Could not connect'),
       description: t(
         'integrationOAuth.error.accessDenied',
-        'Authorization was cancelled or denied. Try Connect again when you are ready.',
+        'Authorization was cancelled or denied. Try Connect again when you are ready.'
       ),
       detailLine: d || undefined,
     }
   }
 
-  if (r === 'missing_callback_params' || r === 'token_exchange_failed' || r === 'authentication_failed') {
+  if (
+    r === 'missing_callback_params' ||
+    r === 'token_exchange_failed' ||
+    r === 'authentication_failed'
+  ) {
     const reasonKey = `integrationOAuth.error.reasons.${r}`
     const fromReason = t(reasonKey, { defaultValue: '' })
     if (fromReason) {
@@ -66,7 +70,7 @@ export function describeIntegrationOAuthError(
       description: t(
         'integrationOAuth.error.genericWithHint',
         '{{hint}}. Try Connect again or ask an admin to check the OAuth app settings.',
-        { hint: fallbackDetail },
+        { hint: fallbackDetail }
       ),
     }
   }
@@ -75,7 +79,7 @@ export function describeIntegrationOAuthError(
     title: t('integrationOAuth.error.title', 'Could not connect'),
     description: t(
       'integrationOAuth.error.generic',
-      'OAuth connection failed. Try Connect again or ask an admin to check the OAuth app settings.',
+      'OAuth connection failed. Try Connect again or ask an admin to check the OAuth app settings.'
     ),
   }
 }

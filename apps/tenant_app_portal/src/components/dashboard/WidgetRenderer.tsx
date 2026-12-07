@@ -104,7 +104,11 @@ export default function WidgetRenderer({
       return <ChartWidget widget={widget} data={data} />
     }
 
-    return <div className="text-sm text-muted-foreground">{t('components.widgetRenderer.unsupported')}</div>
+    return (
+      <div className="text-sm text-muted-foreground">
+        {t('components.widgetRenderer.unsupported')}
+      </div>
+    )
   }, [widget, data, t])
 
   const RefreshButton = () => (
@@ -165,7 +169,9 @@ export default function WidgetRenderer({
                 {t('components.widgetRenderer.loadFailed')}
               </p>
               <p className="text-xs text-muted-foreground">
-                {error instanceof Error ? error.message : t('components.widgetRenderer.loadFailedHint')}
+                {error instanceof Error
+                  ? error.message
+                  : t('components.widgetRenderer.loadFailedHint')}
               </p>
             </div>
           </div>
@@ -175,7 +181,9 @@ export default function WidgetRenderer({
           <div className="flex h-full items-center justify-center">
             <div className="space-y-1 text-center">
               <p className="text-sm font-medium">{t('components.widgetRenderer.noData')}</p>
-              <p className="text-xs text-muted-foreground">{t('components.widgetRenderer.noDataHint')}</p>
+              <p className="text-xs text-muted-foreground">
+                {t('components.widgetRenderer.noDataHint')}
+              </p>
             </div>
           </div>
         )}

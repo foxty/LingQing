@@ -54,26 +54,18 @@ class SkillZipValidator:
         for info in zf.infolist():
             entry_count += 1
             if entry_count > MAX_ENTRIES:
-                raise ValidationError(
-                    f"ZIP archive exceeds maximum entry count ({MAX_ENTRIES} entries)"
-                )
+                raise ValidationError(f"ZIP archive exceeds maximum entry count ({MAX_ENTRIES} entries)")
             parts = [p for p in info.filename.replace("\\", "/").split("/") if p and p != "."]
             if len(parts) > MAX_PATH_DEPTH:
-                raise ValidationError(
-                    f"ZIP member '{info.filename}' exceeds maximum path depth ({MAX_PATH_DEPTH})"
-                )
+                raise ValidationError(f"ZIP member '{info.filename}' exceeds maximum path depth ({MAX_PATH_DEPTH})")
             directory_count += len(parts) if info.is_dir() else max(0, len(parts) - 1)
             if directory_count > MAX_DIRECTORY_ENTRIES:
-                raise ValidationError(
-                    f"ZIP archive exceeds maximum directory count ({MAX_DIRECTORY_ENTRIES})"
-                )
+                raise ValidationError(f"ZIP archive exceeds maximum directory count ({MAX_DIRECTORY_ENTRIES})")
             if info.is_dir():
                 continue
             file_count += 1
             if file_count > MAX_FILES:
-                raise ValidationError(
-                    f"ZIP archive exceeds maximum file count ({MAX_FILES} files)"
-                )
+                raise ValidationError(f"ZIP archive exceeds maximum file count ({MAX_FILES} files)")
             uncompressed = info.file_size
             if uncompressed < 0:
                 raise ValidationError("ZIP archive contains invalid member size metadata")
@@ -184,9 +176,7 @@ class SkillZipValidator:
             raise ValidationError("Frontmatter must define non-empty 'name'")
         name = name.strip()
         if not SKILL_NAME_RE.match(name) or "--" in name:
-            raise ValidationError(
-                "Skill name must contain only lowercase letters, digits, hyphens, and underscores"
-            )
+            raise ValidationError("Skill name must contain only lowercase letters, digits, hyphens, and underscores")
 
         description = frontmatter.get("description", "")
         if not isinstance(description, str) or not description.strip():
@@ -201,7 +191,5 @@ class SkillZipValidator:
         if len(name) > 64:
             raise ValidationError("Skill name must be <= 64 characters")
         if "--" in name or not SKILL_NAME_RE.match(name):
-            raise ValidationError(
-                "Skill name must contain only lowercase letters, digits, hyphens, and underscores"
-            )
+            raise ValidationError("Skill name must contain only lowercase letters, digits, hyphens, and underscores")
         return name

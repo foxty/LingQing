@@ -184,38 +184,47 @@ export function useApiConnectors() {
     }
   }, [])
 
-  const addOperation = useCallback(async (connectorId: number, payload: ApiOperationCreateRequest) => {
-    setLoading(true)
-    try {
-      const created = await createApiConnectorOperation(connectorId, payload)
-      setOperations((prev) => [created, ...prev])
-      return created
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const addOperation = useCallback(
+    async (connectorId: number, payload: ApiOperationCreateRequest) => {
+      setLoading(true)
+      try {
+        const created = await createApiConnectorOperation(connectorId, payload)
+        setOperations((prev) => [created, ...prev])
+        return created
+      } finally {
+        setLoading(false)
+      }
+    },
+    []
+  )
 
-  const modifyOperation = useCallback(async (operationId: number, payload: ApiOperationUpdateRequest) => {
-    setLoading(true)
-    try {
-      const updated = await updateApiConnectorOperation(operationId, payload)
-      setOperations((prev) => prev.map((item) => (item.id === operationId ? updated : item)))
-      return updated
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const modifyOperation = useCallback(
+    async (operationId: number, payload: ApiOperationUpdateRequest) => {
+      setLoading(true)
+      try {
+        const updated = await updateApiConnectorOperation(operationId, payload)
+        setOperations((prev) => prev.map((item) => (item.id === operationId ? updated : item)))
+        return updated
+      } finally {
+        setLoading(false)
+      }
+    },
+    []
+  )
 
-  const setOperationStatus = useCallback(async (operationId: number, status: 'active' | 'disabled') => {
-    setLoading(true)
-    try {
-      const updated = await updateApiConnectorOperationStatus(operationId, status)
-      setOperations((prev) => prev.map((item) => (item.id === operationId ? updated : item)))
-      return updated
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const setOperationStatus = useCallback(
+    async (operationId: number, status: 'active' | 'disabled') => {
+      setLoading(true)
+      try {
+        const updated = await updateApiConnectorOperationStatus(operationId, status)
+        setOperations((prev) => prev.map((item) => (item.id === operationId ? updated : item)))
+        return updated
+      } finally {
+        setLoading(false)
+      }
+    },
+    []
+  )
 
   const removeOperation = useCallback(async (operationId: number) => {
     setLoading(true)

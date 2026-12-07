@@ -48,9 +48,7 @@ class IdentitySourceRepository:
         )
         return result.scalar_one_or_none()
 
-    async def get_login_provider_source(
-        self, tenant_id: int, auth_provider_id: int
-    ) -> IdentitySource | None:
+    async def get_login_provider_source(self, tenant_id: int, auth_provider_id: int) -> IdentitySource | None:
         return await self.get_by_source_key(tenant_id, login_provider_source_key(auth_provider_id))
 
     async def create_login_provider_source(
@@ -73,9 +71,7 @@ class IdentitySourceRepository:
         await self.db.refresh(row)
         return row
 
-    async def finalize_login_provider_source_key(
-        self, source: IdentitySource, auth_provider_id: int
-    ) -> IdentitySource:
+    async def finalize_login_provider_source_key(self, source: IdentitySource, auth_provider_id: int) -> IdentitySource:
         source.source_key = login_provider_source_key(auth_provider_id)
         await self.db.flush()
         await self.db.refresh(source)
@@ -108,9 +104,7 @@ class IdentitySourceRepository:
         await self.db.refresh(row)
         return row
 
-    async def update_bind_policy(
-        self, tenant_id: int, source_id: int, bind_policy: str
-    ) -> IdentitySource:
+    async def update_bind_policy(self, tenant_id: int, source_id: int, bind_policy: str) -> IdentitySource:
         validate_policy(bind_policy)
         source = await self.get_by_id(tenant_id, source_id)
         if not source:

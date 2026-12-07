@@ -76,8 +76,7 @@ export function useChatScroll({
     const container = containerRef.current
     if (!container || isRestoringScrollRef.current) return
 
-    const isAtBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight <= 24
+    const isAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight <= 24
     shouldFollowOutputRef.current = isAtBottom
 
     if (isLoadingMore || !hasMore || container.scrollTop > 0) {

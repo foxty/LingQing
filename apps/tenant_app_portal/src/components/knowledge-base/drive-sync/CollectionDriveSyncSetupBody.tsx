@@ -31,7 +31,14 @@ export function CollectionDriveSyncSetupBody({
     return (
       <div className="space-y-3">
         <p className="text-sm text-muted-foreground">{t('collectionSync.setupHint')}</p>
-        <Button type="button" size="sm" variant="default" className="h-8 gap-1.5" onClick={onConnect} disabled={isBusy}>
+        <Button
+          type="button"
+          size="sm"
+          variant="default"
+          className="h-8 gap-1.5"
+          onClick={onConnect}
+          disabled={isBusy}
+        >
           {authorizePending ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (

@@ -16,9 +16,7 @@ from apps.shared.chart.types import GRID_PANEL_CHART_TYPES, ChartRenderResult, G
 
 def _panel_chart_type(raw: str) -> GridPanelChartType:
     if raw not in GRID_PANEL_CHART_TYPES:
-        raise ValueError(
-            f"Panel chart_type '{raw}' is not supported in grid (use bar, horizontal_bar, line, or pie)."
-        )
+        raise ValueError(f"Panel chart_type '{raw}' is not supported in grid (use bar, horizontal_bar, line, or pie).")
     return cast(GridPanelChartType, raw)
 
 

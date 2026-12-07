@@ -38,7 +38,7 @@ afterEach(() => {
 describe('parseIntegrationOAuthCallbackOutcome', () => {
   it('accepts connected and error', () => {
     expect(parseIntegrationOAuthCallbackOutcome(new URLSearchParams('oauth=connected'))).toBe(
-      'connected',
+      'connected'
     )
     expect(parseIntegrationOAuthCallbackOutcome(new URLSearchParams('oauth=error'))).toBe('error')
     expect(parseIntegrationOAuthCallbackOutcome(new URLSearchParams('oauth=weird'))).toBeNull()

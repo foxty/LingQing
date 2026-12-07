@@ -142,11 +142,7 @@ def numeric_value_column_names(data_list: List[Dict[str, Any]], x_key: str | Non
     if not data_list:
         return []
     sample = data_list[0]
-    return [
-        col
-        for col in sample
-        if col != x_key and coerce_numeric_value(sample.get(col)) is not None
-    ]
+    return [col for col in sample if col != x_key and coerce_numeric_value(sample.get(col)) is not None]
 
 
 def pivot_long_to_wide(

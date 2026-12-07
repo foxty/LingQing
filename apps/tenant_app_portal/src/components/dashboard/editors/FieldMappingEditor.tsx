@@ -2,49 +2,62 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import type { FieldMapping, DashboardWidget, QueryPreviewColumn } from '@/lib/dashboardApi'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    fieldMappingEditor: {
-      selectField: 'Select field',
-      notSelected: 'Not selected',
-      seriesCommaSeparated: 'Series (comma separated)',
-      seriesField: 'Series Fields',
-      loadingFields: 'Loading fields...',
-      previewUnavailable: 'Preview not available',
-      availableFields: 'Available fields: {{fields}}',
-      noFieldPreview: 'No field preview available',
-      numericField: 'Value Field',
-      xAxisField: 'X-Axis Field',
-      yAxisField: 'Y-Axis Field',
-      labelField: 'Label Field',
-      bubbleSizeField: 'Bubble Size Field',
-      colorGroupField: 'Color Group Field',
-      tableNote: 'Table widgets use the field mapping defined in Display Config → Column Configuration',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      fieldMappingEditor: {
+        selectField: 'Select field',
+        notSelected: 'Not selected',
+        seriesCommaSeparated: 'Series (comma separated)',
+        seriesField: 'Series Fields',
+        loadingFields: 'Loading fields...',
+        previewUnavailable: 'Preview not available',
+        availableFields: 'Available fields: {{fields}}',
+        noFieldPreview: 'No field preview available',
+        numericField: 'Value Field',
+        xAxisField: 'X-Axis Field',
+        yAxisField: 'Y-Axis Field',
+        labelField: 'Label Field',
+        bubbleSizeField: 'Bubble Size Field',
+        colorGroupField: 'Color Group Field',
+        tableNote:
+          'Table widgets use the field mapping defined in Display Config → Column Configuration',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    fieldMappingEditor: {
-      selectField: '选择字段',
-      notSelected: '未选择',
-      seriesCommaSeparated: '系列（逗号分隔）',
-      seriesField: '系列字段',
-      loadingFields: '加载字段中...',
-      previewUnavailable: '预览不可用',
-      availableFields: '可用字段: {{fields}}',
-      noFieldPreview: '无字段预览',
-      numericField: '值字段',
-      xAxisField: 'X 轴字段',
-      yAxisField: 'Y 轴字段',
-      labelField: '标签字段',
-      bubbleSizeField: '气泡大小字段',
-      colorGroupField: '颜色分组字段',
-      tableNote: '表格组件使用显示配置 → 列配置中定义的字段映射',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      fieldMappingEditor: {
+        selectField: '选择字段',
+        notSelected: '未选择',
+        seriesCommaSeparated: '系列（逗号分隔）',
+        seriesField: '系列字段',
+        loadingFields: '加载字段中...',
+        previewUnavailable: '预览不可用',
+        availableFields: '可用字段: {{fields}}',
+        noFieldPreview: '无字段预览',
+        numericField: '值字段',
+        xAxisField: 'X 轴字段',
+        yAxisField: 'Y 轴字段',
+        labelField: '标签字段',
+        bubbleSizeField: '气泡大小字段',
+        colorGroupField: '颜色分组字段',
+        tableNote: '表格组件使用显示配置 → 列配置中定义的字段映射',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -114,7 +127,9 @@ function FieldSelect({
           <SelectValue placeholder={t('components.fieldMappingEditor.selectField')} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={NONE_VALUE}>{t('components.fieldMappingEditor.notSelected')}</SelectItem>
+          <SelectItem value={NONE_VALUE}>
+            {t('components.fieldMappingEditor.notSelected')}
+          </SelectItem>
           {options.map((option) => (
             <SelectItem key={option} value={option}>
               {option}
@@ -162,7 +177,9 @@ export default function FieldMappingEditor({
     if (!columnOptions.length) {
       return (
         <div className="space-y-2">
-          <Label htmlFor="mapping-series">{t('components.fieldMappingEditor.seriesCommaSeparated')}</Label>
+          <Label htmlFor="mapping-series">
+            {t('components.fieldMappingEditor.seriesCommaSeparated')}
+          </Label>
           <Input
             id="mapping-series"
             value={series.join(', ')}

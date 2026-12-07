@@ -25,9 +25,7 @@ function WorkspaceTextPreview({ path }: { path: string }) {
   })
 
   if (query.isLoading) {
-    return (
-      <p className="p-3 text-xs text-muted-foreground">{t('common.loading')}</p>
-    )
+    return <p className="p-3 text-xs text-muted-foreground">{t('common.loading')}</p>
   }
 
   if (query.isError) {
@@ -42,9 +40,7 @@ function WorkspaceTextPreview({ path }: { path: string }) {
         </p>
       )
     }
-    return (
-      <p className="p-3 text-xs text-destructive">{t('workspacePanel.previewLoadFailed')}</p>
-    )
+    return <p className="p-3 text-xs text-destructive">{t('workspacePanel.previewLoadFailed')}</p>
   }
 
   const preview = query.data

@@ -11,7 +11,7 @@ export type SecretCredentialFieldHandle = SecretFieldBinding & {
 export function useSecretCredentialField(
   mode: SecretFieldMode,
   stored: boolean,
-  resetKey: string | number | boolean = false,
+  resetKey: string | number | boolean = false
 ): SecretCredentialFieldHandle {
   const [editing, setEditing] = useState(mode === 'create' || !stored)
   const [draft, setDraft] = useState('')
@@ -46,6 +46,6 @@ export function useSecretCredentialField(
       cancelEdit,
       reset,
     }),
-    [mode, stored, editing, draft, startEdit, cancelEdit, reset],
+    [mode, stored, editing, draft, startEdit, cancelEdit, reset]
   )
 }

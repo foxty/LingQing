@@ -13,23 +13,35 @@ import { Database, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
-i18n.addResourceBundle('en', 'translation', {
-  knowledgeBase: {
-    collectionNotFound: 'Collection not found',
-    collectionNotFoundDesc: 'This collection may have been deleted or you may not have access.',
-    backToCollections: 'Back to collections',
-    pipelineStatus: 'Pipeline',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    knowledgeBase: {
+      collectionNotFound: 'Collection not found',
+      collectionNotFoundDesc: 'This collection may have been deleted or you may not have access.',
+      backToCollections: 'Back to collections',
+      pipelineStatus: 'Pipeline',
+    },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  knowledgeBase: {
-    collectionNotFound: '集合不存在',
-    collectionNotFoundDesc: '该集合可能已被删除，或您没有访问权限。',
-    backToCollections: '返回集合列表',
-    pipelineStatus: '处理状态',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    knowledgeBase: {
+      collectionNotFound: '集合不存在',
+      collectionNotFoundDesc: '该集合可能已被删除，或您没有访问权限。',
+      backToCollections: '返回集合列表',
+      pipelineStatus: '处理状态',
+    },
   },
-}, true, true)
+  true,
+  true
+)
 
 export default function CollectionDocumentsPage() {
   const { t } = useTranslation()
@@ -56,7 +68,6 @@ export default function CollectionDocumentsPage() {
   if (!collection) {
     return <p className="text-center text-sm text-muted-foreground py-8">{t('common.loading')}</p>
   }
-
 
   const overflowItems = [
     {

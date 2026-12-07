@@ -76,9 +76,7 @@ class ChatTurnHelpersMixin:
             access_token=access_token,
         )
 
-    async def maybe_auto_generate_thread_title(
-        self, content: str, thread_id: str, session_id: str
-    ) -> str | None:
+    async def maybe_auto_generate_thread_title(self, content: str, thread_id: str, session_id: str) -> str | None:
         """When thread title is missing, derive one from incoming content (LLM, then fallback) and persist."""
         thread_service = ThreadService(self.tenant_id, self.db)
         thread = await thread_service.get_thread(thread_id)

@@ -74,10 +74,7 @@ def format_request_context(request: Request) -> str:
     tenant_id, user_id = _peek_auth_context(request)
     tenant = tenant_id or request.headers.get("x-tenant-id") or "unknown"
     user = user_id or "unknown"
-    return (
-        f"request_id={request_id} method={request.method} path={request.url.path} "
-        f"tenant={tenant} user={user}"
-    )
+    return f"request_id={request_id} method={request.method} path={request.url.path} tenant={tenant} user={user}"
 
 
 class RequestLoggingMiddleware(BaseHTTPMiddleware):
@@ -108,10 +105,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
         finally:
             reset_audit_context(audit_token)
             duration_ms = int((time.perf_counter() - started) * 1000)
-            log_line = (
-                "HTTP request request_id=%s method=%s path=%s status=%s duration_ms=%s "
-                "tenant_id=%s user_id=%s"
-            )
+            log_line = "HTTP request request_id=%s method=%s path=%s status=%s duration_ms=%s tenant_id=%s user_id=%s"
             log_args = (
                 request_id,
                 request.method,

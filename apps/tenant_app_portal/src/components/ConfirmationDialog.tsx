@@ -12,21 +12,33 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    confirmationDialog: {
-      processing: 'Processing...',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      confirmationDialog: {
+        processing: 'Processing...',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    confirmationDialog: {
-      processing: '处理中...',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      confirmationDialog: {
+        processing: '处理中...',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 export interface ConfirmationDialogProps<T> {
   open: boolean

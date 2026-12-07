@@ -569,9 +569,7 @@ class SkillRepository:
             elif allowed_tools is None:
                 tools_raw = []
             else:
-                raise ValueError(
-                    f"Skill '{name}' in '{skill_file}' field 'allowed-tools' must be a string or list"
-                )
+                raise ValueError(f"Skill '{name}' in '{skill_file}' field 'allowed-tools' must be a string or list")
 
         tools: list[ToolConfig] = []
         seen: set[str] = set()

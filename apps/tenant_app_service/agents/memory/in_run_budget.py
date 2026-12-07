@@ -76,10 +76,6 @@ def resolve_in_run_compact_threshold(
     if budget.fixed_token_budget is not None:
         trigger = budget.fixed_token_budget
     else:
-        ratio = (
-            budget.input_budget_ratio
-            if budget.input_budget_ratio is not None
-            else DEFAULT_INPUT_BUDGET_RATIO
-        )
+        ratio = budget.input_budget_ratio if budget.input_budget_ratio is not None else DEFAULT_INPUT_BUDGET_RATIO
         trigger = int(window * _clamp_ratio(ratio))
     return min(max(trigger, 1), window)

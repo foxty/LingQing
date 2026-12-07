@@ -29,61 +29,73 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNotification } from '@/hooks/useNotification'
 import { useFormatUserDateTime } from '@/hooks/useUserDateTimeFormat'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    assetSchemaDialog: {
-      title: 'Asset Schema',
-      assetDescription: 'Schema for <1>{{name}}</1>',
-      assetType: 'Type',
-      rowCount: '{{count}} rows',
-      columns: '{{count}} columns',
-      createdAt: 'Created At',
-      description: 'Description',
-      descPlaceholder: 'Enter description...',
-      descUpdated: 'Description updated',
-      updateFailed: 'Failed to update',
-      sourceInfo: 'Source Info',
-      columnDefs: 'Column Definitions',
-      colName: 'Name',
-      colType: 'Type',
-      colNullable: 'Nullable',
-      colDescription: 'Description',
-      colDescPlaceholder: 'Enter column description...',
-      noColumns: 'No columns',
-      cancel: 'Cancel',
-      save: 'Save',
-      edit: 'Edit',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      assetSchemaDialog: {
+        title: 'Asset Schema',
+        assetDescription: 'Schema for <1>{{name}}</1>',
+        assetType: 'Type',
+        rowCount: '{{count}} rows',
+        columns: '{{count}} columns',
+        createdAt: 'Created At',
+        description: 'Description',
+        descPlaceholder: 'Enter description...',
+        descUpdated: 'Description updated',
+        updateFailed: 'Failed to update',
+        sourceInfo: 'Source Info',
+        columnDefs: 'Column Definitions',
+        colName: 'Name',
+        colType: 'Type',
+        colNullable: 'Nullable',
+        colDescription: 'Description',
+        colDescPlaceholder: 'Enter column description...',
+        noColumns: 'No columns',
+        cancel: 'Cancel',
+        save: 'Save',
+        edit: 'Edit',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    assetSchemaDialog: {
-      title: '资产 Schema',
-      assetDescription: '<1>{{name}}</1> 的 Schema',
-      assetType: '类型',
-      rowCount: '{{count}} 行',
-      columns: '{{count}} 列',
-      createdAt: '创建时间',
-      description: '描述',
-      descPlaceholder: '输入描述...',
-      descUpdated: '描述已更新',
-      updateFailed: '更新失败',
-      sourceInfo: '源信息',
-      columnDefs: '列定义',
-      colName: '名称',
-      colType: '类型',
-      colNullable: '可空',
-      colDescription: '描述',
-      colDescPlaceholder: '输入列描述...',
-      noColumns: '暂无列',
-      cancel: '取消',
-      save: '保存',
-      edit: '编辑',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      assetSchemaDialog: {
+        title: '资产 Schema',
+        assetDescription: '<1>{{name}}</1> 的 Schema',
+        assetType: '类型',
+        rowCount: '{{count}} 行',
+        columns: '{{count}} 列',
+        createdAt: '创建时间',
+        description: '描述',
+        descPlaceholder: '输入描述...',
+        descUpdated: '描述已更新',
+        updateFailed: '更新失败',
+        sourceInfo: '源信息',
+        columnDefs: '列定义',
+        colName: '名称',
+        colType: '类型',
+        colNullable: '可空',
+        colDescription: '描述',
+        colDescPlaceholder: '输入列描述...',
+        noColumns: '暂无列',
+        cancel: '取消',
+        save: '保存',
+        edit: '编辑',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 interface AssetSchemaDialogProps {
   open: boolean
@@ -164,7 +176,8 @@ export default function AssetSchemaDialog({
       for (const column of columns) {
         const current = (draftColumnDescriptions[column.name] || '').trim()
         const base = (baseColumnDescriptions[column.name] || '').trim()
-        columnDescriptionPayload[column.name] = current === base ? null : draftColumnDescriptions[column.name] || ''
+        columnDescriptionPayload[column.name] =
+          current === base ? null : draftColumnDescriptions[column.name] || ''
       }
 
       const updated = await updateAssetMetaOverride(asset.data_source_id, asset.id, {
@@ -188,13 +201,18 @@ export default function AssetSchemaDialog({
           <DialogTitle className="flex items-center gap-2 justify-between">
             <span className="flex items-center gap-2">
               <Database className="w-5 h-5" />
-               {t('components.assetSchemaDialog.title')}
+              {t('components.assetSchemaDialog.title')}
             </span>
             {!readOnly ? (
               <div className="flex items-center gap-2">
                 {isEditing ? (
                   <>
-                    <Button variant="outline" size="sm" onClick={() => setIsEditing(false)} disabled={isSaving}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsEditing(false)}
+                      disabled={isSaving}
+                    >
                       {t('components.assetSchemaDialog.cancel')}
                     </Button>
                     <Button size="sm" onClick={handleSave} disabled={isSaving}>
@@ -210,7 +228,10 @@ export default function AssetSchemaDialog({
             ) : null}
           </DialogTitle>
           <DialogDescription>
-            <Trans i18nKey="components.assetSchemaDialog.assetDescription" values={{ name: asset.asset_name }} />
+            <Trans
+              i18nKey="components.assetSchemaDialog.assetDescription"
+              values={{ name: asset.asset_name }}
+            />
           </DialogDescription>
         </DialogHeader>
 
@@ -218,23 +239,31 @@ export default function AssetSchemaDialog({
           {/* Metadata Summary */}
           <div className="grid grid-cols-2 gap-4 p-4 bg-muted/50 rounded-lg border">
             <div>
-              <p className="text-xs text-muted-foreground mb-1">{t('components.assetSchemaDialog.assetType')}</p>
-              <Badge variant="default">
-                {asset.asset_type.replace('_', ' ').toUpperCase()}
-              </Badge>
+              <p className="text-xs text-muted-foreground mb-1">
+                {t('components.assetSchemaDialog.assetType')}
+              </p>
+              <Badge variant="default">{asset.asset_type.replace('_', ' ').toUpperCase()}</Badge>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-1">{t('components.assetSchemaDialog.rowCount', { count: 0 }).split(':')[0]}</p>
+              <p className="text-xs text-muted-foreground mb-1">
+                {t('components.assetSchemaDialog.rowCount', { count: 0 }).split(':')[0]}
+              </p>
               <p className="text-sm font-medium">
                 {t('components.assetSchemaDialog.rowCount', { count: asset.row_count || 0 })}
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-1">{t('components.assetSchemaDialog.columns', { count: 0 }).split(':')[0]}</p>
-              <p className="text-sm font-medium">{t('components.assetSchemaDialog.columns', { count: columns.length })}</p>
+              <p className="text-xs text-muted-foreground mb-1">
+                {t('components.assetSchemaDialog.columns', { count: 0 }).split(':')[0]}
+              </p>
+              <p className="text-sm font-medium">
+                {t('components.assetSchemaDialog.columns', { count: columns.length })}
+              </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-1">{t('components.assetSchemaDialog.createdAt')}</p>
+              <p className="text-xs text-muted-foreground mb-1">
+                {t('components.assetSchemaDialog.createdAt')}
+              </p>
               <p className="text-sm font-medium">{formatUserDateTime(asset.created_at)}</p>
             </div>
           </div>
@@ -242,7 +271,9 @@ export default function AssetSchemaDialog({
           {/* Description */}
           {(isEditing || resolvedDescription) && (
             <div className="p-4 bg-muted/20 rounded-lg border">
-              <p className="text-xs text-muted-foreground mb-1">{t('components.assetSchemaDialog.description')}</p>
+              <p className="text-xs text-muted-foreground mb-1">
+                {t('components.assetSchemaDialog.description')}
+              </p>
               {isEditing ? (
                 <Textarea
                   value={draftDescription}
@@ -259,7 +290,9 @@ export default function AssetSchemaDialog({
           {/* Source Info */}
           {Object.keys(sourceInfo).length > 0 && (
             <div className="p-4 bg-muted/20 rounded-lg border">
-              <p className="text-xs text-muted-foreground mb-2">{t('components.assetSchemaDialog.sourceInfo')}</p>
+              <p className="text-xs text-muted-foreground mb-2">
+                {t('components.assetSchemaDialog.sourceInfo')}
+              </p>
               <div className="space-y-1">
                 {Object.entries(sourceInfo).map(([key, value]) => (
                   <div key={key} className="flex items-center gap-2 text-sm">
@@ -275,29 +308,39 @@ export default function AssetSchemaDialog({
           <div>
             <div className="flex items-center gap-2 mb-3">
               <Table2 className="w-4 h-4 text-muted-foreground" />
-              <h3 className="text-sm font-semibold">{t('components.assetSchemaDialog.columnDefs')}</h3>
+              <h3 className="text-sm font-semibold">
+                {t('components.assetSchemaDialog.columnDefs')}
+              </h3>
               <Badge variant="outline" className="ml-auto">
                 {t('components.assetSchemaDialog.columns', { count: columns.length })}
               </Badge>
             </div>
-            
+
             <div className="border rounded-lg overflow-hidden">
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="h-9 w-[50px]">#</TableHead>
-                    <TableHead className="h-9 w-[200px]">{t('components.assetSchemaDialog.colName')}</TableHead>
-                    <TableHead className="h-9 w-[120px]">{t('components.assetSchemaDialog.colType')}</TableHead>
-                    <TableHead className="h-9 w-[80px]">{t('components.assetSchemaDialog.colNullable')}</TableHead>
-                    <TableHead className="h-9">{t('components.assetSchemaDialog.colDescription')}</TableHead>
+                    <TableHead className="h-9 w-[200px]">
+                      {t('components.assetSchemaDialog.colName')}
+                    </TableHead>
+                    <TableHead className="h-9 w-[120px]">
+                      {t('components.assetSchemaDialog.colType')}
+                    </TableHead>
+                    <TableHead className="h-9 w-[80px]">
+                      {t('components.assetSchemaDialog.colNullable')}
+                    </TableHead>
+                    <TableHead className="h-9">
+                      {t('components.assetSchemaDialog.colDescription')}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {columns.length === 0 ? (
                     <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                         {t('components.assetSchemaDialog.noColumns')}
-                        </TableCell>
+                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                        {t('components.assetSchemaDialog.noColumns')}
+                      </TableCell>
                     </TableRow>
                   ) : (
                     columns.map((column, index) => (
@@ -308,9 +351,7 @@ export default function AssetSchemaDialog({
                         <TableCell className="py-2 font-mono text-sm font-medium">
                           {column.name}
                         </TableCell>
-                        <TableCell className="py-2">
-                          {getDataTypeBadge(column.data_type)}
-                        </TableCell>
+                        <TableCell className="py-2">{getDataTypeBadge(column.data_type)}</TableCell>
                         <TableCell className="py-2">
                           {column.nullable !== false ? (
                             <Badge variant="outline" className="text-xs">

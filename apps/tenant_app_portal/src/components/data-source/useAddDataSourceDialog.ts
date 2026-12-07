@@ -43,10 +43,13 @@ export function useAddDataSourceDialog(options: {
 
   const [selectedType, setSelectedType] = useState<DataSourceFormType>('postgres')
   const [saving, setSaving] = useState(false)
-  const [connectionFieldErrors, setConnectionFieldErrors] = useState<DataSourceConnectionFieldErrors>({})
+  const [connectionFieldErrors, setConnectionFieldErrors] =
+    useState<DataSourceConnectionFieldErrors>({})
   const [userCredentialAuthType, setUserCredentialAuthType] =
     useState<DatabricksUserCredentialAuthType>(DATABRICKS_USER_AUTH_PAT)
-  const [oauth2Config, setOauth2Config] = useState<OAuth2FormConfig>(() => createDefaultOAuth2Config())
+  const [oauth2Config, setOauth2Config] = useState<OAuth2FormConfig>(() =>
+    createDefaultOAuth2Config()
+  )
   const [userAuthFieldErrors, setUserAuthFieldErrors] = useState<DataSourceUserAuthFieldErrors>({})
 
   const {
@@ -72,21 +75,37 @@ export function useAddDataSourceDialog(options: {
   const secretResetKey = open ? (dataSource?.id ?? 'new') : 'closed'
 
   const storedMetadataSyncPassword = useMemo(
-    () => (dataSource ? hasMaskedFieldPath(dataSource.masked_fields, MASKED_DS_SYNC_PASSWORD) : false),
-    [dataSource],
+    () =>
+      dataSource ? hasMaskedFieldPath(dataSource.masked_fields, MASKED_DS_SYNC_PASSWORD) : false,
+    [dataSource]
   )
   const storedSharedPassword = useMemo(
     () => (dataSource ? hasMaskedFieldPath(dataSource.masked_fields, MASKED_DS_PASSWORD) : false),
-    [dataSource],
+    [dataSource]
   )
   const storedOAuthClientSecret = useMemo(
-    () => (dataSource ? hasMaskedFieldPath(dataSource.masked_fields, MASKED_DS_OAUTH_CLIENT_SECRET) : false),
-    [dataSource],
+    () =>
+      dataSource
+        ? hasMaskedFieldPath(dataSource.masked_fields, MASKED_DS_OAUTH_CLIENT_SECRET)
+        : false,
+    [dataSource]
   )
 
-  const sharedPasswordSecret = useSecretCredentialField(formMode, storedSharedPassword, `${secretResetKey}-shared`)
-  const syncPasswordSecret = useSecretCredentialField(formMode, storedMetadataSyncPassword, `${secretResetKey}-sync`)
-  const oauthClientSecret = useSecretCredentialField(formMode, storedOAuthClientSecret, `${secretResetKey}-ds-oauth`)
+  const sharedPasswordSecret = useSecretCredentialField(
+    formMode,
+    storedSharedPassword,
+    `${secretResetKey}-shared`
+  )
+  const syncPasswordSecret = useSecretCredentialField(
+    formMode,
+    storedMetadataSyncPassword,
+    `${secretResetKey}-sync`
+  )
+  const oauthClientSecret = useSecretCredentialField(
+    formMode,
+    storedOAuthClientSecret,
+    `${secretResetKey}-ds-oauth`
+  )
 
   const clearConnectionFieldErrors = () => setConnectionFieldErrors({})
 
@@ -157,7 +176,7 @@ export function useAddDataSourceDialog(options: {
               http_path: undefined,
             }),
       },
-      { keepDirty: false },
+      { keepDirty: false }
     )
     setSelectedType(type)
     setValue('type', type)
@@ -216,7 +235,12 @@ export function useAddDataSourceDialog(options: {
       })
       showSuccess(t('components.addDataSourceDialog.createSuccess'))
       onSuccess?.()
-      return { kind: 'created' as const, savedDataSource, name: savedDataSource.name, id: savedDataSource.id }
+      return {
+        kind: 'created' as const,
+        savedDataSource,
+        name: savedDataSource.name,
+        id: savedDataSource.id,
+      }
     } catch (error: unknown) {
       const detail =
         error && typeof error === 'object' && 'response' in error

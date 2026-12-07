@@ -238,11 +238,7 @@ def decide_bind(
         if subject_match.status == STATUS_ACTIVE:
             return BindDecision(action=BindAction.LOGIN, user_id=subject_match.user_id)
         if subject_match.status == STATUS_PENDING:
-            if (
-                subject_match.user_id is None
-                and email_match is not None
-                and email_match.count == 1
-            ):
+            if subject_match.user_id is None and email_match is not None and email_match.count == 1:
                 return BindDecision(action=BindAction.ATTACH, user_id=email_match.user_id)
             return BindDecision(action=BindAction.PENDING, reason="subject_pending")
         # rejected or unknown status

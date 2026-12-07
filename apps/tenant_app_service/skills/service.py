@@ -251,9 +251,7 @@ class SkillService:
         if scope == SkillType.TENANT:
             skill_dir = self._resolve_skill_dir(self._repo.get_tenant_skills_root(tenant_id), skill_name)
         elif scope == SkillType.PERSONAL:
-            skill_dir = self._resolve_skill_dir(
-                self._repo.get_personal_skills_root(tenant_id, user_id), skill_name
-            )
+            skill_dir = self._resolve_skill_dir(self._repo.get_personal_skills_root(tenant_id, user_id), skill_name)
         else:
             raise ValidationError("Env vars are only supported for tenant and personal skills")
         return self._config_store.get_masked_env_vars(skill_dir, skill_name)
@@ -266,9 +264,7 @@ class SkillService:
         if scope == SkillType.TENANT:
             skill_dir = self._resolve_skill_dir(self._repo.get_tenant_skills_root(tenant_id), skill_name)
         elif scope == SkillType.PERSONAL:
-            skill_dir = self._resolve_skill_dir(
-                self._repo.get_personal_skills_root(tenant_id, user_id), skill_name
-            )
+            skill_dir = self._resolve_skill_dir(self._repo.get_personal_skills_root(tenant_id, user_id), skill_name)
         else:
             raise ValidationError("Env vars are only supported for tenant and personal skills")
         config = self._config_store.update_env_vars(skill_dir, skill_name, env_vars)
@@ -284,9 +280,7 @@ class SkillService:
         if scope == SkillType.TENANT:
             skill_dir = self._resolve_skill_dir(self._repo.get_tenant_skills_root(tenant_id), skill_name)
         elif scope == SkillType.PERSONAL:
-            skill_dir = self._resolve_skill_dir(
-                self._repo.get_personal_skills_root(tenant_id, user_id), skill_name
-            )
+            skill_dir = self._resolve_skill_dir(self._repo.get_personal_skills_root(tenant_id, user_id), skill_name)
         else:
             raise ValidationError("Only tenant and personal skills can be toggled")
         self._config_store.toggle_enabled(skill_dir, skill_name, enabled)
@@ -301,9 +295,7 @@ class SkillService:
         if scope == SkillType.TENANT:
             skill_dir = self._resolve_skill_dir(self._repo.get_tenant_skills_root(tenant_id), skill_name)
         elif scope == SkillType.PERSONAL:
-            skill_dir = self._resolve_skill_dir(
-                self._repo.get_personal_skills_root(tenant_id, user_id), skill_name
-            )
+            skill_dir = self._resolve_skill_dir(self._repo.get_personal_skills_root(tenant_id, user_id), skill_name)
         else:
             raise ValidationError("Env vars are only supported for tenant and personal skills")
         return self._config_store.get_decrypted_env_vars(skill_dir, skill_name)

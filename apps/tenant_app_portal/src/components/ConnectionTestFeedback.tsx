@@ -34,7 +34,13 @@ export default function ConnectionTestFeedback({
 
   if (result.ok) {
     return (
-      <p role="status" className={cn('inline-flex max-w-full items-center gap-1.5 text-sm text-success', className)}>
+      <p
+        role="status"
+        className={cn(
+          'inline-flex max-w-full items-center gap-1.5 text-sm text-success',
+          className
+        )}
+      >
         <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
         <span>{text}</span>
       </p>

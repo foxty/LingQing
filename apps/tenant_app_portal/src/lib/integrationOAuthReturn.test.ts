@@ -36,7 +36,7 @@ describe('integrationOAuthReturn', () => {
     expect(connector).toEqual({ resourceKind: 'api_connector', resourceId: 9 })
     const ds = resolveOAuthResourceFromLocation(
       '/data-sources',
-      new URLSearchParams('ds=3&oauth=error'),
+      new URLSearchParams('ds=3&oauth=error')
     )
     expect(ds).toEqual({ resourceKind: 'data_source', resourceId: 3 })
   })

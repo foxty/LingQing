@@ -44,7 +44,7 @@ i18n.addResourceBundle(
     },
   },
   true,
-  true,
+  true
 )
 
 i18n.addResourceBundle(
@@ -72,7 +72,7 @@ i18n.addResourceBundle(
     },
   },
   true,
-  true,
+  true
 )
 
 export type DataSourceDatabricksOAuthFieldErrors = Partial<{
@@ -176,7 +176,9 @@ export default function DataSourceDatabricksOAuthForm({
       </div>
 
       <div className={dsFieldRowStartClass}>
-        <span className={`${dsFieldLabelClass} pt-1`}>{t('components.dataSourceDatabricksOAuth.derivedHeading')}</span>
+        <span className={`${dsFieldLabelClass} pt-1`}>
+          {t('components.dataSourceDatabricksOAuth.derivedHeading')}
+        </span>
         <p className="text-xs text-muted-foreground leading-relaxed min-w-0">
           {hostTrimmed
             ? t('components.dataSourceDatabricksOAuth.derivedHelp')
@@ -186,13 +188,17 @@ export default function DataSourceDatabricksOAuthForm({
       {hostTrimmed ? (
         <>
           <div className={dsFieldRowClass}>
-            <Label className={dsFieldLabelClass}>{t('components.dataSourceDatabricksOAuth.authorizeUrl')}</Label>
+            <Label className={dsFieldLabelClass}>
+              {t('components.dataSourceDatabricksOAuth.authorizeUrl')}
+            </Label>
             <p className="min-w-0 break-all font-mono text-xs text-foreground/90 py-1.5">
               {oauth2Config.authorizeUrl || '—'}
             </p>
           </div>
           <div className={dsFieldRowClass}>
-            <Label className={dsFieldLabelClass}>{t('components.dataSourceDatabricksOAuth.tokenUrl')}</Label>
+            <Label className={dsFieldLabelClass}>
+              {t('components.dataSourceDatabricksOAuth.tokenUrl')}
+            </Label>
             <p className="min-w-0 break-all font-mono text-xs text-foreground/90 py-1.5">
               {oauth2Config.tokenUrl || '—'}
             </p>

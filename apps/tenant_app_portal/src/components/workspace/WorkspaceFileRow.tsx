@@ -35,7 +35,8 @@ export function WorkspaceFileRow({
   const rowIsHtml = isHtmlWorkspaceFile(fullPath)
   const publishedForRow =
     selected && publishStatus?.published && publishStatus.entry_path === fullPath
-  const showPublishCta = selected && canPublish && rowIsHtml && !publishedForRow && !publishStatusLoading
+  const showPublishCta =
+    selected && canPublish && rowIsHtml && !publishedForRow && !publishStatusLoading
   const showOpenReportCta =
     selected && canPublish && rowIsHtml && publishedForRow && publishStatus?.report_id
 
@@ -50,7 +51,9 @@ export function WorkspaceFileRow({
         className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left text-xs"
         onClick={onSelect}
       >
-        <File className={`h-4 w-4 shrink-0 ${selected ? 'text-primary' : 'text-muted-foreground'}`} />
+        <File
+          className={`h-4 w-4 shrink-0 ${selected ? 'text-primary' : 'text-muted-foreground'}`}
+        />
         <span
           className={`truncate ${selected ? 'font-semibold text-foreground' : ''} ${isSearchMode ? 'font-mono text-[11px]' : ''}`}
           title={fullPath}

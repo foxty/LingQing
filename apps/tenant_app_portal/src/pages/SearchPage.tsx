@@ -3,51 +3,63 @@ import i18n from '@/i18n/config'
 import { Search as SearchIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
-i18n.addResourceBundle('en', 'translation', {
-  search: {
-    title: 'Search',
-    description: 'Search across documents, datasets, and API connectors',
-    placeholder: 'Search...',
-    searchType: 'Type',
-    count: 'Count',
-    itemCount: '{{count}} results',
-    searchFailed: 'Search failed: {{error}}',
-    searching: 'Searching...',
-    noResults: 'No results found',
-    allTypes: 'All Types',
-    documents: 'Documents',
-    datasets: 'Datasets',
-    resultName: 'Name',
-    resultType: 'Type',
-    resultScore: 'Score',
-    resultSource: 'Source',
-    resultSummary: 'Summary',
-    resultDataSource: 'Data Source',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    search: {
+      title: 'Search',
+      description: 'Search across documents, datasets, and API connectors',
+      placeholder: 'Search...',
+      searchType: 'Type',
+      count: 'Count',
+      itemCount: '{{count}} results',
+      searchFailed: 'Search failed: {{error}}',
+      searching: 'Searching...',
+      noResults: 'No results found',
+      allTypes: 'All Types',
+      documents: 'Documents',
+      datasets: 'Datasets',
+      resultName: 'Name',
+      resultType: 'Type',
+      resultScore: 'Score',
+      resultSource: 'Source',
+      resultSummary: 'Summary',
+      resultDataSource: 'Data Source',
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  search: {
-    title: '搜索',
-    description: '搜索文档、数据集和API连接器',
-    placeholder: '搜索...',
-    searchType: '类型',
-    count: '数量',
-    itemCount: '{{count}}条结果',
-    searchFailed: '搜索失败：{{error}}',
-    searching: '搜索中...',
-    noResults: '未找到结果',
-    allTypes: '全部类型',
-    documents: '文档',
-    datasets: '数据集',
-    resultName: '名称',
-    resultType: '类型',
-    resultScore: '分数',
-    resultSource: '来源',
-    resultSummary: '摘要',
-    resultDataSource: '数据源',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    search: {
+      title: '搜索',
+      description: '搜索文档、数据集和API连接器',
+      placeholder: '搜索...',
+      searchType: '类型',
+      count: '数量',
+      itemCount: '{{count}}条结果',
+      searchFailed: '搜索失败：{{error}}',
+      searching: '搜索中...',
+      noResults: '未找到结果',
+      allTypes: '全部类型',
+      documents: '文档',
+      datasets: '数据集',
+      resultName: '名称',
+      resultType: '类型',
+      resultScore: '分数',
+      resultSource: '来源',
+      resultSummary: '摘要',
+      resultDataSource: '数据源',
+    },
+  },
+  true,
+  true
+)
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -80,7 +92,13 @@ import {
   type SearchResultItem,
   type SearchSource,
 } from '@/lib/searchApi'
-import { listTagKeys, listTagsForResource, TAG_RESOURCE_TYPES, type TagKeyDTO, type TagValueDTO } from '@/lib/tagsApi'
+import {
+  listTagKeys,
+  listTagsForResource,
+  TAG_RESOURCE_TYPES,
+  type TagKeyDTO,
+  type TagValueDTO,
+} from '@/lib/tagsApi'
 
 const SEARCH_SCOPE_ALL = 'all' as const
 type SearchScope = SearchSource | typeof SEARCH_SCOPE_ALL
@@ -92,7 +110,11 @@ function getSearchTypes(t: (key: string) => string) {
       value: SEARCH_SCOPE_ALL,
       sources: [SEARCH_TARGET_DOCUMENT, SEARCH_TARGET_ASSET, SEARCH_TARGET_API_CONNECTOR],
     },
-    { label: t('search.documents'), value: SEARCH_TARGET_DOCUMENT, sources: [SEARCH_TARGET_DOCUMENT] },
+    {
+      label: t('search.documents'),
+      value: SEARCH_TARGET_DOCUMENT,
+      sources: [SEARCH_TARGET_DOCUMENT],
+    },
     { label: t('search.datasets'), value: SEARCH_TARGET_ASSET, sources: [SEARCH_TARGET_ASSET] },
     { label: 'API', value: SEARCH_TARGET_API_CONNECTOR, sources: [SEARCH_TARGET_API_CONNECTOR] },
   ]
@@ -212,8 +234,11 @@ export default function SearchPage() {
   const handleSearch = async () => {
     const trimmed = query.trim()
     if (!trimmed) return
-    const selectedSources = searchTypes.find((option) => option.value === searchScope)
-      ?.sources ?? [SEARCH_TARGET_DOCUMENT, SEARCH_TARGET_ASSET, SEARCH_TARGET_API_CONNECTOR]
+    const selectedSources = searchTypes.find((option) => option.value === searchScope)?.sources ?? [
+      SEARCH_TARGET_DOCUMENT,
+      SEARCH_TARGET_ASSET,
+      SEARCH_TARGET_API_CONNECTOR,
+    ]
 
     await searchMutation.mutateAsync({
       query: trimmed,
@@ -282,21 +307,23 @@ export default function SearchPage() {
         </div>
 
         {searchMutation.error && (
-          <div className="text-sm text-red-600">{t('search.searchFailed', { error: searchMutation.error.message })}</div>
+          <div className="text-sm text-red-600">
+            {t('search.searchFailed', { error: searchMutation.error.message })}
+          </div>
         )}
       </div>
 
       <div className="overflow-hidden rounded-lg border bg-card">
         <Table>
           <TableHeader>
-              <TableRow>
-                <TableHead>{t('search.resultName')}</TableHead>
-                <TableHead className="w-28">{t('search.resultType')}</TableHead>
-                <TableHead className="w-24">{t('search.resultScore')}</TableHead>
-                <TableHead className="w-20">{t('search.resultSource')}</TableHead>
-                <TableHead>{t('search.resultSummary')}</TableHead>
-                <TableHead className="w-56">{t('search.resultDataSource')}</TableHead>
-              </TableRow>
+            <TableRow>
+              <TableHead>{t('search.resultName')}</TableHead>
+              <TableHead className="w-28">{t('search.resultType')}</TableHead>
+              <TableHead className="w-24">{t('search.resultScore')}</TableHead>
+              <TableHead className="w-20">{t('search.resultSource')}</TableHead>
+              <TableHead>{t('search.resultSummary')}</TableHead>
+              <TableHead className="w-56">{t('search.resultDataSource')}</TableHead>
+            </TableRow>
           </TableHeader>
           <TableBody>
             {searchMutation.isPending && (

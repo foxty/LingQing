@@ -17,7 +17,8 @@ i18n.addResourceBundle(
         description: 'Description',
         descPlaceholder: 'Optional description',
         connectionConfig: 'Connection',
-        connectionConfigSharedHint: 'Everyone uses this login to query data and refresh table lists.',
+        connectionConfigSharedHint:
+          'Everyone uses this login to query data and refresh table lists.',
         connectionConfigUserTitle: 'Server',
         connectionConfigUserHint:
           'Where the database lives. Each person adds their own username and password on the Data Assets page.',
@@ -46,7 +47,7 @@ i18n.addResourceBundle(
     },
   },
   true,
-  true,
+  true
 )
 
 i18n.addResourceBundle(
@@ -92,5 +93,5 @@ i18n.addResourceBundle(
     },
   },
   true,
-  true,
+  true
 )

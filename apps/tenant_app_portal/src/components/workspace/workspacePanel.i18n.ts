@@ -14,7 +14,8 @@ const resources = {
       selectFile: 'Select a file to preview.',
       previewUnavailable: 'Preview is not available for this file type.',
       previewLoadFailed: 'Could not load file preview.',
-      previewTruncated: 'Showing the first {{size}} only. Use agent tools or download for the full file.',
+      previewTruncated:
+        'Showing the first {{size}} only. Use agent tools or download for the full file.',
       previewTooLarge: 'This file is too large to preview here (max {{size}}).',
       truncated: 'partial list',
       publish: 'Publish',

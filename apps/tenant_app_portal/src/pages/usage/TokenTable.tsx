@@ -14,43 +14,55 @@ import {
 import { useFormatUserDateTime } from '@/hooks/useUserDateTimeFormat'
 import type { TokenUsageEventsResponse } from '@/lib/tenantApi'
 
-i18n.addResourceBundle('en', 'translation', {
-  settings: {
-    usageTab: {
-      tokenDetails: 'Token Details',
-      tokenDetailsDesc: 'Token usage details · {{period}}',
-      tokenDetailsDescForUser: '{{username}} · {{period}}',
-      timeCol: 'Time',
-      userCol: 'User',
-      modelCol: 'Model',
-      sessionCol: 'Session',
-      noRecords: 'No records',
-      cacheReadCol: 'Cache read',
-      cacheReadHint: 'Included in Input',
-      thinkingCol: 'Thinking',
-      thinkingHint: 'Included in Output',
-    }
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    settings: {
+      usageTab: {
+        tokenDetails: 'Token Details',
+        tokenDetailsDesc: 'Token usage details · {{period}}',
+        tokenDetailsDescForUser: '{{username}} · {{period}}',
+        timeCol: 'Time',
+        userCol: 'User',
+        modelCol: 'Model',
+        sessionCol: 'Session',
+        noRecords: 'No records',
+        cacheReadCol: 'Cache read',
+        cacheReadHint: 'Included in Input',
+        thinkingCol: 'Thinking',
+        thinkingHint: 'Included in Output',
+      },
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  settings: {
-    usageTab: {
-      tokenDetails: '令牌明细',
-      tokenDetailsDesc: '令牌用量明细 · {{period}}',
-      tokenDetailsDescForUser: '{{username}} · {{period}}',
-      timeCol: '时间',
-      userCol: '用户',
-      modelCol: '模型',
-      sessionCol: '会话',
-      noRecords: '暂无记录',
-      cacheReadCol: '缓存读取',
-      cacheReadHint: '已计入输入',
-      thinkingCol: '思考',
-      thinkingHint: '已计入输出',
-    }
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    settings: {
+      usageTab: {
+        tokenDetails: '令牌明细',
+        tokenDetailsDesc: '令牌用量明细 · {{period}}',
+        tokenDetailsDescForUser: '{{username}} · {{period}}',
+        timeCol: '时间',
+        userCol: '用户',
+        modelCol: '模型',
+        sessionCol: '会话',
+        noRecords: '暂无记录',
+        cacheReadCol: '缓存读取',
+        cacheReadHint: '已计入输入',
+        thinkingCol: '思考',
+        thinkingHint: '已计入输出',
+      },
+    },
+  },
+  true,
+  true
+)
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat('zh-CN').format(value)
@@ -87,10 +99,7 @@ export default function TokenTable({
     : t('settings.usageTab.tokenDetailsDesc', { period: periodLabel })
 
   return (
-    <SettingsSection
-      title={t('settings.usageTab.tokenDetails')}
-      description={description}
-    >
+    <SettingsSection title={t('settings.usageTab.tokenDetails')} description={description}>
       <div className="space-y-4">
         {isLoading ? (
           <div className="flex items-center justify-center py-8">
@@ -122,7 +131,9 @@ export default function TokenTable({
                     <TableRow key={row.event_id}>
                       <TableCell>{formatUserDateTime(row.timestamp)}</TableCell>
                       <TableCell>{row.username || '-'}</TableCell>
-                      <TableCell>{row.model_label || row.model_key || row.model_name || '-'}</TableCell>
+                      <TableCell>
+                        {row.model_label || row.model_key || row.model_name || '-'}
+                      </TableCell>
                       <TableCell className="max-w-[220px] truncate" title={row.session_id}>
                         {row.session_id}
                       </TableCell>

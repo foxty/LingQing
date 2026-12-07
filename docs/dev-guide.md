@@ -50,7 +50,24 @@ For default dependencies only:
 uv sync
 ```
 
-### 4. Environment file
+#### `uv.lock`
+
+Single root **`uv.lock`** for the uv workspace (root + `apps/*/pyproject.toml`). After any dependency change: `uv lock`, commit the lock with the manifest. Verify with `npm run check:lock` (CI and pre-commit). Use `uv run …` / `.venv` after `uv sync --all-groups`—not global tools.
+
+### 4. Code style (Python and portals)
+
+Lint = rules; format = layout only. Both must pass. Root **`npm run format`** is Python (Ruff) only.
+
+| Stack | Fix before commit | Verify |
+| --- | --- | --- |
+| Python (`pyproject.toml`, line length 120) | `npm run fix:python` | `npm run check:python` |
+| Portals (ESLint + Prettier; see `apps/tenant_app_portal/.prettierrc`) | `npm run fix:portals` | `npm run check:portals` |
+
+**Pre-commit:** `check:lock` → `check:python` → `check:portals`. On failure, run the matching `fix:*` command and re-stage. Hook details: [testing-guide.md](testing-guide.md#ci).
+
+**Editor (VS Code / Cursor):** extensions in `.vscode/extensions.json`; format-on-save via `.vscode/settings.json` (Ruff + `.venv` for Python, Prettier for TS/React).
+
+### 5. Environment file
 
 ```bash
 cp deploy/env/.env.template .env.local
@@ -185,6 +202,7 @@ uv run --env-file .env.local scripts/tenant_cli.py create --name "Name" --slug s
 - [ ] uv installed (`uv --version`)
 - [ ] PostgreSQL client installed (`psql --version`, for tenant creation)
 - [ ] Ports 5432/8000/5173/8002/8090 available
+- [ ] `uv sync --all-groups`; `npm run check:python` and `npm run check:portals` pass ([code style](#4-code-style-python-and-portals))
 - [ ] `.env.local` configured correctly
 
 ---
@@ -195,7 +213,8 @@ uv run --env-file .env.local scripts/tenant_cli.py create --name "Name" --slug s
 | --- | --- |
 | Postgres connection failed | `./deploy/scripts/local-stack.sh infra-up` |
 | Port in use | `lsof -i :5432` to find the process |
-| Missing Python packages | `uv sync` |
+| Missing Python packages | `uv sync --all-groups` |
+| Pre-commit style / lock failure | Matching `npm run fix:python` or `fix:portals`; or `uv lock` + stage `uv.lock` |
 | Hot reload not working | Ensure files are saved in the editor |
 | Docker build timeout | Check network; configure registry mirrors if needed |
 | Repeated build failures | `docker system prune -a` then retry |

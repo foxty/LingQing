@@ -17,9 +17,9 @@ _TASK_NAME_MAX_LENGTH = 120
 
 def upgrade() -> None:
     op.execute(
-        sa.text(
-            "UPDATE scheduled_tasks SET name = LEFT(name, :max_len) WHERE LENGTH(name) > :max_len"
-        ).bindparams(max_len=_TASK_NAME_MAX_LENGTH)
+        sa.text("UPDATE scheduled_tasks SET name = LEFT(name, :max_len) WHERE LENGTH(name) > :max_len").bindparams(
+            max_len=_TASK_NAME_MAX_LENGTH
+        )
     )
     op.execute(
         sa.text(

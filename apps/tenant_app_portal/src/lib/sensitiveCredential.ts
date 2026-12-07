@@ -24,7 +24,10 @@ export function secretPayloadValue(binding: SecretFieldBinding): string | undefi
   return trimmed || undefined
 }
 
-export function validateSecretRequired(binding: SecretFieldBinding, message: string): string | null {
+export function validateSecretRequired(
+  binding: SecretFieldBinding,
+  message: string
+): string | null {
   if (binding.mode === 'edit' && binding.stored && !binding.editing) {
     return null
   }
@@ -34,7 +37,10 @@ export function validateSecretRequired(binding: SecretFieldBinding, message: str
   return message
 }
 
-export function validateSecretWhenEditing(binding: SecretFieldBinding, message: string): string | null {
+export function validateSecretWhenEditing(
+  binding: SecretFieldBinding,
+  message: string
+): string | null {
   if (!binding.editing) {
     return null
   }
@@ -47,7 +53,7 @@ export function validateSecretWhenEditing(binding: SecretFieldBinding, message: 
 export function applySecretKey(
   record: Record<string, unknown>,
   key: string,
-  binding: SecretFieldBinding,
+  binding: SecretFieldBinding
 ): Record<string, unknown> {
   const value = secretPayloadValue(binding)
   const next = { ...record }
@@ -63,7 +69,7 @@ export function applyNestedSecretKey(
   record: Record<string, unknown>,
   parentKey: string,
   key: string,
-  binding: SecretFieldBinding,
+  binding: SecretFieldBinding
 ): Record<string, unknown> {
   const value = secretPayloadValue(binding)
   const next = { ...record }

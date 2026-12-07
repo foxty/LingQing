@@ -34,12 +34,13 @@
     --chart-4: 50% 0.12 25;
     --chart-5: 48% 0.11 285;
     --chart-6: 56% 0.14 330;
-    --chart-7: 48% 0.10 240;
+    --chart-7: 48% 0.1 240;
     --chart-8: 58% 0.13 55;
     --chart-9: 54% 0.11 190;
     --chart-10: 46% 0.09 300;
 
-    --font-body: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, 'PingFang SC',
+    --font-body:
+      -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, 'PingFang SC',
       'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
     --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, Menlo, monospace;
   }
@@ -70,11 +71,11 @@
     --chart-2: 66% 0.12 200;
     --chart-3: 72% 0.14 75;
     --chart-4: 62% 0.11 25;
-    --chart-5: 60% 0.10 285;
+    --chart-5: 60% 0.1 285;
     --chart-6: 64% 0.13 330;
     --chart-7: 58% 0.09 240;
     --chart-8: 66% 0.12 55;
-    --chart-9: 62% 0.10 190;
+    --chart-9: 62% 0.1 190;
     --chart-10: 54% 0.08 300;
   }
 }

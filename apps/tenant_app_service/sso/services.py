@@ -165,9 +165,7 @@ class SsoAdminService:
         tenant, _identity = await self._resolve_tenant(identifier)
         methods = await self.resolve_login_methods(tenant)
         force_sso = bool(getattr(tenant, "force_sso", False))
-        break_glass_count = (
-            await self.identity_repo.count_break_glass_admins(tenant.id) if force_sso else 0
-        )
+        break_glass_count = await self.identity_repo.count_break_glass_admins(tenant.id) if force_sso else 0
         branding_service = PortalBrandingService(self.db)
         portal_branding = branding_service.branding_for_login_resolve(
             portal_branding_from_tenant(tenant),

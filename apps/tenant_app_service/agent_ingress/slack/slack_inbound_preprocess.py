@@ -81,9 +81,7 @@ async def preprocess_slack_inbound_for_chat(
         enrich_inbound_message_with_canvas,
     )
 
-    message_text = (
-        strip_bot_mention(event.text, event.bot_user_id) if event.source == "app_mention" else event.text
-    )
+    message_text = strip_bot_mention(event.text, event.bot_user_id) if event.source == "app_mention" else event.text
     canvas_enriched = await enrich_inbound_message_with_canvas(
         message_text,
         event.canvas_file_ids,

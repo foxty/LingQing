@@ -69,11 +69,7 @@ export default function MessageList({
       const groupKey = `turn-group-${turnGroupIndex}-${item.key}`
       turnGroupIndex += 1
       groupedNodes.push(
-        <section
-          key={groupKey}
-          className="space-y-4"
-          aria-label="conversation turn"
-        >
+        <section key={groupKey} className="space-y-4" aria-label="conversation turn">
           {groupItems.map((groupItem) => renderItem(groupItem))}
         </section>
       )

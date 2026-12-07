@@ -445,9 +445,7 @@ class SkillConfigLoader:
 
         return tools
 
-    def _parse_structured_tools(
-        self, tools_config: Any, name: str, skill_file: Path
-    ) -> list[ToolConfig]:
+    def _parse_structured_tools(self, tools_config: Any, name: str, skill_file: Path) -> list[ToolConfig]:
         """Parse structured tools configuration with full metadata support."""
         if not isinstance(tools_config, list):
             raise ValueError(f"Skill '{name}' in '{skill_file}' field 'tools' must be a list of tool configurations")

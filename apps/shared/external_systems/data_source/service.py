@@ -92,6 +92,7 @@ def _config_secret_keys(config: dict | None) -> list[str]:
     needles = ("password", "token", "secret")
     return sorted(k for k in config if any(n in k.lower() for n in needles))
 
+
 _SYSTEM_CATALOG_SCHEMAS = frozenset({"information_schema", "pg_catalog", "pg_toast"})
 
 
@@ -369,9 +370,7 @@ class DataSourceService(TenantAwareService):
             response = db_data_source_to_public_api_response(entity)
             status = status_by_id.get(entity.id)
             if status is not None:
-                response = response.model_copy(
-                    update={"user_connection_status": UserConnectionStatus(status)}
-                )
+                response = response.model_copy(update={"user_connection_status": UserConnectionStatus(status)})
             items.append(response)
         return items, pagination
 
@@ -451,15 +450,9 @@ class DataSourceService(TenantAwareService):
         config = update_data.config
         credential_mode = update_data.credential_mode
         entity = await self.data_source_repo.get_by_id_and_tenant(data_source_id, self.tenant_id)
-        mode = effective_credential_mode(
-            credential_mode or (entity.credential_mode if entity else None)
-        )
+        mode = effective_credential_mode(credential_mode or (entity.credential_mode if entity else None))
         if config is not None:
-            base = (
-                decrypt_data_source_config_from_storage(entity.config or {})
-                if entity
-                else {}
-            )
+            base = decrypt_data_source_config_from_storage(entity.config or {}) if entity else {}
             merged = CatalogSyncCredentials.merge_incoming_into_config(base, config)
             merged = merge_user_oauth_into_config(base, merged)
             if mode == CREDENTIAL_MODE_USER:
@@ -467,9 +460,7 @@ class DataSourceService(TenantAwareService):
             else:
                 config = merged
         elif mode == CREDENTIAL_MODE_USER and entity and entity.config:
-            config = strip_user_mode_connection_template(
-                decrypt_data_source_config_from_storage(entity.config)
-            )
+            config = strip_user_mode_connection_template(decrypt_data_source_config_from_storage(entity.config))
 
         validate_databricks_user_oauth_settings(
             data_source_type=(entity.type if entity else DataSourceType.POSTGRES),

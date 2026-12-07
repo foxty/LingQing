@@ -149,7 +149,9 @@ export default function MultiSelectField({
             >
               <span className="font-medium">{option.label}</span>
               {option.description ? (
-                <span className="text-xs text-muted-foreground line-clamp-2">{option.description}</span>
+                <span className="text-xs text-muted-foreground line-clamp-2">
+                  {option.description}
+                </span>
               ) : null}
             </button>
           ))
@@ -164,7 +166,11 @@ export default function MultiSelectField({
       {help ? <p className="text-xs text-muted-foreground">{help}</p> : null}
       {disabled ? (
         <div className={cn(multiSelectTriggerClassName, 'cursor-default')}>
-          <MultiSelectSelectionSurface selectedOptions={selectedOptions} placeholder={placeholder} disabled />
+          <MultiSelectSelectionSurface
+            selectedOptions={selectedOptions}
+            placeholder={placeholder}
+            disabled
+          />
         </div>
       ) : (
         <Popover open={open} onOpenChange={setOpen}>

@@ -60,6 +60,7 @@ class DocumentParsePipeline:
         self._document_repo = DBDocumentRepository(db_session)
         self._resource_index_repo = ResourceIndexRepository(db_session)
         self._registry = get_parser_registry(file_storage)
+
     async def _index_service(self):
         from apps.shared.search.sync_service import ResourceIndexService
 

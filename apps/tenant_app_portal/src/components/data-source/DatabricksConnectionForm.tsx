@@ -43,7 +43,8 @@ i18n.addResourceBundle(
         connectFailed: '连接失败',
         completeRequiredFields: '请先填写所有必填连接字段再测试。',
         hint: '输入 Databricks 连接详情。必填字段标有 *。保存后可按目录、模式或表名搜索。',
-        hintUserMode: '仅需工作区 URL 与仓库 ID；OAuth 与 SQL 均使用该主机；同步令牌填在下方同步账号。',
+        hintUserMode:
+          '仅需工作区 URL 与仓库 ID；OAuth 与 SQL 均使用该主机；同步令牌填在下方同步账号。',
       },
     },
   },
@@ -87,7 +88,7 @@ import { applySecretKey, isSecretSatisfiedForTest } from '@/lib/sensitiveCredent
 // Helper to build Databricks config from form data
 export function buildDatabricksConfig(
   data: any,
-  options?: { passwordSecret?: SecretFieldBinding },
+  options?: { passwordSecret?: SecretFieldBinding }
 ): Record<string, any> {
   const config: Record<string, any> = {
     readOnly: true,
@@ -249,14 +250,16 @@ export default function DatabricksConnectionForm({
           {sharedPasswordSecret ? (
             <>
               <Label htmlFor="password" className={dsFieldLabelClass}>
-                {t('components.databricksForm.accessToken')} <span className="text-destructive">*</span>
+                {t('components.databricksForm.accessToken')}{' '}
+                <span className="text-destructive">*</span>
               </Label>
               <SensitiveCredentialField
                 id="password"
                 hideLabel
                 label={
                   <>
-                    {t('components.databricksForm.accessToken')} <span className="text-destructive">*</span>
+                    {t('components.databricksForm.accessToken')}{' '}
+                    <span className="text-destructive">*</span>
                   </>
                 }
                 binding={sharedPasswordSecret}
@@ -277,7 +280,8 @@ export default function DatabricksConnectionForm({
           ) : (
             <>
               <Label htmlFor="password" className={dsFieldLabelClass}>
-                {t('components.databricksForm.accessToken')} <span className="text-destructive">*</span>
+                {t('components.databricksForm.accessToken')}{' '}
+                <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="password"

@@ -8,33 +8,45 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import ArtifactRenderer from './ArtifactRenderer'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    artifactsPanel: {
-      collapse: 'Collapse panel',
-      backToList: 'Back to list',
-      share: 'Share',
-      title: 'Artifacts',
-      loading: 'Loading...',
-      empty: 'No artifacts in this conversation',
-      noneSelected: 'No artifact selected',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      artifactsPanel: {
+        collapse: 'Collapse panel',
+        backToList: 'Back to list',
+        share: 'Share',
+        title: 'Artifacts',
+        loading: 'Loading...',
+        empty: 'No artifacts in this conversation',
+        noneSelected: 'No artifact selected',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    artifactsPanel: {
-      collapse: '收起面板',
-      backToList: '返回列表',
-      share: '共享',
-      title: '产物',
-      loading: '加载中...',
-      empty: '此对话暂无产物',
-      noneSelected: '未选择产物',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      artifactsPanel: {
+        collapse: '收起面板',
+        backToList: '返回列表',
+        share: '共享',
+        title: '产物',
+        loading: '加载中...',
+        empty: '此对话暂无产物',
+        noneSelected: '未选择产物',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
 import { Button } from '@/components/ui/button'
 import { ResizeHandle, useResizablePane } from '@/components/resizable'

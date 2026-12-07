@@ -38,7 +38,10 @@ function readTokenChannels(token: string): string {
   return ''
 }
 
-function cssToRgbBytes(cssColor: string, fallback: [number, number, number]): [number, number, number] {
+function cssToRgbBytes(
+  cssColor: string,
+  fallback: [number, number, number]
+): [number, number, number] {
   if (typeof document === 'undefined') return fallback
   const canvas = document.createElement('canvas')
   canvas.width = 1
@@ -55,9 +58,7 @@ function cssToRgbBytes(cssColor: string, fallback: [number, number, number]): [n
 function resolveTokenRgb(token: string, alpha?: number): string {
   const fallback = TOKEN_RGB_FALLBACK[token] ?? TOKEN_RGB_FALLBACK['--primary']
   const channels = readTokenChannels(token)
-  const [r, g, b] = channels
-    ? cssToRgbBytes(`oklch(${channels})`, fallback)
-    : fallback
+  const [r, g, b] = channels ? cssToRgbBytes(`oklch(${channels})`, fallback) : fallback
   return alpha == null ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
@@ -693,7 +694,8 @@ function applyAxisMapping(
 
   // Build series data
   const baseSeries = Array.isArray(options.series) ? options.series : []
-  const palette = Array.isArray(options.color) && options.color.length ? options.color : chartColorBand()
+  const palette =
+    Array.isArray(options.color) && options.color.length ? options.color : chartColorBand()
   const categoricalBars =
     axisConfig.seriesType === 'bar' && !axisConfig.stacked && seriesKeys.length === 1
   const nextSeries = seriesKeys.map((key, index) => {
@@ -714,7 +716,9 @@ function applyAxisMapping(
       name: base.name ?? key,
       type: axisConfig.seriesType,
       data: dataPoints,
-      itemStyle: categoricalBars ? { ...base.itemStyle } : { ...base.itemStyle, color: seriesColor },
+      itemStyle: categoricalBars
+        ? { ...base.itemStyle }
+        : { ...base.itemStyle, color: seriesColor },
       lineStyle:
         axisConfig.seriesType === 'line'
           ? { width: 2, ...base.lineStyle, color: seriesColor }
@@ -838,7 +842,8 @@ function applyPieMapping(
 
   if (!nameKey || !valueKey) return
 
-  const palette = Array.isArray(options.color) && options.color.length ? options.color : chartColorBand()
+  const palette =
+    Array.isArray(options.color) && options.color.length ? options.color : chartColorBand()
   const pieSeries = Array.isArray(options.series) ? options.series : [{ type: 'pie' }]
   const slices = data.map((row, index) => {
     const color = palette[index % palette.length]

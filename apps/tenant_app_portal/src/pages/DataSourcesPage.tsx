@@ -47,69 +47,82 @@ import { useNavigate } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 
-i18n.addResourceBundle('en', 'translation', {
-  dataSources: {
-    title: 'Data Sources',
-    description: 'Connect and manage your data sources to enable AI-powered data analysis',
-    searchPlaceholder: 'Search data sources...',
-    addButton: 'Add Data Source',
-    noDataSources: 'No data sources found',
-    noMatchingSources: 'No matching data sources found',
-    nameCol: 'Name',
-    ownerCol: 'Owner',
-    typeCol: 'Type',
-    managedCol: 'Type',
-    assetCountCol: 'Assets',
-    descCol: 'Description',
-    createdCol: 'Created At',
-    deletedUser: 'Deleted User',
-    platformManaged: 'Platform Managed',
-    shareSource: 'Share',
-    manageTags: 'Manage tags',
-    platformManagedNote: 'This data source is managed by the platform',
-    editSource: 'Edit data source',
-    deleteSource: 'Delete data source',
-    confirmDelete: 'Delete Data Source',
-    confirmDeleteDesc: 'Are you sure you want to delete "{{name}}"?',
-    deleteAssetWarning: 'This data source has {{count}} assets. Deleting it will remove all associated assets.',
-    irreversible: 'This action is irreversible.',
-    fetchError: 'Failed to fetch data sources',
-    deleteSuccess: 'Data source deleted successfully',
-    deleteFailed: 'Failed to delete data source',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    dataSources: {
+      title: 'Data Sources',
+      description: 'Connect and manage your data sources to enable AI-powered data analysis',
+      searchPlaceholder: 'Search data sources...',
+      addButton: 'Add Data Source',
+      noDataSources: 'No data sources found',
+      noMatchingSources: 'No matching data sources found',
+      nameCol: 'Name',
+      ownerCol: 'Owner',
+      typeCol: 'Type',
+      managedCol: 'Type',
+      assetCountCol: 'Assets',
+      descCol: 'Description',
+      createdCol: 'Created At',
+      deletedUser: 'Deleted User',
+      platformManaged: 'Platform Managed',
+      shareSource: 'Share',
+      manageTags: 'Manage tags',
+      platformManagedNote: 'This data source is managed by the platform',
+      editSource: 'Edit data source',
+      deleteSource: 'Delete data source',
+      confirmDelete: 'Delete Data Source',
+      confirmDeleteDesc: 'Are you sure you want to delete "{{name}}"?',
+      deleteAssetWarning:
+        'This data source has {{count}} assets. Deleting it will remove all associated assets.',
+      irreversible: 'This action is irreversible.',
+      fetchError: 'Failed to fetch data sources',
+      deleteSuccess: 'Data source deleted successfully',
+      deleteFailed: 'Failed to delete data source',
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  dataSources: {
-    title: '数据源',
-    description: '连接和管理您的数据源，实现AI驱动的数据分析',
-    searchPlaceholder: '搜索数据源...',
-    addButton: '添加数据源',
-    noDataSources: '暂无数据源',
-    noMatchingSources: '未找到匹配的数据源',
-    nameCol: '名称',
-    ownerCol: '所有者',
-    typeCol: '类型',
-    managedCol: '类型',
-    assetCountCol: '资产数',
-    descCol: '描述',
-    createdCol: '创建时间',
-    deletedUser: '已删除用户',
-    platformManaged: '平台管理',
-    shareSource: '分享',
-    manageTags: '管理标签',
-    platformManagedNote: '此数据源由平台管理',
-    editSource: '编辑数据源',
-    deleteSource: '删除数据源',
-    confirmDelete: '删除数据源',
-    confirmDeleteDesc: '确定要删除"{{name}}"吗？',
-    deleteAssetWarning: '此数据源有{{count}}个资产。删除它将移除所有相关资产。',
-    irreversible: '此操作不可撤销。',
-    fetchError: '获取数据源失败',
-    deleteSuccess: '数据源删除成功',
-    deleteFailed: '删除数据源失败',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    dataSources: {
+      title: '数据源',
+      description: '连接和管理您的数据源，实现AI驱动的数据分析',
+      searchPlaceholder: '搜索数据源...',
+      addButton: '添加数据源',
+      noDataSources: '暂无数据源',
+      noMatchingSources: '未找到匹配的数据源',
+      nameCol: '名称',
+      ownerCol: '所有者',
+      typeCol: '类型',
+      managedCol: '类型',
+      assetCountCol: '资产数',
+      descCol: '描述',
+      createdCol: '创建时间',
+      deletedUser: '已删除用户',
+      platformManaged: '平台管理',
+      shareSource: '分享',
+      manageTags: '管理标签',
+      platformManagedNote: '此数据源由平台管理',
+      editSource: '编辑数据源',
+      deleteSource: '删除数据源',
+      confirmDelete: '删除数据源',
+      confirmDeleteDesc: '确定要删除"{{name}}"吗？',
+      deleteAssetWarning: '此数据源有{{count}}个资产。删除它将移除所有相关资产。',
+      irreversible: '此操作不可撤销。',
+      fetchError: '获取数据源失败',
+      deleteSuccess: '数据源删除成功',
+      deleteFailed: '删除数据源失败',
+    },
+  },
+  true,
+  true
+)
 
 const DATA_SOURCE_PAGE_SIZE = 10
 
@@ -127,8 +140,11 @@ export default function DataSourcesPage() {
   const canDelete = hasAny(actionRules.canDeleteDataSource())
   const canReadTags = hasAny(actionRules.canReadTags())
   const canManageTags = hasAny(actionRules.canManageTags())
-  const { tagKeys, tagsMap: dataSourceTagsMap, setTagsForResource: setDataSourceTags } =
-    useResourceListTags(TAG_RESOURCE_TYPES.DATA_SOURCE, dataSources, canReadTags)
+  const {
+    tagKeys,
+    tagsMap: dataSourceTagsMap,
+    setTagsForResource: setDataSourceTags,
+  } = useResourceListTags(TAG_RESOURCE_TYPES.DATA_SOURCE, dataSources, canReadTags)
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [dataSourceToDelete, setDataSourceToDelete] = useState<DataSource | null>(null)
@@ -163,7 +179,7 @@ export default function DataSourcesPage() {
       const searchParam = searchQuery.trim() || undefined
       void fetchDataSources(currentPage, DATA_SOURCE_PAGE_SIZE, searchParam).catch(() => undefined)
     },
-    [currentPage, fetchDataSources, searchQuery],
+    [currentPage, fetchDataSources, searchQuery]
   )
   useIntegrationOAuthCompleteListener(onOAuthComplete)
 
@@ -289,8 +305,12 @@ export default function DataSourcesPage() {
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="h-10">{t('dataSources.nameCol')}</TableHead>
                     <TableHead className="h-10 w-32">{t('dataSources.ownerCol')}</TableHead>
-                    <TableHead className="h-10 w-[8.5rem]">{t('integrationCredentials.columnTitle')}</TableHead>
-                    <TableHead className="h-10 w-24 text-center">{t('dataSources.assetCountCol')}</TableHead>
+                    <TableHead className="h-10 w-[8.5rem]">
+                      {t('integrationCredentials.columnTitle')}
+                    </TableHead>
+                    <TableHead className="h-10 w-24 text-center">
+                      {t('dataSources.assetCountCol')}
+                    </TableHead>
                     <TableHead className="h-10 max-w-[14rem]">{t('dataSources.descCol')}</TableHead>
                     <TableHead className="h-10 w-40">{t('dataSources.createdCol')}</TableHead>
                     <TableHead className="h-10 w-14 text-right">{t('common.action')}</TableHead>
@@ -324,12 +344,18 @@ export default function DataSourcesPage() {
                         </div>
                       </TableCell>
                       <TableCell className="py-2.5">
-                        <span className="text-sm">{dataSource.owner_name || t('dataSources.deletedUser')}</span>
+                        <span className="text-sm">
+                          {dataSource.owner_name || t('dataSources.deletedUser')}
+                        </span>
                       </TableCell>
                       <TableCell className="py-2.5">
                         <IntegrationCredentialsCell
-                          credentialMode={(dataSource.credential_mode ?? 'shared') as 'shared' | 'user'}
-                          userConnectionStatus={dataSource.user_connection_status ?? 'not_connected'}
+                          credentialMode={
+                            (dataSource.credential_mode ?? 'shared') as 'shared' | 'user'
+                          }
+                          userConnectionStatus={
+                            dataSource.user_connection_status ?? 'not_connected'
+                          }
                           managed={dataSource.managed}
                         />
                       </TableCell>
@@ -347,7 +373,10 @@ export default function DataSourcesPage() {
                       <TableCell className="py-2.5 text-right">
                         <ContainerRowActions
                           connection={
-                            showPerUserConnectionAction(dataSource.credential_mode, dataSource.managed)
+                            showPerUserConnectionAction(
+                              dataSource.credential_mode,
+                              dataSource.managed
+                            )
                               ? {
                                   label: integrationConnectionActionLabel(
                                     t,
@@ -423,7 +452,11 @@ export default function DataSourcesPage() {
         onOpenChange={(open) => {
           setConnectDialogOpen(open)
           if (!open) {
-            void fetchDataSources(currentPage, DATA_SOURCE_PAGE_SIZE, searchQuery.trim() || undefined)
+            void fetchDataSources(
+              currentPage,
+              DATA_SOURCE_PAGE_SIZE,
+              searchQuery.trim() || undefined
+            )
           }
         }}
         dataSource={connectDataSource}
@@ -438,7 +471,10 @@ export default function DataSourcesPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>{t('dataSources.confirmDelete')}</AlertDialogTitle>
             <AlertDialogDescription>
-              <Trans i18nKey="dataSources.confirmDeleteDesc" values={{ name: dataSourceToDelete?.name }} />               
+              <Trans
+                i18nKey="dataSources.confirmDeleteDesc"
+                values={{ name: dataSourceToDelete?.name }}
+              />
               <br />
               {deleteAssetCount > 0 && (
                 <>

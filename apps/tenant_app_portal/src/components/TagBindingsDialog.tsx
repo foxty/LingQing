@@ -3,37 +3,49 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    tagBindingsDialog: {
-      description: 'Select tag values to apply to this resource',
-      noPermission: 'You do not have permission to view tags',
-      noDimensions: 'No tag dimensions are configured for this resource type',
-      noTagValues: 'No tag values for this dimension',
-      unbindSuccess: 'Tag removed successfully',
-      bindingSuccess: 'Tag applied successfully',
-      bindFailed: 'Failed to apply tag',
-      unbindFailed: 'Failed to remove tag',
-      close: 'Close',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      tagBindingsDialog: {
+        description: 'Select tag values to apply to this resource',
+        noPermission: 'You do not have permission to view tags',
+        noDimensions: 'No tag dimensions are configured for this resource type',
+        noTagValues: 'No tag values for this dimension',
+        unbindSuccess: 'Tag removed successfully',
+        bindingSuccess: 'Tag applied successfully',
+        bindFailed: 'Failed to apply tag',
+        unbindFailed: 'Failed to remove tag',
+        close: 'Close',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    tagBindingsDialog: {
-      description: '选择要应用于此资源的标签值',
-      noPermission: '你没有查看标签的权限',
-      noDimensions: '此资源类型未配置标签维度',
-      noTagValues: '该维度下没有标签值',
-      unbindSuccess: '标签移除成功',
-      bindingSuccess: '标签应用成功',
-      bindFailed: '标签应用失败',
-      unbindFailed: '标签移除失败',
-      close: '关闭',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      tagBindingsDialog: {
+        description: '选择要应用于此资源的标签值',
+        noPermission: '你没有查看标签的权限',
+        noDimensions: '此资源类型未配置标签维度',
+        noTagValues: '该维度下没有标签值',
+        unbindSuccess: '标签移除成功',
+        bindingSuccess: '标签应用成功',
+        bindFailed: '标签应用失败',
+        unbindFailed: '标签移除失败',
+        close: '关闭',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -226,9 +238,18 @@ export default function TagBindingsDialog({
         if (onTagsUpdated) {
           results.forEach(({ resourceId: id, tags }) => onTagsUpdated(id, tags))
         }
-        showSuccess(bound ? t('components.tagBindingsDialog.unbindSuccess') : t('components.tagBindingsDialog.bindingSuccess'))
+        showSuccess(
+          bound
+            ? t('components.tagBindingsDialog.unbindSuccess')
+            : t('components.tagBindingsDialog.bindingSuccess')
+        )
       } catch (error: any) {
-        showError(error.response?.data?.detail || (bound ? t('components.tagBindingsDialog.unbindFailed') : t('components.tagBindingsDialog.bindFailed')))
+        showError(
+          error.response?.data?.detail ||
+            (bound
+              ? t('components.tagBindingsDialog.unbindFailed')
+              : t('components.tagBindingsDialog.bindFailed'))
+        )
       } finally {
         setBulkLoading(false)
       }
@@ -243,9 +264,18 @@ export default function TagBindingsDialog({
       }
       const nextTags = await fetchTags()
       onTagsUpdated?.(resourceId, nextTags)
-      showSuccess(bound ? t('components.tagBindingsDialog.unbindSuccess') : t('components.tagBindingsDialog.bindingSuccess'))
+      showSuccess(
+        bound
+          ? t('components.tagBindingsDialog.unbindSuccess')
+          : t('components.tagBindingsDialog.bindingSuccess')
+      )
     } catch (error: any) {
-      showError(error.response?.data?.detail || (bound ? t('components.tagBindingsDialog.unbindFailed') : t('components.tagBindingsDialog.bindFailed')))
+      showError(
+        error.response?.data?.detail ||
+          (bound
+            ? t('components.tagBindingsDialog.unbindFailed')
+            : t('components.tagBindingsDialog.bindFailed'))
+      )
     }
   }
 
@@ -255,7 +285,9 @@ export default function TagBindingsDialog({
   const panelBody = (
     <>
       {!canRead ? (
-        <div className="text-sm text-muted-foreground">{t('components.tagBindingsDialog.noPermission')}</div>
+        <div className="text-sm text-muted-foreground">
+          {t('components.tagBindingsDialog.noPermission')}
+        </div>
       ) : (
         <div className="space-y-5">
           {allowedKeys.length === 0 ? (
@@ -273,7 +305,9 @@ export default function TagBindingsDialog({
                     </div>
 
                     {values.length === 0 ? (
-                      <div className="text-sm text-muted-foreground">{t('components.tagBindingsDialog.noTagValues')}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {t('components.tagBindingsDialog.noTagValues')}
+                      </div>
                     ) : (
                       <div className="flex flex-wrap gap-2">
                         {values.map((value) => {
@@ -292,9 +326,7 @@ export default function TagBindingsDialog({
                               className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs transition-colors ${
                                 bound ? 'shadow-sm' : 'bg-transparent'
                               } ${
-                                isDisabled
-                                  ? 'opacity-60 cursor-not-allowed'
-                                  : 'hover:opacity-90'
+                                isDisabled ? 'opacity-60 cursor-not-allowed' : 'hover:opacity-90'
                               }`}
                               style={
                                 bound
@@ -363,7 +395,9 @@ export default function TagBindingsDialog({
         <div className="space-y-4">
           <div>
             <div className="text-sm font-semibold">{title}</div>
-            <div className="text-xs text-muted-foreground">{t('components.tagBindingsDialog.description')}</div>
+            <div className="text-xs text-muted-foreground">
+              {t('components.tagBindingsDialog.description')}
+            </div>
           </div>
           {panelBody}
         </div>

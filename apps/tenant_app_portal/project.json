@@ -28,11 +28,7 @@
     "ci": {
       "executor": "nx:run-commands",
       "options": {
-        "commands": [
-          "npm run lint",
-          "npm run build",
-          "npm run test"
-        ],
+        "commands": ["npm run lint", "npm run format:check", "npm run build", "npm run test"],
         "parallel": false,
         "cwd": "apps/tenant_app_portal"
       }
@@ -52,14 +48,6 @@
       }
     }
   },
-  "tags": [
-    "typescript",
-    "frontend",
-    "react",
-    "vite",
-    "portal"
-  ],
-  "implicitDependencies": [
-    "tenant_app_service"
-  ]
+  "tags": ["typescript", "frontend", "react", "vite", "portal"],
+  "implicitDependencies": ["tenant_app_service"]
 }

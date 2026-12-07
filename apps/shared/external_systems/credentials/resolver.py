@@ -123,7 +123,6 @@ class IntegrationCredentialResolver:
             auth_type=subject.auth_type,
         )
 
-
     async def _load_active_user_secrets(
         self,
         *,
@@ -155,7 +154,6 @@ class IntegrationCredentialResolver:
             binding.secrets_enc, sensitive_fields=USER_BINDING_POLICY.encrypt_leaves
         )
         return binding, user_secrets
-
 
     async def _maybe_refresh_oauth2_user_secrets(
         self,

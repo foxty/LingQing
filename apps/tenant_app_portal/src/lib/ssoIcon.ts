@@ -5,7 +5,10 @@ export function iconKeyForIssuer(issuer?: string | null): SsoIconKey | undefined
   if (!normalized) return undefined
   if (normalized.includes('accounts.google.com')) return 'google'
   if (normalized.includes('okta.com')) return 'okta'
-  if (normalized.includes('login.microsoftonline.com') || normalized.includes('microsoftonline.com')) {
+  if (
+    normalized.includes('login.microsoftonline.com') ||
+    normalized.includes('microsoftonline.com')
+  ) {
     return 'entra'
   }
   if (normalized.includes('/realms/')) return 'keycloak'

@@ -64,7 +64,9 @@ export default function CreateUserDialog({
         <DialogHeader>
           <DialogTitle>{t('settings.usersTab.newUser.title')}</DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">{t('settings.usersTab.newUser.description')}</p>
+        <p className="text-sm text-muted-foreground">
+          {t('settings.usersTab.newUser.description')}
+        </p>
         {formError ? (
           <Alert variant="destructive">
             <AlertDescription>{formError}</AlertDescription>
@@ -107,7 +109,9 @@ export default function CreateUserDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="create-password">{t('settings.usersTab.newUser.password')}</Label>
-            <p className="text-xs text-muted-foreground">{t('settings.usersTab.newUser.passwordRequirements')}</p>
+            <p className="text-xs text-muted-foreground">
+              {t('settings.usersTab.newUser.passwordRequirements')}
+            </p>
             <Input
               id="create-password"
               type="password"

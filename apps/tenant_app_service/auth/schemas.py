@@ -13,9 +13,7 @@ from apps.tenant_app_service.auth.user_display_preferences import ALLOWED_DATETI
 
 AGENT_CONTEXT_BIO_MAX_CHARS = 1000
 AGENT_CONTEXT_INSTRUCTIONS_MAX_CHARS = 2000
-AGENT_CONTEXT_BIO_HINT = (
-    "Optional: your role, team, domain (e.g. finance, data), and how agents should address you."
-)
+AGENT_CONTEXT_BIO_HINT = "Optional: your role, team, domain (e.g. finance, data), and how agents should address you."
 AGENT_CONTEXT_INSTRUCTIONS_HINT = (
     "Optional: tone, language, currency/units, preferred data sources, and topics to avoid."
 )

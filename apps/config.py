@@ -105,9 +105,7 @@ class EnvConfig:
     SCHEDULED_TASK_WATCHDOG_LIMIT: int = int(os.getenv("SCHEDULED_TASK_WATCHDOG_LIMIT", "100"))
 
     # Sandbox runner API base URL (injected into runner containers for platform API calls)
-    SANDBOX_RUNNER_API_BASE_URL: str = os.getenv(
-        "SANDBOX_RUNNER_API_BASE_URL", "http://localhost:8000"
-    )
+    SANDBOX_RUNNER_API_BASE_URL: str = os.getenv("SANDBOX_RUNNER_API_BASE_URL", "http://localhost:8000")
 
     # Tenant app portal origin (used for SSO callback redirects back to the portal)
     PORTAL_ORIGIN: str = os.getenv("PORTAL_ORIGIN", "http://localhost:5173")

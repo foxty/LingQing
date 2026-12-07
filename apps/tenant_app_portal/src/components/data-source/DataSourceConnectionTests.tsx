@@ -1,4 +1,6 @@
-import ConnectionTestFeedback, { type ConnectionTestResult } from '@/components/ConnectionTestFeedback'
+import ConnectionTestFeedback, {
+  type ConnectionTestResult,
+} from '@/components/ConnectionTestFeedback'
 import { Button } from '@/components/ui/button'
 import type { SecretCredentialFieldHandle } from '@/hooks/useSecretCredentialField'
 import { testConnection, testSavedDataSourceConnection } from '@/lib/dataSourceApi'
@@ -66,7 +68,7 @@ function shortenConnectionError(message: string): string {
 function buildUserModeSyncOverlay(
   type: DataSourceType,
   data: Record<string, unknown>,
-  syncSecret?: SecretFieldBinding,
+  syncSecret?: SecretFieldBinding
 ): Record<string, unknown> {
   let overlay: Record<string, unknown>
   if (type === 'databricks') {
@@ -104,7 +106,7 @@ function buildSaveShapedOverlay(
   credentialMode: 'shared' | 'user',
   data: Record<string, unknown>,
   sharedPasswordSecret?: SecretFieldBinding,
-  syncPasswordSecret?: SecretFieldBinding,
+  syncPasswordSecret?: SecretFieldBinding
 ): Record<string, unknown> {
   if (credentialMode === 'shared') {
     return type === 'databricks'
@@ -200,7 +202,7 @@ export default function DataSourceConnectionTests({
       credentialMode,
       data,
       sharedPasswordSecret,
-      syncPasswordSecret,
+      syncPasswordSecret
     )
     if (dataSourceId) {
       await runSavedTest(testId, shaped)
@@ -284,7 +286,9 @@ export default function DataSourceConnectionTests({
   return (
     <div className="pt-2">
       <div className="flex min-w-0 flex-col gap-2">
-        {result ? <ConnectionTestFeedback className="text-xs" result={result} errorOnNewLine /> : null}
+        {result ? (
+          <ConnectionTestFeedback className="text-xs" result={result} errorOnNewLine />
+        ) : null}
         <Button
           type="button"
           variant="outline"

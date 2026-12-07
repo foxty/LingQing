@@ -1,30 +1,38 @@
 import { MarkdownImage } from '@/components/markdown/MarkdownImage'
-import {
-  chartArtifactImageSrc,
-  isChartArtifact,
-  isEmbedArtifactUrl,
-} from '@/lib/chartArtifactUrl'
+import { chartArtifactImageSrc, isChartArtifact, isEmbedArtifactUrl } from '@/lib/chartArtifactUrl'
 import { Artifact } from '@/types'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    artifactRenderer: {
-      noPreview: 'No preview available for this artifact',
-      chartLoadFailed: 'Could not load chart image',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      artifactRenderer: {
+        noPreview: 'No preview available for this artifact',
+        chartLoadFailed: 'Could not load chart image',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    artifactRenderer: {
-      noPreview: '此产物暂无预览',
-      chartLoadFailed: '无法加载图表',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      artifactRenderer: {
+        noPreview: '此产物暂无预览',
+        chartLoadFailed: '无法加载图表',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 interface ArtifactRendererProps {
   artifact: Artifact

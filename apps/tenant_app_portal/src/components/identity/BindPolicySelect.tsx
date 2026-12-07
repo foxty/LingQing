@@ -56,7 +56,11 @@ export default function BindPolicySelect({ value, onChange, disabled, className 
   const { t } = useTranslation()
 
   return (
-    <Select value={value} onValueChange={(v) => onChange(v as FirstLoginPolicy)} disabled={disabled}>
+    <Select
+      value={value}
+      onValueChange={(v) => onChange(v as FirstLoginPolicy)}
+      disabled={disabled}
+    >
       <SelectTrigger className={className ?? 'w-full sm:w-[240px]'}>
         <SelectValue placeholder={t('identity.bindPolicy.label')} />
       </SelectTrigger>

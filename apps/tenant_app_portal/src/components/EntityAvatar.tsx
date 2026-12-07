@@ -46,22 +46,23 @@ export default function EntityAvatar({
         SIZE_CLASS[size],
         'flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold tabular-nums',
         VARIANT_CLASS[variant],
-        className,
+        className
       )}
       aria-hidden={!accessibleName}
       role={accessibleName ? 'img' : undefined}
       aria-label={accessibleName || undefined}
     >
-      {children ?? (src ? (
-        <img
-          src={src}
-          alt={alt}
-          loading={loading}
-          className={cn('h-full w-full object-cover', imgClassName)}
-        />
-      ) : (
-        label ?? '?'
-      ))}
+      {children ??
+        (src ? (
+          <img
+            src={src}
+            alt={alt}
+            loading={loading}
+            className={cn('h-full w-full object-cover', imgClassName)}
+          />
+        ) : (
+          (label ?? '?')
+        ))}
     </div>
   )
 }

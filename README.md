@@ -105,7 +105,11 @@ LingQing is self-hosted. See [deploy/README.md](deploy/README.md) (layout + tags
 npm run dev:ta              # App stack
 npm run dev:tm              # Control plane stack
 npm run test:unit           # Unit tests
-npm run lint                # Ruff + ESLint
+npm run check:lock          # uv.lock matches pyproject.toml
+npm run check:python        # Ruff lint + format verify (backend)
+npm run check:portals       # ESLint + Prettier verify (both portals)
+npm run fix:python          # auto-fix Python before commit
+npm run fix:portals         # Prettier + ESLint fix (portals)
 ```
 
 ## Documentation
@@ -123,7 +127,7 @@ npm run lint                # Ruff + ESLint
 
 ## CI
 
-Push/PR triggers [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (backend pytest + frontend lint/build/test). Local pre-push runs contract checks and unit tests only.
+Push/PR triggers [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (backend ruff lint/format + pytest + frontend lint/build/test). Pre-commit runs lint and `format:check`; pre-push runs contract checks and unit tests.
 
 ---
 

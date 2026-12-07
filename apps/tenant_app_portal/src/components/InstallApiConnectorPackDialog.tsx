@@ -42,7 +42,8 @@ i18n.addResourceBundle(
       stepResult: 'Done',
       packPickerHint: 'Select one template to continue',
       connectorName: 'Connector name',
-      connectorNameHelp: 'Must be unique in your tenant (change the name if you install the same pack again).',
+      connectorNameHelp:
+        'Must be unique in your tenant (change the name if you install the same pack again).',
       clientId: 'OAuth client ID',
       clientSecret: 'OAuth client secret',
       redirectUri: 'OAuth redirect URI',
@@ -105,13 +106,15 @@ i18n.addResourceBundle(
       clientId: 'OAuth 客户端 ID',
       clientSecret: 'OAuth 客户端密钥',
       redirectUri: 'OAuth 回调地址',
-      redirectUriHelp: '已预填当前环境的 API 回调地址。请在 OAuth 应用中注册相同 URL；一般无需修改。',
+      redirectUriHelp:
+        '已预填当前环境的 API 回调地址。请在 OAuth 应用中注册相同 URL；一般无需修改。',
       apiKey: 'API 密钥',
       bearerToken: 'Bearer 令牌',
       basicUsername: '用户名',
       basicPassword: '密码',
       baseUrl: 'API 基础 URL',
-      baseUrlHelp: '此模板必填（例如 https://your-stack.grafana.net/api 或 https://api.eu.newrelic.com）。',
+      baseUrlHelp:
+        '此模板必填（例如 https://your-stack.grafana.net/api 或 https://api.eu.newrelic.com）。',
       next: '下一步',
       back: '上一步',
       install: '安装',
@@ -151,17 +154,15 @@ interface Props {
   onOpenConnector?: (connector: ApiConnector) => void
 }
 
-function clearCredentialFields(
-  setters: {
-    setClientId: (v: string) => void
-    setClientSecret: (v: string) => void
-    setApiKey: (v: string) => void
-    setBearerToken: (v: string) => void
-    setBasicUsername: (v: string) => void
-    setBasicPassword: (v: string) => void
-    setBaseUrl: (v: string) => void
-  }
-) {
+function clearCredentialFields(setters: {
+  setClientId: (v: string) => void
+  setClientSecret: (v: string) => void
+  setApiKey: (v: string) => void
+  setBearerToken: (v: string) => void
+  setBasicUsername: (v: string) => void
+  setBasicPassword: (v: string) => void
+  setBaseUrl: (v: string) => void
+}) {
   setters.setClientId('')
   setters.setClientSecret('')
   setters.setApiKey('')
@@ -221,10 +222,7 @@ export default function InstallApiConnectorPackDialog({
     })
   }
 
-  const selectedPack = useMemo(
-    () => packs.find((pack) => pack.pack_id === packId),
-    [packId, packs]
-  )
+  const selectedPack = useMemo(() => packs.find((pack) => pack.pack_id === packId), [packId, packs])
 
   const installAuthType = selectedPack?.auth_type ?? 'oauth2'
   const needsBaseUrl = Boolean(selectedPack?.base_url_overridable)
@@ -374,7 +372,9 @@ export default function InstallApiConnectorPackDialog({
         <DialogHeader>
           <DialogTitle>{t('connectorPackDialog.title')}</DialogTitle>
           {dialogDescription ? <DialogDescription>{dialogDescription}</DialogDescription> : null}
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{stepTitle}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {stepTitle}
+          </p>
         </DialogHeader>
 
         {step === 'pick' ? (
@@ -416,7 +416,8 @@ export default function InstallApiConnectorPackDialog({
               <div>
                 <p className="text-sm font-medium">{selectedPack.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  v{selectedPack.version} · {selectedPack.auth_type} · {selectedPack.credential_mode}
+                  v{selectedPack.version} · {selectedPack.auth_type} ·{' '}
+                  {selectedPack.credential_mode}
                 </p>
               </div>
             </div>
@@ -431,7 +432,9 @@ export default function InstallApiConnectorPackDialog({
                 }}
                 errorMsg={fieldErrors.connectorName}
               />
-              <p className="text-xs text-muted-foreground">{t('connectorPackDialog.connectorNameHelp')}</p>
+              <p className="text-xs text-muted-foreground">
+                {t('connectorPackDialog.connectorNameHelp')}
+              </p>
             </div>
             {needsBaseUrl ? (
               <div className="space-y-1">
@@ -446,7 +449,9 @@ export default function InstallApiConnectorPackDialog({
                   placeholder="https://your-instance.example/api"
                   errorMsg={fieldErrors.baseUrl}
                 />
-                <p className="text-xs text-muted-foreground">{t('connectorPackDialog.baseUrlHelp')}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t('connectorPackDialog.baseUrlHelp')}
+                </p>
               </div>
             ) : null}
             {installAuthType === 'oauth2' ? (
@@ -464,7 +469,9 @@ export default function InstallApiConnectorPackDialog({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="pack-client-secret">{t('connectorPackDialog.clientSecret')}</Label>
+                  <Label htmlFor="pack-client-secret">
+                    {t('connectorPackDialog.clientSecret')}
+                  </Label>
                   <Input
                     id="pack-client-secret"
                     type="password"
@@ -488,7 +495,9 @@ export default function InstallApiConnectorPackDialog({
                     placeholder={getDefaultIntegrationOAuthRedirectUri()}
                     errorMsg={fieldErrors.redirectUri}
                   />
-                  <p className="text-xs text-muted-foreground">{t('connectorPackDialog.redirectUriHelp')}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t('connectorPackDialog.redirectUriHelp')}
+                  </p>
                 </div>
               </>
             ) : null}
@@ -525,7 +534,9 @@ export default function InstallApiConnectorPackDialog({
             {installAuthType === 'basic' ? (
               <>
                 <div className="space-y-1">
-                  <Label htmlFor="pack-basic-username">{t('connectorPackDialog.basicUsername')}</Label>
+                  <Label htmlFor="pack-basic-username">
+                    {t('connectorPackDialog.basicUsername')}
+                  </Label>
                   <Input
                     id="pack-basic-username"
                     value={basicUsername}
@@ -537,7 +548,9 @@ export default function InstallApiConnectorPackDialog({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="pack-basic-password">{t('connectorPackDialog.basicPassword')}</Label>
+                  <Label htmlFor="pack-basic-password">
+                    {t('connectorPackDialog.basicPassword')}
+                  </Label>
                   <Input
                     id="pack-basic-password"
                     type="password"
@@ -558,7 +571,9 @@ export default function InstallApiConnectorPackDialog({
           <div className="flex flex-col items-center gap-3 py-10 text-center">
             <Loader2 className="h-10 w-10 animate-spin text-primary" aria-hidden />
             <p className="text-sm font-medium">{t('connectorPackDialog.installing')}</p>
-            <p className="max-w-sm text-xs text-muted-foreground">{t('connectorPackDialog.installingHint')}</p>
+            <p className="max-w-sm text-xs text-muted-foreground">
+              {t('connectorPackDialog.installingHint')}
+            </p>
           </div>
         ) : null}
 
@@ -572,7 +587,9 @@ export default function InstallApiConnectorPackDialog({
                   {t('connectorPackDialog.successBody', { name: installedConnector.name })}
                 </p>
                 {scopesExpanded ? (
-                  <p className="max-w-sm text-xs text-warn">{t('connectorPackDialog.updateReconnect')}</p>
+                  <p className="max-w-sm text-xs text-warn">
+                    {t('connectorPackDialog.updateReconnect')}
+                  </p>
                 ) : null}
               </>
             ) : (

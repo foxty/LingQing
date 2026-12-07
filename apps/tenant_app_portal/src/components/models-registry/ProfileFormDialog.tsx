@@ -74,7 +74,9 @@ export default function ProfileFormDialog({
   }, [open, fixedProviderId])
 
   const selectedProvider = providers.find((item) => String(item.id) === form.provider_id)
-  const catalogModels = selectedProvider ? catalogModelsForProvider(selectedProvider, catalog, category) : []
+  const catalogModels = selectedProvider
+    ? catalogModelsForProvider(selectedProvider, catalog, category)
+    : []
   const useCatalogPicker = catalogModels.length > 0
   const isCustomModel = form.catalog_model_key === CUSTOM_CATALOG_MODEL_KEY || !useCatalogPicker
 
@@ -90,7 +92,9 @@ export default function ProfileFormDialog({
         category,
         model_id: form.model_id.trim(),
         catalog_model_key:
-          form.catalog_model_key === CUSTOM_CATALOG_MODEL_KEY ? null : form.catalog_model_key || null,
+          form.catalog_model_key === CUSTOM_CATALOG_MODEL_KEY
+            ? null
+            : form.catalog_model_key || null,
         source: form.source,
       })
       onOpenChange(false)
@@ -135,7 +139,9 @@ export default function ProfileFormDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="llm">{t(modelsRegistryKey('categoryLlm'))}</SelectItem>
-                <SelectItem value="embedding">{t(modelsRegistryKey('categoryEmbedding'))}</SelectItem>
+                <SelectItem value="embedding">
+                  {t(modelsRegistryKey('categoryEmbedding'))}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -210,7 +216,9 @@ export default function ProfileFormDialog({
                         : ''}
                     </SelectItem>
                   ))}
-                  <SelectItem value={CUSTOM_CATALOG_MODEL_KEY}>{t(modelsRegistryKey('customModel'))}</SelectItem>
+                  <SelectItem value={CUSTOM_CATALOG_MODEL_KEY}>
+                    {t(modelsRegistryKey('customModel'))}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -229,7 +237,9 @@ export default function ProfileFormDialog({
                   }))
                 }
               />
-              <p className="text-xs text-muted-foreground">{t(modelsRegistryKey('customModelHint'))}</p>
+              <p className="text-xs text-muted-foreground">
+                {t(modelsRegistryKey('customModelHint'))}
+              </p>
             </div>
           ) : form.model_id ? (
             <div className="space-y-1">

@@ -11,39 +11,51 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    threadSelector: {
-      newConversation: 'New conversation',
-      loading: 'Loading...',
-      selectConversation: 'Select a conversation',
-      newThread: 'New',
-      empty: 'No conversations yet',
-      emptyHint: 'Start a new conversation with this agent.',
-      deleteThread: 'Delete conversation',
-      deleteTitle: 'Delete conversation',
-      deleteDesc: 'Are you sure you want to delete "{{title}}"?',
-      deleting: 'Deleting...',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      threadSelector: {
+        newConversation: 'New conversation',
+        loading: 'Loading...',
+        selectConversation: 'Select a conversation',
+        newThread: 'New',
+        empty: 'No conversations yet',
+        emptyHint: 'Start a new conversation with this agent.',
+        deleteThread: 'Delete conversation',
+        deleteTitle: 'Delete conversation',
+        deleteDesc: 'Are you sure you want to delete "{{title}}"?',
+        deleting: 'Deleting...',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    threadSelector: {
-      newConversation: '新对话',
-      loading: '加载中...',
-      selectConversation: '选择对话',
-      newThread: '新对话',
-      empty: '暂无对话',
-      emptyHint: '用此智能体开始一段新对话。',
-      deleteThread: '删除对话',
-      deleteTitle: '删除对话',
-      deleteDesc: '确定要删除 “{{title}}” 吗？',
-      deleting: '删除中...',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      threadSelector: {
+        newConversation: '新对话',
+        loading: '加载中...',
+        selectConversation: '选择对话',
+        newThread: '新对话',
+        empty: '暂无对话',
+        emptyHint: '用此智能体开始一段新对话。',
+        deleteThread: '删除对话',
+        deleteTitle: '删除对话',
+        deleteDesc: '确定要删除 “{{title}}” 吗？',
+        deleting: '删除中...',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -80,7 +92,8 @@ export default function ThreadSelector({
     [threads, currentThreadId]
   )
 
-  const getThreadTitle = (title: string | null) => title || t('components.threadSelector.newConversation')
+  const getThreadTitle = (title: string | null) =>
+    title || t('components.threadSelector.newConversation')
 
   const formatThreadUpdatedAt = (updatedAt: string) => {
     try {
@@ -147,7 +160,9 @@ export default function ThreadSelector({
             ) : threads.length === 0 ? (
               <div className="px-3 py-6 text-center">
                 <p className="text-sm font-medium">{t('components.threadSelector.empty')}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{t('components.threadSelector.emptyHint')}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t('components.threadSelector.emptyHint')}
+                </p>
               </div>
             ) : (
               <ul className="max-h-72 overflow-y-auto">
@@ -219,7 +234,9 @@ export default function ThreadSelector({
             <AlertDialogTitle>{t('components.threadSelector.deleteTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
               {threadToDelete
-                ? t('components.threadSelector.deleteDesc', { title: getThreadTitle(threadToDelete.title) })
+                ? t('components.threadSelector.deleteDesc', {
+                    title: getThreadTitle(threadToDelete.title),
+                  })
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -90,9 +90,7 @@ class SkillResolver:
             all_skills = {name: skill for name, skill in all_skills.items() if skill.scope == type_filter}
 
         if not include_disabled:
-            all_skills = {
-                name: skill for name, skill in all_skills.items() if self._repo.is_skill_enabled(skill)
-            }
+            all_skills = {name: skill for name, skill in all_skills.items() if self._repo.is_skill_enabled(skill)}
 
         return all_skills
 

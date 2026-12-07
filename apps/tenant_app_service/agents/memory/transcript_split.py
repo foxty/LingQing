@@ -22,9 +22,10 @@ _RUN_SUMMARY_TYPE = "agent_run_summary"
 
 
 def is_in_run_summary_message(message: BaseMessage) -> bool:
-    return isinstance(message, SystemMessage) and (message.additional_kwargs or {}).get(
-        "summary_type"
-    ) == _RUN_SUMMARY_TYPE
+    return (
+        isinstance(message, SystemMessage)
+        and (message.additional_kwargs or {}).get("summary_type") == _RUN_SUMMARY_TYPE
+    )
 
 
 def _last_human_index(messages: list[BaseMessage]) -> int:
@@ -61,9 +62,7 @@ def split_pinned_and_run_transcript(
         for index, message in enumerate(messages):
             if isinstance(message, HumanMessage) and message.id == trigger_message_id:
                 pinned = list(messages[: index + 1])
-                run_transcript = [
-                    item for item in messages[index + 1 :] if not is_in_run_summary_message(item)
-                ]
+                run_transcript = [item for item in messages[index + 1 :] if not is_in_run_summary_message(item)]
                 return pinned, run_transcript
         logger.warning(
             "trigger_message_id=%s not found in prompt; using last-human split",

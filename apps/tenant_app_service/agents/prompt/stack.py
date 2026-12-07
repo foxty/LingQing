@@ -106,11 +106,7 @@ def _cache_section(
 ) -> SystemMessage | None:
     if key in cache:
         stored = cache[key]
-        return (
-            _message_from_cached_content(stored, context_type=_context_type_for_cache_key(key))
-            if stored
-            else None
-        )
+        return _message_from_cached_content(stored, context_type=_context_type_for_cache_key(key)) if stored else None
 
     message = factory()
     if message is None or not message.content.strip():

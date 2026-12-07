@@ -2,23 +2,35 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { Input } from '@/components/ui/input'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    manualOperation: {
-      requestSchema: 'Request Schema (JSON)',
-      responseSchema: 'Response Schema (JSON)',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      manualOperation: {
+        requestSchema: 'Request Schema (JSON)',
+        responseSchema: 'Response Schema (JSON)',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    manualOperation: {
-      requestSchema: '请求 Schema (JSON)',
-      responseSchema: '响应 Schema (JSON)',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      manualOperation: {
+        requestSchema: '请求 Schema (JSON)',
+        responseSchema: '响应 Schema (JSON)',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -117,7 +129,9 @@ export default function ManualOperationForm({
       {showSchemaFields && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <div className="space-y-2">
-            <Label htmlFor={`${idPrefix}-request-schema`}>{t('components.manualOperation.requestSchema')}</Label>
+            <Label htmlFor={`${idPrefix}-request-schema`}>
+              {t('components.manualOperation.requestSchema')}
+            </Label>
             <Textarea
               id={`${idPrefix}-request-schema`}
               rows={14}
@@ -127,7 +141,9 @@ export default function ManualOperationForm({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor={`${idPrefix}-response-schema`}>{t('components.manualOperation.responseSchema')}</Label>
+            <Label htmlFor={`${idPrefix}-response-schema`}>
+              {t('components.manualOperation.responseSchema')}
+            </Label>
             <Textarea
               id={`${idPrefix}-response-schema`}
               rows={14}

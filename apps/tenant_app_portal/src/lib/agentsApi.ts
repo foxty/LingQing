@@ -38,10 +38,7 @@ export function skillNamesForAgentConfigMerge(
 }
 
 /** Keep only catalog skill ids (drops stale entries hidden from the multi-select UI). */
-export function filterAgentSkillIds(
-  skills: string[],
-  available: ReadonlySet<string>
-): string[] {
+export function filterAgentSkillIds(skills: string[], available: ReadonlySet<string>): string[] {
   const seen = new Set<string>()
   const out: string[] = []
   for (const name of skills) {
@@ -180,9 +177,7 @@ export function formatAgentMaxLoopInputValue(value: number | null | undefined): 
  * Parse max-loop text input. Returns `null` for empty (inherit platform default).
  * Returns `undefined` when the raw string is not a valid integer in range (caller should ignore).
  */
-export function parseAgentMaxLoopInputChange(
-  raw: string
-): number | null | undefined {
+export function parseAgentMaxLoopInputChange(raw: string): number | null | undefined {
   const trimmed = raw.trim()
   if (!trimmed) {
     return null
@@ -204,7 +199,11 @@ export function validateAgentMaxLoopIterations(
   if (value === null || value === undefined) {
     return undefined
   }
-  if (!Number.isInteger(value) || value < AGENT_MAX_LOOP_ITERATIONS_MIN || value > AGENT_MAX_LOOP_ITERATIONS_MAX) {
+  if (
+    !Number.isInteger(value) ||
+    value < AGENT_MAX_LOOP_ITERATIONS_MIN ||
+    value > AGENT_MAX_LOOP_ITERATIONS_MAX
+  ) {
     return rangeMessage
   }
   return undefined
@@ -296,10 +295,10 @@ export function validateAgentFormFields(
 export function hasAgentFormFieldErrors(errors: AgentFormFieldErrors): boolean {
   return Boolean(
     errors.name ||
-      errors.systemPrompt ||
-      errors.maxLoopIterations ||
-      errors.inRunSummaryInputBudgetRatio ||
-      errors.inRunSummarySoftTokenBudget
+    errors.systemPrompt ||
+    errors.maxLoopIterations ||
+    errors.inRunSummaryInputBudgetRatio ||
+    errors.inRunSummarySoftTokenBudget
   )
 }
 

@@ -2,71 +2,83 @@ import i18n from '@/i18n/config'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-i18n.addResourceBundle('en', 'translation', {
-  settings: {
-    tagsTab: {
-      dimensionCreated: 'Dimension created',
-      dimensionUpdated: 'Dimension updated',
-      levelMustBePositive: 'Level must be a positive integer',
-      valueCreated: 'Value created',
-      valueUpdated: 'Value updated',
-      dimensionDeleted: 'Dimension deleted',
-      deleteFailed: 'Delete failed',
-      operationFailed: 'Operation failed',
-      noPermission: 'You do not have permission to view tags',
-      title: 'Tags',
-      description: 'Manage tag dimensions and values',
-      newDimension: 'New Dimension',
-      nameCol: 'Name',
-      statusCol: 'Status',
-      tagValuesCol: 'Tag Values',
-      noDimensions: 'No dimensions configured',
-      enabled: 'Enabled',
-      disabled: 'Disabled',
-      edit: 'Edit',
-      resourceWhitelist: 'Resource Whitelist',
-      resourceWhitelistDesc: 'Configure which resources can use tags',
-      deactivateFailed: 'Deactivate failed',
-      activateFailed: 'Activate failed',
-      confirmDeleteTitle: 'Confirm Delete',
-      confirmDeleteDesc: 'Are you sure you want to delete dimension "{{name}}"?',
-      irreversible: 'This action cannot be undone',
-    }
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    settings: {
+      tagsTab: {
+        dimensionCreated: 'Dimension created',
+        dimensionUpdated: 'Dimension updated',
+        levelMustBePositive: 'Level must be a positive integer',
+        valueCreated: 'Value created',
+        valueUpdated: 'Value updated',
+        dimensionDeleted: 'Dimension deleted',
+        deleteFailed: 'Delete failed',
+        operationFailed: 'Operation failed',
+        noPermission: 'You do not have permission to view tags',
+        title: 'Tags',
+        description: 'Manage tag dimensions and values',
+        newDimension: 'New Dimension',
+        nameCol: 'Name',
+        statusCol: 'Status',
+        tagValuesCol: 'Tag Values',
+        noDimensions: 'No dimensions configured',
+        enabled: 'Enabled',
+        disabled: 'Disabled',
+        edit: 'Edit',
+        resourceWhitelist: 'Resource Whitelist',
+        resourceWhitelistDesc: 'Configure which resources can use tags',
+        deactivateFailed: 'Deactivate failed',
+        activateFailed: 'Activate failed',
+        confirmDeleteTitle: 'Confirm Delete',
+        confirmDeleteDesc: 'Are you sure you want to delete dimension "{{name}}"?',
+        irreversible: 'This action cannot be undone',
+      },
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  settings: {
-    tagsTab: {
-      dimensionCreated: '维度已创建',
-      dimensionUpdated: '维度已更新',
-      levelMustBePositive: '等级必须是正整数',
-      valueCreated: '值已创建',
-      valueUpdated: '值已更新',
-      dimensionDeleted: '维度已删除',
-      deleteFailed: '删除失败',
-      operationFailed: '操作失败',
-      noPermission: '您没有查看标签的权限',
-      title: '标签',
-      description: '管理标签维度和值',
-      newDimension: '新建维度',
-      nameCol: '名称',
-      statusCol: '状态',
-      tagValuesCol: '标签值',
-      noDimensions: '暂无维度配置',
-      enabled: '已启用',
-      disabled: '已禁用',
-      edit: '编辑',
-      resourceWhitelist: '资源白名单',
-      resourceWhitelistDesc: '配置哪些资源可以使用标签',
-      deactivateFailed: '停用失败',
-      activateFailed: '启用失败',
-      confirmDeleteTitle: '确认删除',
-      confirmDeleteDesc: '确定要删除维度"{{name}}"吗？',
-      irreversible: '此操作不可撤销',
-    }
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    settings: {
+      tagsTab: {
+        dimensionCreated: '维度已创建',
+        dimensionUpdated: '维度已更新',
+        levelMustBePositive: '等级必须是正整数',
+        valueCreated: '值已创建',
+        valueUpdated: '值已更新',
+        dimensionDeleted: '维度已删除',
+        deleteFailed: '删除失败',
+        operationFailed: '操作失败',
+        noPermission: '您没有查看标签的权限',
+        title: '标签',
+        description: '管理标签维度和值',
+        newDimension: '新建维度',
+        nameCol: '名称',
+        statusCol: '状态',
+        tagValuesCol: '标签值',
+        noDimensions: '暂无维度配置',
+        enabled: '已启用',
+        disabled: '已禁用',
+        edit: '编辑',
+        resourceWhitelist: '资源白名单',
+        resourceWhitelistDesc: '配置哪些资源可以使用标签',
+        deactivateFailed: '停用失败',
+        activateFailed: '启用失败',
+        confirmDeleteTitle: '确认删除',
+        confirmDeleteDesc: '确定要删除维度"{{name}}"吗？',
+        irreversible: '此操作不可撤销',
+      },
+    },
+  },
+  true,
+  true
+)
 
 import ResourceWhitelistConfigSection from '@/components/ResourceWhitelistConfigSection'
 import SettingsPageShell from '@/components/SettingsPageShell'
@@ -93,7 +105,12 @@ import type { ResourceType, TagKeyDTO, TagValueDTO } from '@/lib/tagsApi'
 import { getApiErrorMessage } from '@/lib/api'
 import { actionRules } from '@/lib/permissionRules'
 
-const RESOURCE_TYPES: ResourceType[] = ['user', 'document_collection', 'data_source', 'api_connector']
+const RESOURCE_TYPES: ResourceType[] = [
+  'user',
+  'document_collection',
+  'data_source',
+  'api_connector',
+]
 const DEFAULT_TAG_COLOR = '#2563eb'
 
 export default function SettingsTagsTab() {
@@ -296,69 +313,69 @@ export default function SettingsTagsTab() {
         }
         contentClassName="p-0"
       >
-          <Table>
-            <TableHeader>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('settings.tagsTab.nameCol')}</TableHead>
+              <TableHead>{t('settings.tagsTab.statusCol')}</TableHead>
+              <TableHead>{t('settings.tagsTab.tagValuesCol')}</TableHead>
+              <TableHead className="text-right">{t('common.operation')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {tagKeys.length === 0 ? (
               <TableRow>
-                <TableHead>{t('settings.tagsTab.nameCol')}</TableHead>
-                <TableHead>{t('settings.tagsTab.statusCol')}</TableHead>
-                <TableHead>{t('settings.tagsTab.tagValuesCol')}</TableHead>
-                <TableHead className="text-right">{t('common.operation')}</TableHead>
+                <TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
+                  {t('settings.tagsTab.noDimensions')}
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {tagKeys.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4}                     className="py-8 text-center text-sm text-muted-foreground">
-                    {t('settings.tagsTab.noDimensions')}
+            ) : (
+              tagKeys.map((key) => (
+                <TableRow key={key.id}>
+                  <TableCell className="font-medium">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full border"
+                        style={{ backgroundColor: key.color || DEFAULT_TAG_COLOR }}
+                      />
+                      <span>{key.name}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Switch
+                      checked={key.status === 'active'}
+                      onCheckedChange={(checked) => handleToggleTagKeyStatus(key, checked)}
+                      disabled={!canManage || loading}
+                      aria-label={`${t('settings.tagsTab.statusCol')} ${key.name}`}
+                    />
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {(tagValuesByKey.get(key.id) || [])
+                      .slice(0, 4)
+                      .map((value) => value.value)
+                      .join(', ') || '—'}
+                    {(tagValuesByKey.get(key.id) || []).length > 4 && '…'}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <SettingsRowActions
+                      onEdit={() => {
+                        setEditKey(key)
+                        setKeyForm({
+                          name: key.name,
+                          description: key.description || '',
+                          color: key.color || DEFAULT_TAG_COLOR,
+                        })
+                      }}
+                      editDisabled={!canManage}
+                      onDelete={() => handleDeleteTagKeyClick(key)}
+                      deleteDisabled={!canManage}
+                    />
                   </TableCell>
                 </TableRow>
-              ) : (
-                tagKeys.map((key) => (
-                  <TableRow key={key.id}>
-                    <TableCell className="font-medium">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full border"
-                          style={{ backgroundColor: key.color || DEFAULT_TAG_COLOR }}
-                        />
-                        <span>{key.name}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Switch
-                        checked={key.status === 'active'}
-                        onCheckedChange={(checked) => handleToggleTagKeyStatus(key, checked)}
-                        disabled={!canManage || loading}
-                        aria-label={`${t('settings.tagsTab.statusCol')} ${key.name}`}
-                      />
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {(tagValuesByKey.get(key.id) || [])
-                        .slice(0, 4)
-                        .map((value) => value.value)
-                        .join(', ') || '—'}
-                      {(tagValuesByKey.get(key.id) || []).length > 4 && '…'}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <SettingsRowActions
-                        onEdit={() => {
-                          setEditKey(key)
-                          setKeyForm({
-                            name: key.name,
-                            description: key.description || '',
-                            color: key.color || DEFAULT_TAG_COLOR,
-                          })
-                        }}
-                        editDisabled={!canManage}
-                        onDelete={() => handleDeleteTagKeyClick(key)}
-                        deleteDisabled={!canManage}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </SettingsSection>
 
       <SettingsSection

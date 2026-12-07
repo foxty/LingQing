@@ -19,35 +19,47 @@ import i18n from '@/i18n/config'
 import { AppWindow, Share2 } from 'lucide-react'
 import { useState } from 'react'
 
-i18n.addResourceBundle('en', 'translation', {
-  liveApps: {
-    description: 'Manage and monitor your live applications',
-    noApps: 'No live apps found',
-    noAppsHint: 'Deploy an app to see it here',
-    nameCol: 'Name',
-    ownerCol: 'Owner',
-    statusCol: 'Status',
-    envCol: 'Environment',
-    updatedCol: 'Last Updated',
-    actionsCol: 'Actions',
-    share: 'Share',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    liveApps: {
+      description: 'Manage and monitor your live applications',
+      noApps: 'No live apps found',
+      noAppsHint: 'Deploy an app to see it here',
+      nameCol: 'Name',
+      ownerCol: 'Owner',
+      statusCol: 'Status',
+      envCol: 'Environment',
+      updatedCol: 'Last Updated',
+      actionsCol: 'Actions',
+      share: 'Share',
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  liveApps: {
-    description: '管理和监控您的实时应用',
-    noApps: '暂无应用',
-    noAppsHint: '部署应用后即可在此查看',
-    nameCol: '名称',
-    ownerCol: '所有者',
-    statusCol: '状态',
-    envCol: '环境',
-    updatedCol: '最后更新',
-    actionsCol: '操作',
-    share: '分享',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    liveApps: {
+      description: '管理和监控您的实时应用',
+      noApps: '暂无应用',
+      noAppsHint: '部署应用后即可在此查看',
+      nameCol: '名称',
+      ownerCol: '所有者',
+      statusCol: '状态',
+      envCol: '环境',
+      updatedCol: '最后更新',
+      actionsCol: '操作',
+      share: '分享',
+    },
+  },
+  true,
+  true
+)
 
 const ENVIRONMENTS = ['dev', 'test', 'prod'] as const
 type LiveAppEnvironment = (typeof ENVIRONMENTS)[number]
@@ -160,7 +172,9 @@ export default function LiveAppsPage() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm">{app.owner_name || t('dataSources.deletedUser')}</span>
+                    <span className="text-sm">
+                      {app.owner_name || t('dataSources.deletedUser')}
+                    </span>
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline">{app.status}</Badge>

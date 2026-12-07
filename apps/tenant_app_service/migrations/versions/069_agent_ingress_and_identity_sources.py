@@ -28,9 +28,7 @@ def upgrade() -> None:
     op.create_table(
         "identity_sources",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column(
-            "tenant_id", sa.Integer(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
-        ),
+        sa.Column("tenant_id", sa.Integer(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
         sa.Column("source_kind", sa.String(length=30), nullable=False),
         sa.Column("source_key", sa.String(length=255), nullable=False),
         sa.Column("display_name", sa.String(length=100), nullable=False),
@@ -50,16 +48,12 @@ def upgrade() -> None:
         ),
         sa.UniqueConstraint("tenant_id", "source_key", name="uq_identity_source_tenant_key"),
     )
-    op.create_index(
-        "idx_identity_sources_tenant_kind", "identity_sources", ["tenant_id", "source_kind"]
-    )
+    op.create_index("idx_identity_sources_tenant_kind", "identity_sources", ["tenant_id", "source_kind"])
 
     op.create_table(
         "agent_ingress_endpoints",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column(
-            "tenant_id", sa.Integer(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
-        ),
+        sa.Column("tenant_id", sa.Integer(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
         sa.Column("agent_id", sa.Integer(), nullable=False),
         sa.Column("platform", sa.String(length=20), nullable=False, server_default="slack"),
         sa.Column("endpoint_key", sa.String(length=64), nullable=False),
@@ -97,9 +91,7 @@ def upgrade() -> None:
     op.create_table(
         "ingress_thread_links",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column(
-            "tenant_id", sa.Integer(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
-        ),
+        sa.Column("tenant_id", sa.Integer(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
         sa.Column(
             "endpoint_id",
             sa.Integer(),
@@ -160,9 +152,7 @@ def upgrade() -> None:
         )
         oidc_source_map[provider_id] = result.scalar_one()
 
-    slack_integrations = conn.execute(
-        sa.text("SELECT tenant_id, slack_team_id FROM slack_integrations")
-    ).fetchall()
+    slack_integrations = conn.execute(sa.text("SELECT tenant_id, slack_team_id FROM slack_integrations")).fetchall()
     slack_source_by_tenant: dict[int, int] = {}
     for tenant_id, team_id in slack_integrations:
         scope = team_id or f"tenant:{tenant_id}"
@@ -227,9 +217,7 @@ def upgrade() -> None:
         )
 
     op.drop_constraint("uq_external_identity_subject", "external_identities", type_="unique")
-    op.drop_constraint(
-        "external_identities_provider_id_fkey", "external_identities", type_="foreignkey"
-    )
+    op.drop_constraint("external_identities_provider_id_fkey", "external_identities", type_="foreignkey")
     op.drop_column("external_identities", "provider_id")
     op.alter_column("external_identities", "identity_source_id", nullable=False)
     op.create_foreign_key(

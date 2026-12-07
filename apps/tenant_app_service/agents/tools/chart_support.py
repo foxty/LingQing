@@ -95,7 +95,11 @@ async def register_agent_chart(*, rendered: ChartRenderResult, runtime: AgentRun
 
 def assert_data_source_allowed(*, runtime: AgentRuntimeContext, data_source_id: int) -> ToolResult | None:
     profile = runtime.capability_profile
-    if profile and profile.allowed_data_source_ids is not None and data_source_id not in profile.allowed_data_source_ids:
+    if (
+        profile
+        and profile.allowed_data_source_ids is not None
+        and data_source_id not in profile.allowed_data_source_ids
+    ):
         return ToolResult.error_result("Data source is not assigned to this agent", code="PERMISSION_DENIED")
     return None
 
@@ -145,4 +149,3 @@ async def query_sql_as_json_records(
         df = df.head(max_rows)
 
     return json.dumps(df.to_dict(orient="records"), ensure_ascii=False, default=str), None
-

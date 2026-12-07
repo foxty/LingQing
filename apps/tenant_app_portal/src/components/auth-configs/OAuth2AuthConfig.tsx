@@ -24,7 +24,7 @@ i18n.addResourceBundle(
         oauthClientSecret: 'OAuth client secret',
         oauthRedirectUri: 'OAuth redirect URI',
         oauthRedirectHelp:
-          'Pre-filled with this deployment\'s API callback. Register the same URL in your OAuth app; change only if the API is reached via a different public URL.',
+          "Pre-filled with this deployment's API callback. Register the same URL in your OAuth app; change only if the API is reached via a different public URL.",
         oauthAuthorizeUrl: 'Authorize URL',
         oauthTokenUrl: 'Token URL',
         oauthScopes: 'Scopes',

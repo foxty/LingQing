@@ -355,11 +355,7 @@ class UserRepository(BaseRepository[User]):
         """Count users matching optional username/id search within tenant."""
         tenant_scope = TenantMembership.tenant_id == tenant_id
         search_filter = username_or_id_search_filter(search_query)
-        filtered_subq = (
-            select(User.id)
-            .join(TenantMembership, TenantMembership.user_id == User.id)
-            .where(tenant_scope)
-        )
+        filtered_subq = select(User.id).join(TenantMembership, TenantMembership.user_id == User.id).where(tenant_scope)
         if search_filter is not None:
             filtered_subq = filtered_subq.where(search_filter)
 

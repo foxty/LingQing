@@ -472,9 +472,7 @@ class UserIntegrationCredentialService:
                 )
                 auth_dict = {**template, **merged_secrets}
                 if not any(
-                    _non_empty_str(auth_dict.get(k))
-                    for k in USER_BINDING_POLICY.encrypt_leaves
-                    if k in auth_dict
+                    _non_empty_str(auth_dict.get(k)) for k in USER_BINDING_POLICY.encrypt_leaves if k in auth_dict
                 ):
                     return UserIntegrationConnectionTestResponse(
                         success=False,
@@ -544,7 +542,9 @@ class UserIntegrationCredentialService:
         items = [await self._summary_for_binding(actor, row, user, provisioner) for row, user, provisioner in rows]
         return UserIntegrationConnectionSummaryListResponse(items=items)
 
-    async def _summary_for_binding(self, actor: ActorContext, row, user, provisioner) -> UserIntegrationConnectionSummary:
+    async def _summary_for_binding(
+        self, actor: ActorContext, row, user, provisioner
+    ) -> UserIntegrationConnectionSummary:
         status, _ = await self.resolver.connection_status_for_actor(
             tenant_id=actor.tenant_id,
             user_id=row.user_id,
@@ -565,7 +565,6 @@ class UserIntegrationCredentialService:
             provisioned_by_username=provisioner.username if provisioner else None,
             provisioned_at=row.provisioned_at,
         )
-
 
     async def _status_response(
         self,

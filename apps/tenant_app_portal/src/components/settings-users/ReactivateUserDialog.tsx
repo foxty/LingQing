@@ -28,7 +28,9 @@ export default function ReactivateUserDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('settings.usersTab.reactivateDialog.title')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('settings.usersTab.reactivateDialog.description')}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {t('settings.usersTab.reactivateDialog.description')}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>

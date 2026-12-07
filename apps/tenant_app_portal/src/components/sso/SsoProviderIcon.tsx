@@ -59,10 +59,7 @@ export function SsoProviderIcon({ issuer, iconKey, className = 'h-5 w-5' }: SsoP
       return (
         <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
-          <path
-            fill="currentColor"
-            d="M12 7a3 3 0 100 6 3 3 0 000-6zm-5 9a5 5 0 0110 0H7z"
-          />
+          <path fill="currentColor" d="M12 7a3 3 0 100 6 3 3 0 000-6zm-5 9a5 5 0 0110 0H7z" />
         </svg>
       )
   }
