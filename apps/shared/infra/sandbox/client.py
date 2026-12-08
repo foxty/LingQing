@@ -191,8 +191,8 @@ def _summarize_output_for_error(result: dict[str, Any], *, max_lines: int = 20, 
 def _build_non_zero_exit_message(exit_code: int, result: dict[str, Any]) -> str:
     """Build user-friendly message for non-zero exit.
 
-    Includes first few lines of output for quick diagnosis.
-    Full stdout/stderr is available in SandboxError.metadata.
+    Includes a truncated output snippet for quick diagnosis.
+    Full stdout/stderr is available in the execution result payload or SandboxError.metadata.
     """
     failure_stage = result.get("failure_stage")
     details = _summarize_output_for_error(result)
@@ -203,10 +203,10 @@ def _build_non_zero_exit_message(exit_code: int, result: dict[str, Any]) -> str:
     else:
         message = f"Command exited with non-zero code: {exit_code}."
     if details:
-        message = f"{message}\n\nOutput (first 5 lines):\n{details}"
+        message = f"{message}\n\nOutput snippet:\n{details}"
     else:
         message = f"{message}\n\nNo output captured (stdout and stderr are empty)."
-    message += "\n\nFull stdout/stderr available in exception metadata."
+    message += "\n\nFull stdout/stderr is included in the execution result."
     return message
 
 

@@ -51,11 +51,14 @@ class BashSandboxContext(BaseModel):
 
     app_context: AppContext | None = Field(
         default=None,
-        description="App context for binding /app_root to tenant/app workspace.",
+        description="App context for binding /app_root to a live app dev workspace.",
     )
     extra_env_vars: dict[str, str] | None = Field(
         default=None,
-        description="Extra env vars to inject into sandbox container (方案A). Keys/values plaintext.",
+        description=(
+            "Optional non-secret environment variables injected into the sandbox container. "
+            "Skill secrets are resolved automatically from skill paths; never pass secrets here."
+        ),
     )
 
 
@@ -63,7 +66,12 @@ class BashSandboxSchema(BaseModel):
     """Schema for run_bash_script tool."""
 
     command: str = Field(..., min_length=1, description="Bash command content to execute in sandbox.")
-    timeout_seconds: int | None = Field(default=None, ge=1, le=600, description="Execution timeout in seconds.")
+    timeout_seconds: int | None = Field(
+        default=None,
+        ge=1,
+        le=600,
+        description="Execution timeout in seconds (default 30s; capped by server max timeout, typically 60s).",
+    )
     working_dir: str = Field(
         default="/workspace",
         description=(
@@ -278,7 +286,6 @@ def _sandbox_result_to_tool_result(
 
     if result.exit_code != 0:
         payload["failure_stage"] = result.failure_stage
-        # Build error message using shared helper (includes first 5 lines + metadata hint)
         error_msg = _build_non_zero_exit_message(
             result.exit_code,
             {
@@ -311,11 +318,26 @@ async def run_bash_script(
     with_context: BashSandboxContext | None = None,
     config: RunnableConfig = None,
 ) -> ToolResult:
-    """Run a bash command in a controlled sandbox controller service.
+    """Run a bash command in an ephemeral, isolated Docker sandbox (`docker run --rm`).
 
-    Runtime capabilities are intentionally minimal and image-dependent.
-    In the default sandbox runner image, available tools include:
-    `bash`, coreutils, Python 3, `git`, `node`, and `npm`.
+    Runtime environment (default runner image, `python:3.11-slim`):
+    - Pre-installed CLI: `bash`, coreutils, `python3` (3.11), `git`, `node`, `npm`.
+    - Pre-installed Python packages: stdlib, `httpx`, `pydantic` (plus auto-injected `PYTHONPATH`
+      for loaded skill `requirements.txt` dependencies).
+    - Do not assume `curl`, `jq`, `rg`, or heavy data-science libraries (`pandas`, `numpy`, etc.)
+      are installed; prefer `python3` or `node` for JSON, HTTP, and text processing.
+
+    Filesystem, lifecycle & limits:
+    - Each call starts a fresh container with a read-only root filesystem; only `/workspace`
+      persists across calls. `/tmp` is a 64MB `tmpfs` mounted `noexec` (usable for temporary data
+      files, not for executing scripts or binaries).
+    - Network egress routes through an allowlist proxy (PyPI, npm, GitHub, Google, and
+      tenant-configured domains); use `search_apis` / `call_external_api` for external business
+      APIs and dedicated tools for enterprise databases.
+    - Default timeout is 30s (capped by server `AGENT_SANDBOX_MAX_TIMEOUT_SECONDS`, typically 60s);
+      stdout/stderr truncate at 256KB; max command length is 24,000 chars. For multi-line scripts,
+      write the file under `/workspace/scripts/` or `/workspace/threads/<thread_id>/` using
+      workspace file tools first, then execute it.
 
     Working directory (critical):
     - ``working_dir`` is the container **mount root** for the shell process, not “where I want to run”.
@@ -337,13 +359,15 @@ async def run_bash_script(
     Running skill scripts without loading the skill bypasses the skill lifecycle and is not allowed.
 
     Prefer registered file/list/grep/read/write tools over shell for structured file work when the
-    agent has them enabled; use this tool for scripts, packages, git, and other shell workflows.
+    agent has them enabled; use this tool for scripts, deterministic computation, data transforms,
+    packages, git, and other shell workflows.
 
     Live app file tools (read/write/grep on an app repo) use the HTTP API with ``app_id``; they do not
     mount the sandbox. To run shell commands **inside** a live app workspace, pass
-    ``with_context`` with ``app_context: {app_id, environment}`` — the tool validates the app,
-    mounts it at ``/app_root``, sets ``working_dir`` to ``/app_root``, and blocks dangerous commands.
-    You do not need to pass ``working_dir='/app_root'`` manually when ``app_context`` is present.
+    ``with_context`` with ``app_context: {app_id, environment: "dev"}`` (only ``dev`` is allowed for
+    agent mounts) — the tool validates the app, mounts it at ``/app_root``, sets ``working_dir`` to
+    ``/app_root``, and blocks dangerous commands. You do not need to pass ``working_dir='/app_root'``
+    manually when ``app_context`` is present.
     """
     try:
         # Extract runtime context
