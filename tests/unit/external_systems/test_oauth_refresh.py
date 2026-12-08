@@ -9,8 +9,8 @@ import pytest
 
 from apps.shared.common.exceptions import IntegrationNotConnectedError, ValidationError
 from apps.shared.external_systems.oauth.refresh import (
-    OAuthRefreshFailureKind,
     REFRESH_LEEWAY_SECONDS,
+    OAuthRefreshFailureKind,
     classify_oauth_refresh_validation_error,
     is_oauth_refresh_due,
     maybe_refresh_oauth2_secrets,
@@ -169,12 +169,21 @@ async def test_maybe_refresh_raises_reconnect_required_on_permanent_oauth_error(
 
     cipher = FieldCipher("synthetic-maybe-refresh-expire-key")
 
+    commit_mock = AsyncMock()
+    monkeypatch.setattr(
+        "apps.shared.external_systems.oauth.refresh._commit_binding_refresh_rejected",
+        commit_mock,
+    )
+
     binding = SimpleNamespace(
+        tenant_id=1,
+        user_id=2,
+        resource_type="data_source",
+        resource_id=7,
         status="active",
         secrets_enc={},
         updated_at=None,
     )
-    db = SimpleNamespace(flush=AsyncMock())
 
     async def fake_refresh(self, *, config, refresh_token):
         raise ValidationError(
@@ -201,10 +210,9 @@ async def test_maybe_refresh_raises_reconnect_required_on_permanent_oauth_error(
             resource_type="data_source",
             resource_id=7,
             binding=binding,
-            db_session=db,
             cipher=cipher,
         )
 
     assert exc_info.value.details.get("code") == INTEGRATION_RECONNECT_REQUIRED
     assert binding.status == CREDENTIAL_STATUS_EXPIRED
-    db.flush.assert_awaited_once()
+    commit_mock.assert_awaited_once()

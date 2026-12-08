@@ -201,7 +201,6 @@ class IntegrationCredentialResolver:
             resource_type=resource_type,
             resource_id=resource_id,
             binding=binding,
-            db_session=self.db_session,
             cipher=self.cipher,
         )
         if tokens is None:

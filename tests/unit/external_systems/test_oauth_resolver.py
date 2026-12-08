@@ -4,13 +4,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from apps.shared.common.exceptions import IntegrationNotConnectedError, ValidationError
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
+from apps.shared.common.exceptions import IntegrationNotConnectedError, ValidationError
+from apps.shared.external_systems.api_connector.domain import ApiConnectorCredentialSubject
 from apps.shared.external_systems.credentials.domain import AUTH_TYPE_OAUTH2, CREDENTIAL_STATUS_EXPIRED
 from apps.shared.external_systems.credentials.integration_codes import INTEGRATION_RECONNECT_REQUIRED
-from apps.shared.infra.db.models import DataSource
-from apps.shared.external_systems.api_connector.domain import ApiConnectorCredentialSubject
 from apps.shared.external_systems.credentials.resolver import IntegrationCredentialResolver
 from apps.shared.external_systems.data_source.user_oauth import (
     USER_CREDENTIAL_AUTH_OAUTH2,
@@ -22,8 +21,9 @@ from apps.shared.external_systems.domain.types import (
     USER_CONNECTION_EXPIRED,
     IntegrationPurpose,
 )
-from apps.shared.infra.oauth import OAuth2TokenClient, OAuthTokenSet
 from apps.shared.infra.crypto.field_cipher import FieldCipher
+from apps.shared.infra.db.models import DataSource
+from apps.shared.infra.oauth import OAuth2TokenClient, OAuthTokenSet
 
 
 @pytest.mark.asyncio
@@ -260,6 +260,15 @@ async def test_resolve_data_source_raises_when_token_refresh_rejected(monkeypatc
         )
 
     monkeypatch.setattr(OAuth2TokenClient, "refresh", fake_refresh)
+    monkeypatch.setattr(
+        "apps.shared.external_systems.oauth.refresh._commit_binding_refresh_rejected",
+        AsyncMock(),
+    )
+
+    binding.tenant_id = 9
+    binding.user_id = 4
+    binding.resource_type = RESOURCE_TYPE_DATA_SOURCE
+    binding.resource_id = 44
 
     with pytest.raises(IntegrationNotConnectedError) as exc_info:
         await resolver.resolve_data_source_config(
@@ -269,7 +278,6 @@ async def test_resolve_data_source_raises_when_token_refresh_rejected(monkeypatc
         )
     assert exc_info.value.details.get("code") == INTEGRATION_RECONNECT_REQUIRED
     assert binding.status == CREDENTIAL_STATUS_EXPIRED
-    db.flush.assert_awaited_once()
 
 
 @pytest.mark.asyncio

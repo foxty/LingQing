@@ -25,8 +25,6 @@ from apps.shared.infra.oauth import (
 )
 
 if TYPE_CHECKING:
-    from sqlalchemy.ext.asyncio import AsyncSession
-
     from apps.shared.infra.db.models import UserIntegrationCredential
 
 REFRESH_LEEWAY_SECONDS = 60
@@ -70,18 +68,57 @@ def _integration_error_details(*, resource_type: str, resource_id: int | None) -
     return details
 
 
+async def _commit_binding_refresh_rejected(
+    *,
+    tenant_id: int,
+    user_id: int,
+    resource_type: str,
+    resource_id: int,
+    user_secrets: dict[str, Any],
+    cipher: FieldCipher,
+) -> None:
+    """Persist ``expired`` in a committed session (survives outer rollback on agent tools)."""
+    from apps.shared.external_systems.credentials.repository import UserIntegrationCredentialRepository
+    from apps.shared.infra.db.session import app_db_session
+
+    stripped = _strip_refresh_token(user_secrets)
+    secrets_enc = prepare_user_binding_secrets_for_storage(stripped, cipher=cipher)
+    now = datetime.now(UTC)
+
+    async with app_db_session() as db:
+        repo = UserIntegrationCredentialRepository(db)
+        row = await repo.get_binding(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            resource_type=resource_type,
+            resource_id=resource_id,
+        )
+        if row is None or row.status == CREDENTIAL_STATUS_EXPIRED:
+            return
+        row.status = CREDENTIAL_STATUS_EXPIRED
+        row.secrets_enc = secrets_enc
+        row.updated_at = now
+        await db.flush()
+
+
 async def _persist_binding_refresh_rejected(
     *,
     binding: UserIntegrationCredential,
     user_secrets: dict[str, Any],
     cipher: FieldCipher,
-    db_session: AsyncSession,
 ) -> None:
-    stripped = _strip_refresh_token(user_secrets)
+    await _commit_binding_refresh_rejected(
+        tenant_id=binding.tenant_id,
+        user_id=binding.user_id,
+        resource_type=binding.resource_type,
+        resource_id=binding.resource_id,
+        user_secrets=user_secrets,
+        cipher=cipher,
+    )
+    secrets_enc = prepare_user_binding_secrets_for_storage(_strip_refresh_token(user_secrets), cipher=cipher)
     binding.status = CREDENTIAL_STATUS_EXPIRED
-    binding.secrets_enc = prepare_user_binding_secrets_for_storage(stripped, cipher=cipher)
+    binding.secrets_enc = secrets_enc
     binding.updated_at = datetime.now(UTC)
-    await db_session.flush()
 
 
 def is_oauth_refresh_due(expires_at: datetime | None) -> bool:
@@ -101,7 +138,6 @@ async def maybe_refresh_oauth2_secrets(
     resource_id: int | None = None,
     token_client: OAuth2TokenClient | None = None,
     binding: UserIntegrationCredential | None = None,
-    db_session: AsyncSession | None = None,
     cipher: FieldCipher | None = None,
 ) -> OAuthTokenSet | None:
     """Refresh user OAuth2 tokens when near/past expiry; return ``None`` when still fresh."""
@@ -136,12 +172,11 @@ async def maybe_refresh_oauth2_secrets(
     except ValidationError as exc:
         if classify_oauth_refresh_validation_error(exc) != OAuthRefreshFailureKind.PERMANENT:
             raise
-        if binding is not None and db_session is not None and cipher is not None:
+        if binding is not None and cipher is not None:
             await _persist_binding_refresh_rejected(
                 binding=binding,
                 user_secrets=user_secrets,
                 cipher=cipher,
-                db_session=db_session,
             )
         raise IntegrationNotConnectedError(
             "Integration credentials expired; reconnect to continue",
