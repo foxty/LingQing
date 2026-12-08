@@ -10,11 +10,13 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
 from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import IntegrationNotConnectedError
 from apps.shared.external_systems.api_connector.agent_hints import call_external_api_client_error_hint
 from apps.shared.external_systems.api_connector.schemas import ApiOperationCallParameters
 from apps.shared.external_systems.application.wiring import api_connector_execution_service
 from apps.shared.infra.db.session import app_db_session
 from apps.tenant_app_service.agents.context import extract_runtime_context
+from apps.tenant_app_service.agents.tools.integration_tool_errors import tool_result_from_integration_not_connected
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult
 
 # Cap serialized tool body size; shrink by structure (not byte slicing) when over budget.
@@ -259,42 +261,64 @@ async def call_external_api(
     except ValueError as exc:
         return ToolResult.error_result(str(exc), code="API_CONNECTOR_INVALID_CONTEXT")
 
-    async with app_db_session() as session:
-        if allowed_ids is not None:
-            from apps.shared.external_systems.api_connector.service import ApiConnectorService
-
-            service = ApiConnectorService(tenant_id=runtime.user.tenant_id, db_session=session)
-            _row, connector = await service.get_operation_by_id_for_actor(
-                operation_id=operation_id,
+    try:
+        async with app_db_session() as session:
+            return await _call_external_api_in_session(
+                session=session,
+                runtime=runtime,
                 actor=actor,
+                allowed_ids=allowed_ids,
+                operation_id=operation_id,
+                parameters=parameters,
             )
-            if connector.id not in allowed_ids:
-                return ToolResult.error_result("Access denied to API operation", code="API_CONNECTOR_FORBIDDEN")
+    except IntegrationNotConnectedError as exc:
+        return tool_result_from_integration_not_connected(exc)
 
-        exec_service = api_connector_execution_service(runtime.user.tenant_id, session)
-        result = await exec_service.execute_operation_by_id_for_actor(
+
+async def _call_external_api_in_session(
+    *,
+    session,
+    runtime,
+    actor,
+    allowed_ids,
+    operation_id: int,
+    parameters: ApiOperationCallParameters | None,
+) -> ToolResult:
+    if allowed_ids is not None:
+        from apps.shared.external_systems.api_connector.service import ApiConnectorService
+
+        service = ApiConnectorService(tenant_id=runtime.user.tenant_id, db_session=session)
+        _row, connector = await service.get_operation_by_id_for_actor(
             operation_id=operation_id,
             actor=actor,
-            parameters=parameters or ApiOperationCallParameters(),
         )
-        if result.error:
-            hint = call_external_api_client_error_hint(status_code=result.status_code)
-            return ToolResult.error_result(
-                result.error,
-                code="API_CONNECTOR_CALL_FAILED",
-                hint=hint,
-                metadata={
-                    "status_code": result.status_code,
-                    "elapsed_ms": result.elapsed_ms,
-                },
-            )
-        compacted_body, body_meta = _compact_api_body_for_agent(result.body)
-        payload = {
-            "status_code": result.status_code,
-            "body": compacted_body,
-            **body_meta,
-        }
-        metadata = {"elapsed_ms": result.elapsed_ms}
-        if body_meta.get("body_truncated"):
-            return ToolResult.partial(payload, metadata=metadata)
-        return ToolResult.success(payload, metadata=metadata)
+        if connector.id not in allowed_ids:
+            return ToolResult.error_result("Access denied to API operation", code="API_CONNECTOR_FORBIDDEN")
+
+    exec_service = api_connector_execution_service(runtime.user.tenant_id, session)
+    result = await exec_service.execute_operation_by_id_for_actor(
+        operation_id=operation_id,
+        actor=actor,
+        parameters=parameters or ApiOperationCallParameters(),
+    )
+    if result.error:
+        hint = call_external_api_client_error_hint(status_code=result.status_code)
+        return ToolResult.error_result(
+            result.error,
+            code="API_CONNECTOR_CALL_FAILED",
+            hint=hint,
+            metadata={
+                "status_code": result.status_code,
+                "elapsed_ms": result.elapsed_ms,
+            },
+        )
+    compacted_body, body_meta = _compact_api_body_for_agent(result.body)
+    payload = {
+        "status_code": result.status_code,
+        "body": compacted_body,
+        **body_meta,
+    }
+    metadata = {"elapsed_ms": result.elapsed_ms}
+    if body_meta.get("body_truncated"):
+        return ToolResult.partial(payload, metadata=metadata)
+    return ToolResult.success(payload, metadata=metadata)

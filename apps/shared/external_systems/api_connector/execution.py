@@ -36,7 +36,7 @@ from typing import Any, TypedDict
 import aiohttp
 
 from apps.shared.common.domain.actor import ActorContext
-from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import IntegrationNotConnectedError, ResourceNotFoundError, ValidationError
 from apps.shared.external_systems.api_connector.adapters import operation_entity_to_domain
 from apps.shared.external_systems.api_connector.constants import (
     AUTH_TYPE_CUSTOM,
@@ -225,6 +225,8 @@ class ApiConnectorExecutionService:
                 elapsed_ms=(monotonic() - start) * 1000,
                 error=execution_error,
             )
+        except IntegrationNotConnectedError:
+            raise
         except Exception as exc:
             logger.exception("API execution failed")
             return ApiExecutionResult(

@@ -29,6 +29,28 @@ def _clip_oauth_error_text(value: str, *, max_len: int = 240) -> str:
     return cleaned[:max_len]
 
 
+def _oauth_error_code(payload: dict[str, Any]) -> str | None:
+    error = payload.get("error")
+    if isinstance(error, str) and error.strip():
+        return error.strip()
+    return None
+
+
+def _oauth_token_validation_error(
+    *,
+    message: str,
+    failure_kind: str,
+    http_status: int | None = None,
+    oauth_error: str | None = None,
+) -> ValidationError:
+    details: dict[str, Any] = {"oauth_token_failure_kind": failure_kind}
+    if http_status is not None:
+        details["http_status"] = http_status
+    if oauth_error:
+        details["oauth_error"] = oauth_error
+    return ValidationError(message, details)
+
+
 def _oauth_token_payload_hint(payload: dict[str, Any]) -> str:
     """Safe IdP error fields for logs and portal hints (no tokens)."""
     error = payload.get("error")
@@ -106,22 +128,44 @@ class OAuth2TokenClient:
                     payload = await self._response_payload(response)
                     if response.status < 200 or response.status >= 300:
                         hint = _oauth_token_payload_hint(payload)
-                        raise ValidationError(f"OAuth token endpoint returned HTTP {response.status}{hint}")
+                        raise _oauth_token_validation_error(
+                            message=f"OAuth token endpoint returned HTTP {response.status}{hint}",
+                            failure_kind="token_endpoint_error",
+                            http_status=response.status,
+                            oauth_error=_oauth_error_code(payload),
+                        )
         except aiohttp.ClientResponseError as exc:
             status = exc.status
             message = _clip_oauth_error_text(exc.message or str(exc))
-            raise ValidationError(f"OAuth token endpoint returned HTTP {status} ({message})") from exc
+            raise _oauth_token_validation_error(
+                message=f"OAuth token endpoint returned HTTP {status} ({message})",
+                failure_kind="token_endpoint_error",
+                http_status=status,
+            ) from exc
         except (aiohttp.ClientError, TimeoutError) as exc:
             cause = _clip_oauth_error_text(str(exc) or type(exc).__name__)
-            raise ValidationError(f"OAuth token endpoint request failed ({cause})") from exc
+            raise _oauth_token_validation_error(
+                message=f"OAuth token endpoint request failed ({cause})",
+                failure_kind="transport",
+            ) from exc
 
         token_payload = self._nested_payload(payload, config.token_response_path)
         error = token_payload.get("error") or payload.get("error")
         if error:
-            hint = _oauth_token_payload_hint({**payload, **token_payload})
+            merged = {**payload, **token_payload}
+            hint = _oauth_token_payload_hint(merged)
+            oauth_error = _oauth_error_code(merged) or str(error)
             if hint:
-                raise ValidationError(f"OAuth token exchange failed{hint}")
-            raise ValidationError(f"OAuth token exchange failed: {error}")
+                raise _oauth_token_validation_error(
+                    message=f"OAuth token exchange failed{hint}",
+                    failure_kind="token_endpoint_error",
+                    oauth_error=oauth_error,
+                )
+            raise _oauth_token_validation_error(
+                message=f"OAuth token exchange failed: {error}",
+                failure_kind="token_endpoint_error",
+                oauth_error=oauth_error,
+            )
         access_token = token_payload.get("access_token")
         if not isinstance(access_token, str) or not access_token:
             raise ValidationError("OAuth token response did not include access_token")

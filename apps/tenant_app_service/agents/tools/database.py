@@ -11,12 +11,13 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
 from apps.shared.common.domain.actor import ActorContext
-from apps.shared.common.exceptions import AuthorizationError, ValidationError
+from apps.shared.common.exceptions import AuthorizationError, IntegrationNotConnectedError, ValidationError
 from apps.shared.external_systems.data_source import DataSourceService
 from apps.shared.external_systems.data_source.repository import AssetMetadataRepository, DataSourceRepository
 from apps.shared.infra.db.session import app_db_session
 from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context
+from apps.tenant_app_service.agents.tools.integration_tool_errors import tool_result_from_integration_not_connected
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult
 
 logger = get_logger(__name__)
@@ -168,9 +169,15 @@ async def run_sql_query_on_datasource(
     except ValueError as e:
         logger.error(f"Validation error: {e}")
         return ToolResult.error_result(str(e), code="INVALID_PARAM")
-    except (ValidationError, AuthorizationError) as e:
+    except IntegrationNotConnectedError as e:
+        logger.warning(f"Query blocked: {e}")
+        return tool_result_from_integration_not_connected(e)
+    except AuthorizationError as e:
         logger.warning(f"Query blocked: {e}")
         return ToolResult.error_result(str(e), code="UNAUTHORIZED_OR_VALIDATION")
+    except ValidationError as e:
+        logger.warning(f"Query blocked: {e}")
+        return ToolResult.error_result(str(e), code="UNAUTHORIZED_OR_VALIDATION", retryable=True)
     except Exception as e:
         error_msg = f"Error executing SQL query: {str(e)}"
         logger.exception(error_msg)

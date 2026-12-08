@@ -203,13 +203,15 @@ async def test_exchange_raises_on_provider_error_payload(monkeypatch):
         payload={"error": "invalid_grant", "error_description": "bad code"},
     )
     client = OAuth2TokenClient()
-    with pytest.raises(ValidationError, match="invalid_grant"):
+    with pytest.raises(ValidationError, match="invalid_grant") as exc_info:
         await client.exchange_code(
             config=_Config(),
             code="bad",
             code_verifier="verifier",
             redirect_uri="https://api.example.test/callback",
         )
+    assert exc_info.value.details.get("oauth_error") == "invalid_grant"
+    assert exc_info.value.details.get("oauth_token_failure_kind") == "token_endpoint_error"
 
 
 @pytest.mark.asyncio
