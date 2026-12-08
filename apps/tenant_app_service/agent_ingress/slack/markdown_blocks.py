@@ -17,20 +17,25 @@ from urllib.parse import urlparse
 from markdown_it import MarkdownIt
 
 from apps.shared.chart.embed import chart_id_from_image_url
-from apps.tenant_app_service.agent_ingress.slack.domain import (
-    _chart_slack_link,
-    _replace_emoji_shortcodes,
-    _resolve_url,
-)
 from apps.tenant_app_service.agent_ingress.slack.slack_image_refs import (
     SlackImageUploadSource,
     parse_document_image_location,
+)
+from apps.tenant_app_service.agent_ingress.slack.slack_markdown_urls import (
+    chart_slack_link,
+    preprocess_for_gfm_walker,
+    regex_mrkdwn_fallback,
+    replace_emoji_shortcodes,
+    resolve_url,
 )
 
 SLACK_TABLE_MAX_COLUMNS = 20
 _IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif")
 _SVG_EXTENSION = ".svg"
 _PARSER = MarkdownIt("commonmark").enable(["table", "strikethrough"])
+
+# Oversized / overflow replies can be summarized via Slack Canvas. Default off until re-enabled.
+SLACK_OUTBOUND_CANVAS_ENABLED = False
 _OPEN_MARKERS = {"strong_open": "*", "em_open": "_", "s_open": "~"}
 _CLOSE_FOR_OPEN = {"strong_open": "strong_close", "em_open": "em_close", "s_open": "s_close"}
 _FILENAME_CLEAN = re.compile(r"[^A-Za-z0-9._-]")
@@ -63,6 +68,7 @@ class SlackMarkdownPolicy:
     section_max_chars: int = 3000
     cell_max_chars: int = 500
     table_max_chars: int = 10_000
+    enable_canvas: bool = SLACK_OUTBOUND_CANVAS_ENABLED
 
 
 @dataclass(frozen=True)
@@ -105,6 +111,67 @@ class _ImagePiece:
     resolved_url: str
 
 
+def _parse_markdown_pieces(
+    markdown: str,
+    *,
+    policy: SlackMarkdownPolicy,
+    portal_origin: str | None,
+    api_origin: str | None,
+    preprocess: bool = True,
+) -> tuple[list[Any], _MarkdownWalker, str]:
+    """Preprocess agent markdown, parse GFM, and walk tokens into render pieces."""
+    raw = markdown or ""
+    source = preprocess_for_gfm_walker(raw, portal_origin=portal_origin, api_origin=api_origin) if preprocess else raw
+    tokens = _PARSER.parse(source)
+    walker = _MarkdownWalker(
+        tokens,
+        policy=policy,
+        portal_origin=portal_origin,
+        api_origin=api_origin,
+    )
+    pieces = walker.walk()
+    return pieces, walker, source
+
+
+def render_flat_slack_mrkdwn(
+    markdown: str,
+    *,
+    portal_origin: str | None = None,
+    api_origin: str | None = None,
+) -> str:
+    """Convert agent Markdown into one Slack mrkdwn string (fallback / degraded delivery)."""
+    if not markdown or not markdown.strip():
+        return markdown
+
+    try:
+        pieces, _, source = _parse_markdown_pieces(
+            markdown,
+            policy=SlackMarkdownPolicy(),
+            portal_origin=portal_origin,
+            api_origin=api_origin,
+        )
+    except Exception:
+        source = preprocess_for_gfm_walker(
+            markdown,
+            portal_origin=portal_origin,
+            api_origin=api_origin,
+        )
+        return regex_mrkdwn_fallback(
+            source,
+            portal_origin=portal_origin,
+            api_origin=api_origin,
+            skip_preprocess=True,
+        )
+
+    if not pieces:
+        return source
+    return _pieces_to_flat_mrkdwn(
+        pieces,
+        portal_origin=portal_origin,
+        api_origin=api_origin,
+    )
+
+
 def plan_slack_markdown(
     markdown: str,
     *,
@@ -115,14 +182,12 @@ def plan_slack_markdown(
     """Parse GFM and choose an inline, Canvas, or mrkdwn-fallback route."""
     active = policy or SlackMarkdownPolicy()
     try:
-        tokens = _PARSER.parse(markdown or "")
-        walker = _MarkdownWalker(
-            tokens,
+        pieces, walker, _ = _parse_markdown_pieces(
+            markdown,
             policy=active,
             portal_origin=portal_origin,
             api_origin=api_origin,
         )
-        pieces = walker.walk()
     except MarkdownRenderError as exc:
         return _degraded_plan(markdown, f"unrecognized:{exc}")
     except Exception as exc:
@@ -144,7 +209,7 @@ def plan_slack_markdown(
         or walker.table_chars > active.table_max_chars
     )
     structural = walker.has_table or walker.image_count > 0
-    if over_size or (content_len > active.max_blocks and structural):
+    if active.enable_canvas and (over_size or (content_len > active.max_blocks and structural)):
         route = RenderRoute.CANVAS
     else:
         route = RenderRoute.INLINE
@@ -339,7 +404,7 @@ class _MarkdownWalker:
         self._bump("image")
         alt = (token.content or "image").strip() or "image"
         raw_url = str((token.attrs or {}).get("src") or "")
-        resolved = _resolve_url(raw_url, self.portal_origin, self.api_origin)
+        resolved = resolve_url(raw_url, self.portal_origin, self.api_origin)
         return _ImagePiece(alt=alt, raw_url=raw_url, resolved_url=resolved)
 
     def _list(self, *, ordered: bool, depth: int) -> str:
@@ -414,7 +479,7 @@ class _MarkdownWalker:
 
     def _fence_text(self, token: Any) -> str:
         lang = (token.info or "").strip()
-        body = self._escape_text(token.content.removesuffix("\n"), emoji=False)
+        body = self._escape_text(token.content.removesuffix("\n"), emoji=False, escape_tilde=False)
         fence = "````" if "```" in body else "```"
         return f"{fence}{lang}\n{body}\n{fence}"
 
@@ -512,7 +577,7 @@ class _MarkdownWalker:
         if kind == "code_inline":
             if plain:
                 return token.content, index + 1
-            return f"`{self._escape_text(token.content, emoji=False)}`", index + 1
+            return f"`{self._escape_text(token.content, emoji=False, escape_tilde=False)}`", index + 1
         if kind in _CLOSE_FOR_OPEN:
             inner, nxt = self._render_until(
                 children,
@@ -536,7 +601,7 @@ class _MarkdownWalker:
             )
             if plain:
                 return inner, nxt
-            url = _resolve_url(href, self.portal_origin, self.api_origin)
+            url = resolve_url(href, self.portal_origin, self.api_origin)
             label = inner.strip().replace("|", "/") or url
             if not url:
                 return label, nxt
@@ -549,7 +614,7 @@ class _MarkdownWalker:
             if plain:
                 return alt, index + 1
             raw_url = str((token.attrs or {}).get("src") or "")
-            return _chart_slack_link(raw_url, alt, self.portal_origin, self.api_origin), index + 1
+            return chart_slack_link(raw_url, alt, self.portal_origin, self.api_origin), index + 1
         if kind == "html_inline":
             return (token.content if plain else self._escape_text(token.content)), index + 1
         if kind.endswith("_close"):
@@ -578,10 +643,42 @@ class _MarkdownWalker:
             parts.append(piece)
         raise MarkdownRenderError(f"unclosed {close_type}")
 
-    def _escape_text(self, text: str, *, emoji: bool = True) -> str:
+    def _escape_text(self, text: str, *, emoji: bool = True, escape_tilde: bool = True) -> str:
         if emoji:
-            text = _replace_emoji_shortcodes(text)
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            text = replace_emoji_shortcodes(text)
+        text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        if escape_tilde:
+            text = text.replace("~", r"\~")
+        return text
+
+
+def _pieces_to_flat_mrkdwn(
+    pieces: list[Any],
+    *,
+    portal_origin: str | None,
+    api_origin: str | None,
+) -> str:
+    parts: list[str] = []
+    for piece in pieces:
+        if isinstance(piece, _TextPiece):
+            parts.append(piece.text)
+        elif isinstance(piece, _DividerPiece):
+            parts.append("---")
+        elif isinstance(piece, _TablePiece):
+            table_lines: list[str] = []
+            rows = piece.block.get("rows") or []
+            for row in rows:
+                cells = [str(cell.get("text") or "").strip() for cell in row]
+                cells = [cell for cell in cells if cell]
+                if cells:
+                    table_lines.append(f"• {' · '.join(cells)}")
+            if table_lines:
+                parts.append("\n".join(table_lines))
+        elif isinstance(piece, _ImagePiece):
+            parts.append(
+                chart_slack_link(piece.raw_url, piece.alt, portal_origin, api_origin),
+            )
+    return "\n\n".join(part for part in parts if part.strip())
 
 
 def _summary_text(pieces: list[Any]) -> tuple[str, str]:
@@ -643,7 +740,7 @@ def image_upload_block_for_src(
     piece = _ImagePiece(
         alt=alt or "image",
         raw_url=raw_url,
-        resolved_url=_resolve_url(raw_url, portal_origin, api_origin),
+        resolved_url=resolve_url(raw_url, portal_origin, api_origin),
     )
     block = _image_block(piece, portal_origin=portal_origin, api_origin=api_origin)
     return block if block.get("type") == "_image_upload" else None
@@ -656,7 +753,7 @@ def _image_block(
     api_origin: str | None,
 ) -> dict[str, Any]:
     alt = piece.alt.replace("\n", " ")[:2000] or "image"
-    fallback = _chart_slack_link(piece.raw_url, alt, portal_origin, api_origin)
+    fallback = chart_slack_link(piece.raw_url, alt, portal_origin, api_origin)
     extension = _image_extension(piece.resolved_url)
     if extension == "" and not _is_svg_url(piece.resolved_url):
         return _section(fallback)

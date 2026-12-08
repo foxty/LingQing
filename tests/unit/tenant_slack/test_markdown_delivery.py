@@ -214,6 +214,7 @@ async def test_oversized_table_posts_canvas_link_without_table_block():
         markdown="\n".join(lines),
         message_id="msg_1",
         thread_ts=None,
+        policy=SlackMarkdownPolicy(enable_canvas=True),
         image_fetcher=_no_fetch,
     )
 
@@ -240,6 +241,7 @@ async def test_direct_message_canvas_is_shared_with_user():
         thread_ts=None,
         slack_user_id="U1",
         channel_type="im",
+        policy=SlackMarkdownPolicy(enable_canvas=True),
         image_fetcher=_no_fetch,
     )
 
@@ -259,6 +261,7 @@ async def test_canvas_failure_falls_back_to_mrkdwn():
         markdown="\n".join(lines),
         message_id=None,
         thread_ts=None,
+        policy=SlackMarkdownPolicy(enable_canvas=True),
         image_fetcher=_no_fetch,
     )
 
@@ -269,9 +272,32 @@ async def test_canvas_failure_falls_back_to_mrkdwn():
 
 
 @pytest.mark.asyncio
-async def test_truncated_cell_adds_canvas_context():
+async def test_truncated_cell_without_canvas_has_no_context_block():
     slack = _SlackStub()
     policy = SlackMarkdownPolicy(cell_max_chars=5)
+
+    await deliver_markdown_to_slack(
+        client=slack,
+        bot_token="xoxb-test",
+        channel_id="C1",
+        markdown="| A |\n| --- |\n| hello world |",
+        message_id=None,
+        thread_ts=None,
+        policy=policy,
+        image_fetcher=_no_fetch,
+    )
+
+    blocks = slack.posts[0]["blocks"]
+    assert blocks[0]["type"] == "table"
+    assert blocks[0]["rows"][1][0]["text"] == "hell…"
+    assert slack.canvases == []
+    assert all(block["type"] != "context" for block in blocks)
+
+
+@pytest.mark.asyncio
+async def test_truncated_cell_adds_canvas_context():
+    slack = _SlackStub()
+    policy = SlackMarkdownPolicy(cell_max_chars=5, enable_canvas=True)
 
     await deliver_markdown_to_slack(
         client=slack,
@@ -435,12 +461,33 @@ async def test_canvas_rewrites_document_image_permalink():
         message_id=None,
         thread_ts=None,
         api_origin="https://api.example.com",
+        policy=SlackMarkdownPolicy(enable_canvas=True),
         image_fetcher=_png_fetch,
     )
 
     assert slack.uploads == [f"{image_name}.png"]
     assert "https://slack.example/files/F_UPLOAD" in slack.canvases[0]
     assert src not in slack.canvases[0]
+
+
+@pytest.mark.asyncio
+async def test_oversized_table_stays_inline_when_canvas_disabled():
+    slack = _SlackStub()
+    lines = ["| A | B |", "| --- | --- |"]
+    lines.extend(f"| r{index} | c |" for index in range(11))
+
+    await deliver_markdown_to_slack(
+        client=slack,
+        bot_token="xoxb-test",
+        channel_id="C1",
+        markdown="\n".join(lines),
+        message_id="msg_1",
+        thread_ts=None,
+        image_fetcher=_no_fetch,
+    )
+
+    assert slack.canvases == []
+    assert any(block["type"] == "table" for block in slack.posts[0]["blocks"])
 
 
 @pytest.mark.asyncio

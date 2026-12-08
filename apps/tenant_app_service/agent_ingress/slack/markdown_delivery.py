@@ -18,7 +18,6 @@ from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort, _slack_response_dict
 from apps.tenant_app_service.agent_ingress.slack.domain import (
     ensure_slack_reply_text,
-    format_reply_for_slack,
     split_long_text,
 )
 from apps.tenant_app_service.agent_ingress.slack.markdown_blocks import (
@@ -29,6 +28,7 @@ from apps.tenant_app_service.agent_ingress.slack.markdown_blocks import (
     canvas_truncation_context,
     message_text,
     plan_slack_markdown,
+    render_flat_slack_mrkdwn,
     split_blocks,
 )
 from apps.tenant_app_service.agent_ingress.slack.slack_asset_resolver import SlackAssetResolver
@@ -260,7 +260,7 @@ async def build_outbound_messages(
             )
     else:
         blocks = await resolver.resolve_blocks(plan.blocks)
-        if plan.truncated_cells:
+        if plan.truncated_cells and policy.enable_canvas:
             canvas_markdown = await resolver.prepare_canvas_markdown(
                 markdown,
                 portal_origin=portal_origin,
@@ -303,7 +303,7 @@ def degraded_outbound_messages(
 ) -> list[SlackOutboundMessage]:
     """Fall back to the existing mrkdwn formatter, one section per chunk."""
     formatted = ensure_slack_reply_text(
-        format_reply_for_slack(markdown, portal_origin=portal_origin, api_origin=api_origin)
+        render_flat_slack_mrkdwn(markdown, portal_origin=portal_origin, api_origin=api_origin)
     )
     chunks = [chunk for chunk in split_long_text(formatted, max_length=policy.section_max_chars) if chunk.strip()]
     if not chunks:
