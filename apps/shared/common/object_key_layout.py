@@ -88,10 +88,7 @@ def workspace_object_key(*, tenant_id: int, user_id: int, relative_key: str) -> 
 
 
 def workspace_key_for_user(tenant_id: int, user_id: int, *, suffix: str = "") -> str:
-    base = (
-        f"{TENANTS_SEGMENT}/{tenant_key_segment(tenant_id)}/workspace/"
-        f"{user_key_segment(user_id)}"
-    )
+    base = f"{TENANTS_SEGMENT}/{tenant_key_segment(tenant_id)}/workspace/{user_key_segment(user_id)}"
     if suffix:
         return f"{base}/{suffix.lstrip('/')}"
     return base

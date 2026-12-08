@@ -20,9 +20,7 @@ _TENANT_DOCUMENTS_PATH = re.compile(
 
 
 def document_object_key(*, tenant_id: int, relative_key: str) -> str:
-    return tenant_scope_object_key(
-        tenant_id=tenant_id, scope=SCOPE_DOCUMENTS, relative_key=relative_key
-    )
+    return tenant_scope_object_key(tenant_id=tenant_id, scope=SCOPE_DOCUMENTS, relative_key=relative_key)
 
 
 def _parse_document_object_key(ref: str) -> tuple[int, str] | None:
@@ -54,9 +52,7 @@ def resolve_document_object_key(tenant_id: int, storage_ref: str) -> str:
     if parsed is not None:
         key_tenant_id, rel = parsed
         if key_tenant_id != tenant_id:
-            raise ValueError(
-                f"document object key tenant t{key_tenant_id} does not match tenant_id {tenant_id}"
-            )
+            raise ValueError(f"document object key tenant t{key_tenant_id} does not match tenant_id {tenant_id}")
         return document_object_key(tenant_id=tenant_id, relative_key=rel)
 
     path = Path(ref)
@@ -65,9 +61,7 @@ def resolve_document_object_key(tenant_id: int, storage_ref: str) -> str:
     if match:
         path_tenant_id = int(match.group("tenant_id"))
         if path_tenant_id != tenant_id:
-            raise ValueError(
-                f"document path tenant {path_tenant_id} does not match tenant_id {tenant_id}"
-            )
+            raise ValueError(f"document path tenant {path_tenant_id} does not match tenant_id {tenant_id}")
         return document_object_key(tenant_id=tenant_id, relative_key=match.group("rel"))
 
     if path.is_absolute():
@@ -98,7 +92,4 @@ def document_object_key_from_storage_ref(storage_ref: str) -> str:
 
     if path.is_absolute():
         raise ValueError(f"Cannot resolve document object key from path: {storage_ref!r}")
-    raise ValueError(
-        f"Tenant-relative storage keys require resolve_document_object_key(); got {storage_ref!r}"
-    )
-
+    raise ValueError(f"Tenant-relative storage keys require resolve_document_object_key(); got {storage_ref!r}")

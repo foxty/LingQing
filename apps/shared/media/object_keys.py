@@ -59,9 +59,7 @@ def resolve_media_object_key(tenant_id: int, storage_ref: str) -> str:
     if parsed is not None:
         key_tenant_id, rel = parsed
         if key_tenant_id != tenant_id:
-            raise ValueError(
-                f"media object key tenant t{key_tenant_id} does not match tenant_id {tenant_id}"
-            )
+            raise ValueError(f"media object key tenant t{key_tenant_id} does not match tenant_id {tenant_id}")
         return media_object_key(tenant_id=tenant_id, relative_key=rel)
 
     path = Path(ref)
