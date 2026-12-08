@@ -13,13 +13,13 @@ import httpx
 from apps.config import EnvConfig
 from apps.shared.document.domain import DocumentDomain
 from apps.shared.document.manifest import build_blocks_document
+from apps.shared.document.object_keys import resolve_document_object_key
 from apps.shared.document.parsers.base import ParseSubmission
 from apps.shared.document.parsers.docling_blocks import docling_json_to_blocks, supplement_tables_from_markdown
 from apps.shared.document.parsers.markdown_blocks import markdown_to_blocks
 from apps.shared.document.types import DocumentParserKey, ParseJobStatus
 from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage import FileStorage
-from apps.shared.infra.storage.paths import resolve_storage_ref
 
 logger = get_logger(__name__)
 
@@ -81,8 +81,8 @@ class DoclingDocumentParser:
 
     async def submit(self, document: DocumentDomain) -> ParseSubmission:
         base_url = self._require_base_url()
-        resolved = resolve_storage_ref(document.tenant_id, document.file_url)
-        file_bytes = await self._file_storage.read(resolved)
+        object_key = resolve_document_object_key(document.tenant_id, document.file_url)
+        file_bytes = await self._file_storage.read(object_key)
         async with httpx.AsyncClient(timeout=EnvConfig.DOCLING_TASK_TIMEOUT_SECONDS) as client:
             response = await client.post(
                 f"{base_url}/v1/convert/file/async",

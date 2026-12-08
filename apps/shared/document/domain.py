@@ -15,7 +15,7 @@ class DocumentDomain(BaseDomainModel):
     tenant_id: int
     collection_id: int
     filename: str
-    file_url: str  # Tenant-relative storage key or cloud URI (s3://...)
+    file_url: str  # Tenant-relative storage key under documents scope
     file_size: int
     file_hash: str | None
     status: DocumentStatus | None
