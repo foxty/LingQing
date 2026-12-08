@@ -8,16 +8,25 @@ from unittest.mock import MagicMock
 import pytest
 
 from apps.config import get_tenant_documents_path
+from apps.shared.chart.object_keys import chart_artifact_object_key
+from apps.shared.common.object_key_layout import SCOPE_DOCUMENTS, SCOPE_MEDIA, tenant_key_segment, TENANTS_SEGMENT
+from apps.shared.document.object_keys import document_object_key
 from apps.shared.infra.storage.local_object_store import LocalObjectStore
 from apps.shared.infra.storage.s3_object_store import S3ObjectStore
+from apps.shared.user_workspace.object_keys import workspace_object_key
+
+_WORKSPACE_OBJECT = workspace_object_key(tenant_id=1, user_id=5, relative_key="decks/index.html")
+_DOCUMENT_OBJECT = document_object_key(tenant_id=1, relative_key="a/b.txt")
+_MEDIA_OBJECT = chart_artifact_object_key(tenant_id=1, chart_id=1, filename="chart.png")
+_TENANT_PREFIX = f"{TENANTS_SEGMENT}/{tenant_key_segment(1)}"
 
 _PREFIX_CASES = [
-    ("tenants/t1", "tenants/t1/workspace/u5/decks/index.html"),
-    ("tenants/t1/documents", "tenants/t1/documents/a/b.txt"),
-    ("tenants/t1/media", "tenants/t1/media/charts/1/chart.png"),
-    ("tenants/t1/workspace", "tenants/t1/workspace/u5/decks/index.html"),
-    ("tenants/t1/workspace/u5", "tenants/t1/workspace/u5/decks/index.html"),
-    ("tenants/t1/workspace/u5/decks", "tenants/t1/workspace/u5/decks/index.html"),
+    (_TENANT_PREFIX, _WORKSPACE_OBJECT),
+    (f"{_TENANT_PREFIX}/{SCOPE_DOCUMENTS}", _DOCUMENT_OBJECT),
+    (f"{_TENANT_PREFIX}/{SCOPE_MEDIA}", _MEDIA_OBJECT),
+    (f"{_TENANT_PREFIX}/workspace", _WORKSPACE_OBJECT),
+    (f"{_TENANT_PREFIX}/workspace/u5", _WORKSPACE_OBJECT),
+    (f"{_TENANT_PREFIX}/workspace/u5/decks", _WORKSPACE_OBJECT),
 ]
 
 

@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from apps.config import get_tenant_documents_path
+from apps.shared.document.object_keys import resolve_document_object_key
 from apps.shared.document.types import (
     BlocksDocument,
     DocumentBlock,
@@ -20,7 +21,7 @@ from apps.shared.document.types import (
 )
 from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage import FileStorage
-from apps.shared.infra.storage.paths import normalize_storage_key, resolve_storage_ref
+from apps.shared.infra.storage.paths import normalize_storage_key
 
 logger = get_logger(__name__)
 
@@ -89,8 +90,6 @@ def document_original_relative_key(document_id: int, filename: str) -> str:
 def is_document_original_storage_key(document_id: int, storage_key: str) -> bool:
     """Return True when storage_key already uses the per-document original layout."""
     normalized = storage_key.replace("\\", "/")
-    if normalized.startswith("s3://"):
-        return False
     return normalized.startswith(f"{document_id}/{ORIGINAL_SUBDIR}/")
 
 
@@ -277,9 +276,9 @@ async def try_read_existing_blocks(
 ) -> BlocksDocument | None:
     """Return on-disk blocks.json when present; None if missing or unreadable."""
     relative_key = blocks_relative_key(document_id)
-    resolved = resolve_storage_ref(tenant_id, relative_key)
+    object_key = resolve_document_object_key(tenant_id, relative_key)
     try:
-        if not await file_storage.exists(resolved):
+        if not await file_storage.exists(object_key):
             return None
         return await read_blocks_json(file_storage, relative_key, tenant_id=tenant_id)
     except Exception as exc:
@@ -298,8 +297,8 @@ async def read_blocks_json(
     *,
     tenant_id: int,
 ) -> BlocksDocument:
-    resolved = resolve_storage_ref(tenant_id, storage_uri)
-    raw = await file_storage.read(resolved)
+    object_key = resolve_document_object_key(tenant_id, storage_uri)
+    raw = await file_storage.read(object_key)
     document = json.loads(raw.decode("utf-8"))
     if not isinstance(document, dict):
         raise ValueError("blocks.json must be a JSON object")
@@ -313,31 +312,29 @@ async def delete_parsed_artifacts(
     document_id: int,
     storage_uri: str | None = None,
 ) -> None:
-    candidate_paths: list[str] = []
+    candidate_refs: list[str] = []
     if storage_uri:
-        candidate_paths.append(storage_uri)
-        candidate_paths.append(resolve_storage_ref(tenant_id, storage_uri))
+        candidate_refs.append(storage_uri)
     default_blocks_key = blocks_relative_key(document_id)
-    candidate_paths.append(default_blocks_key)
-    candidate_paths.append(resolve_storage_ref(tenant_id, default_blocks_key))
+    candidate_refs.append(default_blocks_key)
 
-    seen: set[str] = set()
-    for path in candidate_paths:
-        if not path or path in seen:
+    seen_keys: set[str] = set()
+    for ref in candidate_refs:
+        if not ref:
             continue
-        seen.add(path)
         try:
-            resolved = (
-                path if path.startswith("s3://") or Path(path).is_absolute() else resolve_storage_ref(tenant_id, path)
-            )
-            if await file_storage.exists(resolved):
+            object_key = resolve_document_object_key(tenant_id, ref)
+            if object_key in seen_keys:
+                continue
+            seen_keys.add(object_key)
+            if await file_storage.exists(object_key):
                 await _delete_referenced_images(
-                    file_storage, tenant_id=tenant_id, document_id=document_id, resolved=resolved
+                    file_storage, tenant_id=tenant_id, document_id=document_id, object_key=object_key
                 )
-                await file_storage.delete(resolved)
-                logger.info("Deleted parsed artifact: %s", resolved)
+                await file_storage.delete(object_key)
+                logger.info("Deleted parsed artifact: %s", object_key)
         except Exception as exc:
-            logger.warning("Failed to delete parsed artifact %s: %s", path, exc)
+            logger.warning("Failed to delete parsed artifact %s: %s", ref, exc)
 
     parsed_dir = Path(get_tenant_documents_path(tenant_id)) / str(document_id) / "parsed"
     if parsed_dir.exists():
@@ -353,10 +350,10 @@ async def _delete_referenced_images(
     *,
     tenant_id: int,
     document_id: int,
-    resolved: str,
+    object_key: str,
 ) -> None:
     try:
-        document = json.loads((await file_storage.read(resolved)).decode("utf-8"))
+        document = json.loads((await file_storage.read(object_key)).decode("utf-8"))
     except Exception:
         return
     if not isinstance(document, dict):
@@ -370,7 +367,7 @@ async def _delete_referenced_images(
         key = document_image_relative_key(document_id, Path(uri).name)
         if key is None:
             continue
-        image_ref = uri if uri.startswith("s3://") else resolve_storage_ref(tenant_id, key)
+        image_ref = resolve_document_object_key(tenant_id, key)
         try:
             if await file_storage.exists(image_ref):
                 await file_storage.delete(image_ref)

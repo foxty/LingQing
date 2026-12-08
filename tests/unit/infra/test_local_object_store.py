@@ -8,6 +8,8 @@ import pytest
 
 from apps.config import get_tenant_media_path
 from apps.shared.chart.object_keys import chart_artifact_object_key
+from apps.shared.document.object_keys import document_object_key
+from apps.shared.user_workspace.object_keys import workspace_object_key
 from apps.shared.common.data_paths import get_tenant_documents_dir, get_tenant_media_dir
 from apps.shared.infra.storage.local_object_store import LocalObjectStore, ObjectNotFoundError
 
@@ -81,7 +83,7 @@ def test_resolve_key_to_path_rejects_media_sibling_escape(tmp_path: Path, monkey
 def test_resolve_key_to_path_workspace_scope(tmp_path: Path) -> None:
     data_root = str(tmp_path / "data")
     store = LocalObjectStore(data_root=data_root)
-    key = "tenants/t2/workspace/u9/decks/index.html"
+    key = workspace_object_key(tenant_id=2, user_id=9, relative_key="decks/index.html")
     path = store.resolve_key_to_path(key)
     assert path.as_posix().endswith("/tenants/tenant_2/workspace/user_9/decks/index.html")
 
@@ -90,8 +92,10 @@ def test_resolve_key_to_path_workspace_scope(tmp_path: Path) -> None:
 async def test_list_prefixes_resolve_with_resolve_key_to_path(tmp_path: Path) -> None:
     data_root = str(tmp_path / "data")
     store = LocalObjectStore(data_root=data_root)
-    await store.put_bytes("tenants/t1/workspace/u5/decks/index.html", b"x")
-    await store.put_bytes("tenants/t1/documents/a/b.txt", b"y")
+    await store.put_bytes(
+        workspace_object_key(tenant_id=1, user_id=5, relative_key="decks/index.html"), b"x"
+    )
+    await store.put_bytes(document_object_key(tenant_id=1, relative_key="a/b.txt"), b"y")
 
     listed = await store.list_keys("tenants/t1", max_keys=20, delimiter="/")
     for raw_prefix in listed.prefixes:
@@ -107,8 +111,8 @@ async def test_list_prefixes_resolve_with_resolve_key_to_path(tmp_path: Path) ->
 async def test_list_keys_directory_prefixes(tmp_path: Path) -> None:
     data_root = str(tmp_path / "data")
     store = LocalObjectStore(data_root=data_root)
-    workspace_key = "tenants/t1/workspace/u5/decks/index.html"
-    doc_key = "tenants/t1/documents/a/b.txt"
+    workspace_key = workspace_object_key(tenant_id=1, user_id=5, relative_key="decks/index.html")
+    doc_key = document_object_key(tenant_id=1, relative_key="a/b.txt")
 
     await store.put_bytes(workspace_key, b"<html>")
     await store.put_bytes(doc_key, b"doc")

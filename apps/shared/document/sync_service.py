@@ -22,6 +22,7 @@ from apps.shared.core.base_service import TenantAwareService
 from apps.shared.document.collection_service import DocumentCollectionService
 from apps.shared.document.intake import DocumentIntake, IntakeRequest
 from apps.shared.document.manifest import document_original_relative_key, normalize_document_filename
+from apps.shared.document.object_keys import resolve_document_object_key
 from apps.shared.document.parse_pipeline import DocumentParsePipeline
 from apps.shared.document.repository import DBDocumentRepository
 from apps.shared.document.source_provider_repository import DocumentSourceProviderRepository
@@ -54,7 +55,7 @@ from apps.shared.infra.external_files.port import ExternalFileEntry
 from apps.shared.infra.logging import get_logger
 from apps.shared.infra.oauth import generate_pkce
 from apps.shared.infra.storage import FileStorage
-from apps.shared.infra.storage.paths import normalize_storage_key, resolve_storage_ref
+from apps.shared.infra.storage.paths import normalize_storage_key
 
 logger = get_logger(__name__)
 
@@ -799,7 +800,7 @@ class DocumentSyncService(TenantAwareService):
             io.BytesIO(content),
         )
         file_url = normalize_storage_key(self.tenant_id, storage_key)
-        file_size = await self.file_storage.get_size(resolve_storage_ref(self.tenant_id, file_url))
+        file_size = await self.file_storage.get_size(resolve_document_object_key(self.tenant_id, file_url))
 
         await self._document_repo.update_document_file(
             document_id,
@@ -812,7 +813,7 @@ class DocumentSyncService(TenantAwareService):
 
         if old_file_url != file_url:
             try:
-                await self.file_storage.delete(resolve_storage_ref(self.tenant_id, old_file_url))
+                await self.file_storage.delete(resolve_document_object_key(self.tenant_id, old_file_url))
             except Exception as exc:
                 logger.warning(
                     "document_sync_old_file_delete_failed tenant_id=%s document_id=%s error=%s",

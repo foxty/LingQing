@@ -28,6 +28,7 @@ from apps.shared.document.manifest import (
     read_blocks_json,
     summarize_blocks,
 )
+from apps.shared.document.object_keys import resolve_document_object_key
 from apps.shared.document.parse_pipeline import DocumentParsePipeline
 from apps.shared.document.permissions import build_document_access_scope, require_collection_access
 from apps.shared.document.repository import DBDocumentRepository
@@ -41,7 +42,6 @@ from apps.shared.document.sync_repository import DocumentSyncRepository
 from apps.shared.document.types import DocumentImageFile
 from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage import FileStorage
-from apps.shared.infra.storage.paths import resolve_storage_ref
 from apps.shared.search.repository import ResourceIndexRepository
 from apps.shared.search.sync_service import ResourceIndexService
 
@@ -425,10 +425,10 @@ class DocumentService(TenantAwareService):
         if relative_key is None or media_type is None:
             raise ResourceNotFoundError(f"Image not found for document {document_id}: {filename}")
 
-        resolved = resolve_storage_ref(self.tenant_id, relative_key)
-        if not await self.file_storage.exists(resolved):
+        object_key = resolve_document_object_key(self.tenant_id, relative_key)
+        if not await self.file_storage.exists(object_key):
             raise ResourceNotFoundError(f"Image not found for document {document_id}: {filename}")
-        return DocumentImageFile(await self.file_storage.read(resolved), media_type)
+        return DocumentImageFile(await self.file_storage.read(object_key), media_type)
 
     async def delete_documents(
         self,
@@ -473,7 +473,7 @@ class DocumentService(TenantAwareService):
 
                 storage_uri = get_storage_uri(resource_index.raw_content)
 
-            await self.file_storage.delete(resolve_storage_ref(self.tenant_id, document.file_url))
+            await self.file_storage.delete(resolve_document_object_key(self.tenant_id, document.file_url))
             logger.info("File deleted from storage: %s", document.file_url)
 
             from apps.shared.document.manifest import delete_parsed_artifacts

@@ -13,9 +13,7 @@ from apps.shared.common.data_paths import (
     get_tenant_root_dir,
     get_tenant_workspace_scope_dir,
 )
-from apps.shared.infra.fs_text import resolve_path_under_root
-from apps.shared.infra.logging import get_logger
-from apps.shared.infra.storage.object_key_layout import (
+from apps.shared.common.object_key_layout import (
     DISK_TENANT_DIR_PREFIX,
     DISK_USER_DIR_PREFIX,
     MIN_KEY_SEGMENTS,
@@ -26,6 +24,8 @@ from apps.shared.infra.storage.object_key_layout import (
     tenant_key_segment,
     user_key_segment,
 )
+from apps.shared.infra.fs_text import resolve_path_under_root
+from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage.object_store import ListResult, ObjectMeta, ObjectStore
 
 logger = get_logger(__name__)

@@ -59,7 +59,7 @@ async def test_mineru_submit_and_poll(monkeypatch):
         tenant_id=1,
         collection_id=1,
         filename="paper.pdf",
-        file_url="/tmp/paper.pdf",
+        file_url="2/original/paper.pdf",
         file_size=10,
         file_hash="hash",
         status="processing",

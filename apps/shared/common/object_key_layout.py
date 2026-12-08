@@ -6,10 +6,13 @@ tenant data directories (``skills``, ``skill-packages``, etc.) live under
 
 **Logical keys vs on-disk paths (do not merge without a migration).**
 
-- **Logical object keys** (API, DB storage refs, S3 keys): ``tenants/t{tenant_id}/...`` and
-  ``.../workspace/u{user_id}/...`` — see ``apps/shared/document/object_keys.py`` and
-  ``apps/shared/chart/object_keys.py``. These strings are persisted (e.g. document storage
-  refs); renaming to ``tenant_{id}`` / ``user_{id}`` in the key would invalidate stored keys.
+- **Logical object keys** (``FileStorage`` I/O on ObjectStore, S3 keys): ``tenants/t{tenant_id}/...``
+  and ``.../workspace/u{user_id}/...`` — see ``document/object_keys.py`` and
+  ``chart/object_keys.py``, ``media/object_keys.py``, and ``user_workspace/object_keys.py``.
+  Document **DB** fields store
+  tenant-relative segments under the documents scope; map with ``resolve_document_object_key``
+  before storage I/O. Renaming key
+  tokens to ``tenant_{id}`` / ``user_{id}`` would break stored S3 keys and requires migration.
 - **Filesystem layout** under ``DATA_ROOT``: ``tenants/tenant_{tenant_id}/...`` and
   ``workspace/user_{user_id}/...`` — see ``apps/shared/common/data_paths.py``.
 
@@ -20,7 +23,12 @@ and a data migration, not a constant rename.
 
 from __future__ import annotations
 
+from apps.shared.common.object_keys import normalize_object_key_relative
+
 TENANTS_SEGMENT = "tenants"
+SCOPE_DOCUMENTS = "documents"
+SCOPE_MEDIA = "media"
+SCOPE_WORKSPACE = "workspace"
 # Logical key tokens (persisted in DB / S3), not disk directory names.
 TENANT_TOKEN_PREFIX = "t"
 USER_TOKEN_PREFIX = "u"
@@ -28,7 +36,7 @@ USER_TOKEN_PREFIX = "u"
 DISK_TENANT_DIR_PREFIX = "tenant_"
 DISK_USER_DIR_PREFIX = "user_"
 
-OBJECT_STORE_SCOPES = frozenset({"documents", "media", "workspace"})
+OBJECT_STORE_SCOPES = frozenset({SCOPE_DOCUMENTS, SCOPE_MEDIA, SCOPE_WORKSPACE})
 
 # ``tenants/t{tenant_id}/{scope}``
 MIN_KEY_SEGMENTS = 3
@@ -55,6 +63,28 @@ def tenant_key_segment(tenant_id: int) -> str:
 
 def user_key_segment(user_id: int) -> str:
     return f"{USER_TOKEN_PREFIX}{user_id}"
+
+
+def tenant_scope_object_key(*, tenant_id: int, scope: str, relative_key: str) -> str:
+    """Build ``tenants/t{tenant_id}/{scope}/{relative_key}`` for documents or media scope."""
+    if tenant_id < 1:
+        raise ValueError("tenant_id must be positive")
+    if scope not in OBJECT_STORE_SCOPES:
+        raise ValueError(f"unknown object store scope: {scope!r}")
+    if scope == SCOPE_WORKSPACE:
+        raise ValueError("use workspace_object_key for workspace scope")
+    rel = normalize_object_key_relative((relative_key or "").replace("\\", "/"))
+    return f"{TENANTS_SEGMENT}/{tenant_key_segment(tenant_id)}/{scope}/{rel}"
+
+
+def workspace_object_key(*, tenant_id: int, user_id: int, relative_key: str) -> str:
+    """Build ``tenants/t{tenant_id}/workspace/u{user_id}/{relative_key}``."""
+    if tenant_id < 1:
+        raise ValueError("tenant_id must be positive")
+    if user_id < 1:
+        raise ValueError("user_id must be positive")
+    rel = normalize_object_key_relative((relative_key or "").replace("\\", "/"))
+    return workspace_key_for_user(tenant_id, user_id, suffix=rel)
 
 
 def workspace_key_for_user(tenant_id: int, user_id: int, *, suffix: str = "") -> str:
