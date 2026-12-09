@@ -5,7 +5,6 @@ I/O only: callers supply path normalization, suffix allowlists, and size caps.
 
 from __future__ import annotations
 
-import fnmatch
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -16,12 +15,10 @@ from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.fs_text import (
     DEFAULT_GREP_MAX_FILE_BYTES,
     DEFAULT_GREP_MAX_MATCHES,
-    grep_files_under_root,
-    list_relative_files,
-    list_scoped_relative_files,
     resolve_path_under_root,
-    write_utf8_file_atomic,
 )
+from apps.shared.infra.storage.local_object_store import ObjectNotFoundError
+from apps.shared.user_workspace.blob_store import UserWorkspaceBlobStore
 
 # In-process write serialization per (tenant_id, user_id), not per file. User workspace is
 # agent-facing: one turn at a time per thread is the common case, so concurrent writes to the
@@ -84,6 +81,10 @@ def _resolve_relative(root: Path, relative_path: str) -> Path:
     return resolve_path_under_root(root, relative_path, root_label="user workspace")
 
 
+def _workspace_blob_store(data_root: str, tenant_id: int, user_id: int) -> UserWorkspaceBlobStore:
+    return UserWorkspaceBlobStore.for_user(tenant_id=tenant_id, user_id=user_id, data_root=data_root)
+
+
 def list_workspace_directory_children(
     data_root: str,
     tenant_id: int,
@@ -95,42 +96,20 @@ def list_workspace_directory_children(
     hide_dotfiles: bool = True,
 ) -> dict[str, Any]:
     """List immediate child folders and files (OS-style one level). ``path_prefix`` is normalized."""
-    root = workspace_root(data_root, tenant_id, user_id, create=True)
-    target = _resolve_relative(root, path_prefix) if path_prefix else root
-    if not target.is_dir():
-        raise ValidationError("Directory not found.", details={"path": path_prefix or "/"})
+    prefix = (path_prefix or "").strip("/")
+    if prefix:
+        root = workspace_root(data_root, tenant_id, user_id, create=False)
+        target = _resolve_relative(root, prefix)
+        if target.exists() and not target.is_dir():
+            raise ValidationError("Directory not found.", details={"path": path_prefix or "/"})
 
-    glob_pattern = (name_glob or "").strip() or None
-    folders: list[str] = []
-    files: list[str] = []
-    truncated = False
-
-    try:
-        entries = sorted(target.iterdir(), key=lambda p: p.name.lower())
-    except OSError as e:
-        raise ValidationError("Directory not readable.", details={"path": path_prefix}) from e
-
-    for entry in entries:
-        name = entry.name
-        if hide_dotfiles and name.startswith("."):
-            continue
-        if entry.is_dir():
-            folders.append(name)
-        elif entry.is_file():
-            if glob_pattern is not None and not fnmatch.fnmatch(name, glob_pattern):
-                continue
-            files.append(name)
-        if len(folders) + len(files) >= max_entries:
-            truncated = True
-            break
-
-    return {
-        "folders": folders,
-        "files": files,
-        "path_prefix": path_prefix,
-        "name_glob": glob_pattern,
-        "truncated": truncated,
-    }
+    result = _workspace_blob_store(data_root, tenant_id, user_id).list_directory_children(
+        path_prefix=prefix,
+        name_glob=name_glob,
+        max_entries=max_entries,
+        hide_dotfiles=hide_dotfiles,
+    )
+    return result
 
 
 def list_workspace_files(
@@ -143,15 +122,14 @@ def list_workspace_files(
     max_files: int,
 ) -> dict[str, Any]:
     """List workspace paths. ``path_prefix`` must already be normalized by the application layer."""
+    prefix = (path_prefix or "").strip("/")
     root = workspace_root(data_root, tenant_id, user_id, create=True)
-    if path_prefix:
-        _resolve_relative(root, path_prefix)
-    return list_scoped_relative_files(
-        root,
-        path_prefix=path_prefix,
+    if prefix:
+        _resolve_relative(root, prefix)
+    return _workspace_blob_store(data_root, tenant_id, user_id).list_relative_files(
+        path_prefix=prefix,
         name_glob=name_glob,
         max_files=max_files,
-        root_label="user workspace",
     )
 
 
@@ -166,17 +144,13 @@ def grep_workspace_files(
     max_matches: int = DEFAULT_GREP_MAX_MATCHES,
     max_file_bytes: int = DEFAULT_GREP_MAX_FILE_BYTES,
 ) -> dict:
-    root = workspace_root(data_root, tenant_id, user_id, create=True)
-    files = list_relative_files(root)
-    return grep_files_under_root(
-        root,
-        files,
+    workspace_root(data_root, tenant_id, user_id, create=True)
+    return _workspace_blob_store(data_root, tenant_id, user_id).grep_files(
         pattern,
-        resolve_relative=_resolve_relative,
+        allowed_suffixes=allowed_suffixes,
         case_insensitive=case_insensitive,
         max_matches=max_matches,
         max_file_bytes=max_file_bytes,
-        allowed_suffixes=allowed_suffixes,
     )
 
 
@@ -197,17 +171,19 @@ def read_workspace_file_bytes(
         allowed_suffixes=allowed_suffixes,
         purpose="HTTP serve",
     )
-    try:
-        st = file_path.stat()
-    except OSError as e:
-        raise ValidationError("File not found or unreadable.", details={"path": relative_path}) from e
-    if st.st_size > max_bytes:
+    store = _workspace_blob_store(data_root, tenant_id, user_id)
+    meta = store.head(relative_path)
+    if not meta.exists:
+        raise ValidationError("File not found or unreadable.", details={"path": relative_path})
+    if meta.size > max_bytes:
         raise ValidationError(
             f"File exceeds max size ({max_bytes} bytes).",
-            details={"path": relative_path, "size": st.st_size},
+            details={"path": relative_path, "size": meta.size},
         )
     try:
-        return file_path.read_bytes()
+        return store.read_bytes(relative_path)
+    except ObjectNotFoundError as e:
+        raise ValidationError("File not found or unreadable.", details={"path": relative_path}) from e
     except OSError as e:
         raise ValidationError("Failed to read file.", details={"path": relative_path}) from e
 
@@ -221,26 +197,17 @@ def read_workspace_file(
     max_bytes: int,
     allowed_suffixes: frozenset[str],
 ) -> str:
-    root = workspace_root(data_root, tenant_id, user_id, create=False)
-    file_path = _resolve_relative(root, relative_path)
-    _validate_suffix(
-        file_path,
-        relative_path=relative_path,
+    payload = read_workspace_file_bytes(
+        data_root,
+        tenant_id,
+        user_id,
+        relative_path,
+        max_bytes=max_bytes,
         allowed_suffixes=allowed_suffixes,
-        purpose="read",
     )
     try:
-        st = file_path.stat()
-    except OSError as e:
-        raise ValidationError("File not found or unreadable.", details={"path": relative_path}) from e
-    if st.st_size > max_bytes:
-        raise ValidationError(
-            f"File exceeds max size ({max_bytes} bytes).",
-            details={"path": relative_path, "size": st.st_size},
-        )
-    try:
-        return file_path.read_text(encoding="utf-8")
-    except OSError as e:
+        return payload.decode("utf-8")
+    except UnicodeDecodeError as e:
         raise ValidationError("Failed to read file.", details={"path": relative_path}) from e
 
 
@@ -268,7 +235,8 @@ def _write_workspace_file_unlocked(
         allowed_suffixes=allowed_suffixes,
         purpose="write",
     )
-    write_utf8_file_atomic(file_path, content)
+    encoded = content.encode("utf-8")
+    _workspace_blob_store(data_root, tenant_id, user_id).write_bytes(relative_path, encoded)
 
 
 def write_workspace_file(

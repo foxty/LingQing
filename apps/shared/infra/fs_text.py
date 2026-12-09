@@ -143,3 +143,48 @@ def grep_files_under_root(
             break
 
     return {"pattern": raw, "matches": matches, "truncated": truncated}
+
+
+def grep_utf8_text_in_relative_files(
+    relative_paths: Sequence[str],
+    pattern: str,
+    *,
+    read_text: Callable[[str], str | None],
+    allowed_suffixes: frozenset[str] | None = None,
+    case_insensitive: bool = False,
+    max_matches: int = DEFAULT_GREP_MAX_MATCHES,
+    max_line_chars: int = MAX_GREP_LINE_CHARS,
+) -> dict[str, Any]:
+    """Like ``grep_files_under_root`` but content is loaded via ``read_text(rel)`` (e.g. ObjectStore)."""
+    raw = (pattern or "").strip()
+    if not raw:
+        raise ValueError("pattern must not be empty")
+
+    capped = min(max(1, int(max_matches)), MAX_GREP_MAX_MATCHES)
+    try:
+        rx = re.compile(raw, flags=re.IGNORECASE if case_insensitive else 0)
+    except re.error as e:
+        raise ValueError(f"Invalid regex: {e}") from e
+
+    matches: list[dict[str, Any]] = []
+    truncated = False
+
+    for rel in sorted(relative_paths):
+        if truncated:
+            break
+        if allowed_suffixes is not None and Path(rel).suffix.lower() not in allowed_suffixes:
+            continue
+        text = read_text(rel)
+        if text is None:
+            continue
+        for line_no, line in enumerate(text.splitlines(), start=1):
+            if rx.search(line):
+                line_out = line if len(line) <= max_line_chars else line[:max_line_chars] + "…"
+                matches.append({"path": rel, "line": line_no, "text": line_out})
+                if len(matches) >= capped:
+                    truncated = True
+                    break
+        if truncated:
+            break
+
+    return {"pattern": raw, "matches": matches, "truncated": truncated}
