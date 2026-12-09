@@ -55,10 +55,7 @@ class BashSandboxContext(BaseModel):
     )
     extra_env_vars: dict[str, str] | None = Field(
         default=None,
-        description=(
-            "Optional non-secret environment variables injected into the sandbox container. "
-            "Skill secrets are resolved automatically from skill paths; never pass secrets here."
-        ),
+        description="Optional plaintext env vars for the container (not for secrets).",
     )
 
 
@@ -318,51 +315,28 @@ async def run_bash_script(
     with_context: BashSandboxContext | None = None,
     config: RunnableConfig = None,
 ) -> ToolResult:
-    """Run a bash command in an ephemeral, isolated Docker sandbox (`docker run --rm`).
+    """Run one bash command in an ephemeral Docker sandbox (new container per call).
 
-    Runtime environment (default runner image, `python:3.11-slim`):
-    - Pre-installed CLI: `bash`, coreutils, `python3` (3.11), `git`, `node`, `npm`.
-    - Pre-installed Python packages: stdlib, `httpx`, `pydantic` (plus auto-injected `PYTHONPATH`
-      for loaded skill `requirements.txt` dependencies).
-    - Do not assume `curl`, `jq`, `rg`, or heavy data-science libraries (`pandas`, `numpy`, etc.)
-      are installed; prefer `python3` or `node` for JSON, HTTP, and text processing.
+    Runner (`python:3.11-slim`): `bash`, coreutils, `python3`, `git`, `node`, `npm`; Python
+    includes `httpx` and `pydantic`. Optional extra Python deps may appear under `/skill-packages*`
+    when a mounted skill directory has `requirements.txt`. Do not assume `curl`, `jq`, `rg`, or
+    `pandas`/`numpy` are installed.
 
-    Filesystem, lifecycle & limits:
-    - Each call starts a fresh container with a read-only root filesystem; only `/workspace`
-      persists across calls. `/tmp` is a 64MB `tmpfs` mounted `noexec` (usable for temporary data
-      files, not for executing scripts or binaries).
-    - Network egress routes through an allowlist proxy (PyPI, npm, GitHub, Google, and
-      tenant-configured domains). Arbitrary external business APIs and enterprise databases are
-      not reachable from shell; plan those integrations outside this tool.
-    - Default timeout is 30s (capped by server `AGENT_SANDBOX_MAX_TIMEOUT_SECONDS`, typically 60s);
-      stdout/stderr truncate at 256KB; max command length is 24,000 chars. For multi-line scripts,
-      place files under `/workspace/scripts/` or `/workspace/threads/<thread_id>/` on the persistent
-      workspace mount, then execute them with a short command.
+    Limits: read-only root FS; only `/workspace` persists. `/tmp` is 64MB `tmpfs` with `noexec`.
+    HTTP(S) egress uses an allowlist proxy (registries, GitHub, Google, tenant-listed hosts).
+    Default timeout 30s (server max often 60s). Stdout/stderr truncate at 256KB; command max 24,000
+    chars. Store long scripts under `/workspace/...` and invoke with a short command.
 
-    Working directory (critical):
-    - ``working_dir`` is the container **mount root** for the shell process, not “where I want to run”.
-    - Allowed values: ``/workspace`` (default) or ``/app_root`` (only when ``with_context.app_context`` is set).
-    - To run under any other path (skills, ``/workspace/threads/...``), keep ``working_dir='/workspace'`` and put
-      the directory in the command: ``cd /skills-tenant/<skill> && ./scripts/foo.sh``.
-    - Invalid ``working_dir`` values return ``SANDBOX_INVALID_WORKDIR`` with a retry hint (do not rely on silent fixes).
+    Mounts (use `cd` from `working_dir` when not the mount root):
+    - `/workspace` — default cwd; includes `skills/`, `scripts/`, `threads/<id>/`, …
+    - `/skills/<name>/`, `/skills-tenant/<name>/` — read-only skill trees when present
+    - `/app_root` — live app `env/dev` only when `with_context.app_context` is set
 
-    Skill script directories (when mounted for the tenant/user) use these roots:
-    - Builtin: `/skills/<skill_name>/`
-    - Tenant: `/skills-tenant/<skill_name>/`
-    - Personal: `/workspace/skills/<skill_name>/`
+    working_dir is the mount root (not the script path): `/workspace` (default) or `/app_root`
+    only with app_context. Other paths: `cd <path> && <command>`. Invalid → SANDBOX_INVALID_WORKDIR.
 
-    To run a skill script, cd into the skill directory first so relative paths work, e.g.
-    `cd /skills/<skill_name> && python scripts/<script.py> [args]`. Use only paths that match
-    the loaded-skill directories shown in agent context.
-
-    Use this tool for scripts, deterministic computation, data transforms, packages, git,
-    and other shell workflows.
-
-    To run shell commands **inside** a live app workspace, pass
-    ``with_context`` with ``app_context: {app_id, environment: "dev"}`` (only ``dev`` is allowed for
-    agent mounts) — the tool validates the app, mounts it at ``/app_root``, sets ``working_dir`` to
-    ``/app_root``, and blocks dangerous commands. You do not need to pass ``working_dir='/app_root'``
-    manually when ``app_context`` is present.
+    with_context.app_context `{app_id, environment: "dev"}` mounts `/app_root`, sets cwd there,
+    and applies command safety checks; do not pass working_dir='/app_root' manually.
     """
     try:
         # Extract runtime context
