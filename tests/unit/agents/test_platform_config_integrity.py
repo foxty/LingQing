@@ -19,6 +19,7 @@ def test_production_agents_yaml_platform_tool_specs():
     validate_platform_tool_specs(merged, TOOL_REGISTRY, strict_full_catalog=True)
     baseline = platform.get("system_prompt_baseline", "").strip()
     assert baseline
+    assert "## Tool Selection & Scripting" in baseline
     assert "## Workspace" in baseline
     assert "## Skills" in baseline
 

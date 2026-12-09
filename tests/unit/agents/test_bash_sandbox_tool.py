@@ -96,9 +96,9 @@ async def test_run_bash_script_non_zero_exit_returns_error(monkeypatch, runnable
 
     assert result.status == ToolResultStatus.ERROR
     assert result.error.code == "SANDBOX_COMMAND_FAILED"
-    assert "Output (first 5 lines):" in result.error.message
+    assert "Output snippet:" in result.error.message
     assert "failed" in result.error.message
-    assert "Full stdout/stderr available in exception metadata" in result.error.message
+    assert "Full stdout/stderr is included in the execution result." in result.error.message
 
 
 @pytest.mark.asyncio
@@ -130,7 +130,7 @@ async def test_run_bash_script_non_zero_exit_no_output(monkeypatch, runnable_con
     assert result.error.code == "SANDBOX_COMMAND_FAILED"
     assert "Command exited with non-zero code: 1" in result.error.message
     assert "No output captured (stdout and stderr are empty)" in result.error.message
-    assert "Full stdout/stderr available in exception metadata" in result.error.message
+    assert "Full stdout/stderr is included in the execution result." in result.error.message
 
 
 @pytest.mark.asyncio
@@ -349,9 +349,7 @@ def test_resolve_skill_env_vars_no_config():
     """No config.json -> empty dict."""
     from apps.tenant_app_service.agents.tools.bash_sandbox import _resolve_skill_env_vars
 
-    result = _resolve_skill_env_vars(
-        "cd /skills-tenant/my-skill && python3 run.py", tenant_id=1, user_id=1
-    )
+    result = _resolve_skill_env_vars("cd /skills-tenant/my-skill && python3 run.py", tenant_id=1, user_id=1)
     assert result == {}
 
 
@@ -375,9 +373,7 @@ def test_resolve_tenant_skill_env_vars(monkeypatch):
         lambda: mock_svc,
     )
 
-    result = _resolve_skill_env_vars(
-        "cd /skills-tenant/my-skill && python3 run.py", tenant_id=42, user_id=7
-    )
+    result = _resolve_skill_env_vars("cd /skills-tenant/my-skill && python3 run.py", tenant_id=42, user_id=7)
     assert result == {"API_KEY": "sk-test-key"}
     mock_svc.get_decrypted_env_vars.assert_called_once_with(42, 7, "tenant", "my-skill")
 
@@ -395,9 +391,7 @@ def test_resolve_personal_skill_env_vars(monkeypatch):
         lambda: mock_svc,
     )
 
-    result = _resolve_skill_env_vars(
-        "cd /workspace/skills/my-skill && python3 run.py", tenant_id=42, user_id=7
-    )
+    result = _resolve_skill_env_vars("cd /workspace/skills/my-skill && python3 run.py", tenant_id=42, user_id=7)
     assert result == {"TOKEN": "personal-token"}
     mock_svc.get_decrypted_env_vars.assert_called_once_with(42, 7, "personal", "my-skill")
 
@@ -409,6 +403,7 @@ def test_resolve_multiple_skills_env_vars(monkeypatch):
     from apps.tenant_app_service.agents.tools.bash_sandbox import _resolve_skill_env_vars
 
     mock_svc = MagicMock()
+
     # Return different env vars based on which skill is queried
     def mock_get_envs(tenant_id, user_id, scope, name):
         if name == "skill-a":
@@ -447,8 +442,8 @@ def test_app_context_rejects_invalid_environment_values(environment: str) -> Non
 @pytest.mark.asyncio
 async def test_validate_app_context_rejects_non_dev_environment(monkeypatch, runnable_config):
     from apps.shared.infra.sandbox.client import SandboxValidationError
-    from apps.tenant_app_service.agents.tools import bash_sandbox as bash_module
     from apps.tenant_app_service.agents.context import extract_runtime_context
+    from apps.tenant_app_service.agents.tools import bash_sandbox as bash_module
 
     runtime = extract_runtime_context(runnable_config)
 
@@ -566,3 +561,34 @@ async def test_run_bash_script_dev_mount_subpath_points_at_env_dev(monkeypatch, 
     assert subpath.endswith("/env/dev")
     assert not subpath.endswith("/env")
     assert "/env/prod" not in subpath
+
+
+def test_run_bash_script_tool_doc_and_schema_expose_runtime_constraints():
+    description = run_bash_script.description or ""
+    assert "python:3.11-slim" in description
+    assert "httpx" in description
+    assert "read-only" in description
+    assert "noexec" in description
+    assert "allowlist proxy" in description
+    assert "SANDBOX_INVALID_WORKDIR" in description
+    assert description.count("working_dir") <= 3
+
+    forbidden = (
+        "load_skill",
+        "unload_skill",
+        "read_skill_file",
+        "call_external_api",
+        "search_apis",
+        "list_user_workspace",
+        "grep_user_workspace",
+        "read_user_workspace",
+        "agent context",
+        "Loaded Skills",
+        "outside this tool",
+    )
+    lower = description.lower()
+    for token in forbidden:
+        assert token.lower() not in lower, token
+
+    schema_json = json.dumps(run_bash_script.args_schema.model_json_schema(), ensure_ascii=False)
+    assert "方案A" not in schema_json
