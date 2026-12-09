@@ -36,7 +36,11 @@ def _normalize_list_prefix(path_prefix: str) -> str:
 
 
 class UserWorkspaceService:
-    """Tenant/user-scoped workspace on the host data root (same tree as bash sandbox `/workspace`)."""
+    """Tenant/user-scoped workspace (same tree as bash sandbox ``/workspace``).
+
+    Bytes, list, and grep use ``UserWorkspaceBlobStore`` → ``ObjectStore`` and ``workspace_object_key``.
+    Path validation and empty local directories still use the on-disk tree under ``data_root``.
+    """
 
     def __init__(self, *, tenant_id: int, user_id: int, data_root: str) -> None:
         self.tenant_id = tenant_id

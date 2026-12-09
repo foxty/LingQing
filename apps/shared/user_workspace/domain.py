@@ -77,6 +77,9 @@ ALLOWED_WORKSPACE_PREVIEW_SUFFIXES: frozenset[str] = frozenset(
     }
 )
 
+# Internal cap when scanning object keys for workspace search/grep (before glob filter / result cap).
+WORKSPACE_ENUM_SCAN_MAX_KEYS = 50_000
+
 DEFAULT_READ_MAX_BYTES = 512_000
 DEFAULT_WRITE_MAX_BYTES = 512_000
 DEFAULT_SERVE_MAX_BYTES = 5_242_880  # 5 MiB

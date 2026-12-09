@@ -212,6 +212,11 @@ class LocalObjectStore(ObjectStore):
 
         return ListResult(keys=keys, prefixes=[], truncated=truncated)
 
+    def list_all_keys_sync(self, prefix: str, *, max_total: int) -> tuple[list[str], bool]:
+        """List up to ``max_total`` object keys under ``prefix`` (recursive, no delimiter)."""
+        result = self._list_keys_sync(prefix, max_keys=max(1, int(max_total)), delimiter=None)
+        return result.keys, result.truncated
+
     def _fs_path_to_logical_key(self, path: Path) -> str | None:
         """Map a path under ``data_root`` back to a logical key for ``list_keys``.
 
