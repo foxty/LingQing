@@ -571,7 +571,8 @@ def test_run_bash_script_tool_doc_and_schema_expose_runtime_constraints():
     assert "read-only" in description
     assert "noexec" in description
     assert "allowlist proxy" in description
-    assert "load_skill" in description
+    assert "call_external_api" not in description
+    assert "load_skill" not in description
 
     schema_json = json.dumps(run_bash_script.args_schema.model_json_schema(), ensure_ascii=False)
     assert "方案A" not in schema_json

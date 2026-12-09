@@ -332,12 +332,12 @@ async def run_bash_script(
       persists across calls. `/tmp` is a 64MB `tmpfs` mounted `noexec` (usable for temporary data
       files, not for executing scripts or binaries).
     - Network egress routes through an allowlist proxy (PyPI, npm, GitHub, Google, and
-      tenant-configured domains); use `search_apis` / `call_external_api` for external business
-      APIs and dedicated tools for enterprise databases.
+      tenant-configured domains). Arbitrary external business APIs and enterprise databases are
+      not reachable from shell; plan those integrations outside this tool.
     - Default timeout is 30s (capped by server `AGENT_SANDBOX_MAX_TIMEOUT_SECONDS`, typically 60s);
       stdout/stderr truncate at 256KB; max command length is 24,000 chars. For multi-line scripts,
-      write the file under `/workspace/scripts/` or `/workspace/threads/<thread_id>/` using
-      workspace file tools first, then execute it.
+      place files under `/workspace/scripts/` or `/workspace/threads/<thread_id>/` on the persistent
+      workspace mount, then execute them with a short command.
 
     Working directory (critical):
     - ``working_dir`` is the container **mount root** for the shell process, not “where I want to run”.
@@ -346,24 +346,19 @@ async def run_bash_script(
       the directory in the command: ``cd /skills-tenant/<skill> && ./scripts/foo.sh``.
     - Invalid ``working_dir`` values return ``SANDBOX_INVALID_WORKDIR`` with a retry hint (do not rely on silent fixes).
 
-    Skill scripts are available at scope-specific paths inside the sandbox:
-    - Builtin skills: `/skills/<skill_name>/`
-    - Tenant skills: `/skills-tenant/<skill_name>/`
-    - Personal skills: `/workspace/skills/<skill_name>/`
+    Skill script directories (when mounted for the tenant/user) use these roots:
+    - Builtin: `/skills/<skill_name>/`
+    - Tenant: `/skills-tenant/<skill_name>/`
+    - Personal: `/workspace/skills/<skill_name>/`
 
-    To run a skill script, cd into the skill directory first so relative paths work:
-    `cd /skills/<skill_name> && python scripts/<script.py> [args]`
-    (Use the exact path returned by `load_skill` for tenant/personal skills.)
+    To run a skill script, cd into the skill directory first so relative paths work, e.g.
+    `cd /skills/<skill_name> && python scripts/<script.py> [args]`. Use only paths that match
+    the loaded-skill directories shown in agent context.
 
-    DO NOT run any skill script without calling `load_skill(skill_name=...)` first.
-    Running skill scripts without loading the skill bypasses the skill lifecycle and is not allowed.
+    Use this tool for scripts, deterministic computation, data transforms, packages, git,
+    and other shell workflows.
 
-    Prefer registered file/list/grep/read/write tools over shell for structured file work when the
-    agent has them enabled; use this tool for scripts, deterministic computation, data transforms,
-    packages, git, and other shell workflows.
-
-    Live app file tools (read/write/grep on an app repo) use the HTTP API with ``app_id``; they do not
-    mount the sandbox. To run shell commands **inside** a live app workspace, pass
+    To run shell commands **inside** a live app workspace, pass
     ``with_context`` with ``app_context: {app_id, environment: "dev"}`` (only ``dev`` is allowed for
     agent mounts) — the tool validates the app, mounts it at ``/app_root``, sets ``working_dir`` to
     ``/app_root``, and blocks dangerous commands. You do not need to pass ``working_dir='/app_root'``
