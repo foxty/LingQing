@@ -5,7 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 from apps.shared.infra.logging import get_logger
-from apps.tenant_app_service.agent_ingress.slack.domain import _join_origin, _rewrite_localhost_origin, _slack_link
+from apps.tenant_app_service.agent_ingress.slack.slack_markdown_urls import (
+    _join_origin,
+    _rewrite_localhost_origin,
+    _slack_link,
+)
 
 logger = get_logger(__name__)
 
