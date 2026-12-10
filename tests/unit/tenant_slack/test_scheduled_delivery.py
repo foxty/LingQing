@@ -262,7 +262,7 @@ async def test_deliver_scheduled_resolves_run_id_for_host_actions(monkeypatch):
     )
 
     assert result is True
-    load_mock.assert_awaited_once_with(session_id="sess_9", run_id="run_42")
+    load_mock.assert_awaited_once_with(db_session, session_id="sess_9", run_id="run_42")
 
 
 def test_slack_scheduled_failure_message_matches_ingress_copy():

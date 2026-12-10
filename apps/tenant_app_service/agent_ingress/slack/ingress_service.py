@@ -463,6 +463,7 @@ class SlackIngressService:
             turn_started_at=turn.turn_started_at,
         )
         open_url_host_actions = await load_open_url_host_actions_for_turn(
+            self.db,
             session_id=session_id,
             run_id=turn.run_id,
         )

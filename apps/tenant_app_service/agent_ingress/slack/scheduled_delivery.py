@@ -99,6 +99,7 @@ async def deliver_scheduled_agent_run_to_slack(
             resolved_run_id = run.id
 
     open_url_host_actions = await load_open_url_host_actions_for_turn(
+        db_session,
         session_id=session_id,
         run_id=resolved_run_id,
     )

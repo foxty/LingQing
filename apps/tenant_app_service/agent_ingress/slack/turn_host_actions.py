@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.infra.db.session import app_db_session
 from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.tools.tool_host_actions import (
     OpenUrlHostAction,
@@ -49,12 +48,12 @@ async def _load_open_url_host_actions(
 
 
 async def load_open_url_host_actions_for_turn(
+    db: AsyncSession,
     *,
     session_id: str | None,
     run_id: str | None,
 ) -> list[OpenUrlHostAction]:
-    """Read committed tool messages for this turn (fresh DB session after chat complete)."""
+    """Read tool messages for this turn on the caller's session (read-only)."""
     if not session_id and not run_id:
         return []
-    async with app_db_session() as db:
-        return await _load_open_url_host_actions(db, session_id, run_id=run_id)
+    return await _load_open_url_host_actions(db, session_id, run_id=run_id)
