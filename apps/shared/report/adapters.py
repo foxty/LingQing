@@ -1,8 +1,13 @@
 """Adapters for report domain conversions."""
 
 from apps.shared.infra.db.models import Report
-from apps.shared.report.domain import ReportDomain, ReportFormat, is_workspace_report
-from apps.shared.report.schemas import ReportDTO, ReportResponse
+from apps.shared.report.domain import (
+    ReportDomain,
+    ReportFormat,
+    is_workspace_report,
+    report_storage_profile,
+)
+from apps.shared.report.schemas import ReportDTO, ReportListSummary, ReportResponse
 
 
 def db_report_to_domain(db_report: Report) -> ReportDomain:
@@ -39,6 +44,20 @@ def domain_report_to_dto(report: ReportDomain) -> ReportDTO:
         created_at=report.created_at,
         updated_at=report.updated_at,
         owner_username=report.owner_username,
+    )
+
+
+def report_dto_to_list_summary(dto: ReportDTO) -> ReportListSummary:
+    """Map a report DTO to a list-tool summary (storage from domain profile, not ad hoc keys)."""
+    fmt = dto.format if isinstance(dto.format, ReportFormat) else ReportFormat(dto.format)
+    return ReportListSummary(
+        report_id=dto.id,
+        title=dto.title,
+        format=fmt,
+        storage=report_storage_profile(dto.report_metadata),
+        report_url=f"/reports/{dto.id}",
+        owner_id=dto.owner_id,
+        updated_at=dto.updated_at.isoformat() if dto.updated_at else None,
     )
 
 

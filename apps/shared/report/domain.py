@@ -19,18 +19,26 @@ VALID_REPORT_FORMATS = {ReportFormat.MARKDOWN, ReportFormat.HTML}
 REPORT_STORAGE_INLINE = "inline"
 REPORT_STORAGE_WORKSPACE = "workspace"
 
+
+class ReportStorageProfile(StrEnum):
+    """How report body/assets are stored (metadata ``storage`` profile)."""
+
+    INLINE = REPORT_STORAGE_INLINE
+    WORKSPACE = REPORT_STORAGE_WORKSPACE
+
+
 REPORT_METADATA_STORAGE = "storage"
 REPORT_METADATA_ENTRY_PATH = "entry_path"
 REPORT_METADATA_BASE_PATH = "base_path"
 
 
-def report_storage_profile(report_metadata: dict | None) -> str:
-    """Return ``inline`` or ``workspace`` from report metadata."""
+def report_storage_profile(report_metadata: dict | None) -> ReportStorageProfile:
+    """Return storage profile from report metadata."""
     meta = report_metadata or {}
     storage = meta.get(REPORT_METADATA_STORAGE, REPORT_STORAGE_INLINE)
     if storage == REPORT_STORAGE_WORKSPACE:
-        return REPORT_STORAGE_WORKSPACE
-    return REPORT_STORAGE_INLINE
+        return ReportStorageProfile.WORKSPACE
+    return ReportStorageProfile.INLINE
 
 
 def is_workspace_report(report_metadata: dict | None) -> bool:

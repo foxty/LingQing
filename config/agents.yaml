@@ -106,10 +106,14 @@ platform:
       cacheable: true
     call_external_api:
       limit: 30
+    list_reports:
+      limit: 10
+      cacheable: true
     create_report:
       limit: 5
       cache_invalidates:
         - get_report
+        - list_reports
     get_report:
       limit: 5
       cacheable: true
@@ -117,6 +121,15 @@ platform:
       limit: 5
       cache_invalidates:
         - get_report
+        - list_reports
+    publish_workspace_report:
+      limit: 5
+      cache_invalidates:
+        - list_reports
+        - workspace_publish_status
+    workspace_publish_status:
+      limit: 10
+      cacheable: true
     list_scheduled_tasks:
       limit: 5
       cacheable: true
