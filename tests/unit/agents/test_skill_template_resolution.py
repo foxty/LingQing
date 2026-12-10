@@ -58,7 +58,7 @@ class TestSkillTemplateResolution:
         assert "data-analyst" in skills
         assert "dashboard-builder" in skills
         assert "task-scheduler" in skills
-        assert "report-writer" in skills
+        assert "report-library" in skills
 
     def test_skill_meta_comes_from_skill_descriptions(self, config_manager, mock_runtime):
         skills_meta = config_manager.get_resolved_skills_meta(mock_runtime)
@@ -94,3 +94,10 @@ class TestSkillTemplateResolution:
         tool_names = {tool.name for tool in tools}
         assert "schedule_task" in tool_names
         assert "list_scheduled_tasks" in tool_names
+
+    def test_loaded_report_library_skill_exposes_report_tools(self, config_manager, mock_runtime):
+        tools = config_manager.get_tools(["report-library"], mock_runtime)
+        tool_names = {tool.name for tool in tools}
+        assert "list_reports" in tool_names
+        assert "publish_workspace_report" in tool_names
+        assert "create_report" in tool_names

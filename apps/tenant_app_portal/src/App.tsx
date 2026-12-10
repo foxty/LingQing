@@ -292,6 +292,14 @@ function App() {
           }
         />
         <Route
+          path="/reports/:reportId/present"
+          element={
+            <ProtectedRoute withLayout={false}>
+              <ReportPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/reports/:reportId/*"
           element={
             <ProtectedRoute>

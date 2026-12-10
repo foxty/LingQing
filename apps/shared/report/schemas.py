@@ -6,7 +6,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 from apps.shared.artifact.schemas import Artifact
-from apps.shared.report.domain import ReportFormat
+from apps.shared.report.domain import ReportFormat, ReportStorageProfile
 
 
 class ReportDTO(BaseModel):
@@ -78,3 +78,15 @@ class WorkspacePublishStatusResponse(BaseModel):
     report_id: int | None = None
     report_url: str | None = None
     title: str | None = None
+
+
+class ReportListSummary(BaseModel):
+    """Compact report row for agent list tools (no content body)."""
+
+    report_id: int
+    title: str
+    format: ReportFormat
+    storage: ReportStorageProfile
+    report_url: str
+    owner_id: int
+    updated_at: str | None = None

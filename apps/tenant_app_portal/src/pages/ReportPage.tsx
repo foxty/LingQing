@@ -1,240 +1,32 @@
-import ReportHtmlContent from '@/components/ReportHtmlContent'
-import { MarkdownImage } from '@/components/markdown/MarkdownImage'
 import EmptyState from '@/components/EmptyState'
+import ReportContent from '@/components/reports/ReportContent'
+import ReportProvenanceFooter from '@/components/reports/ReportProvenanceFooter'
+import ReportViewActions from '@/components/reports/ReportViewActions'
 import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
 import { useNotification } from '@/hooks/useNotification'
 import { useReportDetail } from '@/hooks/useReports'
-import { normalizeReportMetadata } from '@/lib/reportsApi'
+import { useReportViewMode } from '@/hooks/useReportViewMode'
 import { ACL_SHARE_RESOURCE_TYPES } from '@/lib/aclSharesApi'
-import { useFormatUserDateTime } from '@/hooks/useUserDateTimeFormat'
-import { preprocessMarkdown } from '@/lib/utils'
+import { normalizeMarkdownUrls } from '@/lib/reportMarkdownUrls'
+import { isChromelessReportView } from '@/lib/reportViewMode'
+import { normalizeReportMetadata } from '@/lib/reportsApi'
+import { isWorkspaceReport } from '@/lib/reportWorkspaceUrl'
+import { cn } from '@/lib/utils'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import i18n from '@/i18n/config'
-import { Calendar, Copy, Share2 } from 'lucide-react'
-
-i18n.addResourceBundle(
-  'en',
-  'translation',
-  {
-    report: {
-      contentCopied: 'Content copied to clipboard',
-      copyFailed: 'Failed to copy content',
-      notFound: 'Report not found',
-      author: 'By {{name}}',
-      sourceSession: 'Source session',
-      share: 'Share',
-      copy: 'Copy',
-      loadFailed: 'Could not load this report',
-      loadFailedHint:
-        'It may have been deleted, or you do not have access. Return to the report list.',
-      backToReports: 'Back to reports',
-    },
-  },
-  true,
-  true
-)
-
-i18n.addResourceBundle(
-  'zh',
-  'translation',
-  {
-    report: {
-      contentCopied: '内容已复制到剪贴板',
-      copyFailed: '复制内容失败',
-      notFound: '未找到报告',
-      author: '作者：{{name}}',
-      sourceSession: '来源会话',
-      share: '分享',
-      copy: '复制',
-      loadFailed: '无法加载此报告',
-      loadFailedHint: '报告可能已删除，或你没有访问权限。请返回报告列表。',
-      backToReports: '返回报告列表',
-    },
-  },
-  true,
-  true
-)
-import MarkdownDocument from '@/components/markdown/MarkdownDocument'
-import { isValidElement, useMemo, useState, type ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { useParams } from 'react-router-dom'
-import DOMPurify from 'dompurify'
-import { isWorkspaceReport, reportWorkspaceEntryUrl } from '@/lib/reportWorkspaceUrl'
-
-function normalizeTitle(value: string): string {
-  return value.trim().replace(/\s+/g, ' ').toLowerCase()
-}
-
-function titlesMatch(a: string, b: string): boolean {
-  return normalizeTitle(a) === normalizeTitle(b)
-}
-
-function extractText(node: ReactNode): string {
-  if (node == null || typeof node === 'boolean') return ''
-  if (typeof node === 'string' || typeof node === 'number') return String(node)
-  if (Array.isArray(node)) return node.map(extractText).join('')
-  if (isValidElement(node)) return extractText(node.props.children)
-  return ''
-}
-
-function stripLeadingMarkdownTitle(content: string, pageTitle: string): string {
-  const lines = content.split('\n')
-  let index = 0
-  while (index < lines.length && lines[index].trim() === '') index += 1
-  if (index >= lines.length) return content
-
-  const match = lines[index].match(/^#\s+(.+)\s*$/)
-  if (!match || !titlesMatch(match[1], pageTitle)) return content
-
-  const rest = lines.slice(index + 1)
-  while (rest.length > 0 && rest[0].trim() === '') rest.shift()
-  return rest.join('\n')
-}
-
-function stripDuplicateTitleFromHtml(html: string, pageTitle: string): string {
-  if (typeof document === 'undefined') return html
-  const container = document.createElement('div')
-  container.innerHTML = html
-  const heading = container.querySelector('h1')
-  if (heading && titlesMatch(heading.textContent ?? '', pageTitle)) {
-    heading.remove()
-  }
-  return container.innerHTML
-}
-
-function createMarkdownComponents(pageTitle: string) {
-  let skippedDuplicateTitle = false
-  return {
-    h1: ({ children, ...props }: { children?: ReactNode }) => {
-      const text = extractText(children)
-      if (!skippedDuplicateTitle && titlesMatch(text, pageTitle)) {
-        skippedDuplicateTitle = true
-        return null
-      }
-      return <h1 {...props}>{children}</h1>
-    },
-    img: ({ src, alt }: { src?: string; alt?: string }) => <MarkdownImage src={src} alt={alt} />,
-  }
-}
-
-function renderWorkspaceReport(reportId: number, metadata?: Record<string, unknown>) {
-  const src = reportWorkspaceEntryUrl(reportId, metadata)
-  return (
-    <div className="min-h-[480px] w-full overflow-hidden rounded-md border">
-      <iframe
-        src={src}
-        title="workspace-report"
-        className="h-[min(80vh,720px)] w-full border-0"
-        sandbox="allow-scripts allow-same-origin allow-forms"
-      />
-    </div>
-  )
-}
-
-function renderReportContent(
-  content: string,
-  format: string,
-  pageTitle: string,
-  reportId: number,
-  metadata?: Record<string, unknown>
-) {
-  if (isWorkspaceReport(metadata)) {
-    return renderWorkspaceReport(reportId, metadata)
-  }
-  switch (format.toLowerCase()) {
-    case 'html':
-      // Sanitize HTML to prevent XSS attacks (defense in depth - backend also sanitizes)
-      const sanitizedHtml = DOMPurify.sanitize(content, {
-        ALLOWED_TAGS: [
-          'p',
-          'br',
-          'hr',
-          'h1',
-          'h2',
-          'h3',
-          'h4',
-          'h5',
-          'h6',
-          'ul',
-          'ol',
-          'li',
-          'dl',
-          'dt',
-          'dd',
-          'table',
-          'thead',
-          'tbody',
-          'tr',
-          'th',
-          'td',
-          'div',
-          'span',
-          'section',
-          'article',
-          'header',
-          'footer',
-          'nav',
-          'main',
-          'a',
-          'strong',
-          'em',
-          'b',
-          'i',
-          'u',
-          'strike',
-          'code',
-          'pre',
-          'blockquote',
-          'img',
-          'figure',
-          'figcaption',
-        ],
-        ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'class', 'id'],
-      })
-      const html = stripDuplicateTitleFromHtml(sanitizedHtml, pageTitle)
-      return <ReportHtmlContent html={html} />
-    case 'plaintext':
-      return <pre className="document-plain">{content}</pre>
-    case 'markdown':
-    default: {
-      const markdown = stripLeadingMarkdownTitle(preprocessMarkdown(content), pageTitle)
-      const components = createMarkdownComponents(pageTitle)
-      return (
-        <MarkdownDocument
-          content={markdown}
-          components={components}
-          className="prose-pre:overflow-x-auto"
-        />
-      )
-    }
-  }
-}
-
-function normalizeMarkdownUrls(content: string, baseUrl: string): string {
-  return content.replace(/(!?\[[^\]]*\]\()([^\s)]+)(\))/g, (_match, prefix, rawUrl, suffix) => {
-    if (/^(https?:|mailto:|tel:|data:|#)/i.test(rawUrl)) {
-      return `${prefix}${rawUrl}${suffix}`
-    }
-
-    try {
-      const absoluteUrl = new URL(rawUrl, baseUrl).toString()
-      return `${prefix}${absoluteUrl}${suffix}`
-    } catch {
-      return `${prefix}${rawUrl}${suffix}`
-    }
-  })
-}
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import '@/pages/reportPageI18n'
 
 export default function ReportPage() {
   const { t } = useTranslation()
-  const formatUserDateTime = useFormatUserDateTime()
   const { reportId } = useParams()
-  const location = useLocation()
+  const navigate = useNavigate()
   const { showSuccess, showError } = useNotification()
   const { user } = useAuth()
   const [shareDialogOpen, setShareDialogOpen] = useState(false)
+  const contentRef = useRef<HTMLDivElement>(null)
 
   const id = useMemo(() => {
     if (!reportId) return null
@@ -242,9 +34,46 @@ export default function ReportPage() {
     return Number.isFinite(parsed) ? parsed : null
   }, [reportId])
 
-  const isEmbedView = location.pathname.endsWith('/embed')
+  const viewMode = useReportViewMode()
+  const chromeless = isChromelessReportView(viewMode)
+  const fillParentChrome = viewMode === 'embed'
 
   const query = useReportDetail(id)
+
+  useEffect(() => {
+    if (!query.data?.title) return
+    const previousTitle = document.title
+    document.title = query.data.title
+    return () => {
+      document.title = previousTitle
+    }
+  }, [query.data?.title])
+
+  useEffect(() => {
+    if (!fillParentChrome) return
+    const html = document.documentElement
+    const body = document.body
+    const root = document.getElementById('root')
+    html.classList.add('h-full')
+    body.classList.add('h-full', 'min-h-0', 'overflow-hidden')
+    root?.classList.add('h-full', 'min-h-0')
+    return () => {
+      html.classList.remove('h-full')
+      body.classList.remove('h-full', 'min-h-0', 'overflow-hidden')
+      root?.classList.remove('h-full', 'min-h-0')
+    }
+  }, [fillParentChrome])
+
+  useEffect(() => {
+    if (viewMode !== 'present' || id == null) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        navigate(`/reports/${id}`, { replace: true })
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [viewMode, id, navigate])
 
   const handleCopyContent = async () => {
     const content = query.data?.content
@@ -258,9 +87,28 @@ export default function ReportPage() {
     }
   }
 
+  const handleFullscreen = async () => {
+    const el = contentRef.current
+    if (!el) return
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen()
+      } else {
+        await el.requestFullscreen()
+      }
+    } catch {
+      showError(t('report.fullscreenFailed'))
+    }
+  }
+
   if (query.isLoading) {
     return (
-      <div className="flex items-center justify-center py-24 text-muted-foreground text-sm">
+      <div
+        className={cn(
+          'flex items-center justify-center text-sm text-muted-foreground',
+          chromeless ? 'min-h-[100dvh]' : 'py-24'
+        )}
+      >
         {t('common.loading')}
       </div>
     )
@@ -287,57 +135,56 @@ export default function ReportPage() {
   const reportOwner = report.owner_username ?? report.owner_id
   const canCopyMarkdownContent = report.format.toLowerCase() === 'markdown'
   const isOwner = !!user?.username && report.owner_username === user.username
+  const workspaceBacked = isWorkspaceReport(reportMetadata)
 
   return (
-    <div className="px-6 py-6 lg:px-10">
-      <article className="w-full">
-        <header className="mb-8 flex items-start justify-between gap-4">
-          <div className="min-w-0 space-y-2">
-            <h1 className="document-title text-[32px] font-semibold tracking-tight">
-              {report.title}
-            </h1>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5" />
-                {formatUserDateTime(report.created_at)}
-              </span>
-              {reportOwner ? <span>{t('report.author', { name: reportOwner })}</span> : null}
-              {report.source_thread_id && (
-                <span className="inline-flex items-center gap-2">
-                  <span>{t('report.sourceSession')}</span>
-                  <Link
-                    to={`/workbench/${report.source_thread_id}`}
-                    className="font-mono underline underline-offset-2 hover:text-foreground"
-                  >
-                    {report.source_thread_id}
-                  </Link>
-                </span>
-              )}
-            </div>
-          </div>
-          {!isEmbedView && (
-            <div className="flex shrink-0 items-center gap-2">
-              <Button onClick={() => setShareDialogOpen(true)}>
-                <Share2 className="mr-1.5 h-4 w-4" />
-                {t('report.share')}
-              </Button>
-              {isOwner && canCopyMarkdownContent && (
-                <Button variant="outline" onClick={handleCopyContent}>
-                  <Copy className="mr-1.5 h-4 w-4" />
-                  {t('report.copy')}
-                </Button>
-              )}
-            </div>
+    <div
+      className={cn(
+        'flex w-full flex-col bg-background',
+        fillParentChrome && 'h-full min-h-0 overflow-hidden',
+        viewMode === 'present' && 'min-h-[100dvh]',
+        viewMode === 'library' && 'min-h-[calc(100vh-4rem)]'
+      )}
+    >
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {viewMode === 'library' || viewMode === 'present' ? (
+          <ReportViewActions
+            variant={viewMode}
+            reportId={report.id}
+            isOwner={isOwner}
+            canCopyMarkdownContent={canCopyMarkdownContent}
+            onFullscreen={handleFullscreen}
+            onShare={() => setShareDialogOpen(true)}
+            onCopyContent={handleCopyContent}
+          />
+        ) : null}
+
+        <div
+          ref={contentRef}
+          className={cn(
+            'flex min-h-0 flex-1 flex-col bg-background',
+            workspaceBacked ? 'overflow-hidden' : 'overflow-y-auto',
+            viewMode === 'library' && !workspaceBacked && 'pt-14'
           )}
-        </header>
-        {renderReportContent(
-          report.content,
-          report.format,
-          report.title,
-          report.id,
-          reportMetadata
-        )}
-      </article>
+        >
+          <h1 className="sr-only">{report.title}</h1>
+          <ReportContent
+            content={report.content}
+            format={report.format}
+            reportId={report.id}
+            metadata={reportMetadata}
+            viewMode={viewMode}
+          />
+        </div>
+      </div>
+
+      {viewMode === 'library' ? (
+        <ReportProvenanceFooter
+          createdAt={report.created_at}
+          reportOwner={reportOwner}
+          sourceThreadId={report.source_thread_id}
+        />
+      ) : null}
 
       <ResourceAclShareDialog
         open={shareDialogOpen}
