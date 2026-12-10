@@ -63,8 +63,8 @@ export default function ArtifactRenderer({ artifact, isDragging = false }: Artif
   const embedUrl = artifact.url && isEmbedArtifactUrl(artifact.url) ? artifact.url : null
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex-1 overflow-hidden">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="min-h-0 flex-1 overflow-hidden">
         {embedUrl ? (
           <iframe
             src={embedUrl}

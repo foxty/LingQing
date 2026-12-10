@@ -268,7 +268,7 @@ export default function ArtifactsPanel({
           </div>
 
           {/* Artifact Content - Full screen */}
-          <div className="flex-1 overflow-hidden relative">
+          <div className="relative min-h-0 flex-1 overflow-hidden">
             {currentArtifact ? (
               <ArtifactRenderer artifact={currentArtifact} isDragging={isDragging} />
             ) : (
