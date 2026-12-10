@@ -71,7 +71,7 @@ export function ApiConnectorFormDialog({
 
   const closeWithConfirm = () => {
     if (submitting) return
-    if (form.hasUnsavedData()) {
+    if (form.hasUnsavedChanges()) {
       setShowCloseConfirm(true)
       return
     }

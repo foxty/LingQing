@@ -58,28 +58,23 @@ export default function AddDataSourceDialog({
     }
   }
 
-  const hasUnsavedData = () => {
-    const formData = dialog.watch()
-    return !!(
-      formData.name ||
-      formData.description ||
-      formData.host ||
-      formData.port ||
-      formData.database ||
-      formData.username ||
-      formData.password
-    )
-  }
-
   const handleCloseWithConfirm = () => {
     if (dialog.isSubmitting || dialog.saving) {
       return
     }
-    if (hasUnsavedData()) {
+    if (dialog.hasUnsavedChanges()) {
       setShowCloseConfirm(true)
       return
     }
     handleClose()
+  }
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      onOpenChange(true)
+      return
+    }
+    handleCloseWithConfirm()
   }
 
   const handleFormSubmit = dialog.handleSubmit(async (data) => {
@@ -96,7 +91,7 @@ export default function AddDataSourceDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={handleCloseWithConfirm}>
+      <Dialog open={open} onOpenChange={handleDialogOpenChange}>
         <DialogContent className="flex max-h-[85vh] min-h-0 min-w-0 flex-col sm:max-w-[700px]">
           <DialogHeader>
             <DialogTitle>

@@ -138,6 +138,26 @@ class DataSourceService(TenantAwareService):
             permission=TenantAppPermissions.DATA_SOURCES_MANAGE,
         )
 
+    async def can_actor_write_data_source(
+        self,
+        *,
+        data_source_id: int,
+        owner_id: int | None,
+        actor: ActorContext,
+    ) -> bool:
+        has_manage_permission = await self.has_data_source_manage_permission_for_actor(actor=actor)
+        return await evaluate_resource_action(
+            db_session=self.data_source_repo.db,
+            tenant_id=self.tenant_id,
+            user_id=actor.user_id,
+            user_role=actor.user_role,
+            resource_type=RESOURCE_TYPE_DATA_SOURCE,
+            resource_id=data_source_id,
+            resource_owner_id=owner_id,
+            action=ABAC_ACTION_WRITE,
+            has_manage_permission=has_manage_permission,
+        )
+
     async def _build_data_source_auth_scope(
         self,
         *,
@@ -363,14 +383,10 @@ class DataSourceService(TenantAwareService):
         )
         if pagination is None:
             pagination = PaginationRequest.with_total(page=page, page_size=page_size, total=len(rows))
-        domains = await self._domains_from_rows_enriched(rows, actor)
-        status_by_id = {domain.id: domain.user_connection_status for domain in domains}
         items: list[DataSourceResponse] = []
         for entity in rows:
             response = db_data_source_to_public_api_response(entity)
-            status = status_by_id.get(entity.id)
-            if status is not None:
-                response = response.model_copy(update={"user_connection_status": UserConnectionStatus(status)})
+            response = await self.enrich_data_source_response_for_actor(response, actor, owner_id=entity.owner_id)
             items.append(response)
         return items, pagination
 
@@ -388,12 +404,14 @@ class DataSourceService(TenantAwareService):
         if entity is None:
             raise ResourceNotFoundError(f"Data source {data_source_id} not found")
         response = db_data_source_to_public_api_response(entity)
-        return await self.enrich_data_source_response_for_actor(response, actor)
+        return await self.enrich_data_source_response_for_actor(response, actor, owner_id=entity.owner_id)
 
     async def enrich_data_source_response_for_actor(
         self,
         response: DataSourceResponse,
         actor: ActorContext,
+        *,
+        owner_id: int | None,
     ) -> DataSourceResponse:
         status = await self._user_connection_status_for_data_source(
             data_source_id=response.id,
@@ -401,9 +419,15 @@ class DataSourceService(TenantAwareService):
             credential_mode=response.credential_mode,
             actor=actor,
         )
-        if status is None:
-            return response
-        return response.model_copy(update={"user_connection_status": UserConnectionStatus(status)})
+        can_write = await self.can_actor_write_data_source(
+            data_source_id=response.id,
+            owner_id=owner_id,
+            actor=actor,
+        )
+        updates: dict[str, object] = {"can_write": can_write}
+        if status is not None:
+            updates["user_connection_status"] = UserConnectionStatus(status)
+        return response.model_copy(update=updates)
 
     async def _enrich_domains_user_connection_status(
         self,

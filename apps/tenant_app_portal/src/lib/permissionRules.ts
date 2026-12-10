@@ -68,6 +68,7 @@ export const PERMISSIONS = {
   REPORTS_MANAGE: 'reports.manage',
   SCHEDULED_TASKS_WRITE: 'scheduled_tasks.write',
   SCHEDULED_TASKS_MANAGE: 'scheduled_tasks.manage',
+  API_CONNECTORS_READ: 'api_connectors.read',
   API_CONNECTORS_CREATE: 'api_connectors.create',
   API_CONNECTORS_MANAGE: 'api_connectors.manage',
 
@@ -114,6 +115,7 @@ export const navRules = {
   ],
 
   showApiConnectorsMenu: () => [
+    PERMISSIONS.API_CONNECTORS_READ,
     PERMISSIONS.API_CONNECTORS_CREATE,
     PERMISSIONS.API_CONNECTORS_MANAGE,
   ],

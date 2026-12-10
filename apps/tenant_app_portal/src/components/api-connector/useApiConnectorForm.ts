@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ApiConnector, ApiConnectorUpdateRequest } from '@/lib/apiConnectorApi'
 import { useSecretCredentialField } from '@/hooks/useSecretCredentialField'
@@ -25,6 +25,107 @@ import {
 import { apiConnectorOAuthScopeSuggestions } from '@/lib/integrationOAuthScopeSuggestions'
 
 const maskedAuthSecretPath = (field: string) => `auth_config.${field}`
+
+type ApiConnectorFormSnapshot = {
+  name: string
+  baseUrl: string
+  description: string
+  authType: ApiConnectorAuthType
+  schemaSourceType: ApiConnectorSchemaSourceType
+  schemaSourceUrl: string
+  credentialMode: 'shared' | 'user'
+  apiKeyConfig: ApiKeyConfig
+  basicConfig: BasicConfig
+  customAuthConfig: CustomAuthFormConfig
+  oauth2Config: OAuth2FormConfig
+}
+
+function emptyFormSnapshot(): ApiConnectorFormSnapshot {
+  return {
+    name: '',
+    baseUrl: '',
+    description: '',
+    authType: 'none',
+    schemaSourceType: 'manual',
+    schemaSourceUrl: '',
+    credentialMode: 'shared',
+    apiKeyConfig: defaultApiKeyConfig,
+    basicConfig: defaultBasicConfig,
+    customAuthConfig: defaultCustomAuthConfig,
+    oauth2Config: createDefaultOAuth2Config(),
+  }
+}
+
+function connectorToFormSnapshot(connector: ApiConnector): ApiConnectorFormSnapshot {
+  const masked = connector.auth_config ?? {}
+  const authType = connector.auth_type
+
+  let apiKeyConfig = defaultApiKeyConfig
+  if (authType === 'api_key') {
+    apiKeyConfig = {
+      keyName: typeof masked.key_name === 'string' ? masked.key_name : defaultApiKeyConfig.keyName,
+      keyValue: '',
+    }
+  }
+
+  let basicConfig = defaultBasicConfig
+  if (authType === 'basic') {
+    basicConfig = {
+      username: typeof masked.username === 'string' ? masked.username : '',
+    }
+  }
+
+  let customAuthConfig = defaultCustomAuthConfig
+  if (authType === 'custom' && connector.auth_config) {
+    customAuthConfig = {
+      loginEndpoint: masked.login_endpoint || '',
+      loginMethod: masked.login_method || 'POST',
+      loginPayloadTemplate: JSON.stringify(masked.login_payload_template || {}, null, 2),
+      tokenExtraction: JSON.stringify(masked.token_extraction || {}, null, 2),
+      requestHeaders: JSON.stringify(masked.request_headers || {}, null, 2),
+      extraConfig: JSON.stringify(masked.extra_config || {}, null, 2),
+    }
+  }
+
+  let oauth2Config = createDefaultOAuth2Config()
+  if (authType === 'oauth2') {
+    const storedRedirect = typeof masked.redirect_uri === 'string' ? masked.redirect_uri.trim() : ''
+    oauth2Config = {
+      clientId: typeof masked.client_id === 'string' ? masked.client_id : '',
+      redirectUri: storedRedirect || createDefaultOAuth2Config().redirectUri,
+      authorizeUrl: typeof masked.authorize_url === 'string' ? masked.authorize_url : '',
+      tokenUrl: typeof masked.token_url === 'string' ? masked.token_url : '',
+      scopes: Array.isArray(masked.scopes)
+        ? masked.scopes.filter((scope): scope is string => typeof scope === 'string')
+        : [],
+      scopeParam: typeof masked.scope_param === 'string' ? masked.scope_param : 'scope',
+      tokenAuthMethod:
+        typeof masked.token_auth_method === 'string'
+          ? masked.token_auth_method
+          : 'client_secret_post',
+      tokenResponsePath:
+        typeof masked.token_response_path === 'string' ? masked.token_response_path : '',
+    }
+  }
+
+  return {
+    name: connector.name,
+    baseUrl: connector.base_url,
+    description: connector.description || '',
+    authType,
+    schemaSourceType: connector.schema_source_type,
+    schemaSourceUrl: connector.schema_source_url || '',
+    credentialMode: authType === 'oauth2' ? 'user' : (connector.credential_mode ?? 'shared'),
+    apiKeyConfig,
+    basicConfig,
+    customAuthConfig,
+    oauth2Config,
+  }
+}
+
+function serializeFormSnapshot(snapshot: ApiConnectorFormSnapshot): string {
+  return JSON.stringify(snapshot)
+}
 
 interface UseApiConnectorFormArgs {
   open: boolean
@@ -81,8 +182,23 @@ export function useApiConnectorForm({ open, connector, mode }: UseApiConnectorFo
   const [credentialMode, setCredentialMode] = useState<'shared' | 'user'>('shared')
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldErrorKey, string>>>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const baselineSnapshotRef = useRef<string | null>(null)
 
   const v = (key: string) => t(`components.addApiConnectorDialog.validation.${key}`)
+
+  const applyFormSnapshot = (snapshot: ApiConnectorFormSnapshot) => {
+    setName(snapshot.name)
+    setBaseUrl(snapshot.baseUrl)
+    setDescription(snapshot.description)
+    setAuthTypeState(snapshot.authType)
+    setSchemaSourceType(snapshot.schemaSourceType)
+    setSchemaSourceUrl(snapshot.schemaSourceUrl)
+    setCredentialMode(snapshot.credentialMode)
+    setApiKeyConfig(snapshot.apiKeyConfig)
+    setBasicConfig(snapshot.basicConfig)
+    setCustomAuthConfig(snapshot.customAuthConfig)
+    setOauth2Config(snapshot.oauth2Config)
+  }
 
   const clearFieldError = (key: FieldErrorKey) => {
     setFieldErrors((prev) => {
@@ -122,80 +238,23 @@ export function useApiConnectorForm({ open, connector, mode }: UseApiConnectorFo
   }
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      baselineSnapshotRef.current = null
+      return
+    }
 
     if (mode === 'edit' && connector) {
-      setName(connector.name)
-      setBaseUrl(connector.base_url)
-      setDescription(connector.description || '')
-      setAuthTypeState(connector.auth_type)
-      setSchemaSourceType(connector.schema_source_type)
-      setSchemaSourceUrl(connector.schema_source_url || '')
-      setCredentialMode(
-        connector.auth_type === 'oauth2' ? 'user' : (connector.credential_mode ?? 'shared')
-      )
-
-      const masked = connector.auth_config ?? {}
-      if (connector.auth_type === 'api_key') {
-        setApiKeyConfig({
-          keyName:
-            typeof masked.key_name === 'string' ? masked.key_name : defaultApiKeyConfig.keyName,
-          keyValue: '',
-        })
-      } else {
-        setApiKeyConfig(defaultApiKeyConfig)
-      }
-
-      if (connector.auth_type === 'basic') {
-        setBasicConfig({
-          username: typeof masked.username === 'string' ? masked.username : '',
-        })
-      } else {
-        setBasicConfig(defaultBasicConfig)
-      }
-
-      if (connector.auth_type === 'custom' && connector.auth_config) {
-        setCustomAuthConfig({
-          loginEndpoint: masked.login_endpoint || '',
-          loginMethod: masked.login_method || 'POST',
-          loginPayloadTemplate: JSON.stringify(masked.login_payload_template || {}, null, 2),
-          tokenExtraction: JSON.stringify(masked.token_extraction || {}, null, 2),
-          requestHeaders: JSON.stringify(masked.request_headers || {}, null, 2),
-          extraConfig: JSON.stringify(masked.extra_config || {}, null, 2),
-        })
-      } else {
-        setCustomAuthConfig(defaultCustomAuthConfig)
-      }
-
-      if (connector.auth_type === 'oauth2') {
-        const storedRedirect =
-          typeof masked.redirect_uri === 'string' ? masked.redirect_uri.trim() : ''
-        setOauth2Config({
-          clientId: typeof masked.client_id === 'string' ? masked.client_id : '',
-          redirectUri: storedRedirect || createDefaultOAuth2Config().redirectUri,
-          authorizeUrl: typeof masked.authorize_url === 'string' ? masked.authorize_url : '',
-          tokenUrl: typeof masked.token_url === 'string' ? masked.token_url : '',
-          scopes: Array.isArray(masked.scopes)
-            ? masked.scopes.filter((scope): scope is string => typeof scope === 'string')
-            : [],
-          scopeParam: typeof masked.scope_param === 'string' ? masked.scope_param : 'scope',
-          tokenAuthMethod:
-            typeof masked.token_auth_method === 'string'
-              ? masked.token_auth_method
-              : 'client_secret_post',
-          tokenResponsePath:
-            typeof masked.token_response_path === 'string' ? masked.token_response_path : '',
-        })
-      } else {
-        setOauth2Config(createDefaultOAuth2Config())
-      }
-
+      const snapshot = connectorToFormSnapshot(connector)
+      applyFormSnapshot(snapshot)
+      baselineSnapshotRef.current = serializeFormSnapshot(snapshot)
       setFieldErrors({})
       setSubmitError(null)
       return
     }
 
+    const snapshot = emptyFormSnapshot()
     resetForm()
+    baselineSnapshotRef.current = serializeFormSnapshot(snapshot)
   }, [open, mode, connector])
 
   const authConfig = useMemo<Record<string, unknown>>(() => {
@@ -275,22 +334,50 @@ export function useApiConnectorForm({ open, connector, mode }: UseApiConnectorFo
     oauthClientSecret,
   ])
 
-  const hasUnsavedData = () =>
-    !!(
-      name.trim() ||
-      baseUrl.trim() ||
-      description.trim() ||
-      schemaSourceUrl.trim() ||
-      authType !== 'none' ||
-      schemaSourceType !== 'manual' ||
+  const hasUnsavedChanges = useCallback(() => {
+    const baseline = baselineSnapshotRef.current
+    if (!baseline) {
+      return false
+    }
+    const current = serializeFormSnapshot({
+      name,
+      baseUrl,
+      description,
+      authType,
+      schemaSourceType,
+      schemaSourceUrl,
+      credentialMode,
+      apiKeyConfig,
+      basicConfig,
+      customAuthConfig,
+      oauth2Config,
+    })
+    if (current !== baseline) {
+      return true
+    }
+    return Boolean(
       apiKeyValueSecret.draft.trim() ||
       bearerSecret.draft.trim() ||
-      basicConfig.username.trim() ||
       basicPasswordSecret.draft.trim() ||
-      oauth2Config.clientId.trim() ||
-      oauth2Config.authorizeUrl.trim() ||
       oauthClientSecret.draft.trim()
     )
+  }, [
+    apiKeyConfig,
+    apiKeyValueSecret.draft,
+    authType,
+    baseUrl,
+    basicConfig,
+    basicPasswordSecret.draft,
+    bearerSecret.draft,
+    credentialMode,
+    customAuthConfig,
+    description,
+    name,
+    oauth2Config,
+    oauthClientSecret.draft,
+    schemaSourceType,
+    schemaSourceUrl,
+  ])
 
   const validateBeforeSubmit = (): boolean => {
     setSubmitError(null)
@@ -460,7 +547,7 @@ export function useApiConnectorForm({ open, connector, mode }: UseApiConnectorFo
     basicPasswordSecret,
     oauthClientSecret,
     resetForm,
-    hasUnsavedData,
+    hasUnsavedChanges,
     validateBeforeSubmit,
     buildUpdatePayload,
     buildCreatePayload,

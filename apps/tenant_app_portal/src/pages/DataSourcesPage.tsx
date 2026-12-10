@@ -188,7 +188,7 @@ export default function DataSourcesPage() {
   }
 
   const handleDeleteClick = async (dataSource: DataSource) => {
-    if (dataSource.managed) {
+    if (dataSource.managed || !canDelete || dataSource.can_write !== true) {
       return
     }
     setDataSourceToDelete(dataSource)
@@ -205,7 +205,7 @@ export default function DataSourcesPage() {
   }
 
   const handleEditClick = (dataSource: DataSource) => {
-    if (dataSource.managed) {
+    if (dataSource.managed || !canEdit || dataSource.can_write !== true) {
       return
     }
     setEditingDataSource(dataSource)
@@ -404,7 +404,8 @@ export default function DataSourcesPage() {
                           tagsTitle={t('dataSources.manageTags')}
                           onEdit={() => handleEditClick(dataSource)}
                           editDisabled={dataSource.managed}
-                          editHidden={!canEdit}
+                          editHidden={!canEdit || dataSource.can_write !== true}
+                          deleteHidden={!canDelete || dataSource.can_write !== true}
                           editTitle={
                             dataSource.managed
                               ? t('dataSources.platformManagedNote')
@@ -412,7 +413,6 @@ export default function DataSourcesPage() {
                           }
                           onDelete={() => handleDeleteClick(dataSource)}
                           deleteDisabled={dataSource.managed || dataSource.asset_count > 0}
-                          deleteHidden={!canDelete}
                           deleteTitle={
                             dataSource.managed
                               ? t('dataSources.platformManagedNote')
