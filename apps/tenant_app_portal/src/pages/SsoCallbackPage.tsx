@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { AlertCircle, Loader2 } from 'lucide-react'
+import { resolvePostLoginPath } from '@/lib/authReturnPath'
 import { convertApiUserToUser } from '@/types'
 
 i18n.addResourceBundle(
@@ -130,7 +131,7 @@ export default function SsoCallbackPage() {
         })
         login(user, res.access_token, [])
         await refreshPermissions()
-        navigate('/', { replace: true })
+        navigate(resolvePostLoginPath(), { replace: true })
       } catch (e: unknown) {
         setStatus('error')
         setMessage(messageForSsoExchangeError(e, t))

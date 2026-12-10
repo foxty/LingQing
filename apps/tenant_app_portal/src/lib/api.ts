@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { stashAuthReturnPath } from '@/lib/authReturnPath'
 import config from './config'
 
 export interface ApiErrorEnvelope {
@@ -219,7 +220,10 @@ const createApiClient = (baseURL: string) => {
       if (error.response?.status === 401) {
         localStorage.removeItem('token')
         localStorage.removeItem('user')
-        window.location.href = '/login'
+        if (typeof window !== 'undefined') {
+          stashAuthReturnPath(`${window.location.pathname}${window.location.search}`)
+          window.location.href = '/login'
+        }
       }
 
       const rawData = error.response?.data

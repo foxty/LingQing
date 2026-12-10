@@ -199,7 +199,11 @@ async def test_run_sql_query_on_datasource_integration_reconnect_required(monkey
     )
     assert result.status == ToolResultStatus.ERROR
     assert result.error.code == INTEGRATION_RECONNECT_REQUIRED
-    assert result.error.details["connection_path"] == "/data-sources/7/assets"
+    from apps.tenant_app_service.agents.tools.tool_host_actions import TOOL_HOST_ACTIONS_KEY
+
+    assert "/data-sources/7/assets?connectOAuth=1" not in result.content
+    host_actions = result.metadata.get(TOOL_HOST_ACTIONS_KEY)
+    assert host_actions["actions"][0]["url"] == "/data-sources/7/assets?connectOAuth=1"
 
 
 @pytest.mark.asyncio

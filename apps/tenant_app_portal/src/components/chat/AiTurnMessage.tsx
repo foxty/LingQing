@@ -22,6 +22,8 @@ import {
   groupProcessItems,
   isSessionMetrics,
 } from './aiTurnMessageUtils'
+import { collectOpenUrlHostActionsFromToolResults } from '@/lib/toolHostActions'
+import ToolHostActions from '@/components/chat/ToolHostActions'
 
 interface AiTurnMessageProps {
   turn: AiTurn
@@ -78,6 +80,11 @@ export default function AiTurnMessage({
 
   const processBadges = useMemo(() => getProcessBadges(turn, t), [turn, t])
   const processGroups = useMemo(() => groupProcessItems(turn.processItems), [turn.processItems])
+  const turnHostActions = useMemo(
+    () =>
+      collectOpenUrlHostActionsFromToolResults(turn.toolItems.map((item) => item.resultMessage)),
+    [turn.toolItems]
+  )
 
   const hasProcessArea =
     turn.toolItems.length > 0 || turn.approvals.length > 0 || turn.processMessages.length > 0
@@ -187,6 +194,10 @@ export default function AiTurnMessage({
                     {t('workbench.noResponseGenerated')}
                   </div>
                 )}
+
+                {turnHostActions.length > 0 ? (
+                  <ToolHostActions actions={turnHostActions} prominent />
+                ) : null}
 
                 {!isStreaming && copyStatus === 'error' ? (
                   <div className="mt-1 text-[11px] text-destructive">

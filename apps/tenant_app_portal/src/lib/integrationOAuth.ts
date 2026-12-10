@@ -21,6 +21,9 @@ export function getDefaultIntegrationOAuthRedirectUri(): string {
   return getIntegrationOAuthRedirectUri(INTEGRATION_OAUTH_CALLBACK_PATH)
 }
 
+export const INTEGRATION_OAUTH_AUTO_START_QUERY = 'connectOAuth'
+export const INTEGRATION_OAUTH_AUTO_START_VALUE = '1'
+
 export const OAUTH_HINT_PARAM_KEYS = ['oauth_detail', 'oauth_code', 'oauth_reason'] as const
 
 export type IntegrationOAuthCallbackOutcome = 'connected' | 'error'

@@ -249,28 +249,34 @@ class ToolExecutor:
             if normalized_result.status == ToolResultStatus.SKIPPED:
                 additional_kwargs = _tool_kwargs_with_status(additional_kwargs, ToolResultStatus.SKIPPED)
             elif normalized_result.status == ToolResultStatus.ERROR:
-                reason = normalized_result.content
                 error_code = ToolErrorCode.TOOL_EXECUTION_ERROR
+                reason_for_message = normalized_result.content
+                log_reason = reason_for_message
                 if normalized_result.error is not None:
                     additional_kwargs[TOOL_ERROR_KEY] = normalized_result.error.to_dict()
-                    reason = normalized_result.error.message
+                    log_reason = normalized_result.error.message
                     if normalized_result.error.hint:
-                        reason = f"{reason} Hint: {normalized_result.error.hint}"
+                        log_reason = f"{log_reason} Hint: {normalized_result.error.hint}"
                     error_code = normalized_result.error.code or error_code
+                    if not str(reason_for_message or "").strip():
+                        reason_for_message = normalized_result.error.message
+                    hint = normalized_result.error.hint
+                    if hint and hint not in reason_for_message:
+                        reason_for_message = f"{reason_for_message} Hint: {hint}"
                 else:
                     additional_kwargs[TOOL_ERROR_KEY] = ToolError(
                         code=ToolErrorCode.TOOL_EXECUTION_ERROR,
-                        message=reason,
+                        message=reason_for_message,
                         retryable=False,
                     ).to_dict()
                 self.logger.warning(
                     "Tool '%s' returned error (code=%s): %s",
                     tool_name,
                     error_code,
-                    reason,
+                    log_reason,
                 )
                 await self._rollback_runtime_session(config, tool_name)
-                content = self._build_failure_message(tool_name, reason)
+                content = self._build_failure_message(tool_name, reason_for_message)
                 additional_kwargs = _tool_kwargs_with_status(additional_kwargs, ToolResultStatus.ERROR)
             else:
                 additional_kwargs = _tool_kwargs_with_status(additional_kwargs, ToolResultStatus.SUCCESS)

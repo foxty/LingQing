@@ -1,4 +1,14 @@
-"""Shared Slack reply delivery with optional feedback buttons."""
+"""Outbound delivery of a completed agent turn to Slack.
+
+This module posts the assistant's final markdown reply (and updates the thinking
+placeholder). On the last chunk it may attach:
+
+- tool host-action links (connect / reconnect),
+- thumbs up / down feedback controls,
+- optional turn-duration footer.
+
+User clicks on feedback are handled in ``interactivity_service``, not here.
+"""
 
 from __future__ import annotations
 
@@ -63,7 +73,7 @@ async def resolve_feedback_message_id(
     return resolved or message_id
 
 
-async def post_slack_reply_with_feedback(
+async def deliver_slack_turn_reply(
     *,
     client: SlackClientPort,
     bot_token: str,
@@ -84,8 +94,9 @@ async def post_slack_reply_with_feedback(
     requester_role: str | None = None,
     agent_id: int | None = None,
     turn_started_at: datetime | None = None,
+    open_url_host_actions: list[dict[str, str]] | None = None,
 ) -> str | None:
-    """Render agent Markdown to Slack blocks and attach feedback on the last message."""
+    """Render agent markdown to Slack blocks and post (or update) the turn reply."""
     posted_ts = await deliver_markdown_to_slack(
         client=client,
         bot_token=bot_token,
@@ -106,6 +117,7 @@ async def post_slack_reply_with_feedback(
         requester_role=requester_role,
         agent_id=agent_id,
         turn_started_at=turn_started_at,
+        open_url_host_actions=open_url_host_actions or None,
     )
 
     if message_id and posted_ts and db_session is not None:
