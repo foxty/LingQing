@@ -20,6 +20,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { useApiConnectors } from '@/hooks/useApiConnectors'
 import { actionRules } from '@/lib/permissionRules'
 import { useIntegrationOAuthCompleteListener } from '@/hooks/useIntegrationOAuthCompleteListener'
+import { useIntegrationOAuthAutoStart } from '@/hooks/useIntegrationOAuthAutoStart'
+import { apiConnectorAuthTypeHint } from '@/lib/integrationConnectionFields'
 import { useNotification } from '@/hooks/useNotification'
 import { getApiErrorMessage } from '@/lib/api'
 import type { ApiOperation, ApiOperationCallResponse } from '@/lib/apiConnectorApi'
@@ -213,6 +215,16 @@ export default function ApiConnectorDetailPage() {
     () => connectors.find((item) => item.id === connectorIdNumber) || null,
     [connectors, connectorIdNumber]
   )
+  const connectorUserMode = (selectedConnector?.credential_mode ?? 'shared') === 'user'
+  const connectorAuthHint = selectedConnector
+    ? apiConnectorAuthTypeHint(selectedConnector.auth_type)
+    : null
+  useIntegrationOAuthAutoStart({
+    resourceKind: 'api_connector',
+    resourceId: Number.isFinite(connectorIdNumber) ? connectorIdNumber : undefined,
+    enabled: Boolean(selectedConnector && connectorUserMode),
+    authTypeHint: connectorAuthHint,
+  })
 
   useEffect(() => {
     // Load fail → hook `error` → page Alert (no toast; DESIGN §5 one channel).

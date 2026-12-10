@@ -19,7 +19,14 @@ from langchain_core.runnables import RunnableConfig
 from apps.tenant_app_service.agents.agent_config import AgentConfig
 from apps.tenant_app_service.agents.tool_executor import ToolExecutor, _build_cache_key, _invalidate_cache
 from apps.tenant_app_service.agents.tools import ToolResult, ToolResultStatus
-from apps.tenant_app_service.agents.tools.tool_result import SKIP_CODE_KEY, TOOL_RESULT_STATUS_KEY, ToolSkipCode
+from apps.tenant_app_service.agents.tools.tool_host_actions import TOOL_HOST_ACTIONS_KEY
+from apps.tenant_app_service.agents.tools.tool_result import (
+    SKIP_CODE_KEY,
+    TOOL_ERROR_KEY,
+    TOOL_RESULT_STATUS_KEY,
+    ToolError,
+    ToolSkipCode,
+)
 
 
 class TestToolExecutor:
@@ -251,6 +258,37 @@ class TestExecuteSingleTool(TestToolExecutor):
         assert "Asset not authorized" in tool_message.content
         assert updated_counts["biz_error_tool"] == 1
         mock_db_session.rollback.assert_awaited_once()
+
+    async def test_execute_tool_error_preserves_content_and_host_actions(self, runnable_config):
+        """Rich ToolResult.content and metadata must reach the persisted ToolMessage."""
+        tool_call = self._create_tool_call("run_sql_query_on_datasource")
+        config = RunnableConfig(configurable={**runnable_config["configurable"], "db_session": AsyncMock()})
+
+        short_message = "Integration credentials expired; reconnect to continue"
+        long_content = f"{short_message}\n\ndo not paste portal paths"
+        host_payload = {
+            "v": 1,
+            "actions": [{"kind": "open_url", "label": "Reconnect account", "url": "/data-sources/7/assets?connectOAuth=1"}],
+        }
+        mock_tool = AsyncMock()
+        mock_tool.ainvoke.return_value = ToolResult(
+            content=long_content,
+            status=ToolResultStatus.ERROR,
+            error=ToolError(code="INTEGRATION_RECONNECT_REQUIRED", message=short_message, retryable=False),
+            metadata={TOOL_HOST_ACTIONS_KEY: host_payload},
+        )
+
+        mock_tool_config = MagicMock()
+        mock_tool_config.tool = mock_tool
+        mock_tool_config.limit = 10
+        self.agent_config.get_tool_config.return_value = mock_tool_config
+
+        tool_message, _, _ = await self.executor.execute_single_tool(tool_call, {}, config)
+
+        assert "do not paste portal paths" in tool_message.content
+        assert short_message in tool_message.content
+        assert tool_message.additional_kwargs[TOOL_HOST_ACTIONS_KEY] == host_payload
+        assert tool_message.additional_kwargs[TOOL_ERROR_KEY]["message"] == short_message
 
     async def test_execute_tool_appends_hint_to_failure_message(self, runnable_config):
         tool_call = self._create_tool_call("hint_error_tool")

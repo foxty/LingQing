@@ -32,11 +32,6 @@ from apps.tenant_app_service.agent_ingress.slack.domain import (
     slack_mapping_thread_ts,
     slack_reply_thread_ts,
 )
-from apps.tenant_app_service.agent_ingress.slack.feedback_delivery import (
-    SlackTurnDelivery,
-    post_slack_reply_with_feedback,
-    resolve_feedback_message_id,
-)
 from apps.tenant_app_service.agent_ingress.slack.identity_service import SlackIdentityService
 from apps.tenant_app_service.agent_ingress.slack.ingress_results import (
     SlackEventsIngressResult,
@@ -57,6 +52,12 @@ from apps.tenant_app_service.agent_ingress.slack.messages import (
 from apps.tenant_app_service.agent_ingress.slack.repository import SlackRepository
 from apps.tenant_app_service.agent_ingress.slack.run_control_blocks import build_thinking_placeholder_blocks
 from apps.tenant_app_service.agent_ingress.slack.slack_inbound_preprocess import preprocess_slack_inbound_for_chat
+from apps.tenant_app_service.agent_ingress.slack.slack_turn_reply_delivery import (
+    SlackTurnDelivery,
+    deliver_slack_turn_reply,
+    resolve_feedback_message_id,
+)
+from apps.tenant_app_service.agent_ingress.slack.turn_host_actions import load_open_url_host_actions_for_turn
 from apps.tenant_app_service.agent_ingress.slack.webhook_auth import (
     SlackWebhookAuthFailure,
     authenticate_slack_webhook,
@@ -461,28 +462,36 @@ class SlackIngressService:
             update_ts=thinking_ts,
             turn_started_at=turn.turn_started_at,
         )
-        delivery_kwargs = turn_delivery.reply_kwargs(
-            client=self.client,
-            bot_token=bot_token,
-            db_session=self.db,
-            portal_origin=settings.PORTAL_ORIGIN,
-            api_origin=settings.TENANT_APP_API_ORIGIN,
-            slack_user_id=event.user_id,
-            channel_type=event.channel_type,
-            tenant_id=tenant_id,
-            requester_user_id=user_dto.id,
-            requester_role=user_dto.role,
-            agent_id=agent_id,
+        open_url_host_actions = await load_open_url_host_actions_for_turn(
+            self.db,
+            session_id=session_id,
+            run_id=turn.run_id,
         )
+        delivery_kwargs = {
+            **turn_delivery.reply_kwargs(
+                client=self.client,
+                bot_token=bot_token,
+                db_session=self.db,
+                portal_origin=settings.PORTAL_ORIGIN,
+                api_origin=settings.TENANT_APP_API_ORIGIN,
+                slack_user_id=event.user_id,
+                channel_type=event.channel_type,
+                tenant_id=tenant_id,
+                requester_user_id=user_dto.id,
+                requester_role=user_dto.role,
+                agent_id=agent_id,
+            ),
+            "open_url_host_actions": open_url_host_actions or None,
+        }
         try:
-            await post_slack_reply_with_feedback(**delivery_kwargs)
+            await deliver_slack_turn_reply(**delivery_kwargs)
         except Exception:
             logger.exception(
                 "Slack reply delivery failed for thread %s session %s; retrying once",
                 thread_id,
                 session_id,
             )
-            await post_slack_reply_with_feedback(**delivery_kwargs)
+            await deliver_slack_turn_reply(**delivery_kwargs)
 
     async def _get_endpoint(self, endpoint_id: int) -> AgentIngressEndpoint | None:
         result = await self.db.execute(select(AgentIngressEndpoint).where(AgentIngressEndpoint.id == endpoint_id))

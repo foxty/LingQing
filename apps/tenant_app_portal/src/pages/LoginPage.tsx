@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import i18n from '@/i18n/config'
 import { useAuth } from '@/hooks/useAuth'
+import { resolvePostLoginPath } from '@/lib/authReturnPath'
 import { login as loginApi } from '@/lib/authApi'
 import { resolveTenantMethods, ssoStart, type LoginMethod } from '@/lib/ssoApi'
 import { SsoProviderIcon } from '@/components/sso/SsoProviderIcon'
@@ -206,7 +207,7 @@ export default function LoginPage() {
       const user = convertApiUserToUser(apiUser)
       login(user, access_token, [])
       await refreshPermissions()
-      navigate('/', { replace: true })
+      navigate(resolvePostLoginPath(), { replace: true })
     } catch (err: any) {
       setError(mapLoginError(err))
     } finally {

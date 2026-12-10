@@ -32,6 +32,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { actionRules } from '@/lib/permissionRules'
 import { useConfirmation } from '@/hooks/useConfirmation'
 import { useAssets, useDataSourceDetail } from '@/hooks/useDataSources'
+import { useIntegrationOAuthAutoStart } from '@/hooks/useIntegrationOAuthAutoStart'
+import { dataSourceUserAuthTypeHint } from '@/lib/integrationConnectionFields'
 import { useNotification } from '@/hooks/useNotification'
 import { useFormatUserDateTime } from '@/hooks/useUserDateTimeFormat'
 import { getApiErrorMessage } from '@/lib/api'
@@ -212,6 +214,16 @@ export default function DataAssetsPage() {
 
   const dataSourceQuery = useDataSourceDetail(parsedDataSourceId)
   const dataSource = dataSourceQuery.data
+  const isUserCredentialModeEarly = (dataSource?.credential_mode ?? 'shared') === 'user'
+  const dataSourceAuthHint = dataSource
+    ? dataSourceUserAuthTypeHint(dataSource.type, dataSource.config)
+    : null
+  useIntegrationOAuthAutoStart({
+    resourceKind: 'data_source',
+    resourceId: parsedDataSourceId,
+    enabled: Boolean(dataSource && isUserCredentialModeEarly),
+    authTypeHint: dataSourceAuthHint,
+  })
 
   const { assets, fetchAssets, removeAssets, pageSize, total, totalPages } = useAssets(
     parsedDataSourceId ?? 0

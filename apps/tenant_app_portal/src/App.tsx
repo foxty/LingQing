@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import Layout from './components/Layout'
 import { Toaster } from './components/ui/sonner'
 import { useAuth } from './hooks/useAuth'
+import { stashAuthReturnPath } from '@/lib/authReturnPath'
 import { PERMISSIONS } from '@/lib/permissionRules'
 import ArtifactsPage from './pages/ArtifactsPage'
 import DashboardPage from './pages/DashboardPage'
@@ -54,6 +55,7 @@ function ProtectedRoute({
 }) {
   const { user, loading, hasPermission } = useAuth()
   const { t } = useTranslation()
+  const location = useLocation()
 
   // Wait for auth to finish loading
   if (loading) {
@@ -65,6 +67,7 @@ function ProtectedRoute({
   }
 
   if (!user) {
+    stashAuthReturnPath(`${location.pathname}${location.search}`)
     return <Navigate to="/login" replace />
   }
 

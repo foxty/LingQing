@@ -1,11 +1,11 @@
-"""Tests for shared Slack feedback delivery helpers."""
+"""Tests for Slack turn reply delivery helpers."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from apps.tenant_app_service.agent_ingress.slack.feedback_delivery import (
-    post_slack_reply_with_feedback,
+from apps.tenant_app_service.agent_ingress.slack.slack_turn_reply_delivery import (
+    deliver_slack_turn_reply,
     resolve_feedback_message_id,
 )
 
@@ -15,7 +15,7 @@ async def test_resolve_feedback_message_id_from_session():
     db = AsyncMock()
 
     with patch(
-        "apps.tenant_app_service.agent_ingress.slack.feedback_delivery.resolve_latest_ai_message_id_for_session",
+        "apps.tenant_app_service.agent_ingress.slack.slack_turn_reply_delivery.resolve_latest_ai_message_id_for_session",
         AsyncMock(return_value="msg_from_session"),
     ):
         result = await resolve_feedback_message_id(
@@ -29,12 +29,12 @@ async def test_resolve_feedback_message_id_from_session():
 
 
 @pytest.mark.asyncio
-async def test_post_slack_reply_with_feedback_updates_thinking_message():
+async def test_deliver_slack_turn_reply_updates_thinking_message():
     client = MagicMock()
     client.chat_update = AsyncMock(return_value={"ok": True})
     db_session = AsyncMock()
 
-    posted_ts = await post_slack_reply_with_feedback(
+    posted_ts = await deliver_slack_turn_reply(
         client=client,
         bot_token="token",
         channel_id="C1",

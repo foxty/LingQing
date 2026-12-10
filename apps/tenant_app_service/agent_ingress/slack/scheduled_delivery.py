@@ -7,12 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.config import get_settings
 from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort, SlackWebClient
-from apps.tenant_app_service.agent_ingress.slack.feedback_delivery import (
-    post_slack_reply_with_feedback,
-    resolve_feedback_message_id,
-)
 from apps.tenant_app_service.agent_ingress.slack.messages import SLACK_SCHEDULED_FAILURE_MESSAGE
 from apps.tenant_app_service.agent_ingress.slack.repository import SlackRepository
+from apps.tenant_app_service.agent_ingress.slack.slack_turn_reply_delivery import (
+    deliver_slack_turn_reply,
+    resolve_feedback_message_id,
+)
+from apps.tenant_app_service.agent_ingress.slack.turn_host_actions import load_open_url_host_actions_for_turn
 
 logger = get_logger(__name__)
 
@@ -37,6 +38,7 @@ async def deliver_scheduled_agent_run_to_slack(
     client: SlackClientPort | None = None,
     message_id: str | None = None,
     session_id: str | None = None,
+    run_id: str | None = None,
 ) -> bool:
     if not origin_thread_id:
         return False
@@ -86,8 +88,23 @@ async def deliver_scheduled_agent_run_to_slack(
             tenant_id,
         )
 
+    resolved_run_id = run_id
+    if resolved_run_id is None and session_id:
+        from apps.tenant_app_service.chat.infrastructure.persistence.agent_run_repository import (
+            AgentRunRepository,
+        )
+
+        run = await AgentRunRepository(db_session).get_by_session_id(session_id)
+        if run is not None:
+            resolved_run_id = run.id
+
+    open_url_host_actions = await load_open_url_host_actions_for_turn(
+        db_session,
+        session_id=session_id,
+        run_id=resolved_run_id,
+    )
     try:
-        await post_slack_reply_with_feedback(
+        await deliver_slack_turn_reply(
             client=slack_client,
             bot_token=bot_token,
             channel_id=link.external_channel_id,
@@ -101,6 +118,7 @@ async def deliver_scheduled_agent_run_to_slack(
             requester_user_id=user_id,
             requester_role=requester_role,
             agent_id=endpoint.agent_id,
+            open_url_host_actions=open_url_host_actions or None,
         )
         logger.info(
             "Slack scheduled delivery succeeded: tenant=%s user=%s thread=%s channel=%s",
