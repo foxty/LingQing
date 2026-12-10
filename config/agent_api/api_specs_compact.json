@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-12-06T13:57:45.737792+00:00",
+  "generated_at": "2026-12-10T07:24:35.587912+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -4930,6 +4930,12 @@
               }
             ],
             "description": "Caller connection status when credential_mode=user"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write",
+            "description": "Whether the current actor may update this data source (ABAC + owner/manage policy).",
+            "default": false
           }
         },
         "type": "object",

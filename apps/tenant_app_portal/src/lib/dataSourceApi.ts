@@ -25,6 +25,7 @@ export interface DataSource {
   asset_count: number
   credential_mode?: 'shared' | 'user'
   user_connection_status?: 'not_connected' | 'connected' | 'expired' | null
+  can_write?: boolean
   masked_fields?: string[]
 }
 

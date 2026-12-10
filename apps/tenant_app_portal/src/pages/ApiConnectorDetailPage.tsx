@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Trans } from 'react-i18next'
 
@@ -24,7 +24,12 @@ import { useIntegrationOAuthAutoStart } from '@/hooks/useIntegrationOAuthAutoSta
 import { apiConnectorAuthTypeHint } from '@/lib/integrationConnectionFields'
 import { useNotification } from '@/hooks/useNotification'
 import { getApiErrorMessage } from '@/lib/api'
-import type { ApiOperation, ApiOperationCallResponse } from '@/lib/apiConnectorApi'
+import {
+  getApiConnector,
+  type ApiConnector,
+  type ApiOperation,
+  type ApiOperationCallResponse,
+} from '@/lib/apiConnectorApi'
 import { Braces, Cable, Info, Plus, RefreshCw, TriangleAlert, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
@@ -42,6 +47,7 @@ i18n.addResourceBundle(
       loadingConnector: 'Loading connector...',
       connectorNotExists: 'Connector does not exist',
       connectorNotFound: 'Connector not found',
+      connectorAccessDenied: 'You do not have permission to view this connector',
       invalidConnectorId: 'Invalid connector ID',
       pathCount: 'Paths',
       apiTotal: 'Total APIs',
@@ -108,6 +114,7 @@ i18n.addResourceBundle(
       loadingConnector: '正在加载连接器...',
       connectorNotExists: '连接器不存在',
       connectorNotFound: '未找到连接器',
+      connectorAccessDenied: '您没有权限查看此连接器',
       invalidConnectorId: '无效的连接器ID',
       pathCount: '路径数',
       apiTotal: 'API总数',
@@ -165,12 +172,13 @@ const TAB_USER_ACCESS = 'user-access'
 
 const EMPTY_JSON = '{\n  "path": {},\n  "query": {},\n  "header": {},\n  "body": null\n}'
 
+type ConnectorLoadError = 'forbidden' | 'not_found' | 'unknown'
+
 export default function ApiConnectorDetailPage() {
   const { t } = useTranslation()
   const { hasAny } = useAuth()
   const canProvisionUserConnections = hasAny(actionRules.canProvisionUserIntegrationConnections())
   const {
-    connectors,
     operations,
     operationsTotal,
     operationStats,
@@ -179,7 +187,6 @@ export default function ApiConnectorDetailPage() {
     operationsTotalPages,
     loading,
     error,
-    fetchConnectors,
     syncSchema,
     fetchOperations,
     fetchOperationStats,
@@ -211,10 +218,37 @@ export default function ApiConnectorDetailPage() {
   const getErrorMessage = (err: any, fallback: string) =>
     err?.response?.data?.message || err?.response?.data?.detail || err?.message || fallback
 
-  const selectedConnector = useMemo(
-    () => connectors.find((item) => item.id === connectorIdNumber) || null,
-    [connectors, connectorIdNumber]
-  )
+  const [selectedConnector, setSelectedConnector] = useState<ApiConnector | null>(null)
+  const [connectorLoading, setConnectorLoading] = useState(true)
+  const [connectorLoadError, setConnectorLoadError] = useState<ConnectorLoadError | null>(null)
+
+  const loadConnector = useCallback(async () => {
+    if (!Number.isFinite(connectorIdNumber)) {
+      setSelectedConnector(null)
+      setConnectorLoading(false)
+      setConnectorLoadError(null)
+      return
+    }
+    setConnectorLoading(true)
+    setConnectorLoadError(null)
+    try {
+      const loaded = await getApiConnector(connectorIdNumber)
+      setSelectedConnector(loaded)
+    } catch (err: unknown) {
+      setSelectedConnector(null)
+      const status = (err as { response?: { status?: number } })?.response?.status
+      if (status === 403) {
+        setConnectorLoadError('forbidden')
+      } else if (status === 404) {
+        setConnectorLoadError('not_found')
+      } else {
+        setConnectorLoadError('unknown')
+      }
+    } finally {
+      setConnectorLoading(false)
+    }
+  }, [connectorIdNumber])
+
   const connectorUserMode = (selectedConnector?.credential_mode ?? 'shared') === 'user'
   const connectorAuthHint = selectedConnector
     ? apiConnectorAuthTypeHint(selectedConnector.auth_type)
@@ -227,9 +261,8 @@ export default function ApiConnectorDetailPage() {
   })
 
   useEffect(() => {
-    // Load fail → hook `error` → page Alert (no toast; DESIGN §5 one channel).
-    void fetchConnectors().catch(() => undefined)
-  }, [fetchConnectors])
+    void loadConnector()
+  }, [loadConnector])
 
   const onOAuthComplete = useCallback(
     (detail: { status: string; resourceKind?: string; resourceId?: number }) => {
@@ -237,10 +270,10 @@ export default function ApiConnectorDetailPage() {
         return
       }
       if (detail.resourceKind === 'api_connector' && detail.resourceId === connectorIdNumber) {
-        void fetchConnectors().catch(() => undefined)
+        void loadConnector()
       }
     },
-    [connectorIdNumber, fetchConnectors]
+    [connectorIdNumber, loadConnector]
   )
   useIntegrationOAuthCompleteListener(onOAuthComplete)
 
@@ -254,7 +287,7 @@ export default function ApiConnectorDetailPage() {
   }, [connectorIdNumber])
 
   useEffect(() => {
-    if (!Number.isFinite(connectorIdNumber)) {
+    if (!Number.isFinite(connectorIdNumber) || connectorLoading || !selectedConnector) {
       return
     }
     // Load fail → hook `error` → page Alert (no toast).
@@ -273,6 +306,8 @@ export default function ApiConnectorDetailPage() {
     appliedQuery,
     fetchOperations,
     fetchOperationStats,
+    connectorLoading,
+    selectedConnector,
   ])
 
   const parseJsonInput = (value: string, fieldName: string): Record<string, any> => {
@@ -512,7 +547,7 @@ export default function ApiConnectorDetailPage() {
       return
     }
     try {
-      await fetchConnectors()
+      await loadConnector()
       await fetchOperations(connectorIdNumber, {
         page: currentPage,
         pageSize: operationsPageSize || 10,
@@ -540,6 +575,8 @@ export default function ApiConnectorDetailPage() {
       </Alert>
     )
   }
+
+  const canMutateConnector = selectedConnector?.can_write === true
 
   const connectionStatus = selectedConnector?.user_connection_status ?? 'not_connected'
   const isUserCredentialMode = (selectedConnector?.credential_mode ?? 'shared') === 'user'
@@ -696,12 +733,16 @@ export default function ApiConnectorDetailPage() {
           onSearchSubmit={() => {
             void handleSearchOperations()
           }}
-          primaryAction={{
-            label: t('apiConnectorDetail.addApi'),
-            onClick: () => setAddOperationDialogOpen(true),
-            icon: Plus,
-            disabled: loading,
-          }}
+          primaryAction={
+            canMutateConnector
+              ? {
+                  label: t('apiConnectorDetail.addApi'),
+                  onClick: () => setAddOperationDialogOpen(true),
+                  icon: Plus,
+                  disabled: loading,
+                }
+              : undefined
+          }
           overflowItems={[
             {
               label: t('common.refresh'),
@@ -710,17 +751,21 @@ export default function ApiConnectorDetailPage() {
                 void handleRefresh()
               },
             },
-            selectedConnector.schema_source_type === 'openapi_upload'
-              ? {
-                  label: t('apiConnectorDetail.importOpenApi'),
-                  icon: Upload,
-                  onClick: handleImportOpenApi,
-                }
-              : {
-                  label: t('apiConnectorDetail.syncSchema'),
-                  icon: RefreshCw,
-                  onClick: handleSyncSchemaClick,
-                },
+            ...(canMutateConnector
+              ? [
+                  selectedConnector.schema_source_type === 'openapi_upload'
+                    ? {
+                        label: t('apiConnectorDetail.importOpenApi'),
+                        icon: Upload,
+                        onClick: handleImportOpenApi,
+                      }
+                    : {
+                        label: t('apiConnectorDetail.syncSchema'),
+                        icon: RefreshCw,
+                        onClick: handleSyncSchemaClick,
+                      },
+                ]
+              : []),
           ]}
         />
         <ManualOperationDialog
@@ -732,6 +777,7 @@ export default function ApiConnectorDetailPage() {
         />
         <ApiOperationTable
           operations={operations}
+          canMutateConnector={canMutateConnector}
           selectedOperationUid={selectedOperation?.operation_uid}
           onSelectOperation={setSelectedOperation}
           onTestOperation={handleOpenOperationTest}
@@ -804,12 +850,25 @@ export default function ApiConnectorDetailPage() {
         </Alert>
       )}
 
-      {!selectedConnector ? (
+      {connectorLoading ? (
+        <Alert>
+          <Info className="h-4 w-4" />
+          <AlertDescription>{t('apiConnectorDetail.loadingConnector')}</AlertDescription>
+        </Alert>
+      ) : connectorLoadError === 'forbidden' ? (
+        <Alert variant="destructive">
+          <AlertDescription>{t('apiConnectorDetail.connectorAccessDenied')}</AlertDescription>
+        </Alert>
+      ) : connectorLoadError === 'not_found' ? (
         <Alert>
           <Info className="h-4 w-4" />
           <AlertDescription>{t('apiConnectorDetail.connectorNotFound')}</AlertDescription>
         </Alert>
-      ) : (
+      ) : connectorLoadError === 'unknown' ? (
+        <Alert variant="destructive">
+          <AlertDescription>{t('apiConnectorDetail.loadFailed')}</AlertDescription>
+        </Alert>
+      ) : selectedConnector ? (
         <>
           {showUserAccessTab ? (
             <Tabs value={activeTab} onValueChange={setDetailTab} className="space-y-3">
@@ -836,7 +895,7 @@ export default function ApiConnectorDetailPage() {
             operationsPanel
           )}
         </>
-      )}
+      ) : null}
     </div>
   )
 }

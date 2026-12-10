@@ -26,7 +26,7 @@ import {
   type DatabricksUserCredentialAuthType,
 } from '@/lib/dataSourceUserAuth'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
@@ -52,13 +52,15 @@ export function useAddDataSourceDialog(options: {
   )
   const [userAuthFieldErrors, setUserAuthFieldErrors] = useState<DataSourceUserAuthFieldErrors>({})
 
+  const [extrasDirty, setExtrasDirty] = useState(false)
+
   const {
     register,
     handleSubmit,
     watch,
     setValue,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<DataSourceFormValues>({
     resolver: zodResolver(getDataSourceFormSchema()),
     defaultValues: getDataSourceFormDefaultValues(dataSource),
@@ -134,6 +136,7 @@ export function useAddDataSourceDialog(options: {
       ? oauth2ConfigFromDataSourceConfig(dataSource.config, host)
       : applyOidcUrlsFromHost(createDefaultOAuth2Config(), host)
     setOauth2Config(initial)
+    setExtrasDirty(false)
   }, [open, dataSource, reset])
 
   useEffect(() => {
@@ -181,6 +184,39 @@ export function useAddDataSourceDialog(options: {
     setSelectedType(type)
     setValue('type', type)
   }
+
+  const setUserCredentialAuthTypeFromUser = useCallback(
+    (value: DatabricksUserCredentialAuthType) => {
+      setExtrasDirty(true)
+      setUserCredentialAuthType(value)
+    },
+    []
+  )
+
+  const setOauth2ConfigFromUser = useCallback(
+    (value: OAuth2FormConfig | ((prev: OAuth2FormConfig) => OAuth2FormConfig)) => {
+      setExtrasDirty(true)
+      setOauth2Config(value)
+    },
+    []
+  )
+
+  const hasUnsavedChanges = useCallback(() => {
+    if (isDirty || extrasDirty) {
+      return true
+    }
+    return Boolean(
+      sharedPasswordSecret.draft.trim() ||
+      syncPasswordSecret.draft.trim() ||
+      oauthClientSecret.draft.trim()
+    )
+  }, [
+    extrasDirty,
+    isDirty,
+    oauthClientSecret.draft,
+    sharedPasswordSecret.draft,
+    syncPasswordSecret.draft,
+  ])
 
   const onSubmit = async (data: DataSourceFormValues) => {
     const validation = await validateDataSourceFormSubmit({
@@ -271,12 +307,13 @@ export function useAddDataSourceDialog(options: {
     syncPasswordSecret,
     oauthClientSecret,
     userCredentialAuthType,
-    setUserCredentialAuthType,
+    setUserCredentialAuthType: setUserCredentialAuthTypeFromUser,
     oauth2Config,
-    setOauth2Config,
+    setOauth2Config: setOauth2ConfigFromUser,
     userAuthFieldErrors,
     setUserAuthFieldErrors,
     handleTypeChange,
     onSubmit,
+    hasUnsavedChanges,
   }
 }

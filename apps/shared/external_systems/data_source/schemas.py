@@ -72,6 +72,10 @@ class DataSourceResponse(MaskedFieldsMixin):
         default=None,
         description="Caller connection status when credential_mode=user",
     )
+    can_write: bool = Field(
+        default=False,
+        description="Whether the current actor may update this data source (ABAC + owner/manage policy).",
+    )
 
     model_config = ConfigDict(from_attributes=True)
 

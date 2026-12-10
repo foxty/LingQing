@@ -171,6 +171,11 @@ export async function listApiConnectors(
   return response.data
 }
 
+export async function getApiConnector(connectorId: number): Promise<ApiConnector> {
+  const response = await api.get<ApiConnector>(API_ENDPOINTS.apiConnectorById(connectorId))
+  return response.data
+}
+
 export async function createApiConnector(
   payload: ApiConnectorCreateRequest
 ): Promise<ApiConnector> {

@@ -94,6 +94,7 @@ import { MoreHorizontal, Pencil, Play, Power, Trash2 } from 'lucide-react'
 
 interface ApiOperationTableProps {
   operations: ApiOperation[]
+  canMutateConnector?: boolean
   selectedOperationUid?: string
   onSelectOperation: (operation: ApiOperation) => void
   onTestOperation: (operation: ApiOperation) => void
@@ -109,6 +110,7 @@ interface ApiOperationTableProps {
 
 export default function ApiOperationTable({
   operations,
+  canMutateConnector = false,
   selectedOperationUid,
   onSelectOperation,
   onTestOperation,
@@ -200,13 +202,15 @@ export default function ApiOperationTable({
                           <Play className="w-4 h-4 mr-2" />
                           {t('components.apiOperationTable.testOperation')}
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => onToggleOperationStatus(operation)}>
-                          <Power className="w-4 h-4 mr-2" />
-                          {operation.status === 'active'
-                            ? t('components.apiOperationTable.disableOperation')
-                            : t('components.apiOperationTable.enableOperation')}
-                        </DropdownMenuItem>
-                        {operation.source === 'manual' ? (
+                        {canMutateConnector ? (
+                          <DropdownMenuItem onClick={() => onToggleOperationStatus(operation)}>
+                            <Power className="w-4 h-4 mr-2" />
+                            {operation.status === 'active'
+                              ? t('components.apiOperationTable.disableOperation')
+                              : t('components.apiOperationTable.enableOperation')}
+                          </DropdownMenuItem>
+                        ) : null}
+                        {canMutateConnector && operation.source === 'manual' ? (
                           <>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem onClick={() => onEditManualOperation(operation)}>

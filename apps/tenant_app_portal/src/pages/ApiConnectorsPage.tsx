@@ -202,6 +202,9 @@ export default function ApiConnectorsPage() {
   }
 
   const openEditConnectorForm = (connector: ApiConnector) => {
+    if (!canEditConnector || connector.can_write !== true) {
+      return
+    }
     setEditingConnector(connector)
     setEditDialogOpen(true)
   }
@@ -398,10 +401,10 @@ export default function ApiConnectorsPage() {
                           }
                           tagsTitle={t('apiConnectors.manageTags')}
                           onEdit={() => openEditConnectorForm(connector)}
-                          editHidden={!canEditConnector || connector.can_write === false}
+                          editHidden={!canEditConnector || connector.can_write !== true}
                           editTitle={t('apiConnectors.editConnector')}
                           onDelete={() => deleteConfirm.open(connector)}
-                          deleteHidden={!canDeleteConnector || connector.can_write === false}
+                          deleteHidden={!canDeleteConnector || connector.can_write !== true}
                           deleteTitle={t('apiConnectors.deleteConnector')}
                         />
                       </TableCell>
