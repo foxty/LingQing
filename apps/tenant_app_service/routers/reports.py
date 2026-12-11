@@ -25,6 +25,7 @@ from apps.shared.report.schemas import (
     WorkspacePublishStatusResponse,
 )
 from apps.shared.report.service import ReportService
+from apps.shared.report.untrusted_html_headers import REPORT_WORKSPACE_ASSET_RESPONSE_HEADERS
 from apps.shared.schemas.user import UserDTO
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -146,7 +147,7 @@ async def get_report_workspace_asset(
     return Response(
         content=payload,
         media_type=guess_media_type(full_path),
-        headers={"Cache-Control": "private, max-age=60"},
+        headers=REPORT_WORKSPACE_ASSET_RESPONSE_HEADERS,
     )
 
 
