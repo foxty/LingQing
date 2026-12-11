@@ -117,6 +117,7 @@ volumes:
     driver: local
 
 networks:
+  # Shared with E2E stack (full-stack.yml) and host dev sandbox runners.
   egress-clients:
     name: lingqing_egress-clients
-    driver: bridge
+    external: true

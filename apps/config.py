@@ -75,6 +75,9 @@ class EnvConfig:
     SANDBOX_CONTROLLER_API_TOKEN: str = os.getenv("SANDBOX_CONTROLLER_API_TOKEN", "").strip()
     CORS_ORIGINS: list[str] = os.getenv("CORS_ORIGINS", "*").split(",")
     CHART_SERVICE_URL: str = os.getenv("CHART_SERVICE_URL")
+    # Kaleido v1+: warm Chrome pool per Uvicorn worker (parallel slots == n).
+    KALEIDO_SYNC_SERVER_ENABLED: bool = _env_bool("KALEIDO_SYNC_SERVER_ENABLED", default=True)
+    KALEIDO_SYNC_SERVER_N: int = int(os.getenv("KALEIDO_SYNC_SERVER_N", "2"))
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
 
     # ============ LLM Configuration ============

@@ -16,6 +16,40 @@ PNG = b"\x89PNG\r\n\x1a\n"
 
 
 @pytest.mark.asyncio
+async def test_create_chart_grid_from_structured_data_offloads_blocking_render(monkeypatch, runnable_config):
+    offload_titles: list[str] = []
+
+    async def _spy_offload(_render_fn, /, **kwargs):
+        offload_titles.append(str(kwargs.get("title")))
+        return ChartRenderResult(svg_bytes=b"<svg/>", png_bytes=PNG, title=kwargs.get("title", "Grid"))
+
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agents.tools.chart_grid.run_blocking_chart_render",
+        _spy_offload,
+    )
+
+    async def _fake_register(**kwargs):
+        return "\n\n![Grid](http://127.0.0.1:8000/charts/9/image.svg)\n\n"
+
+    monkeypatch.setattr("apps.tenant_app_service.agents.tools.chart_grid.register_agent_chart", _fake_register)
+
+    panels = json.dumps([{"chart_type": "bar", "x_key": "m", "y_key": "a", "row": 1, "col": 1}])
+    result = await create_chart_grid_from_structured_data.ainvoke(
+        {
+            "data": '[{"m":"Jan","a":1}]',
+            "title": "Overview",
+            "panels": panels,
+            "rows": 1,
+            "cols": 1,
+        },
+        config=runnable_config,
+    )
+
+    assert result.status == ToolResultStatus.SUCCESS
+    assert offload_titles == ["Overview"]
+
+
+@pytest.mark.asyncio
 async def test_create_chart_grid_from_structured_data_registers_chart(monkeypatch, runnable_config):
     render_calls: list[dict] = []
 
@@ -85,7 +119,9 @@ async def test_create_chart_grid_from_sql_uses_query_data(monkeypatch, runnable_
             captured["query_kwargs"] = kwargs
             return pd.DataFrame([{"month": "Jan", "sales": 10}])
 
-    monkeypatch.setattr("apps.tenant_app_service.agents.tools.chart_support.app_db_session", lambda: _FakeSessionContext())
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agents.tools.chart_support.app_db_session", lambda: _FakeSessionContext()
+    )
     monkeypatch.setattr("apps.tenant_app_service.agents.tools.chart_support.DataSourceService", _FakeService)
 
     render_calls: list[dict] = []
