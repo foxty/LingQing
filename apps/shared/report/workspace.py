@@ -58,11 +58,24 @@ def entry_asset_relative_path(entry_path: str, base_path: str) -> str:
     return PurePosixPath(entry).name
 
 
-def resolve_path_under_base(*, base_path: str, requested_path: str) -> str:
+def resolve_path_under_base(
+    *,
+    base_path: str,
+    requested_path: str,
+    entry_asset_path: str | None = None,
+) -> str:
     """Resolve ``requested_path`` under ``base_path`` with traversal checks."""
     base = _normalize_dir_path(base_path)
     rel = _normalize_workspace_relative_path(requested_path)
     _reject_hidden_path_segments(rel)
+    if not base:
+        if entry_asset_path is not None:
+            allowed = _normalize_workspace_relative_path(entry_asset_path)
+            if rel != allowed:
+                raise ValidationError(
+                    "Legacy workspace-root reports may only serve the published entry file.",
+                    details={"code": "REPORT_WORKSPACE_LEGACY_ROOT_ASSET_ONLY", "path": rel},
+                )
     if base:
         combined = f"{base}/{rel}" if rel else base
     else:
@@ -91,6 +104,7 @@ def require_workspace_html_entry_path(entry_path: str) -> str:
 def require_workspace_report_entry_not_at_root(entry_path: str) -> str:
     """Ensure publish entry lives in a workspace subdirectory (not workspace root)."""
     entry = require_workspace_html_entry_path(entry_path)
+    _reject_hidden_path_segments(entry)
     if not workspace_base_path_from_entry(entry):
         raise ValidationError(
             "Workspace report entry must be in a subdirectory, not the workspace root.",
