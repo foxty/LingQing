@@ -8,7 +8,9 @@ import time
 
 import pytest
 
+from apps.config import EnvConfig
 from apps.shared.chart.async_render import (
+    _chart_render_concurrency_limit,
     reset_chart_render_runtime_for_tests,
     run_blocking_chart_render,
 )
@@ -77,6 +79,12 @@ async def test_render_semaphore_limits_concurrency():
 
     await asyncio.gather(*[run_blocking_chart_render(blocking_render, title=f"Chart-{i}") for i in range(5)])
     assert max_in_flight <= 2
+
+
+def test_chart_render_concurrency_matches_kaleido_n(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(EnvConfig, "KALEIDO_SYNC_SERVER_N", 3)
+    reset_chart_render_runtime_for_tests()
+    assert _chart_render_concurrency_limit() == 3
 
 
 @pytest.mark.asyncio
