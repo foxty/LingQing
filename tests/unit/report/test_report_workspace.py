@@ -9,6 +9,7 @@ from apps.shared.report.workspace import (
     build_workspace_report_metadata,
     entry_asset_relative_path,
     require_workspace_html_entry_path,
+    require_workspace_report_entry_not_at_root,
     resolve_path_under_base,
     workspace_base_path_from_entry,
 )
@@ -27,6 +28,18 @@ def test_entry_asset_relative_path() -> None:
 def test_resolve_path_under_base_blocks_traversal() -> None:
     with pytest.raises(ValidationError):
         resolve_path_under_base(base_path="presentations/deck", requested_path="../secrets.html")
+
+
+def test_resolve_path_under_base_rejects_hidden_paths() -> None:
+    with pytest.raises(ValidationError) as exc:
+        resolve_path_under_base(base_path="presentations/deck", requested_path=".env")
+    assert exc.value.details.get("code") == "REPORT_WORKSPACE_HIDDEN_PATH"
+
+
+def test_require_workspace_report_entry_not_at_root() -> None:
+    with pytest.raises(ValidationError) as exc:
+        require_workspace_report_entry_not_at_root("index.html")
+    assert exc.value.details.get("code") == "REPORT_WORKSPACE_ENTRY_AT_ROOT"
 
 
 def test_require_workspace_html_entry_path() -> None:

@@ -341,7 +341,7 @@ class ReportService:
 
         workspace = UserWorkspaceService.for_owner(tenant_id=self.tenant_id, owner_id=report.owner_id)
         try:
-            payload = workspace.read_file_bytes(full_path)
+            payload = workspace.read_report_asset_bytes(full_path)
         except ValidationError as e:
             raise ResourceNotFoundError(f"Report asset not found: {asset_path}") from e
         return payload, full_path
