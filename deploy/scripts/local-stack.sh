@@ -68,10 +68,22 @@ require_docker() {
     fi
 }
 
+ensure_egress_clients_network() {
+    if docker network inspect lingqing_egress-clients >/dev/null 2>&1; then
+        return 0
+    fi
+    docker network create lingqing_egress-clients >/dev/null
+    print_ok "created docker network lingqing_egress-clients"
+}
+
 resolve_compose_cmd() {
-    # Prefer BuildKit when available (COPY --chmod, faster builds); classic builder still works.
+    # Prefer BuildKit when buildx is installed (avoids Compose WARN); classic builder still works.
     export DOCKER_BUILDKIT=1
-    export COMPOSE_DOCKER_CLI_BUILD=1
+    if docker buildx version >/dev/null 2>&1; then
+        export COMPOSE_DOCKER_CLI_BUILD=1
+    else
+        unset COMPOSE_DOCKER_CLI_BUILD
+    fi
 
     if docker compose version >/dev/null 2>&1; then
         COMPOSE_CMD="docker compose"
@@ -138,6 +150,7 @@ resolve_infra_services() {
 
 infra_up() {
     (cd "$PROJECT_ROOT" && npm run -s link-dev-skills)
+    ensure_egress_clients_network
     ensure_data_root_paths "$ENV_FILE_DEV"
     resolve_infra_services "$ENV_FILE_DEV"
     run_compose_dev build sandbox-runner-image egress-proxy
@@ -187,6 +200,7 @@ infra_down() {
 
 stack_up() {
     ensure_e2e_env
+    ensure_egress_clients_network
     ensure_data_root_paths "$ENV_FILE_E2E"
     resolve_infra_services "$ENV_FILE_E2E"
     run_compose_e2e build backend-base backend-app-image egress-proxy

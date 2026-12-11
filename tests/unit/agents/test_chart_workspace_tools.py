@@ -14,6 +14,39 @@ PNG = b"\x89PNG\r\n\x1a\n"
 
 
 @pytest.mark.asyncio
+async def test_create_chart_from_structured_data_offloads_blocking_render(monkeypatch, runnable_config):
+    offload_titles: list[str] = []
+
+    async def _spy_offload(_render_fn, /, **kwargs):
+        offload_titles.append(str(kwargs.get("title")))
+        return ChartRenderResult(svg_bytes=b"<svg/>", png_bytes=PNG, title=kwargs.get("title", "Chart"))
+
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agents.tools.chart.run_blocking_chart_render",
+        _spy_offload,
+    )
+
+    async def _fake_register(**kwargs):
+        return "\n\n![Monthly](http://127.0.0.1:8000/charts/2/image.svg)\n\n"
+
+    monkeypatch.setattr("apps.tenant_app_service.agents.tools.chart.register_agent_chart", _fake_register)
+
+    result = await create_chart_from_structured_data.ainvoke(
+        {
+            "chart_type": "bar",
+            "data": '[{"month":"Jan","sales":100}]',
+            "title": "Monthly",
+            "x_key": "month",
+            "y_key": "sales",
+        },
+        config=runnable_config,
+    )
+
+    assert result.status == ToolResultStatus.SUCCESS
+    assert offload_titles == ["Monthly"]
+
+
+@pytest.mark.asyncio
 async def test_create_chart_from_structured_data_injects_runtime_config(monkeypatch, runnable_config):
     render_kwargs: dict = {}
 
@@ -124,7 +157,9 @@ async def test_create_chart_from_sql_uses_query_data(monkeypatch, runnable_confi
             captured["query_kwargs"] = kwargs
             return pd.DataFrame([{"month": "Jan", "total": 10}])
 
-    monkeypatch.setattr("apps.tenant_app_service.agents.tools.chart_support.app_db_session", lambda: _FakeSessionContext())
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agents.tools.chart_support.app_db_session", lambda: _FakeSessionContext()
+    )
     monkeypatch.setattr("apps.tenant_app_service.agents.tools.chart_support.DataSourceService", _FakeService)
 
     render_kwargs: dict = {}

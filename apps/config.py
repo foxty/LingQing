@@ -75,6 +75,9 @@ class EnvConfig:
     SANDBOX_CONTROLLER_API_TOKEN: str = os.getenv("SANDBOX_CONTROLLER_API_TOKEN", "").strip()
     CORS_ORIGINS: list[str] = os.getenv("CORS_ORIGINS", "*").split(",")
     CHART_SERVICE_URL: str = os.getenv("CHART_SERVICE_URL")
+    # Kaleido v1+: warm Chrome pool per Uvicorn worker; same n caps async chart render concurrency.
+    KALEIDO_SYNC_SERVER_ENABLED: bool = _env_bool("KALEIDO_SYNC_SERVER_ENABLED", default=True)
+    KALEIDO_SYNC_SERVER_N: int = int(os.getenv("KALEIDO_SYNC_SERVER_N", "2"))
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
 
     # ============ LLM Configuration ============
@@ -265,6 +268,9 @@ class EnvConfig:
             errors.append("SCHEDULED_TASK_HEARTBEAT_INTERVAL_SECONDS must be a positive integer")
         if cls.SCHEDULED_TASK_WATCHDOG_LIMIT <= 0:
             errors.append("SCHEDULED_TASK_WATCHDOG_LIMIT must be a positive integer")
+
+        if cls.KALEIDO_SYNC_SERVER_N < 1:
+            errors.append("KALEIDO_SYNC_SERVER_N must be >= 1")
 
         if errors:
             logger.error(f"Configuration warnings: {', '.join(errors)}")
