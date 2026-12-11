@@ -85,6 +85,11 @@ def test_report_workspace_asset_sets_csp_sandbox_headers(app, client, monkeypatc
     assert csp.startswith("sandbox ")
     assert "allow-scripts" in csp
     assert "allow-forms" in csp
+    # The whole point of DAI-49: `allow-same-origin` would let report scripts
+    # drop the sandbox and read the portal's localStorage JWT. Guard it here so
+    # a future edit to the header constant cannot silently reintroduce it.
+    assert "allow-same-origin" not in csp
+    assert "allow-top-navigation" not in csp
     assert resp.headers.get("x-content-type-options") == "nosniff"
 
 
