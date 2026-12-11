@@ -6,6 +6,7 @@ from apps.config import EnvConfig
 from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.user_workspace import fs as workspace_fs
 from apps.shared.user_workspace.domain import (
+    ALLOWED_REPORT_WORKSPACE_SERVE_SUFFIXES,
     ALLOWED_USER_WORKSPACE_SUFFIXES,
     ALLOWED_WORKSPACE_PREVIEW_SUFFIXES,
     ALLOWED_WORKSPACE_SERVE_SUFFIXES,
@@ -132,6 +133,17 @@ class UserWorkspaceService:
             relative_path,
             max_bytes=DEFAULT_SERVE_MAX_BYTES,
             allowed_suffixes=ALLOWED_WORKSPACE_SERVE_SUFFIXES,
+        )
+
+    def read_report_asset_bytes(self, path: str) -> bytes:
+        relative_path = _resolve_relative_path(path)
+        return workspace_fs.read_workspace_file_bytes(
+            self.data_root,
+            self.tenant_id,
+            self.user_id,
+            relative_path,
+            max_bytes=DEFAULT_SERVE_MAX_BYTES,
+            allowed_suffixes=ALLOWED_REPORT_WORKSPACE_SERVE_SUFFIXES,
         )
 
     def read_preview_bytes(self, path: str) -> bytes:

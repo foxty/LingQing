@@ -33,6 +33,15 @@ def _normalize_dir_path(path: str) -> str:
     return "/".join(parts)
 
 
+def _reject_hidden_path_segments(relative_path: str) -> None:
+    for part in relative_path.split("/"):
+        if part.startswith("."):
+            raise ValidationError(
+                "Path must not include hidden files or directories.",
+                details={"code": "REPORT_WORKSPACE_HIDDEN_PATH", "path": relative_path},
+            )
+
+
 def workspace_base_path_from_entry(entry_path: str) -> str:
     """Directory containing the entry file (posix, no trailing slash)."""
     normalized = _normalize_workspace_relative_path(entry_path)
@@ -53,11 +62,19 @@ def resolve_path_under_base(*, base_path: str, requested_path: str) -> str:
     """Resolve ``requested_path`` under ``base_path`` with traversal checks."""
     base = _normalize_dir_path(base_path)
     rel = _normalize_workspace_relative_path(requested_path)
+    _reject_hidden_path_segments(rel)
     if base:
         combined = f"{base}/{rel}" if rel else base
     else:
         combined = rel
-    return "/".join(part for part in combined.split("/") if part and part != ".")
+    resolved = "/".join(part for part in combined.split("/") if part and part != ".")
+    if base and not (resolved == base or resolved.startswith(f"{base}/")):
+        raise ValidationError(
+            "Asset path must stay within the report workspace directory.",
+            details={"code": "REPORT_WORKSPACE_ASSET_OUT_OF_SCOPE"},
+        )
+    _reject_hidden_path_segments(resolved)
+    return resolved
 
 
 def require_workspace_html_entry_path(entry_path: str) -> str:
@@ -71,12 +88,23 @@ def require_workspace_html_entry_path(entry_path: str) -> str:
     return entry
 
 
+def require_workspace_report_entry_not_at_root(entry_path: str) -> str:
+    """Ensure publish entry lives in a workspace subdirectory (not workspace root)."""
+    entry = require_workspace_html_entry_path(entry_path)
+    if not workspace_base_path_from_entry(entry):
+        raise ValidationError(
+            "Workspace report entry must be in a subdirectory, not the workspace root.",
+            details={"code": "REPORT_WORKSPACE_ENTRY_AT_ROOT", "path": entry},
+        )
+    return entry
+
+
 def build_workspace_report_metadata(
     *,
     entry_path: str,
     summary: str | None = None,
 ) -> dict:
-    entry = require_workspace_html_entry_path(entry_path)
+    entry = require_workspace_report_entry_not_at_root(entry_path)
     base_path = workspace_base_path_from_entry(entry)
     meta: dict = {
         REPORT_METADATA_STORAGE: REPORT_STORAGE_WORKSPACE,
