@@ -23,7 +23,9 @@ from apps.shared.report.domain import (
 from apps.shared.report.repository import ReportRepository
 from apps.shared.report.schemas import ReportCreateWithArtifactResult, ReportDTO
 from apps.shared.report.workspace import (
+    REPORT_METADATA_ENTRY_ASSET_PATH,
     build_workspace_report_metadata,
+    entry_asset_relative_path,
     parse_workspace_report_metadata,
     require_workspace_html_entry_path,
     resolve_path_under_base,
@@ -336,8 +338,19 @@ class ReportService:
                 details={"code": "REPORT_NOT_WORKSPACE"},
             )
 
-        _entry_path, base_path = parse_workspace_report_metadata(report.report_metadata)
-        full_path = resolve_path_under_base(base_path=base_path, requested_path=asset_path)
+        entry_path, base_path = parse_workspace_report_metadata(report.report_metadata)
+        meta = report.report_metadata or {}
+        entry_asset_path = meta.get(REPORT_METADATA_ENTRY_ASSET_PATH)
+        if not isinstance(entry_asset_path, str) or not entry_asset_path.strip():
+            entry_asset_path = entry_asset_relative_path(entry_path, base_path)
+        try:
+            full_path = resolve_path_under_base(
+                base_path=base_path,
+                requested_path=asset_path,
+                entry_asset_path=entry_asset_path if not base_path else None,
+            )
+        except ValidationError as e:
+            raise ResourceNotFoundError(f"Report asset not found: {asset_path}") from e
 
         workspace = UserWorkspaceService.for_owner(tenant_id=self.tenant_id, owner_id=report.owner_id)
         try:
