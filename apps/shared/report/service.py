@@ -26,10 +26,12 @@ from apps.shared.report.workspace import (
     REPORT_METADATA_ENTRY_ASSET_PATH,
     build_workspace_report_metadata,
     entry_asset_relative_path,
+    is_workspace_entry_asset,
     parse_workspace_report_metadata,
     require_workspace_html_entry_path,
     resolve_path_under_base,
 )
+from apps.shared.report.workspace_asset_cookie import capability_grants_from_report_entry
 from apps.shared.user_workspace.domain import normalize_workspace_relative_path
 from apps.shared.user_workspace.service import UserWorkspaceService
 
@@ -325,8 +327,12 @@ class ReportService:
         report_id: int,
         asset_path: str,
         actor: ActorContext,
-    ) -> tuple[bytes, str]:
-        """Load bytes for a workspace-backed report asset after ACL checks."""
+    ) -> tuple[bytes, str, bool, tuple[list[int], list[int]] | None]:
+        """Load bytes for a workspace-backed report asset after ACL checks.
+
+        Returns ``(payload, path, is_entry, capability_grants)`` where ``capability_grants``
+        is ``(chart_ids, document_ids)`` when ``is_entry`` is true (for sandbox cookies).
+        """
         await self.require_read_access(report_id=report_id, actor=actor)
         report = await self._get_report(report_id)
         if report.tenant_id != self.tenant_id:
@@ -338,6 +344,7 @@ class ReportService:
                 details={"code": "REPORT_NOT_WORKSPACE"},
             )
 
+        is_entry = is_workspace_entry_asset(report_metadata=report.report_metadata, asset_path=asset_path)
         entry_path, base_path = parse_workspace_report_metadata(report.report_metadata)
         meta = report.report_metadata or {}
         entry_asset_path = meta.get(REPORT_METADATA_ENTRY_ASSET_PATH)
@@ -357,7 +364,13 @@ class ReportService:
             payload = workspace.read_report_asset_bytes(full_path)
         except ValidationError as e:
             raise ResourceNotFoundError(f"Report asset not found: {asset_path}") from e
-        return payload, full_path
+        grants = None
+        if is_entry:
+            grants = capability_grants_from_report_entry(
+                html_bytes=payload,
+                report_metadata=report.report_metadata,
+            )
+        return payload, full_path, is_entry, grants
 
     async def _get_report(self, report_id: int) -> ReportDTO:
         report = await self.report_repo.get_by_id(report_id)
