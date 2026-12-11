@@ -11,6 +11,7 @@ from plotly.subplots import make_subplots
 from apps.shared.chart.data_processor import ensure_numeric_series
 from apps.shared.chart.enhancements import apply_chart_enhancements
 from apps.shared.chart.renderer import _plotly_figure_to_result
+from apps.shared.chart.title_text import prepare_chart_title_fields, strip_chart_html_markup
 from apps.shared.chart.types import GRID_PANEL_CHART_TYPES, ChartRenderResult, GridPanelChartType
 
 
@@ -50,6 +51,7 @@ def render_chart_grid(
     subtitle: str | None = None,
 ) -> ChartRenderResult:
     """Render up to rows×cols panels sharing one JSON data array."""
+    title, subtitle = prepare_chart_title_fields(title, subtitle)
     data_list: list[dict[str, Any]] = json.loads(data)
     if not data_list:
         raise ValueError("No data provided for chart grid")
@@ -60,6 +62,11 @@ def render_chart_grid(
     max_panels = rows * cols
     if len(panel_specs) > max_panels:
         raise ValueError(f"At most {max_panels} panels for a {rows}x{cols} grid")
+
+    for panel in panel_specs:
+        raw_panel_title = panel.get("title")
+        if isinstance(raw_panel_title, str) and raw_panel_title.strip():
+            panel["title"] = strip_chart_html_markup(raw_panel_title)
 
     subplot_titles = [p.get("title") or "" for p in panel_specs]
     while len(subplot_titles) < max_panels:

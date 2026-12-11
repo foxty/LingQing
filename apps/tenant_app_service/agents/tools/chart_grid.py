@@ -34,11 +34,11 @@ async def create_chart_grid_from_structured_data(
 
     Args:
         data: JSON array of row objects shared by all panels
-        title: Overall figure title
+        title: Overall figure title (plain text only; use subtitle for a second line)
         panels: JSON array of panel specs: chart_type, title, x_key, y_key, row, col
         rows: Grid row count (default 2)
         cols: Grid column count (default 2)
-        subtitle: Optional subtitle under the title
+        subtitle: Optional plain-text subtitle under the title
         config: Runtime configuration (auto-injected)
     """
     logger.info("Creating chart grid: title=%s rows=%s cols=%s", title, rows, cols)

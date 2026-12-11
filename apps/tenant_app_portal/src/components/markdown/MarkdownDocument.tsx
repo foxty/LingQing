@@ -30,7 +30,7 @@ export default function MarkdownDocument({
         className
       )}
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={merged}>
+      <ReactMarkdown remarkPlugins={[[remarkGfm, { singleTilde: false }]]} components={merged}>
         {preprocessMarkdown(content)}
       </ReactMarkdown>
     </DocumentProse>

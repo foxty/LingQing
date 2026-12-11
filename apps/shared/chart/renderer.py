@@ -27,6 +27,7 @@ from apps.shared.chart.data_processor import (
 )
 from apps.shared.chart.enhancements import apply_chart_enhancements, parse_json_list
 from apps.shared.chart.normalize import normalize_plotly_chart_type
+from apps.shared.chart.title_text import prepare_chart_title_fields
 from apps.shared.chart.types import ChartRenderResult, DistributionChartType, PlotlyChartType
 from apps.shared.infra.logging import get_logger
 
@@ -216,6 +217,7 @@ def render_chart(
     Returns:
         ChartRenderResult with SVG and PNG bytes.
     """
+    title, subtitle = prepare_chart_title_fields(title, subtitle)
     data_list: List[Dict[str, Any]] = json.loads(data)
     if not data_list:
         raise ValueError("No data provided for visualization")

@@ -54,7 +54,7 @@ async def create_chart_from_structured_data(
         chart_type: 'bar', 'horizontal_bar', 'line', 'pie', 'scatter', 'area', 'heatmap', 'waterfall', 'box', or 'violin'.
             Use series_key or series_keys for multi-series bar, line, or area.
         data: JSON array of objects, e.g. '[{"month":"Jan","sales":100}, ...]'
-        title: Chart title
+        title: Chart title (plain text only; use subtitle for a second line — do not use HTML)
         x_key: Column for the X-axis (defaults to the first column if omitted)
         y_key: Column for values (single-series); for heatmap, the row dimension column
         x_label: X-axis label (defaults to x_key)
@@ -67,7 +67,7 @@ async def create_chart_from_structured_data(
             Examples — do not use raw calendar dates across disjoint periods on one axis.
         z_key: Value column for heatmap intensity
         stacked: With chart_type='bar' and multiple series, stack bars instead of grouping
-        subtitle: Optional subtitle under the chart title
+        subtitle: Optional plain-text subtitle under the chart title
         reference_lines_json: JSON array of {y, label?} horizontal reference lines
         annotations_json: JSON array of {x, y, text} callout annotations
         y_axis_percent: Format Y axis as percent when values are rates
@@ -245,7 +245,7 @@ async def create_chart_from_sql(
         data_source_id: Data source ID
         sql_query: SQL SELECT query (≤100 rows recommended for readability)
         chart_type: 'bar', 'horizontal_bar', 'line', 'pie', 'scatter', 'area', 'heatmap', 'waterfall', 'box', or 'violin'
-        title: Chart title
+        title: Chart title (plain text only; use subtitle for a second line — do not use HTML)
         x_key: Result column for the X-axis (or slice labels for pie)
         y_key: Result column for values (single-series); row labels for heatmap y-axis
         x_label: X-axis label (defaults to x_key)
@@ -257,7 +257,7 @@ async def create_chart_from_sql(
             axis; see Examples.
         z_key: Result column for heatmap cell values
         stacked: With chart_type='bar' and multiple series, stack bars instead of grouping
-        subtitle: Optional subtitle under the chart title
+        subtitle: Optional plain-text subtitle under the chart title
         reference_lines_json: JSON array of {y, label?} horizontal reference lines
         annotations_json: JSON array of {x, y, text} callout annotations
         y_axis_percent: Format Y axis as percent when values are rates
