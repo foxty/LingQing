@@ -38,6 +38,21 @@ def test_build_title_layout_short_title_unchanged():
     assert top_margin == 100
 
 
+def test_render_chart_strips_html_from_agent_title(capture_figure):
+    render_chart(
+        chart_type="bar",
+        data=json.dumps([{"region": "North", "sales": 100}]),
+        title="Units by Band < br > < sub > Verizon sell-in </sub>",
+        subtitle=None,
+        x_key="region",
+        y_key="sales",
+    )
+    title_text = capture_figure["fig"].layout.title.text or ""
+    assert "<" not in title_text or "<b>" in title_text  # only Plotly layout tags
+    assert "Verizon sell-in" in title_text
+    assert capture_figure["title"] == "Units by Band Verizon sell-in"
+
+
 def test_infer_axis_tickformat_scales_with_magnitude():
     assert infer_axis_tickformat([1.5, 2.3]) == ",.2f"
     assert infer_axis_tickformat([1500.0, 3200.0]) == ",.1f"
