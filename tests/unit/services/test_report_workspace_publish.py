@@ -60,7 +60,7 @@ async def test_publish_workspace_report_creates_pointer(async_db_session, tmp_pa
     assert result.report.report_metadata[REPORT_METADATA_STORAGE] == REPORT_STORAGE_WORKSPACE
     assert result.artifact is not None
 
-    payload, _path = await service.read_workspace_asset_for_actor(
+    payload, _path, _is_entry, _grants = await service.read_workspace_asset_for_actor(
         report_id=result.report.id,
         asset_path="index.html",
         actor=actor,
@@ -227,7 +227,7 @@ async def test_read_workspace_asset_blocks_sensitive_and_hidden_files(
         entry_path="presentations/deck/index.html",
     )
 
-    payload, _ = await service.read_workspace_asset_for_actor(
+    payload, _, _is_entry, _grants = await service.read_workspace_asset_for_actor(
         report_id=result.report.id,
         asset_path="app.css",
         actor=actor,
@@ -294,7 +294,7 @@ async def test_read_workspace_asset_legacy_root_only_serves_entry_file(
         },
     )
 
-    payload, _ = await service.read_workspace_asset_for_actor(
+    payload, _, _is_entry, _grants = await service.read_workspace_asset_for_actor(
         report_id=created.report.id,
         asset_path="index.html",
         actor=actor,

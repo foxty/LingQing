@@ -131,6 +131,23 @@ def build_workspace_report_metadata(
     return meta
 
 
+def is_workspace_entry_asset(*, report_metadata: dict | None, asset_path: str) -> bool:
+    """True when ``asset_path`` is the published HTML entry for this workspace report."""
+    meta = report_metadata or {}
+    entry_asset = meta.get(REPORT_METADATA_ENTRY_ASSET_PATH)
+    if isinstance(entry_asset, str) and entry_asset:
+        try:
+            return _normalize_workspace_relative_path(asset_path) == _normalize_workspace_relative_path(entry_asset)
+        except ValidationError:
+            return False
+    try:
+        entry_path, base_path = parse_workspace_report_metadata(report_metadata)
+        expected = entry_asset_relative_path(entry_path, base_path)
+        return _normalize_workspace_relative_path(asset_path) == expected
+    except ValidationError:
+        return False
+
+
 def parse_workspace_report_metadata(report_metadata: dict | None) -> tuple[str, str]:
     """Return ``(entry_path, base_path)`` for a workspace-backed report."""
     meta = report_metadata or {}
