@@ -57,3 +57,23 @@ def test_workspace_publish_status_ok(app, client, monkeypatch):
     body = resp.json()
     assert body["published"] is True
     assert body["report_id"] == 23
+
+
+class _FakeReportServiceAssets:
+    async def read_workspace_asset_for_actor(self, *, report_id: int, asset_path: str, actor):
+        return b"<html></html>", "deck/index.html"
+
+
+def test_report_workspace_asset_sets_csp_sandbox_headers(app, client, monkeypatch):
+    monkeypatch.setattr(
+        reports.ReportService,
+        "create",
+        classmethod(lambda cls, *, tenant_id, db_session: _FakeReportServiceAssets()),
+    )
+    resp = client.get("/reports/23/workspace/index.html")
+    assert resp.status_code == 200
+    csp = resp.headers.get("content-security-policy", "")
+    assert csp.startswith("sandbox ")
+    assert "allow-scripts" in csp
+    assert "allow-forms" in csp
+    assert resp.headers.get("x-content-type-options") == "nosniff"
