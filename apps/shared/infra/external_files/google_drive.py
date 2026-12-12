@@ -1,4 +1,7 @@
-"""Google Drive client for document sync."""
+"""Google Drive client for document sync.
+
+Fixed Google API hosts validated at runtime (PLATFORM_SAAS; not centralized in egress transport yet).
+"""
 
 from __future__ import annotations
 
@@ -7,6 +10,7 @@ from collections import deque
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 
@@ -28,6 +32,21 @@ GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.readonly"
 GOOGLE_AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_DRIVE_API_BASE = "https://www.googleapis.com/drive/v3"
+
+_GOOGLE_DRIVE_ALLOWED_HOSTS: frozenset[str] = frozenset(
+    {
+        "www.googleapis.com",
+        "oauth2.googleapis.com",
+        "accounts.google.com",
+    }
+)
+
+
+def _is_allowed_google_drive_host(host: str | None) -> bool:
+    if not host:
+        return False
+    return host.lower().rstrip(".") in _GOOGLE_DRIVE_ALLOWED_HOSTS
+
 
 GOOGLE_MIME_FOLDER = "application/vnd.google-apps.folder"
 GOOGLE_MIME_SHORTCUT = "application/vnd.google-apps.shortcut"
@@ -156,6 +175,10 @@ class GoogleDriveClient:
         params: dict[str, Any] | None = None,
         follow_redirects: bool = True,
     ) -> httpx.Response:
+        # Call sites use GOOGLE_* constants; this guards redirects and accidental dynamic URLs.
+        host = urlparse(url).hostname
+        if not _is_allowed_google_drive_host(host):
+            raise ValidationError(f"Google Drive outbound host not allowed: {host}")
         response = await self._client.request(
             method,
             url,

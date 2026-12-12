@@ -89,19 +89,19 @@ platform:
       result_retention: long_lived
       cacheable: true
     search_documents:
-      limit: 12
+      limit: 15
       cacheable: true
     retrieve_resource_context:
       limit: 15
       cacheable: true
     search_apis:
-      limit: 12
+      limit: 15
       cacheable: true
     get_api_connector_info:
-      limit: 10
+      limit: 15
       cacheable: true
     get_api_operation_detail:
-      limit: 20
+      limit: 30
       result_retention: long_lived
       cacheable: true
     call_external_api:

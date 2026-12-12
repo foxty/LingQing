@@ -379,6 +379,7 @@ class ApiConnectorDomain(BaseDomainModel):
     created_at: datetime
     updated_at: datetime
     owner_name: str | None = None
+    allow_internal_traffic: bool = False
     credential_mode: CredentialModeStr = CREDENTIAL_MODE_SHARED
     pack_ref: str | None = None
     installed_pack_version: str | None = None

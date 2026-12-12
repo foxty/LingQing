@@ -1,5 +1,7 @@
 """Databricks SQL Warehouse manager using REST Statement Execution API.
 
+Outbound: Databricks workspace REST — admin-configured host; not yet on ``infra.egress.transport``.
+
 Provides read-only access to Databricks Unity Catalog tables and views.
 Uses the Databricks SQL Statement Execution API with true async I/O.
 """

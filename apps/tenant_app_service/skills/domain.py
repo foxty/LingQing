@@ -12,6 +12,7 @@ from typing import BinaryIO, Protocol
 from urllib.parse import urlparse
 
 from apps.shared.common.exceptions import ValidationError
+from apps.tenant_app_service.skills.source_hosts import is_allowed_skill_source_host
 
 
 class SkillType(StrEnum):
@@ -43,16 +44,7 @@ class SkillPackageFetcherPort(Protocol):
     def fetch_as_zip(self, ref: SkillSourceRef) -> BinaryIO: ...
 
 
-ALLOWED_SKILL_SOURCE_HOSTS = frozenset(
-    {
-        "skills.sh",
-        "www.skills.sh",
-        "github.com",
-        "www.github.com",
-        "codeload.github.com",
-        "raw.githubusercontent.com",
-    }
-)
+# Host rules: ``source_hosts`` in this package.
 
 _SHORTHAND_SOURCE_RE = re.compile(r"^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)?$")
 
@@ -75,8 +67,8 @@ def parse_skill_source_url(url: str) -> SkillSourceRef:
     if parsed.scheme and parsed.scheme != "https":
         raise ValidationError("Only HTTPS URLs are supported")
 
-    host = (parsed.hostname or "").lower()
-    if host and host not in ALLOWED_SKILL_SOURCE_HOSTS:
+    host = parsed.hostname or ""
+    if host and not is_allowed_skill_source_host(host):
         raise ValidationError(f"Unsupported host: {host}. Only skills.sh and GitHub URLs are allowed.")
 
     path = parsed.path.strip("/")

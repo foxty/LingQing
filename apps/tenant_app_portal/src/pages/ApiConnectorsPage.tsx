@@ -8,7 +8,7 @@ import IntegrationCredentialsCell, {
 } from '@/components/IntegrationCredentialsCell'
 import MyIntegrationConnectionDialog from '@/components/MyIntegrationConnectionDialog'
 import { useConfirmation } from '@/hooks/useConfirmation'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InlineErrorAlert } from '@/components/InlineErrorAlert'
 import { ApiConnectorPackUpdateConfirmDialog } from '@/components/api-connector/ApiConnectorPackUpdateConfirmDialog'
 import { canApplyPackUpdate } from '@/components/api-connector/packUpdate'
 import { useApiConnectorPackUpdate } from '@/components/api-connector/useApiConnectorPackUpdate'
@@ -228,11 +228,7 @@ export default function ApiConnectorsPage() {
         <p className="text-sm text-muted-foreground">{t('apiConnectors.description')}</p>
       </div>
 
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
+      <InlineErrorAlert message={error} />
 
       <div className="space-y-4">
         <ListIndexToolbar

@@ -167,6 +167,7 @@ def connector_entity_to_domain(
         name=connector.name,
         description=connector.description,
         base_url=connector.base_url,
+        allow_internal_traffic=bool(connector.allow_internal_traffic),
         auth_type=connector.auth_type,
         auth_config=auth_config,
         rate_policy=RatePolicyDomain.from_raw(connector.rate_policy),
@@ -219,6 +220,7 @@ def new_connector_entity_from_create(
     installed_pack_version: str | None,
     agent_instructions: str | None,
     execution_rules: dict[str, Any],
+    allow_internal_traffic: bool,
 ) -> ApiConnector:
     return ApiConnector(
         tenant_id=tenant_id,
@@ -226,6 +228,7 @@ def new_connector_entity_from_create(
         name=name,
         description=description,
         base_url=base_url,
+        allow_internal_traffic=allow_internal_traffic,
         auth_type=auth_type,
         auth_config=auth_config_encrypted,
         rate_policy=rate_policy,
@@ -363,6 +366,7 @@ def connector_domain_to_response(connector: ApiConnectorDomain) -> ApiConnectorR
         name=connector.name,
         description=connector.description,
         base_url=connector.base_url,
+        allow_internal_traffic=bool(connector.allow_internal_traffic),
         auth_type=connector.auth_type,
         auth_config=masked_auth_config,
         rate_policy=ApiRatePolicySchema.from_domain(connector.rate_policy),

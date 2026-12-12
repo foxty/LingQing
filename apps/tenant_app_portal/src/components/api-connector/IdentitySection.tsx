@@ -1,139 +1,157 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { FormField, ReadOnlyFieldValue } from '@/components/FormField'
+import { FormSection } from '@/components/FormSection'
+import { LabeledSwitch } from '@/components/LabeledSwitch'
+import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import type { FieldErrorKey } from '@/components/api-connector/types'
 
 interface IdentitySectionProps {
   submitting: boolean
   packLocked: boolean
-  credentialModeLocked: boolean
+  showInternalTrafficControl: boolean
+  internalTrafficEditable: boolean
+  egressAllowlist: string[]
   name: string
   baseUrl: string
   description: string
-  credentialMode: 'shared' | 'user'
+  allowInternalTraffic: boolean
   fieldErrors: Partial<Record<FieldErrorKey, string>>
   onNameChange: (value: string) => void
   onBaseUrlChange: (value: string) => void
   onDescriptionChange: (value: string) => void
-  onCredentialModeChange: (value: 'shared' | 'user') => void
+  onAllowInternalTrafficChange: (value: boolean) => void
   clearFieldError: (key: FieldErrorKey) => void
 }
 
 export function IdentitySection({
   submitting,
   packLocked,
-  credentialModeLocked,
+  showInternalTrafficControl,
+  internalTrafficEditable,
+  egressAllowlist,
   name,
   baseUrl,
   description,
-  credentialMode,
+  allowInternalTraffic,
   fieldErrors,
   onNameChange,
   onBaseUrlChange,
   onDescriptionChange,
-  onCredentialModeChange,
+  onAllowInternalTrafficChange,
   clearFieldError,
 }: IdentitySectionProps) {
   const { t } = useTranslation()
 
   return (
-    <section className="space-y-3 py-4 first:pt-0">
-      <h3 className="text-sm font-semibold tracking-tight">
-        {t('components.addApiConnectorDialog.basicInfo')}
-      </h3>
-      <div className="space-y-3 border-l-2 border-border pl-3">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div className="space-y-1">
-            <Label htmlFor="add-connector-name">{t('components.addApiConnectorDialog.name')}</Label>
-            <Input
-              id="add-connector-name"
-              value={name}
-              onChange={(e) => {
-                onNameChange(e.target.value)
-                clearFieldError('name')
-              }}
-              placeholder="orders-api"
-              disabled={submitting}
-              errorMsg={fieldErrors.name}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="add-connector-base-url">
-              {t('components.addApiConnectorDialog.baseUrl')}
-            </Label>
-            {packLocked ? (
-              <>
-                <p className="break-all text-sm text-muted-foreground">{baseUrl || '—'}</p>
-                <p className="text-xs text-muted-foreground">
-                  {t('components.addApiConnectorDialog.packLockedHint')}
-                </p>
-              </>
-            ) : (
-              <Input
-                id="add-connector-base-url"
-                value={baseUrl}
-                onChange={(e) => {
-                  onBaseUrlChange(e.target.value)
-                  clearFieldError('baseUrl')
-                }}
-                placeholder="https://api.example.com"
-                disabled={submitting}
-                errorMsg={fieldErrors.baseUrl}
-              />
-            )}
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="add-connector-credential-mode">
-              {t('components.addApiConnectorDialog.credentialMode')}
-            </Label>
-            {credentialModeLocked ? (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  {credentialMode === 'user'
-                    ? t('components.addApiConnectorDialog.credentialModeUser')
-                    : t('components.addApiConnectorDialog.credentialModeShared')}
-                </p>
-                {!packLocked ? (
-                  <p className="text-xs text-muted-foreground">
-                    {t('components.addApiConnectorDialog.credentialModeOauthLocked')}
-                  </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    {t('components.addApiConnectorDialog.packLockedHint')}
-                  </p>
-                )}
-              </>
-            ) : (
-              <select
-                id="add-connector-credential-mode"
-                className="h-9 w-full rounded-md border bg-background px-2 text-sm"
-                value={credentialMode}
-                onChange={(e) => onCredentialModeChange(e.target.value as 'shared' | 'user')}
-                disabled={submitting}
-              >
-                <option value="shared">
-                  {t('components.addApiConnectorDialog.credentialModeShared')}
-                </option>
-                <option value="user">
-                  {t('components.addApiConnectorDialog.credentialModeUser')}
-                </option>
-              </select>
-            )}
-          </div>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="add-connector-description">
-            {t('components.addApiConnectorDialog.description')}
-          </Label>
+    <FormSection title={t('components.addApiConnectorDialog.basicInfo')}>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <FormField id="add-connector-name" label={t('components.addApiConnectorDialog.name')}>
           <Input
-            id="add-connector-description"
-            value={description}
-            onChange={(e) => onDescriptionChange(e.target.value)}
-            placeholder={t('components.addApiConnectorDialog.descriptionPlaceholder')}
+            id="add-connector-name"
+            value={name}
+            onChange={(e) => {
+              onNameChange(e.target.value)
+              clearFieldError('name')
+            }}
+            placeholder="orders-api"
             disabled={submitting}
+            errorMsg={fieldErrors.name}
           />
-        </div>
+        </FormField>
+        <FormField
+          id={packLocked ? undefined : 'add-connector-base-url'}
+          label={t('components.addApiConnectorDialog.baseUrl')}
+          description={
+            packLocked ? t('components.addApiConnectorDialog.packLockedHint') : undefined
+          }
+        >
+          {packLocked ? (
+            <ReadOnlyFieldValue mono>{baseUrl || '—'}</ReadOnlyFieldValue>
+          ) : (
+            <Input
+              id="add-connector-base-url"
+              value={baseUrl}
+              onChange={(e) => {
+                onBaseUrlChange(e.target.value)
+                clearFieldError('baseUrl')
+              }}
+              placeholder="https://api.example.com"
+              disabled={submitting}
+              errorMsg={fieldErrors.baseUrl}
+            />
+          )}
+        </FormField>
       </div>
-    </section>
+
+      <FormField
+        id="add-connector-description"
+        label={t('components.addApiConnectorDialog.description')}
+      >
+        <Textarea
+          id="add-connector-description"
+          rows={2}
+          className="min-h-0 resize-y"
+          value={description}
+          onChange={(e) => onDescriptionChange(e.target.value)}
+          placeholder={t('components.addApiConnectorDialog.descriptionPlaceholder')}
+          disabled={submitting}
+        />
+      </FormField>
+
+      {showInternalTrafficControl ? (
+        <div className="space-y-2">
+          <LabeledSwitch
+            id="add-connector-internal-traffic"
+            label={t('components.addApiConnectorDialog.allowInternalTraffic')}
+            hint={t('components.addApiConnectorDialog.allowInternalTrafficDesc')}
+            checked={allowInternalTraffic}
+            onCheckedChange={onAllowInternalTrafficChange}
+            disabled={submitting || !internalTrafficEditable}
+            readOnlyDisplay={
+              internalTrafficEditable
+                ? undefined
+                : allowInternalTraffic
+                  ? t('components.addApiConnectorDialog.allowInternalTrafficOn')
+                  : t('components.addApiConnectorDialog.allowInternalTrafficOff')
+            }
+          />
+          {internalTrafficEditable && allowInternalTraffic ? (
+            <div className="space-y-1.5">
+              {egressAllowlist.length > 0 ? (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    {t('components.addApiConnectorDialog.egressAllowlistLead')}
+                  </p>
+                  <div className="flex max-h-20 flex-wrap gap-1.5 overflow-y-auto">
+                    {egressAllowlist.map((domain) => (
+                      <Badge
+                        key={domain}
+                        variant="outline"
+                        className="font-mono text-[11px] font-normal"
+                      >
+                        {domain}
+                      </Badge>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  {t('components.addApiConnectorDialog.egressAllowlistEmpty')}{' '}
+                  <Link
+                    to="/settings/egress"
+                    className="text-primary underline-offset-2 hover:underline"
+                  >
+                    {t('components.addApiConnectorDialog.egressAllowlistSettingsLink')}
+                  </Link>
+                </p>
+              )}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </FormSection>
   )
 }

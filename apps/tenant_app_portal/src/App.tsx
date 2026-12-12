@@ -22,6 +22,7 @@ import SearchPage from './pages/SearchPage'
 import SettingsPage from './pages/SettingsPage'
 import SettingsAbacTab from './pages/SettingsAbacTab'
 import SettingsAppearanceTab from './pages/SettingsAppearanceTab'
+import SettingsEgressTab from './pages/SettingsEgressTab'
 import SettingsModelsRegistryTab from './pages/SettingsModelsRegistryTab'
 import SettingsProviderDetailPage from './pages/SettingsProviderDetailPage'
 import SettingsSubscriptionTab from './pages/SettingsSubscriptionTab'
@@ -325,6 +326,7 @@ function App() {
         >
           <Route index element={<SettingsHomeRedirect />} />
           <Route path="appearance" element={<SettingsAppearanceTab />} />
+          <Route path="egress" element={<SettingsEgressTab />} />
           <Route path="models" element={<SettingsModelsRegistryTab />} />
           <Route path="models/providers/:providerId" element={<SettingsProviderDetailPage />} />
           <Route path="embedding" element={<Navigate to="/settings/models" replace />} />

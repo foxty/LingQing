@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Body, Depends, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
+from apps.shared.authz.ta_rbac import role_has_permission
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.core.auth import require_permission
@@ -69,18 +70,38 @@ def _actor_ctx(current_user: UserDTO) -> ActorContext:
     )
 
 
+async def _assert_internal_egress_manage_permission(
+    db: AsyncSession,
+    current_user: UserDTO,
+) -> None:
+    allowed = await role_has_permission(
+        db=db,
+        tenant_id=current_user.tenant_id,
+        role_key=current_user.role,
+        permission=Permissions.API_CONNECTORS_MANAGE,
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Internal API connectors require api_connectors.manage permission.",
+        )
+
+
 @router.post("", response_model=ApiConnectorResponse, status_code=status.HTTP_201_CREATED)
 async def create_connector(
     payload: ApiConnectorCreateRequest,
     db: AsyncSession = Depends(get_db),
     current_user: UserDTO = Depends(require_permission(Permissions.API_CONNECTORS_CREATE)),
 ):
+    if payload.allow_internal_traffic:
+        await _assert_internal_egress_manage_permission(db, current_user)
     service = await _service(db, current_user.tenant_id)
     return await service.create_connector(
         owner_id=current_user.id,
         name=payload.name,
         description=payload.description,
         base_url=payload.base_url,
+        allow_internal_traffic=payload.allow_internal_traffic,
         auth_type=payload.auth_type,
         auth_config=auth_config_to_dict(payload.auth_config),
         rate_policy=payload.rate_policy.to_domain(),
@@ -317,6 +338,8 @@ async def update_connector(
         require_permission([Permissions.API_CONNECTORS_CREATE, Permissions.API_CONNECTORS_MANAGE])
     ),
 ):
+    if payload.allow_internal_traffic:
+        await _assert_internal_egress_manage_permission(db, current_user)
     service = await _service(db, current_user.tenant_id)
     update_fields = payload.model_dump(exclude_unset=True, exclude={"rate_policy"})
     if payload.rate_policy is not None:

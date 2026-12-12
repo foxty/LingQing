@@ -34,6 +34,7 @@ type ApiConnectorFormSnapshot = {
   schemaSourceType: ApiConnectorSchemaSourceType
   schemaSourceUrl: string
   credentialMode: 'shared' | 'user'
+  allowInternalTraffic: boolean
   apiKeyConfig: ApiKeyConfig
   basicConfig: BasicConfig
   customAuthConfig: CustomAuthFormConfig
@@ -49,6 +50,7 @@ function emptyFormSnapshot(): ApiConnectorFormSnapshot {
     schemaSourceType: 'manual',
     schemaSourceUrl: '',
     credentialMode: 'shared',
+    allowInternalTraffic: false,
     apiKeyConfig: defaultApiKeyConfig,
     basicConfig: defaultBasicConfig,
     customAuthConfig: defaultCustomAuthConfig,
@@ -116,6 +118,7 @@ function connectorToFormSnapshot(connector: ApiConnector): ApiConnectorFormSnaps
     schemaSourceType: connector.schema_source_type,
     schemaSourceUrl: connector.schema_source_url || '',
     credentialMode: authType === 'oauth2' ? 'user' : (connector.credential_mode ?? 'shared'),
+    allowInternalTraffic: Boolean(connector.allow_internal_traffic),
     apiKeyConfig,
     basicConfig,
     customAuthConfig,
@@ -180,6 +183,7 @@ export function useApiConnectorForm({ open, connector, mode }: UseApiConnectorFo
   const [schemaSourceType, setSchemaSourceType] = useState<ApiConnectorSchemaSourceType>('manual')
   const [schemaSourceUrl, setSchemaSourceUrl] = useState('')
   const [credentialMode, setCredentialMode] = useState<'shared' | 'user'>('shared')
+  const [allowInternalTraffic, setAllowInternalTraffic] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldErrorKey, string>>>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
   const baselineSnapshotRef = useRef<string | null>(null)
@@ -194,6 +198,7 @@ export function useApiConnectorForm({ open, connector, mode }: UseApiConnectorFo
     setSchemaSourceType(snapshot.schemaSourceType)
     setSchemaSourceUrl(snapshot.schemaSourceUrl)
     setCredentialMode(snapshot.credentialMode)
+    setAllowInternalTraffic(snapshot.allowInternalTraffic)
     setApiKeyConfig(snapshot.apiKeyConfig)
     setBasicConfig(snapshot.basicConfig)
     setCustomAuthConfig(snapshot.customAuthConfig)
@@ -233,6 +238,7 @@ export function useApiConnectorForm({ open, connector, mode }: UseApiConnectorFo
     setSchemaSourceType('manual')
     setSchemaSourceUrl('')
     setCredentialMode('shared')
+    setAllowInternalTraffic(false)
     setFieldErrors({})
     setSubmitError(null)
   }
@@ -347,6 +353,7 @@ export function useApiConnectorForm({ open, connector, mode }: UseApiConnectorFo
       schemaSourceType,
       schemaSourceUrl,
       credentialMode,
+      allowInternalTraffic,
       apiKeyConfig,
       basicConfig,
       customAuthConfig,
@@ -362,6 +369,7 @@ export function useApiConnectorForm({ open, connector, mode }: UseApiConnectorFo
       oauthClientSecret.draft.trim()
     )
   }, [
+    allowInternalTraffic,
     apiKeyConfig,
     apiKeyValueSecret.draft,
     authType,
@@ -458,7 +466,9 @@ export function useApiConnectorForm({ open, connector, mode }: UseApiConnectorFo
     return true
   }
 
-  const buildUpdatePayload = (): ApiConnectorUpdateRequest => {
+  const buildUpdatePayload = (options?: {
+    includeAllowInternalTraffic?: boolean
+  }): ApiConnectorUpdateRequest => {
     const payload: ApiConnectorUpdateRequest = {
       name: name.trim(),
       description: description.trim() || undefined,
@@ -488,13 +498,20 @@ export function useApiConnectorForm({ open, connector, mode }: UseApiConnectorFo
       payload.auth_config = authConfig as Record<string, unknown>
     }
 
+    if (options?.includeAllowInternalTraffic) {
+      payload.allow_internal_traffic = allowInternalTraffic
+    }
+
     return payload
   }
 
-  const buildCreatePayload = () => ({
+  const buildCreatePayload = (options?: { includeAllowInternalTraffic?: boolean }) => ({
     name: name.trim(),
     description: description.trim() || undefined,
     base_url: baseUrl.trim(),
+    ...(options?.includeAllowInternalTraffic
+      ? { allow_internal_traffic: allowInternalTraffic }
+      : {}),
     credential_mode: (authType === 'oauth2' ? 'user' : credentialMode) as 'shared' | 'user',
     auth_type: authType,
     auth_config: authConfig as Record<string, unknown>,
@@ -538,6 +555,8 @@ export function useApiConnectorForm({ open, connector, mode }: UseApiConnectorFo
     setSchemaSourceUrl,
     credentialMode,
     setCredentialMode,
+    allowInternalTraffic,
+    setAllowInternalTraffic,
     fieldErrors,
     clearFieldError,
     submitError,

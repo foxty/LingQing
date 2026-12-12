@@ -1518,6 +1518,13 @@ class ApiConnector(Base):
         comment="Trusted agent usage guidance copied from an installed preset pack",
     )
     execution_rules: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
+    allow_internal_traffic: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+        comment="May reach private-network HTTP targets when tenant egress policy allows",
+    )
     rate_policy: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
     schema_source_type: Mapped[str] = mapped_column(String(50), nullable=False)
     schema_source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)

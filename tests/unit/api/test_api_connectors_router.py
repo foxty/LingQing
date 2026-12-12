@@ -13,6 +13,7 @@ from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.db.session import get_db
 from apps.shared.schemas.user import UserDTO
 from apps.shared.common.pagination import PaginationRequest
+from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.tenant_app_service.routers import api_connectors
 
 
@@ -35,33 +36,15 @@ def app(monkeypatch):
         def __init__(self):
             self._connector_id = 101
             self._operation_uid = "op-001"
-
-        async def create_connector(self, **kwargs):
-            return SimpleNamespace(
-                id=self._connector_id,
-                tenant_id=1,
-                owner_id=1,
-                owner_name="admin",
-                name=kwargs["name"],
-                description=kwargs.get("description"),
-                base_url=kwargs["base_url"],
-                auth_type=kwargs["auth_type"],
-                auth_config=kwargs.get("auth_config") or {},
-                rate_policy=kwargs.get("rate_policy"),
-                schema_source_type=kwargs["schema_source_type"],
-                schema_source_url=kwargs.get("schema_source_url"),
-                schema_metadata={},
-                schema_last_synced_at=None,
-                status="active",
-                created_at="2026-04-20T00:00:00Z",
-                updated_at="2026-04-20T00:00:00Z",
-            )
+            self.create_calls: list[dict] = []
+            self.update_calls: list[dict] = []
 
         async def to_masked_auth_config(self, connector):
             return {}
 
         async def create_connector(self, **kwargs):
             """Mock create_connector that returns DTO directly."""
+            self.create_calls.append(kwargs)
             return {
                 "id": self._connector_id,
                 "tenant_id": 1,
@@ -70,6 +53,7 @@ def app(monkeypatch):
                 "name": kwargs["name"],
                 "description": kwargs.get("description"),
                 "base_url": kwargs["base_url"],
+                "allow_internal_traffic": bool(kwargs.get("allow_internal_traffic")),
                 "auth_type": kwargs["auth_type"],
                 "auth_config": {},
                 "rate_policy": {},
@@ -84,6 +68,7 @@ def app(monkeypatch):
 
         async def update_connector_for_actor(self, **kwargs):
             """Mock update that returns DTO directly."""
+            self.update_calls.append(kwargs)
             connector_id = kwargs["connector_id"]
             return {
                 "id": connector_id,
@@ -93,6 +78,7 @@ def app(monkeypatch):
                 "name": kwargs.get("name") or "orders-api",
                 "description": kwargs.get("description"),
                 "base_url": kwargs.get("base_url") or "https://8.8.8.8",
+                "allow_internal_traffic": bool(kwargs.get("allow_internal_traffic")),
                 "auth_type": kwargs.get("auth_type") or "none",
                 "auth_config": {},
                 "rate_policy": {},
@@ -287,7 +273,34 @@ def app(monkeypatch):
 
     monkeypatch.setattr(api_connectors, "api_connector_execution_service", _fake_execution_service)
 
+    api.state.fake_connector_service = service
     return api
+
+
+def _connector_create_payload(**overrides):
+    payload = {
+        "name": "orders-api",
+        "description": "orders",
+        "base_url": "https://8.8.8.8",
+        "auth_type": "none",
+        "auth_config": {},
+        "rate_policy": {},
+        "schema_source_type": "manual",
+        "schema_source_url": None,
+    }
+    payload.update(overrides)
+    return payload
+
+
+def _patch_manage_permission(monkeypatch, *, allow_manage: bool) -> None:
+    async def _rbac(db, tenant_id, role_key, permission):
+        del db, tenant_id, role_key
+        if permission == Permissions.API_CONNECTORS_MANAGE:
+            return allow_manage
+        return True
+
+    monkeypatch.setattr(api_connectors, "role_has_permission", _rbac)
+    monkeypatch.setattr("apps.shared.core.auth.role_has_permission", _rbac)
 
 
 def test_list_connectors_returns_paginated_envelope(app):
@@ -512,3 +525,41 @@ def test_manual_operation_update_and_delete_succeed(app):
 
     delete_resp = client.delete("/api-connectors/operations/2")
     assert delete_resp.status_code == 204
+
+
+def test_create_allow_internal_traffic_requires_manage_permission(app, monkeypatch):
+    _patch_manage_permission(monkeypatch, allow_manage=False)
+    client = TestClient(app)
+    response = client.post(
+        "/api-connectors",
+        json=_connector_create_payload(allow_internal_traffic=True),
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Internal API connectors require api_connectors.manage permission."
+
+
+def test_create_allow_internal_traffic_with_manage_passes_flag(app, monkeypatch):
+    _patch_manage_permission(monkeypatch, allow_manage=True)
+    client = TestClient(app)
+    service = app.state.fake_connector_service
+    response = client.post(
+        "/api-connectors",
+        json=_connector_create_payload(allow_internal_traffic=True),
+    )
+    assert response.status_code == 201
+    assert response.json()["allow_internal_traffic"] is True
+    assert len(service.create_calls) == 1
+    assert service.create_calls[0]["allow_internal_traffic"] is True
+
+
+def test_patch_allow_internal_traffic_requires_manage_permission(app, monkeypatch):
+    _patch_manage_permission(monkeypatch, allow_manage=False)
+    client = TestClient(app)
+    create_resp = client.post("/api-connectors", json=_connector_create_payload())
+    connector_id = create_resp.json()["id"]
+    response = client.patch(
+        f"/api-connectors/{connector_id}",
+        json={"allow_internal_traffic": True},
+    )
+    assert response.status_code == 403
+    assert "api_connectors.manage" in response.json()["detail"]

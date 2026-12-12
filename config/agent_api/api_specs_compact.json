@@ -700,6 +700,11 @@
             "type": "string",
             "title": "Base Url"
           },
+          "allow_internal_traffic": {
+            "type": "boolean",
+            "title": "Allow Internal Traffic",
+            "default": false
+          },
           "credential_mode": {
             "type": "string",
             "enum": [
@@ -962,6 +967,11 @@
             "type": "string",
             "title": "Base Url"
           },
+          "allow_internal_traffic": {
+            "type": "boolean",
+            "title": "Allow Internal Traffic",
+            "default": false
+          },
           "auth_type": {
             "type": "string",
             "enum": [
@@ -1170,6 +1180,17 @@
               }
             ],
             "title": "Base Url"
+          },
+          "allow_internal_traffic": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Internal Traffic"
           },
           "credential_mode": {
             "anyOf": [

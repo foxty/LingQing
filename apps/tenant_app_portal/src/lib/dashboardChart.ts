@@ -1,4 +1,4 @@
-import type { DashboardWidget, FieldMapping } from './dashboardApi'
+import type { DashboardWidget, FieldMapping } from '@/lib/dashboardApi'
 
 type DataRow = Record<string, any>
 

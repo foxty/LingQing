@@ -14,6 +14,7 @@ import type { ManualOperationValues } from '@/components/ManualOperationDialog'
 import OpenApiMetaPanel from '@/components/OpenApiMetaPanel'
 import PageStatsActionBar from '@/components/PageStatsActionBar'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InlineErrorAlert } from '@/components/InlineErrorAlert'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/hooks/useAuth'
@@ -569,11 +570,7 @@ export default function ApiConnectorDetailPage() {
   }
 
   if (!Number.isFinite(connectorIdNumber)) {
-    return (
-      <Alert variant="destructive">
-        <AlertDescription>{t('apiConnectorDetail.invalidConnectorId')}</AlertDescription>
-      </Alert>
-    )
+    return <InlineErrorAlert message={t('apiConnectorDetail.invalidConnectorId')} />
   }
 
   const canMutateConnector = selectedConnector?.can_write === true
@@ -844,11 +841,7 @@ export default function ApiConnectorDetailPage() {
         }
       />
 
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
+      <InlineErrorAlert message={error} />
 
       {connectorLoading ? (
         <Alert>
