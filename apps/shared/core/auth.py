@@ -18,6 +18,16 @@ from apps.shared.infra.db.base_repository import BaseRepository
 from apps.shared.infra.db.models import TenantMembership, User
 from apps.shared.infra.db.session import app_db_session, get_db
 from apps.shared.infra.logging import get_logger
+from apps.shared.report.workspace_asset_cookie import (
+    capability_allows_chart_access,
+    capability_allows_document_access,
+    chart_id_from_image_path,
+    decode_report_workspace_asset_token,
+    document_id_from_image_path,
+    iter_report_embed_capability_tokens,
+    report_id_from_workspace_asset_path,
+    report_workspace_asset_cookie_value,
+)
 from apps.shared.schemas.tenant import TenantDTO, tenant_config_dict_to_dto
 from apps.shared.schemas.user import UserDTO
 from apps.shared.tenant.repository import TenantRepository
@@ -72,6 +82,107 @@ def _allow_cookie_auth(request: Request) -> bool:
     return False
 
 
+async def _user_dto_for_ids(
+    db: AsyncSession,
+    *,
+    user_id: int,
+    tenant_id: int,
+    credentials_exception: HTTPException,
+) -> UserDTO:
+    user_repo = BaseRepository(User, db)
+    db_user = await user_repo.get_by_id(user_id)
+    if not db_user or db_user.tenant_id != tenant_id:
+        raise credentials_exception
+
+    membership_result = await db.execute(
+        select(TenantMembership).where(
+            TenantMembership.tenant_id == tenant_id,
+            TenantMembership.user_id == user_id,
+        )
+    )
+    membership = membership_result.scalar_one_or_none()
+    if not membership:
+        raise credentials_exception
+
+    blocked = login_blocked_reason(
+        membership_status=membership.status,
+        account_status=db_user.status,
+    )
+    if blocked:
+        raise credentials_exception
+
+    tenant = await TenantRepository(db).get_by_id(tenant_id)
+    if not tenant:
+        raise credentials_exception
+
+    timezone_pref: str | None = None
+    if isinstance(db_user.preferences, dict):
+        maybe_timezone = db_user.preferences.get("timezone_iana")
+        if isinstance(maybe_timezone, str):
+            timezone_pref = maybe_timezone
+
+    return UserDTO(
+        id=user_id,
+        username=db_user.username,
+        role=db_user.role,
+        tenant_id=tenant_id,
+        tenant_name=tenant.name,
+        timezone_iana=timezone_pref,
+    )
+
+
+async def _resolve_user_from_report_capability_cookies(
+    request: Request,
+    db: AsyncSession,
+    *,
+    credentials_exception: HTTPException,
+) -> UserDTO | None:
+    path = request.url.path
+    if not _allow_cookie_auth(request):
+        return None
+
+    report_id = report_id_from_workspace_asset_path(path)
+    if report_id is not None:
+        raw_asset_cookie = report_workspace_asset_cookie_value(request.cookies, report_id=report_id)
+        if raw_asset_cookie:
+            decoded = decode_report_workspace_asset_token(raw_asset_cookie, expected_report_id=report_id)
+            if decoded:
+                asset_tenant_id, asset_user_id = decoded
+                return await _user_dto_for_ids(
+                    db,
+                    user_id=asset_user_id,
+                    tenant_id=asset_tenant_id,
+                    credentials_exception=credentials_exception,
+                )
+
+    chart_id = chart_id_from_image_path(path)
+    if chart_id is not None:
+        for capability_token in iter_report_embed_capability_tokens(request.cookies):
+            decoded = capability_allows_chart_access(capability_token, chart_id=chart_id)
+            if decoded:
+                asset_tenant_id, asset_user_id = decoded
+                return await _user_dto_for_ids(
+                    db,
+                    user_id=asset_user_id,
+                    tenant_id=asset_tenant_id,
+                    credentials_exception=credentials_exception,
+                )
+
+    document_id = document_id_from_image_path(path)
+    if document_id is not None:
+        for capability_token in iter_report_embed_capability_tokens(request.cookies):
+            decoded = capability_allows_document_access(capability_token, document_id=document_id)
+            if decoded:
+                asset_tenant_id, asset_user_id = decoded
+                return await _user_dto_for_ids(
+                    db,
+                    user_id=asset_user_id,
+                    tenant_id=asset_tenant_id,
+                    credentials_exception=credentials_exception,
+                )
+    return None
+
+
 async def _resolve_current_user(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None,
@@ -100,6 +211,13 @@ async def _resolve_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     if not token:
+        capability_user = await _resolve_user_from_report_capability_cookies(
+            request,
+            db,
+            credentials_exception=credentials_exception,
+        )
+        if capability_user is not None:
+            return capability_user
         raise unauthenticated_exception
 
     try:

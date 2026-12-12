@@ -215,6 +215,7 @@ Login: `admin@demo` / `admin` — change immediately in production.
 - [ ] Unique `SECRET_KEY`
 - [ ] `TENANT_APP_DB_SSL_MODE=require` (and manager DB if separate)
 - [ ] `APP_PUBLIC_URL` and `MANAGER_PUBLIC_URL` set in `.env`
+- [ ] `AUTH_COOKIE_SECURE=true` in `.env` (required when `APP_PUBLIC_URL` is https — the app refuses to start otherwise)
 - [ ] Change default `admin@<slug>` / `admin` password
 - [ ] Backups for Postgres + `DATA_ROOT_HOST_PATH` (include `chroma/` for vector DB files)
 - [ ] LLM keys configured per tenant in Settings
@@ -223,6 +224,14 @@ Login: `admin@demo` / `admin` — change immediately in production.
 ### Upgrades
 
 Re-run `bootstrap.sh` (VM), `deploy.sh` (SSH), or `release.sh` (local build) with a new `VERSION`.
+
+**Existing `.env` files need `AUTH_COOKIE_SECURE=true` before upgrading.** Startup now fails when `APP_PUBLIC_URL` is `https://` and `AUTH_COOKIE_SECURE` is not true, and `deploy.sh` copies your `.env` as-is instead of reconciling it with the shipped template. Add the key before deploying:
+
+```bash
+grep -q '^AUTH_COOKIE_SECURE=' .env || echo 'AUTH_COOKIE_SECURE=true' >> .env
+```
+
+Left unset, the app container exits with `AUTH_COOKIE_SECURE must be true when APP_PUBLIC_URL uses https` in the config error line.
 
 ---
 

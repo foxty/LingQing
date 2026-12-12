@@ -51,6 +51,31 @@ ALLOWED_WORKSPACE_SERVE_SUFFIXES: frozenset[str] = ALLOWED_USER_WORKSPACE_SUFFIX
     }
 )
 
+# Published workspace report HTTP assets — web media only (not workspace write allowlist).
+ALLOWED_REPORT_WORKSPACE_SERVE_SUFFIXES: frozenset[str] = frozenset(
+    {
+        ".html",
+        ".htm",
+        ".css",
+        ".js",
+        ".mjs",
+        ".json",
+        ".md",
+        ".svg",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".webp",
+        ".ico",
+        ".mp4",
+        ".webm",
+        ".woff",
+        ".woff2",
+        ".map",
+    }
+)
+
 # Owner preview in browser — no shell/python/sql; web assets only.
 ALLOWED_WORKSPACE_PREVIEW_SUFFIXES: frozenset[str] = frozenset(
     {
