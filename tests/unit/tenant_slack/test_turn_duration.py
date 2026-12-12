@@ -452,7 +452,7 @@ async def test_ingress_passes_turn_start_from_chat_turn_result():
                 ),
             ),
             patch(
-                "apps.tenant_app_service.agent_ingress.slack.ingress_service.post_slack_reply_with_feedback",
+                "apps.tenant_app_service.agent_ingress.slack.ingress_service.deliver_slack_turn_reply",
                 new=posted,
             ),
             patch(
@@ -462,6 +462,10 @@ async def test_ingress_passes_turn_start_from_chat_turn_result():
             patch(
                 "apps.tenant_app_service.chat.application.runs.thread_run_service.ThreadRunService.is_run_cancelled",
                 new=AsyncMock(return_value=False),
+            ),
+            patch(
+                "apps.tenant_app_service.agent_ingress.slack.ingress_service.load_open_url_host_actions_for_turn",
+                new=AsyncMock(return_value=[]),
             ),
         ):
             await service.handle_message(_message_event(), endpoint_id=1)
@@ -519,7 +523,7 @@ async def test_thread_busy_notice_has_no_duration_footer():
             new=AsyncMock(side_effect=ThreadBusyError("busy")),
         ),
         patch(
-            "apps.tenant_app_service.agent_ingress.slack.ingress_service.post_slack_reply_with_feedback",
+            "apps.tenant_app_service.agent_ingress.slack.ingress_service.deliver_slack_turn_reply",
             new=posted,
         ),
     ):

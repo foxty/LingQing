@@ -103,7 +103,10 @@ describe('reduceHistory', () => {
   it('patch_metrics only fills missing session metrics', () => {
     const patched = reduceHistory(
       {
-        messages: [sessionMessage('sess-2'), { ...sessionMessage('sess-2'), metrics: sampleMetrics }],
+        messages: [
+          sessionMessage('sess-2'),
+          { ...sessionMessage('sess-2'), metrics: sampleMetrics },
+        ],
         hasMore: false,
       },
       { type: 'patch_metrics', sessionId: 'sess-2', metrics: sampleMetrics }

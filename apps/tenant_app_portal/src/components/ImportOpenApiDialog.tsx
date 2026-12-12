@@ -2,25 +2,37 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    importOpenApiDialog: {
-      title: 'Import OpenAPI Spec',
-      description: 'Paste your OpenAPI specification (JSON/YAML) below',
-      import: 'Import',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      importOpenApiDialog: {
+        title: 'Import OpenAPI Spec',
+        description: 'Paste your OpenAPI specification (JSON/YAML) below',
+        import: 'Import',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    importOpenApiDialog: {
-      title: '导入 OpenAPI 规范',
-      description: '在下方粘贴你的 OpenAPI 规范 (JSON/YAML)',
-      import: '导入',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      importOpenApiDialog: {
+        title: '导入 OpenAPI 规范',
+        description: '在下方粘贴你的 OpenAPI 规范 (JSON/YAML)',
+        import: '导入',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 import { Button } from '@/components/ui/button'
 import {

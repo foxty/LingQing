@@ -26,7 +26,7 @@ import {
   type DatabricksUserCredentialAuthType,
 } from '@/lib/dataSourceUserAuth'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
@@ -43,11 +43,16 @@ export function useAddDataSourceDialog(options: {
 
   const [selectedType, setSelectedType] = useState<DataSourceFormType>('postgres')
   const [saving, setSaving] = useState(false)
-  const [connectionFieldErrors, setConnectionFieldErrors] = useState<DataSourceConnectionFieldErrors>({})
+  const [connectionFieldErrors, setConnectionFieldErrors] =
+    useState<DataSourceConnectionFieldErrors>({})
   const [userCredentialAuthType, setUserCredentialAuthType] =
     useState<DatabricksUserCredentialAuthType>(DATABRICKS_USER_AUTH_PAT)
-  const [oauth2Config, setOauth2Config] = useState<OAuth2FormConfig>(() => createDefaultOAuth2Config())
+  const [oauth2Config, setOauth2Config] = useState<OAuth2FormConfig>(() =>
+    createDefaultOAuth2Config()
+  )
   const [userAuthFieldErrors, setUserAuthFieldErrors] = useState<DataSourceUserAuthFieldErrors>({})
+
+  const [extrasDirty, setExtrasDirty] = useState(false)
 
   const {
     register,
@@ -55,7 +60,7 @@ export function useAddDataSourceDialog(options: {
     watch,
     setValue,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<DataSourceFormValues>({
     resolver: zodResolver(getDataSourceFormSchema()),
     defaultValues: getDataSourceFormDefaultValues(dataSource),
@@ -72,21 +77,37 @@ export function useAddDataSourceDialog(options: {
   const secretResetKey = open ? (dataSource?.id ?? 'new') : 'closed'
 
   const storedMetadataSyncPassword = useMemo(
-    () => (dataSource ? hasMaskedFieldPath(dataSource.masked_fields, MASKED_DS_SYNC_PASSWORD) : false),
-    [dataSource],
+    () =>
+      dataSource ? hasMaskedFieldPath(dataSource.masked_fields, MASKED_DS_SYNC_PASSWORD) : false,
+    [dataSource]
   )
   const storedSharedPassword = useMemo(
     () => (dataSource ? hasMaskedFieldPath(dataSource.masked_fields, MASKED_DS_PASSWORD) : false),
-    [dataSource],
+    [dataSource]
   )
   const storedOAuthClientSecret = useMemo(
-    () => (dataSource ? hasMaskedFieldPath(dataSource.masked_fields, MASKED_DS_OAUTH_CLIENT_SECRET) : false),
-    [dataSource],
+    () =>
+      dataSource
+        ? hasMaskedFieldPath(dataSource.masked_fields, MASKED_DS_OAUTH_CLIENT_SECRET)
+        : false,
+    [dataSource]
   )
 
-  const sharedPasswordSecret = useSecretCredentialField(formMode, storedSharedPassword, `${secretResetKey}-shared`)
-  const syncPasswordSecret = useSecretCredentialField(formMode, storedMetadataSyncPassword, `${secretResetKey}-sync`)
-  const oauthClientSecret = useSecretCredentialField(formMode, storedOAuthClientSecret, `${secretResetKey}-ds-oauth`)
+  const sharedPasswordSecret = useSecretCredentialField(
+    formMode,
+    storedSharedPassword,
+    `${secretResetKey}-shared`
+  )
+  const syncPasswordSecret = useSecretCredentialField(
+    formMode,
+    storedMetadataSyncPassword,
+    `${secretResetKey}-sync`
+  )
+  const oauthClientSecret = useSecretCredentialField(
+    formMode,
+    storedOAuthClientSecret,
+    `${secretResetKey}-ds-oauth`
+  )
 
   const clearConnectionFieldErrors = () => setConnectionFieldErrors({})
 
@@ -115,6 +136,7 @@ export function useAddDataSourceDialog(options: {
       ? oauth2ConfigFromDataSourceConfig(dataSource.config, host)
       : applyOidcUrlsFromHost(createDefaultOAuth2Config(), host)
     setOauth2Config(initial)
+    setExtrasDirty(false)
   }, [open, dataSource, reset])
 
   useEffect(() => {
@@ -157,11 +179,44 @@ export function useAddDataSourceDialog(options: {
               http_path: undefined,
             }),
       },
-      { keepDirty: false },
+      { keepDirty: false }
     )
     setSelectedType(type)
     setValue('type', type)
   }
+
+  const setUserCredentialAuthTypeFromUser = useCallback(
+    (value: DatabricksUserCredentialAuthType) => {
+      setExtrasDirty(true)
+      setUserCredentialAuthType(value)
+    },
+    []
+  )
+
+  const setOauth2ConfigFromUser = useCallback(
+    (value: OAuth2FormConfig | ((prev: OAuth2FormConfig) => OAuth2FormConfig)) => {
+      setExtrasDirty(true)
+      setOauth2Config(value)
+    },
+    []
+  )
+
+  const hasUnsavedChanges = useCallback(() => {
+    if (isDirty || extrasDirty) {
+      return true
+    }
+    return Boolean(
+      sharedPasswordSecret.draft.trim() ||
+      syncPasswordSecret.draft.trim() ||
+      oauthClientSecret.draft.trim()
+    )
+  }, [
+    extrasDirty,
+    isDirty,
+    oauthClientSecret.draft,
+    sharedPasswordSecret.draft,
+    syncPasswordSecret.draft,
+  ])
 
   const onSubmit = async (data: DataSourceFormValues) => {
     const validation = await validateDataSourceFormSubmit({
@@ -216,7 +271,12 @@ export function useAddDataSourceDialog(options: {
       })
       showSuccess(t('components.addDataSourceDialog.createSuccess'))
       onSuccess?.()
-      return { kind: 'created' as const, savedDataSource, name: savedDataSource.name, id: savedDataSource.id }
+      return {
+        kind: 'created' as const,
+        savedDataSource,
+        name: savedDataSource.name,
+        id: savedDataSource.id,
+      }
     } catch (error: unknown) {
       const detail =
         error && typeof error === 'object' && 'response' in error
@@ -247,12 +307,13 @@ export function useAddDataSourceDialog(options: {
     syncPasswordSecret,
     oauthClientSecret,
     userCredentialAuthType,
-    setUserCredentialAuthType,
+    setUserCredentialAuthType: setUserCredentialAuthTypeFromUser,
     oauth2Config,
-    setOauth2Config,
+    setOauth2Config: setOauth2ConfigFromUser,
     userAuthFieldErrors,
     setUserAuthFieldErrors,
     handleTypeChange,
     onSubmit,
+    hasUnsavedChanges,
   }
 }

@@ -38,22 +38,19 @@ export function useChatStream({ threadId, onEvent }: UseChatStreamOptions) {
     setOptimisticMessage(null)
   }, [])
 
-  const failStream = useCallback(
-    (content: string) => {
-      streamThreadIdRef.current = null
-      isStreamingRef.current = false
-      setOptimisticMessage({
-        role: 'ai',
-        content,
-        timestamp: new Date().toISOString(),
-      })
-      setIsStreaming(false)
-      setStreamingContent('')
-      setStreamingToolCalls([])
-      streamingToolCallsRef.current = []
-    },
-    []
-  )
+  const failStream = useCallback((content: string) => {
+    streamThreadIdRef.current = null
+    isStreamingRef.current = false
+    setOptimisticMessage({
+      role: 'ai',
+      content,
+      timestamp: new Date().toISOString(),
+    })
+    setIsStreaming(false)
+    setStreamingContent('')
+    setStreamingToolCalls([])
+    streamingToolCallsRef.current = []
+  }, [])
 
   const beginStream = useCallback(
     (optimisticHuman?: Message, activeThreadId?: string | null) => {
@@ -135,7 +132,12 @@ export function useChatStream({ threadId, onEvent }: UseChatStreamOptions) {
   )
 
   const runHitlResumeStream = useCallback(
-    async (proposalId: string, activeThreadId: string, token: string, abortController: AbortController) => {
+    async (
+      proposalId: string,
+      activeThreadId: string,
+      token: string,
+      abortController: AbortController
+    ) => {
       let accumulatedContent = ''
 
       await handleSSEStream({
@@ -190,11 +192,7 @@ export function useChatStream({ threadId, onEvent }: UseChatStreamOptions) {
 
   useEffect(() => {
     if (
-      !shouldResetStreamOnThreadChange(
-        threadId,
-        streamThreadIdRef.current,
-        isStreamingRef.current
-      )
+      !shouldResetStreamOnThreadChange(threadId, streamThreadIdRef.current, isStreamingRef.current)
     ) {
       return
     }

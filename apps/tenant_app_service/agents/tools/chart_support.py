@@ -7,11 +7,13 @@ import json
 from apps.shared.chart.service import ChartService
 from apps.shared.chart.types import ChartRenderResult
 from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import IntegrationNotConnectedError
 from apps.shared.external_systems.data_source import DataSourceService
 from apps.shared.external_systems.data_source.repository import AssetMetadataRepository, DataSourceRepository
 from apps.shared.infra.db.session import app_db_session
 from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext
+from apps.tenant_app_service.agents.tools.integration_tool_errors import tool_result_from_integration_not_connected
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult
 
 logger = get_logger(__name__)
@@ -95,7 +97,11 @@ async def register_agent_chart(*, rendered: ChartRenderResult, runtime: AgentRun
 
 def assert_data_source_allowed(*, runtime: AgentRuntimeContext, data_source_id: int) -> ToolResult | None:
     profile = runtime.capability_profile
-    if profile and profile.allowed_data_source_ids is not None and data_source_id not in profile.allowed_data_source_ids:
+    if (
+        profile
+        and profile.allowed_data_source_ids is not None
+        and data_source_id not in profile.allowed_data_source_ids
+    ):
         return ToolResult.error_result("Data source is not assigned to this agent", code="PERMISSION_DENIED")
     return None
 
@@ -125,6 +131,9 @@ async def query_sql_as_json_records(
                     user_role=runtime.user.role,
                 ),
             )
+    except IntegrationNotConnectedError as exc:
+        logger.warning("Chart SQL query blocked: %s", exc)
+        return None, tool_result_from_integration_not_connected(exc)
     except Exception as exc:
         detail = exception_detail(exc)
         logger.error("Chart SQL query failed: %s", detail, exc_info=True)
@@ -145,4 +154,3 @@ async def query_sql_as_json_records(
         df = df.head(max_rows)
 
     return json.dumps(df.to_dict(orient="records"), ensure_ascii=False, default=str), None
-

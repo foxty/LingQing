@@ -141,11 +141,7 @@ async def _resolve_target_tenant_ids(tenant_id: int | None) -> list[int]:
         return [tenant_id]
 
     async with app_db_session() as session:
-        result = await session.execute(
-            select(DataSource.tenant_id)
-            .distinct()
-            .order_by(DataSource.tenant_id)
-        )
+        result = await session.execute(select(DataSource.tenant_id).distinct().order_by(DataSource.tenant_id))
         return [row[0] for row in result.all()]
 
 
@@ -436,12 +432,8 @@ async def handle_status(args):
             print("-" * 82)
 
             for tid in tenant_ids:
-                doc_info = stats_by_tenant[tid].get(
-                    RESOURCE_TYPE_DOCUMENT, {"last_sync": None, "error_count": 0}
-                )
-                asset_info = stats_by_tenant[tid].get(
-                    RESOURCE_TYPE_ASSET, {"last_sync": None, "error_count": 0}
-                )
+                doc_info = stats_by_tenant[tid].get(RESOURCE_TYPE_DOCUMENT, {"last_sync": None, "error_count": 0})
+                asset_info = stats_by_tenant[tid].get(RESOURCE_TYPE_ASSET, {"last_sync": None, "error_count": 0})
                 doc_last_sync = doc_info["last_sync"].strftime("%Y-%m-%d %H:%M:%S") if doc_info["last_sync"] else "-"
                 asset_last_sync = (
                     asset_info["last_sync"].strftime("%Y-%m-%d %H:%M:%S") if asset_info["last_sync"] else "-"
@@ -517,10 +509,7 @@ async def handle_observability(args):
             .order_by(Document.tenant_id)
         )
 
-        docs_by_tenant = {
-            row.tenant_id: {"doc_count": int(row.doc_count or 0)}
-            for row in docs_by_tenant_result
-        }
+        docs_by_tenant = {row.tenant_id: {"doc_count": int(row.doc_count or 0)} for row in docs_by_tenant_result}
 
         assets_by_tenant_result = await session.execute(
             select(
@@ -533,8 +522,7 @@ async def handle_observability(args):
         )
 
         assets_by_tenant = {
-            row.tenant_id: {"asset_count": int(row.asset_count or 0)}
-            for row in assets_by_tenant_result
+            row.tenant_id: {"asset_count": int(row.asset_count or 0)} for row in assets_by_tenant_result
         }
 
         index_stats_by_tenant = await _fetch_resource_index_stats_by_tenant(session)

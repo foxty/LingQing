@@ -121,12 +121,12 @@ function useDocumentMutationError(defaultMessage: string) {
   const { showError } = useNotification()
 
   return (error: unknown) => {
-    const err = error as { response?: { data?: { detail?: string; message?: string } }; message?: string }
+    const err = error as {
+      response?: { data?: { detail?: string; message?: string } }
+      message?: string
+    }
     const errorMsg =
-      err?.response?.data?.detail ||
-      err?.response?.data?.message ||
-      err?.message ||
-      defaultMessage
+      err?.response?.data?.detail || err?.response?.data?.message || err?.message || defaultMessage
     showError(errorMsg)
   }
 }

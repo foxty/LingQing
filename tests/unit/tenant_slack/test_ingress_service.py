@@ -200,12 +200,16 @@ async def test_handle_message_commits_thread_before_chat_turn():
             ),
         ) as run_turn,
         patch(
-            "apps.tenant_app_service.agent_ingress.slack.ingress_service.post_slack_reply_with_feedback",
+            "apps.tenant_app_service.agent_ingress.slack.ingress_service.deliver_slack_turn_reply",
             new=AsyncMock(),
         ),
         patch(
             "apps.tenant_app_service.agent_ingress.slack.ingress_service.resolve_feedback_message_id",
             new=AsyncMock(return_value="m1"),
+        ),
+        patch(
+            "apps.tenant_app_service.agent_ingress.slack.ingress_service.load_open_url_host_actions_for_turn",
+            new=AsyncMock(return_value=[]),
         ),
     ):
         await service.handle_message(event, endpoint_id=1)

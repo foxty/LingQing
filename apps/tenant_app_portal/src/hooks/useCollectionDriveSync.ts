@@ -28,7 +28,8 @@ export function useCollectionDriveSync({
 
   const { data: connector, isLoading: connectorLoading } = useCollectionSyncConnector(collectionId)
   const loadConnections = canManageCollection && (!connector || popoverOpen)
-  const { data: connections = [], isLoading: connectionsLoading } = useSourceConnections(loadConnections)
+  const { data: connections = [], isLoading: connectionsLoading } =
+    useSourceConnections(loadConnections)
 
   const activeConnection = connections.find((c) => c.status === SOURCE_CONNECTION_STATUS.ACTIVE)
   const actions = useDriveSyncActions(collectionId, {
@@ -39,9 +40,7 @@ export function useCollectionDriveSync({
 
   const canManageFolderSync = Boolean(canManageCollection && connector)
   const canManageConnectionAccount =
-    connector != null
-      ? user?.id === connector.connection_owner_id
-      : activeConnection != null
+    connector != null ? user?.id === connector.connection_owner_id : activeConnection != null
   const connectorOwnerLabel = connector
     ? formatDriveConnectionOwnerLabel(
         t,
@@ -51,8 +50,7 @@ export function useCollectionDriveSync({
       )
     : null
 
-  const isBusy =
-    connectorLoading || (loadConnections && connectionsLoading) || actions.actionsBusy
+  const isBusy = connectorLoading || (loadConnections && connectionsLoading) || actions.actionsBusy
 
   const triggerState: DriveSyncUiState | 'none' | 'loading' = connectorLoading
     ? 'loading'

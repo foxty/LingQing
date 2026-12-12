@@ -13,9 +13,7 @@ from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort
 logger = get_logger(__name__)
 
 _CANVAS_SHARE_PATTERN = re.compile(r"(?i)shared this canvas:\s*(F[A-Z0-9]{8,})")
-_READ_CANVAS_PROMPT_PATTERN = re.compile(
-    r"(?i)\b(F[A-Z0-9]{8,})\b\s*(?:can you read|please read|read this|read\s*\?)"
-)
+_READ_CANVAS_PROMPT_PATTERN = re.compile(r"(?i)\b(F[A-Z0-9]{8,})\b\s*(?:can you read|please read|read this|read\s*\?)")
 _SLACK_FILE_ID_PATTERN = re.compile(r"\b(F[A-Z0-9]{8,})\b")
 _CANVAS_HEADER = "[Canvas {canvas_id}]"
 _DEFAULT_MAX_CHARS = 100_000

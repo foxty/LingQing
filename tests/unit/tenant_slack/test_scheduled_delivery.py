@@ -163,7 +163,7 @@ async def test_deliver_scheduled_agent_run_passes_requester_context(monkeypatch)
         lambda: SimpleNamespace(PORTAL_ORIGIN="https://portal.test", TENANT_APP_API_ORIGIN="https://api.test"),
     )
     monkeypatch.setattr(
-        "apps.tenant_app_service.agent_ingress.slack.scheduled_delivery.post_slack_reply_with_feedback",
+        "apps.tenant_app_service.agent_ingress.slack.scheduled_delivery.deliver_slack_turn_reply",
         fake_post,
     )
     monkeypatch.setattr(
@@ -198,6 +198,71 @@ async def test_deliver_scheduled_agent_run_passes_requester_context(monkeypatch)
     assert captured["requester_user_id"] == 2
     assert captured["requester_role"] == "admin"
     assert captured["db_session"] is db_session
+
+
+@pytest.mark.asyncio
+async def test_deliver_scheduled_resolves_run_id_for_host_actions(monkeypatch):
+    link = SimpleNamespace(
+        external_channel_id="C123",
+        external_thread_key="1700000000.000100",
+        endpoint_id=99,
+    )
+    endpoint = SimpleNamespace(enabled=True, agent_id=7)
+    repo = SimpleNamespace(
+        get_thread_link_by_chat_thread_id=AsyncMock(return_value=link),
+        decrypt_bot_token=MagicMock(return_value="xoxb-test"),
+    )
+    db_session = MagicMock()
+    db_session.execute = AsyncMock(
+        return_value=MagicMock(scalar_one_or_none=MagicMock(return_value=endpoint))
+    )
+    load_mock = AsyncMock(return_value=[{"kind": "open_url", "label": "Reconnect", "url": "https://example.com"}])
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agent_ingress.slack.scheduled_delivery.SlackRepository",
+        lambda db: repo,
+    )
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agent_ingress.slack.scheduled_delivery.get_settings",
+        lambda: SimpleNamespace(PORTAL_ORIGIN="https://portal.test", TENANT_APP_API_ORIGIN="https://api.test"),
+    )
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agent_ingress.slack.scheduled_delivery.deliver_slack_turn_reply",
+        AsyncMock(return_value="1.0"),
+    )
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agent_ingress.slack.scheduled_delivery.resolve_feedback_message_id",
+        AsyncMock(return_value=None),
+    )
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agent_ingress.slack.scheduled_delivery.load_open_url_host_actions_for_turn",
+        load_mock,
+    )
+
+    class FakeAgentRunRepository:
+        def __init__(self, _db):
+            pass
+
+        async def get_by_session_id(self, session_id: str):
+            assert session_id == "sess_9"
+            return SimpleNamespace(id="run_42")
+
+    monkeypatch.setattr(
+        "apps.tenant_app_service.chat.infrastructure.persistence.agent_run_repository.AgentRunRepository",
+        FakeAgentRunRepository,
+    )
+
+    result = await deliver_scheduled_agent_run_to_slack(
+        tenant_id=1,
+        user_id=2,
+        origin_thread_id="thread_abc",
+        response_text="Done",
+        db_session=db_session,
+        client=MagicMock(),
+        session_id="sess_9",
+    )
+
+    assert result is True
+    load_mock.assert_awaited_once_with(db_session, session_id="sess_9", run_id="run_42")
 
 
 def test_slack_scheduled_failure_message_matches_ingress_copy():

@@ -27,71 +27,83 @@ import { useConfirmation } from '@/hooks/useConfirmation'
 import { CalendarClock, LayoutGrid, Pause, Play, Share2, Trash2, XCircle } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
-i18n.addResourceBundle('en', 'translation', {
-  scheduledTasks: {
-    all: 'All',
-    pending: 'Pending',
-    running: 'Running',
-    paused: 'Paused',
-    completed: 'Completed',
-    failed: 'Failed',
-    cancelled: 'Cancelled',
-    description: 'Schedule and manage automated tasks',
-    noTasks: 'No scheduled tasks found',
-    nameCol: 'Name',
-    ownerCol: 'Owner',
-    statusCol: 'Status',
-    taskTypeCol: 'Task Type',
-    scheduleCol: 'Schedule',
-    nextRunCol: 'Next Run',
-    lastRunCol: 'Last Run',
-    actionsCol: 'Actions',
-    oneTime: 'One-time',
-    cronSchedule: 'Recurring',
-    cronHint: 'UTC',
-    resume: 'Resume',
-    pause: 'Pause',
-    cancel: 'Cancel',
-    share: 'Share',
-    confirmCancelTitle: 'Cancel task',
-    confirmCancel: 'Are you sure you want to cancel "{{name}}"?',
-    confirmDeleteTitle: 'Delete task',
-    confirmDelete: 'Are you sure you want to delete "{{name}}"?',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    scheduledTasks: {
+      all: 'All',
+      pending: 'Pending',
+      running: 'Running',
+      paused: 'Paused',
+      completed: 'Completed',
+      failed: 'Failed',
+      cancelled: 'Cancelled',
+      description: 'Schedule and manage automated tasks',
+      noTasks: 'No scheduled tasks found',
+      nameCol: 'Name',
+      ownerCol: 'Owner',
+      statusCol: 'Status',
+      taskTypeCol: 'Task Type',
+      scheduleCol: 'Schedule',
+      nextRunCol: 'Next Run',
+      lastRunCol: 'Last Run',
+      actionsCol: 'Actions',
+      oneTime: 'One-time',
+      cronSchedule: 'Recurring',
+      cronHint: 'UTC',
+      resume: 'Resume',
+      pause: 'Pause',
+      cancel: 'Cancel',
+      share: 'Share',
+      confirmCancelTitle: 'Cancel task',
+      confirmCancel: 'Are you sure you want to cancel "{{name}}"?',
+      confirmDeleteTitle: 'Delete task',
+      confirmDelete: 'Are you sure you want to delete "{{name}}"?',
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  scheduledTasks: {
-    all: '全部',
-    pending: '待处理',
-    running: '运行中',
-    paused: '已暂停',
-    completed: '已完成',
-    failed: '失败',
-    cancelled: '已取消',
-    description: '调度和管理自动化任务',
-    noTasks: '暂无定时任务',
-    nameCol: '名称',
-    ownerCol: '所有者',
-    statusCol: '状态',
-    taskTypeCol: '任务类型',
-    scheduleCol: '调度',
-    nextRunCol: '下次执行',
-    lastRunCol: '上次执行',
-    actionsCol: '操作',
-    oneTime: '一次性',
-    cronSchedule: '周期性',
-    cronHint: 'UTC',
-    resume: '恢复',
-    pause: '暂停',
-    cancel: '取消',
-    share: '分享',
-    confirmCancelTitle: '取消任务',
-    confirmCancel: '确定要取消"{{name}}"吗？',
-    confirmDeleteTitle: '删除任务',
-    confirmDelete: '确定要删除"{{name}}"吗？',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    scheduledTasks: {
+      all: '全部',
+      pending: '待处理',
+      running: '运行中',
+      paused: '已暂停',
+      completed: '已完成',
+      failed: '失败',
+      cancelled: '已取消',
+      description: '调度和管理自动化任务',
+      noTasks: '暂无定时任务',
+      nameCol: '名称',
+      ownerCol: '所有者',
+      statusCol: '状态',
+      taskTypeCol: '任务类型',
+      scheduleCol: '调度',
+      nextRunCol: '下次执行',
+      lastRunCol: '上次执行',
+      actionsCol: '操作',
+      oneTime: '一次性',
+      cronSchedule: '周期性',
+      cronHint: 'UTC',
+      resume: '恢复',
+      pause: '暂停',
+      cancel: '取消',
+      share: '分享',
+      confirmCancelTitle: '取消任务',
+      confirmCancel: '确定要取消"{{name}}"吗？',
+      confirmDeleteTitle: '删除任务',
+      confirmDelete: '确定要删除"{{name}}"吗？',
+    },
+  },
+  true,
+  true
+)
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 function getStatusFilters(t: (key: string) => string) {
@@ -168,7 +180,10 @@ function getTaskTypeDisplay(task: ScheduledTask): React.ReactNode {
     return (
       <div className="space-y-1">
         <span className="font-medium">{config.job_name}</span>
-        <Link to={`/apps/${config.app_id}`} className="text-xs text-foreground hover:underline block">
+        <Link
+          to={`/apps/${config.app_id}`}
+          className="text-xs text-foreground hover:underline block"
+        >
           App #{config.app_id} ({config.environment})
         </Link>
       </div>
@@ -193,7 +208,10 @@ export default function ScheduledTasksPage() {
   const deleteConfirm = useConfirmation<ScheduledTask>()
 
   const statusFilters = useMemo(() => getStatusFilters(t), [t])
-  const activeFilter = useMemo(() => statusFilters.find((item) => item.value === status), [status, statusFilters])
+  const activeFilter = useMemo(
+    () => statusFilters.find((item) => item.value === status),
+    [status, statusFilters]
+  )
   const isMutating =
     pauseMutation.isPending ||
     resumeMutation.isPending ||
@@ -300,7 +318,9 @@ export default function ScheduledTasksPage() {
                     </Link>
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm">{task.owner_name || t('dataSources.deletedUser')}</span>
+                    <span className="text-sm">
+                      {task.owner_name || t('dataSources.deletedUser')}
+                    </span>
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline" className={getScheduledTaskStatusClass(task.status)}>
@@ -317,7 +337,9 @@ export default function ScheduledTasksPage() {
                         >
                           {getScheduleDisplay(task, t)}
                         </code>
-                        <p className="text-[11px] text-muted-foreground">{t('scheduledTasks.cronHint')}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {t('scheduledTasks.cronHint')}
+                        </p>
                       </div>
                     ) : (
                       getScheduleDisplay(task, t)
@@ -338,7 +360,11 @@ export default function ScheduledTasksPage() {
                         variant="ghost"
                         size="sm"
                         className="h-7 w-7 p-0"
-                        title={getToggleAction(task.status) === 'resume' ? t('scheduledTasks.resume') : t('scheduledTasks.pause')}
+                        title={
+                          getToggleAction(task.status) === 'resume'
+                            ? t('scheduledTasks.resume')
+                            : t('scheduledTasks.pause')
+                        }
                         disabled={!getToggleAction(task.status) || isMutating}
                         onClick={() => handleToggle(task)}
                       >

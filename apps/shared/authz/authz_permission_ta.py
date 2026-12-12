@@ -65,6 +65,7 @@ class TenantAppPermissions:
 
     ARTIFACTS_READ: str = _perm("artifacts", AuthzPermissionActions.READ)
     ARTIFACTS_WRITE: str = _perm("artifacts", AuthzPermissionActions.WRITE)
+    # Deprecated: not granted on default roles and not honored by artifact ACL bypass.
     ARTIFACTS_MANAGE: str = _perm("artifacts", AuthzPermissionActions.MANAGE)
 
     REPORTS_READ: str = _perm("reports", AuthzPermissionActions.READ)
@@ -92,9 +93,7 @@ class TenantAppPermissions:
 
 
 TA_ALL_PERMISSIONS: set[str] = {
-    value
-    for key, value in TenantAppPermissions.__dict__.items()
-    if key.isupper() and isinstance(value, str)
+    value for key, value in TenantAppPermissions.__dict__.items() if key.isupper() and isinstance(value, str)
 }
 
 

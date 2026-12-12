@@ -21,8 +21,17 @@ describe('oauthScopeChips', () => {
   })
 
   it('filters suggestions by query and selection', () => {
-    const all = ['sql', 'offline_access', 'sql:read:restricted-query', 'sql:restricted-query'] as const
+    const all = [
+      'sql',
+      'offline_access',
+      'sql:read:restricted-query',
+      'sql:restricted-query',
+    ] as const
     expect(filterScopeSuggestions(all, ['sql'], 'offline')).toEqual(['offline_access'])
-    expect(filterScopeSuggestions(all, [], 'sql')).toEqual(['sql', 'sql:read:restricted-query', 'sql:restricted-query'])
+    expect(filterScopeSuggestions(all, [], 'sql')).toEqual([
+      'sql',
+      'sql:read:restricted-query',
+      'sql:restricted-query',
+    ])
   })
 })

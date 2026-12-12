@@ -12,9 +12,7 @@ function paragraphIsImageOnly(node: MarkdownParagraphNode | undefined): boolean 
   if (!node?.children?.length) {
     return false
   }
-  return node.children.every(
-    (child) => child.type === 'element' && child.tagName === 'img',
-  )
+  return node.children.every((child) => child.type === 'element' && child.tagName === 'img')
 }
 
 function cellText(children: ReactNode): string {
@@ -51,7 +49,10 @@ export const baseMarkdownComponents: Components = {
     </div>
   ),
   th: ({ children, ...props }) => (
-    <th {...props} className={tableCellClassName(children, 'bg-muted/30 font-semibold whitespace-nowrap')}>
+    <th
+      {...props}
+      className={tableCellClassName(children, 'bg-muted/30 font-semibold whitespace-nowrap')}
+    >
       {children}
     </th>
   ),

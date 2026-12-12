@@ -33,17 +33,13 @@ def _json_snapshot_missing(value: object | None) -> bool:
 
 def backfill_llm_registry_runtime_config(connection: sa.Connection) -> None:
     """Populate llm_providers.config and profile params/reasoning_config from catalog."""
-    provider_rows = connection.execute(
-        sa.text("SELECT id, preset_key, config FROM llm_providers")
-    ).fetchall()
+    provider_rows = connection.execute(sa.text("SELECT id, preset_key, config FROM llm_providers")).fetchall()
     for row in provider_rows:
         if not _json_snapshot_missing(row.config):
             continue
         cfg = seed_provider_config_from_catalog(_preset_key(row.preset_key))
         if cfg is not None:
-            connection.execute(
-                sa.update(LLMProvider).where(LLMProvider.id == row.id).values(config=cfg)
-            )
+            connection.execute(sa.update(LLMProvider).where(LLMProvider.id == row.id).values(config=cfg))
 
     profile_rows = connection.execute(
         sa.text(

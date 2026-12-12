@@ -15,88 +15,100 @@ import { getIndexPipelineStatus, getParsePipelineStatus } from '@/lib/documentPi
 import type { Document } from '@/types'
 import type { PaginatedResponse } from '@/lib/documentsApi'
 
-i18n.addResourceBundle('en', 'translation', {
-  knowledgeBase: {
-    noMatchingDocs: 'No documents match your search',
-    noDocuments: 'No documents yet',
-    selectAll: 'Select all',
-    documentId: 'ID',
-    filename: 'Filename',
-    documentIdLabel: 'Document #{{id}}',
-    uploader: 'Uploader',
-    size: 'Size',
-    uploadTime: 'Upload Time',
-    indexStatus: 'Index Status',
-    parseStatus: 'Parse Status',
-    statusParsed: 'Parsed',
-    statusIndexed: 'Indexed',
-    statusQueued: 'Queued',
-    statusParsing: 'Parsing',
-    statusIndexing: 'Indexing',
-    statusPending: 'Pending',
-    statusError: 'Error',
-    retryParse: 'Retry parse',
-    queueReparse: 'Queue re-parse',
-    queueReindex: 'Queue re-index',
-    reparseQueued: 'Queued for re-parse',
-    reindexQueued: 'Queued for re-index',
-    processing: 'Processing',
-    selectDocument: 'Select {{name}}',
-    viewParsed: 'View parsed content',
-    confirmDelete: 'Confirm Delete',
-    confirmDeleteDesc: 'Are you sure you want to delete "{{name}}"?',
-    irreversible: 'This action cannot be undone.',
-    sourceDrive: 'Drive',
-    sourceUpload: 'Upload',
-    sourceColumn: 'Source',
-    openInDrive: 'Open in Google Drive',
-    driveDeleteWarning:
-      'This document is synced from Google Drive. It may reappear after the next sync.',
-    pipelineStatus: 'Pipeline',
-    rowActions: 'Document actions',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    knowledgeBase: {
+      noMatchingDocs: 'No documents match your search',
+      noDocuments: 'No documents yet',
+      selectAll: 'Select all',
+      documentId: 'ID',
+      filename: 'Filename',
+      documentIdLabel: 'Document #{{id}}',
+      uploader: 'Uploader',
+      size: 'Size',
+      uploadTime: 'Upload Time',
+      indexStatus: 'Index Status',
+      parseStatus: 'Parse Status',
+      statusParsed: 'Parsed',
+      statusIndexed: 'Indexed',
+      statusQueued: 'Queued',
+      statusParsing: 'Parsing',
+      statusIndexing: 'Indexing',
+      statusPending: 'Pending',
+      statusError: 'Error',
+      retryParse: 'Retry parse',
+      queueReparse: 'Queue re-parse',
+      queueReindex: 'Queue re-index',
+      reparseQueued: 'Queued for re-parse',
+      reindexQueued: 'Queued for re-index',
+      processing: 'Processing',
+      selectDocument: 'Select {{name}}',
+      viewParsed: 'View parsed content',
+      confirmDelete: 'Confirm Delete',
+      confirmDeleteDesc: 'Are you sure you want to delete "{{name}}"?',
+      irreversible: 'This action cannot be undone.',
+      sourceDrive: 'Drive',
+      sourceUpload: 'Upload',
+      sourceColumn: 'Source',
+      openInDrive: 'Open in Google Drive',
+      driveDeleteWarning:
+        'This document is synced from Google Drive. It may reappear after the next sync.',
+      pipelineStatus: 'Pipeline',
+      rowActions: 'Document actions',
+    },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  knowledgeBase: {
-    noMatchingDocs: '没有匹配的文档',
-    noDocuments: '暂无文档',
-    selectAll: '全选',
-    documentId: 'ID',
-    filename: '文件名',
-    documentIdLabel: '文档 #{{id}}',
-    uploader: '上传者',
-    size: '大小',
-    uploadTime: '上传时间',
-    indexStatus: '索引状态',
-    parseStatus: '解析状态',
-    statusParsed: '已解析',
-    statusIndexed: '已索引',
-    statusQueued: '排队中',
-    statusParsing: '解析中',
-    statusIndexing: '索引中',
-    statusPending: '待处理',
-    statusError: '错误',
-    retryParse: '重试解析',
-    queueReparse: '排队重新解析',
-    queueReindex: '排队重新索引',
-    reparseQueued: '已加入重新解析队列',
-    reindexQueued: '已加入重新索引队列',
-    processing: '处理中',
-    selectDocument: '选择 {{name}}',
-    viewParsed: '查看解析内容',
-    confirmDelete: '确认删除',
-    confirmDeleteDesc: '确定要删除"{{name}}"？',
-    irreversible: '此操作不可撤销。',
-    sourceDrive: 'Drive',
-    sourceUpload: '上传',
-    sourceColumn: '来源',
-    openInDrive: '在 Google Drive 中打开',
-    driveDeleteWarning: '此文档来自 Google Drive 同步，下次同步后可能会重新出现。',
-    pipelineStatus: '处理状态',
-    rowActions: '文档操作',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    knowledgeBase: {
+      noMatchingDocs: '没有匹配的文档',
+      noDocuments: '暂无文档',
+      selectAll: '全选',
+      documentId: 'ID',
+      filename: '文件名',
+      documentIdLabel: '文档 #{{id}}',
+      uploader: '上传者',
+      size: '大小',
+      uploadTime: '上传时间',
+      indexStatus: '索引状态',
+      parseStatus: '解析状态',
+      statusParsed: '已解析',
+      statusIndexed: '已索引',
+      statusQueued: '排队中',
+      statusParsing: '解析中',
+      statusIndexing: '索引中',
+      statusPending: '待处理',
+      statusError: '错误',
+      retryParse: '重试解析',
+      queueReparse: '排队重新解析',
+      queueReindex: '排队重新索引',
+      reparseQueued: '已加入重新解析队列',
+      reindexQueued: '已加入重新索引队列',
+      processing: '处理中',
+      selectDocument: '选择 {{name}}',
+      viewParsed: '查看解析内容',
+      confirmDelete: '确认删除',
+      confirmDeleteDesc: '确定要删除"{{name}}"？',
+      irreversible: '此操作不可撤销。',
+      sourceDrive: 'Drive',
+      sourceUpload: '上传',
+      sourceColumn: '来源',
+      openInDrive: '在 Google Drive 中打开',
+      driveDeleteWarning: '此文档来自 Google Drive 同步，下次同步后可能会重新出现。',
+      pipelineStatus: '处理状态',
+      rowActions: '文档操作',
+    },
   },
-}, true, true)
+  true,
+  true
+)
 import { DocumentParsedPreview } from '@/components/DocumentParsedPreview'
 import { useDeleteDocuments, useReindexDocument, useReparseDocument } from '@/hooks/useDocuments'
 import { useConfirmation } from '@/hooks/useConfirmation'
@@ -110,7 +122,16 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { driveFileViewUrl } from '@/lib/documentsApi'
-import { Cloud, Database, Eye, FileText, MoreHorizontal, RefreshCw, Trash2, Upload } from 'lucide-react'
+import {
+  Cloud,
+  Database,
+  Eye,
+  FileText,
+  MoreHorizontal,
+  RefreshCw,
+  Trash2,
+  Upload,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
@@ -352,10 +373,16 @@ export function DocumentTable({
                   className={isSomeSelected ? 'data-[state=checked]:bg-primary/50' : ''}
                 />
               </TableHead>
-              <TableHead className="h-10 w-[42%] min-w-[12rem]">{t('knowledgeBase.filename')}</TableHead>
+              <TableHead className="h-10 w-[42%] min-w-[12rem]">
+                {t('knowledgeBase.filename')}
+              </TableHead>
               <TableHead className="h-10 w-24">{t('knowledgeBase.sourceColumn')}</TableHead>
-              <TableHead className="h-10 w-20 hidden lg:table-cell">{t('knowledgeBase.size')}</TableHead>
-              <TableHead className="h-10 w-36 hidden md:table-cell">{t('common.updateTime')}</TableHead>
+              <TableHead className="h-10 w-20 hidden lg:table-cell">
+                {t('knowledgeBase.size')}
+              </TableHead>
+              <TableHead className="h-10 w-36 hidden md:table-cell">
+                {t('common.updateTime')}
+              </TableHead>
               <TableHead className="h-10 w-[4.5rem]">{t('knowledgeBase.pipelineStatus')}</TableHead>
               {showActions && (
                 <TableHead className="h-10 w-12 text-right">{t('common.action')}</TableHead>
@@ -386,7 +413,9 @@ export function DocumentTable({
                   </div>
                 </TableCell>
                 <TableCell className="py-2.5">{renderSourceBadge(doc)}</TableCell>
-                <TableCell className="py-2.5 text-sm hidden lg:table-cell">{formatFileSize(doc.fileSize)}</TableCell>
+                <TableCell className="py-2.5 text-sm hidden lg:table-cell">
+                  {formatFileSize(doc.fileSize)}
+                </TableCell>
                 <TableCell className="py-2.5 text-sm tabular-nums hidden md:table-cell">
                   {formatUserDateTime(doc.updatedAt)}
                 </TableCell>

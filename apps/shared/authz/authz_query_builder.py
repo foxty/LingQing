@@ -9,6 +9,7 @@ from sqlalchemy import and_, false, func, literal, or_, select
 from sqlalchemy.sql.elements import ColumnElement
 
 from apps.shared.authz.acl import AclCheckInput, AclDecision, evaluate_acl_action
+from apps.shared.authz.acl_principals import sqlalchemy_acl_principal_match_filters
 from apps.shared.authz.dsl import (
     RANK_OPERATORS,
     AttrRef,
@@ -301,25 +302,21 @@ def _build_acl_allows_clause(
     if resource_owner_id_column is not None:
         # ResourceAcl.owner_id has priority; model owner column is fallback for legacy rows.
         owner_expr = func.coalesce(ResourceAcl.owner_id, resource_owner_id_column)
-    owner_allow = select(ResourceAcl.id).where(
-        resource_acl_base,
-        ResourceAcl.status == "active",
-        owner_expr == user_id,
-    ).exists()
+    owner_allow = (
+        select(ResourceAcl.id)
+        .where(
+            resource_acl_base,
+            ResourceAcl.status == "active",
+            owner_expr == user_id,
+        )
+        .exists()
+    )
 
-    principal_filters = [
-        and_(
-            AclGrant.principal_type == "user",
-            AclGrant.principal_id == str(user_id),
-        )
-    ]
-    if user_role:
-        principal_filters.append(
-            and_(
-                AclGrant.principal_type == "role",
-                AclGrant.principal_id == user_role,
-            )
-        )
+    principal_filters = sqlalchemy_acl_principal_match_filters(
+        tenant_id=tenant_id,
+        user_id=user_id,
+        user_role=user_role,
+    )
 
     grant_base = and_(
         AclGrant.tenant_id == tenant_id,

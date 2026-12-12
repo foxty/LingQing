@@ -15,11 +15,13 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
 from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import IntegrationNotConnectedError
 from apps.shared.external_systems.data_source import DataSourceService
 from apps.shared.external_systems.data_source.repository import AssetMetadataRepository, DataSourceRepository
 from apps.shared.infra.db.session import app_db_session
 from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context
+from apps.tenant_app_service.agents.tools.integration_tool_errors import tool_result_from_integration_not_connected
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult
 from apps.tenant_app_service.agents.workspace_utils import (
     cleanup_temp_tables_for_thread,
@@ -167,6 +169,9 @@ async def create_materialized_view(
                 }
             )
 
+    except IntegrationNotConnectedError as e:
+        logger.warning("Materialized view blocked: %s", e)
+        return tool_result_from_integration_not_connected(e)
     except Exception as e:
         logger.error(f"Error creating materialized view: {e}", exc_info=True)
         return ToolResult.error_result(
@@ -304,15 +309,15 @@ async def join_cross_datasource(
             # BYOT egress: join materialization lands in shared managed DB. If _temp_ tables are
             # whitelisted for SQL re-query later, enforce thread-scoped TempTableMetadata reads.
             join_meta: dict = {
-                    "type": "cross_datasource_join",
-                    "left_ds_id": left_data_source_id,
-                    "left_ds_name": left_ds.name,
-                    "right_ds_id": right_data_source_id,
-                    "right_ds_name": right_ds.name,
-                    "join_type": join_type,
-                    "row_count": total_rows,
-                    "columns": result_df.columns.tolist(),
-                    "created_at": datetime.now(UTC).isoformat(),
+                "type": "cross_datasource_join",
+                "left_ds_id": left_data_source_id,
+                "left_ds_name": left_ds.name,
+                "right_ds_id": right_data_source_id,
+                "right_ds_name": right_ds.name,
+                "join_type": join_type,
+                "row_count": total_rows,
+                "columns": result_df.columns.tolist(),
+                "created_at": datetime.now(UTC).isoformat(),
             }
             if left_ds.credential_mode == "user" or right_ds.credential_mode == "user":
                 join_meta["fetched_by_user_id"] = user_id
@@ -355,6 +360,9 @@ async def join_cross_datasource(
                 }
             )
 
+    except IntegrationNotConnectedError as e:
+        logger.warning("Cross-datasource join blocked: %s", e)
+        return tool_result_from_integration_not_connected(e)
     except Exception as e:
         logger.error(f"Error in cross-datasource join: {e}", exc_info=True)
         return ToolResult.error_result(

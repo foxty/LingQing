@@ -10,7 +10,11 @@ type PortalLogoImageProps = {
 }
 
 function isPublicLogoUrl(logoUrl: string): boolean {
-  return logoUrl.startsWith('/public/') || logoUrl.startsWith('http://') || logoUrl.startsWith('https://')
+  return (
+    logoUrl.startsWith('/public/') ||
+    logoUrl.startsWith('http://') ||
+    logoUrl.startsWith('https://')
+  )
 }
 
 /** Tenant logos on authenticated routes require a bearer token (blob fetch). */

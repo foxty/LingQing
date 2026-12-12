@@ -120,9 +120,7 @@ def extract_thinking_persistence_metadata(response: AIMessage) -> dict[str, Any]
     content = getattr(response, "content", None)
     if isinstance(content, list):
         block_count = sum(
-            1
-            for block in content
-            if isinstance(block, dict) and block.get("type") in ("thinking", "reasoning")
+            1 for block in content if isinstance(block, dict) and block.get("type") in ("thinking", "reasoning")
         )
         if block_count:
             meta["thinking_content_blocks"] = block_count

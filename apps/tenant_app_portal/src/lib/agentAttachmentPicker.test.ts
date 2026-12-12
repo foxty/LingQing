@@ -28,12 +28,7 @@ describe('agentAttachmentPicker', () => {
 
   it('searchAgentAttachmentPicker uses react-query cache key per query', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const first = await searchAgentAttachmentPicker(
-      queryClient,
-      1,
-      'document_collection',
-      'sales'
-    )
+    const first = await searchAgentAttachmentPicker(queryClient, 1, 'document_collection', 'sales')
     expect(first).toEqual([{ id: '3', label: 'Sales SSOT', description: undefined }])
 
     const cached = queryClient.getQueryData(

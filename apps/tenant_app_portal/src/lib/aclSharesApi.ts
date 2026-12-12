@@ -15,8 +15,17 @@ export type AclShareResourceType =
   (typeof ACL_SHARE_RESOURCE_TYPES)[keyof typeof ACL_SHARE_RESOURCE_TYPES]
 export type AclSharePermission = 'read' | 'write'
 
+export const ACL_SHARE_PRINCIPAL_TYPES = {
+  USER: 'user',
+  TENANT: 'tenant',
+} as const
+
+export type AclSharePrincipalType =
+  (typeof ACL_SHARE_PRINCIPAL_TYPES)[keyof typeof ACL_SHARE_PRINCIPAL_TYPES]
+
 export interface AclShareRequest {
-  user_id: number
+  principal_type?: AclSharePrincipalType
+  user_id?: number
   permission: AclSharePermission
 }
 
@@ -24,7 +33,8 @@ export interface AclShareEntry {
   id: number
   resource_type: AclShareResourceType
   resource_id: number
-  shared_with_user_id: number
+  principal_type: AclSharePrincipalType
+  shared_with_user_id: number | null
   shared_with_username: string | null
   permission: AclSharePermission
   shared_by: number | null
@@ -34,6 +44,8 @@ export interface AclShareEntry {
 export interface AclShareListResponse {
   shares: AclShareEntry[]
   can_manage: boolean
+  owner_user_id: number | null
+  owner_username: string | null
 }
 
 export interface AclShareCandidate {
@@ -75,6 +87,13 @@ export async function listAclShareCandidates(
     }
   )
   return response.data
+}
+
+export async function revokeAclTenantShare(
+  resourceType: AclShareResourceType,
+  resourceId: number
+): Promise<void> {
+  await api.delete(`/acl-shares/${resourceType}/${resourceId}/shares/tenant`)
 }
 
 export async function revokeAclResourceShare(

@@ -36,8 +36,19 @@ ACL_PERMISSION_WRITE = AUTHZ_ACTION_WRITE
 ACL_PERMISSION_MANAGE = AUTHZ_ACTION_MANAGE
 ACL_PRINCIPAL_USER: Final = "user"
 ACL_PRINCIPAL_ROLE: Final = "role"
+ACL_PRINCIPAL_TENANT: Final = "tenant"
 ACL_EFFECT_ALLOW: Final = "allow"
 ACL_EFFECT_DENY: Final = "deny"
+RESOURCE_ACL_STATUS_ACTIVE: Final = "active"
+
+AclSharePrincipalType: TypeAlias = Literal["user", "tenant"]
+AclSharePermission: TypeAlias = Literal["read", "write"]
+
+
+def acl_tenant_principal_id(tenant_id: int) -> str:
+    """Stable principal_id for org-wide ACL grants scoped to one tenant."""
+    return str(tenant_id)
+
 
 ResourceType: TypeAlias = Literal[
     "document",

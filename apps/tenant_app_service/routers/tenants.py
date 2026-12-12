@@ -16,13 +16,16 @@ from apps.tenant_app_service.tenant import (
     StatsResponse,
     TenantUserManagementService,
 )
+from apps.tenant_app_service.tenant.egress_settings_service import TenantEgressSettingsService
 from apps.tenant_app_service.tenant.portal_branding_service import PortalBrandingService
 from apps.tenant_app_service.tenant.schemas import (
+    TenantEgressSettingsDTO,
     TenantUserCreateRequest,
     TenantUserDTO,
     TenantUserListResponse,
     TenantUserResetPasswordRequest,
     TenantUserUpdateRequest,
+    UpdateTenantEgressSettingsRequest,
 )
 
 router = APIRouter(prefix="/tenants", tags=["tenants"], include_in_schema=False)
@@ -56,6 +59,27 @@ async def get_portal_branding(
 ):
     service = PortalBrandingService(db)
     return await service.get_for_tenant(current_user.tenant_id)
+
+
+@router.get("/egress-settings", response_model=TenantEgressSettingsDTO)
+async def get_egress_settings(
+    current_user: UserDTO = Depends(require_permission(Permissions.TENANT_SETTINGS_READ)),
+    db: AsyncSession = Depends(get_db),
+):
+    service = TenantEgressSettingsService(db)
+    return await service.get_for_tenant(current_user.tenant_id)
+
+
+@router.put("/egress-settings", response_model=TenantEgressSettingsDTO)
+async def update_egress_settings(
+    request: UpdateTenantEgressSettingsRequest,
+    current_user: UserDTO = Depends(require_permission(Permissions.TENANT_SETTINGS_WRITE)),
+    db: AsyncSession = Depends(get_db),
+):
+    service = TenantEgressSettingsService(db)
+    result = await service.update_for_tenant(current_user.tenant_id, request)
+    await db.commit()
+    return result
 
 
 @router.put("/portal-branding", response_model=PortalBrandingDTO)
@@ -112,9 +136,7 @@ async def list_tenant_users(
     page_size: int = Query(10, ge=1, le=100, description="Items per page"),
     query: str | None = Query(None, description="Search by username (substring) or user id (exact)"),
     current_user: UserDTO = Depends(
-        require_permission(
-            (Permissions.TENANT_ADMIN, Permissions.USERS_MANAGE, Permissions.TENANT_SETTINGS_READ)
-        )
+        require_permission((Permissions.TENANT_ADMIN, Permissions.USERS_MANAGE, Permissions.TENANT_SETTINGS_READ))
     ),
     db: AsyncSession = Depends(get_db),
 ):

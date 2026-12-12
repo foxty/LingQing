@@ -72,6 +72,10 @@ class DataSourceResponse(MaskedFieldsMixin):
         default=None,
         description="Caller connection status when credential_mode=user",
     )
+    can_write: bool = Field(
+        default=False,
+        description="Whether the current actor may update this data source (ABAC + owner/manage policy).",
+    )
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -211,6 +215,7 @@ class DataSourceQueryRequest(BaseModel):
 
     sql: str = Field(..., min_length=1, description="Read-only SQL query")
     limit: int = Field(default=200, ge=1, le=10000, description="Maximum rows to return")
+
 
 class AssetSchemaResponse(BaseModel):
     """Asset schema response."""

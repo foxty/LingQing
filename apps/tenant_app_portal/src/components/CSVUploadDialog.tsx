@@ -2,63 +2,76 @@ import { useState, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    csvUploadDialog: {
-      title: 'Upload CSV',
-      description: 'Upload files to {{name}} (max {{max}} files)',
-      unsupportedType: 'Unsupported file type. Supported: {{types}}',
-      fileTooLarge: 'File exceeds 10MB limit',
-      maxFilesError: 'Maximum {{max}} files allowed',
-      dragDrop: 'Drag & drop files here, or click to browse',
-      supportedFormats: 'CSV, XLSX, XLS (max {{max}} files)',
-      tableNameRequired: 'Table Name',
-      tableCreated: 'Table "{{name}}" created',
-      noFilesToUpload: 'No files to upload',
-      allFilesNeedTableName: 'All files need a table name',
-      tableNameHint: 'Must start with a letter and contain only lowercase letters, numbers, and underscores',
-      uploadFailed: 'Upload failed',
-      uploadSuccess: '{{count}} file(s) uploaded successfully',
-      uploadPartial: '{{count}} file(s) failed to upload',
-      total: 'Total: {{count}}',
-      successful: '{{count}} success',
-      failed: '{{count}} failed',
-      pending: '{{count}} pending',
-      cancel: 'Cancel',
-      finish: 'Upload',
-      uploading: 'Uploading...',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      csvUploadDialog: {
+        title: 'Upload CSV',
+        description: 'Upload files to {{name}} (max {{max}} files)',
+        unsupportedType: 'Unsupported file type. Supported: {{types}}',
+        fileTooLarge: 'File exceeds 10MB limit',
+        maxFilesError: 'Maximum {{max}} files allowed',
+        dragDrop: 'Drag & drop files here, or click to browse',
+        supportedFormats: 'CSV, XLSX, XLS (max {{max}} files)',
+        tableNameRequired: 'Table Name',
+        tableCreated: 'Table "{{name}}" created',
+        noFilesToUpload: 'No files to upload',
+        allFilesNeedTableName: 'All files need a table name',
+        tableNameHint:
+          'Must start with a letter and contain only lowercase letters, numbers, and underscores',
+        uploadFailed: 'Upload failed',
+        uploadSuccess: '{{count}} file(s) uploaded successfully',
+        uploadPartial: '{{count}} file(s) failed to upload',
+        total: 'Total: {{count}}',
+        successful: '{{count}} success',
+        failed: '{{count}} failed',
+        pending: '{{count}} pending',
+        cancel: 'Cancel',
+        finish: 'Upload',
+        uploading: 'Uploading...',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    csvUploadDialog: {
-      title: '上传 CSV',
-      description: '上传文件到 {{name}}（最多 {{max}} 个文件）',
-      unsupportedType: '不支持的文件类型。支持: {{types}}',
-      fileTooLarge: '文件超过 10MB 限制',
-      maxFilesError: '最多允许 {{max}} 个文件',
-      dragDrop: '拖拽文件到此处，或点击浏览',
-      supportedFormats: 'CSV, XLSX, XLS（最多 {{max}} 个文件）',
-      tableNameRequired: '表名',
-      tableCreated: '表 "{{name}}" 已创建',
-      noFilesToUpload: '没有文件可上传',
-      allFilesNeedTableName: '所有文件都需要表名',
-      tableNameHint: '必须以字母开头，仅包含小写字母、数字和下划线',
-      uploadFailed: '上传失败',
-      uploadSuccess: '{{count}} 个文件上传成功',
-      uploadPartial: '{{count}} 个文件上传失败',
-      total: '总计: {{count}}',
-      successful: '{{count}} 成功',
-      failed: '{{count}} 失败',
-      pending: '{{count}} 待处理',
-      cancel: '取消',
-      finish: '上传',
-      uploading: '上传中...',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      csvUploadDialog: {
+        title: '上传 CSV',
+        description: '上传文件到 {{name}}（最多 {{max}} 个文件）',
+        unsupportedType: '不支持的文件类型。支持: {{types}}',
+        fileTooLarge: '文件超过 10MB 限制',
+        maxFilesError: '最多允许 {{max}} 个文件',
+        dragDrop: '拖拽文件到此处，或点击浏览',
+        supportedFormats: 'CSV, XLSX, XLS（最多 {{max}} 个文件）',
+        tableNameRequired: '表名',
+        tableCreated: '表 "{{name}}" 已创建',
+        noFilesToUpload: '没有文件可上传',
+        allFilesNeedTableName: '所有文件都需要表名',
+        tableNameHint: '必须以字母开头，仅包含小写字母、数字和下划线',
+        uploadFailed: '上传失败',
+        uploadSuccess: '{{count}} 个文件上传成功',
+        uploadPartial: '{{count}} 个文件上传失败',
+        total: '总计: {{count}}',
+        successful: '{{count}} 成功',
+        failed: '{{count}} 失败',
+        pending: '{{count}} 待处理',
+        cancel: '取消',
+        finish: '上传',
+        uploading: '上传中...',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import { useAssets } from '@/hooks/useDataSources'
 import { useNotification } from '@/hooks/useNotification'
 import type { DataSource } from '@/lib/dataSourceApi'
@@ -128,7 +141,9 @@ export default function CSVUploadDialog({
   const validateFile = (file: File): string | null => {
     const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0]
     if (!extension || !SUPPORTED_FILE_TYPES.includes(extension)) {
-      return t('components.csvUploadDialog.unsupportedType', { types: SUPPORTED_FILE_TYPES.join(', ') })
+      return t('components.csvUploadDialog.unsupportedType', {
+        types: SUPPORTED_FILE_TYPES.join(', '),
+      })
     }
 
     if (file.size > MAX_FILE_SIZE) {
@@ -277,7 +292,8 @@ export default function CSVUploadDialog({
               ? {
                   ...item,
                   status: 'error' as const,
-                  error: error.response?.data?.detail || t('components.csvUploadDialog.uploadFailed'),
+                  error:
+                    error.response?.data?.detail || t('components.csvUploadDialog.uploadFailed'),
                 }
               : item
           )
@@ -402,9 +418,10 @@ export default function CSVUploadDialog({
                   {/* Table Name Input */}
                   {(fileItem.status === 'pending' || fileItem.status === 'error') && (
                     <div className="space-y-1">
-                        <Label htmlFor={`tableName-${index}`} className="text-xs">
-                          {t('components.csvUploadDialog.tableNameRequired')} <span className="text-destructive">*</span>
-                        </Label>
+                      <Label htmlFor={`tableName-${index}`} className="text-xs">
+                        {t('components.csvUploadDialog.tableNameRequired')}{' '}
+                        <span className="text-destructive">*</span>
+                      </Label>
                       <Input
                         id={`tableName-${index}`}
                         value={fileItem.tableName}
@@ -442,9 +459,19 @@ export default function CSVUploadDialog({
           {files.length > 0 && (
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
               <span>{t('components.csvUploadDialog.total', { count: files.length })}</span>
-              {successCount > 0 && <span className="text-green-600">{t('components.csvUploadDialog.successful', { count: successCount })}</span>}
-              {errorCount > 0 && <span className="text-red-600">{t('components.csvUploadDialog.failed', { count: errorCount })}</span>}
-              {pendingCount > 0 && <span>{t('components.csvUploadDialog.pending', { count: pendingCount })}</span>}
+              {successCount > 0 && (
+                <span className="text-green-600">
+                  {t('components.csvUploadDialog.successful', { count: successCount })}
+                </span>
+              )}
+              {errorCount > 0 && (
+                <span className="text-red-600">
+                  {t('components.csvUploadDialog.failed', { count: errorCount })}
+                </span>
+              )}
+              {pendingCount > 0 && (
+                <span>{t('components.csvUploadDialog.pending', { count: pendingCount })}</span>
+              )}
             </div>
           )}
 
@@ -466,10 +493,14 @@ export default function CSVUploadDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose} disabled={uploading}>
-            {successCount === files.length && files.length > 0 ? t('components.csvUploadDialog.finish') : t('components.csvUploadDialog.cancel')}
+            {successCount === files.length && files.length > 0
+              ? t('components.csvUploadDialog.finish')
+              : t('components.csvUploadDialog.cancel')}
           </Button>
           <Button onClick={handleUploadAll} disabled={!canUpload}>
-            {uploading ? t('components.csvUploadDialog.uploading') : `${t('components.csvUploadDialog.finish')} (${pendingCount})`}
+            {uploading
+              ? t('components.csvUploadDialog.uploading')
+              : `${t('components.csvUploadDialog.finish')} (${pendingCount})`}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -12,7 +12,10 @@ import {
   useTenantUsersListView,
 } from '@/components/settings-users/tenantUsersListModel'
 import SettingsListToolbar from '@/components/SettingsListToolbar'
-import { EMAIL_RE, validateNewUserPasswordComplexity } from '@/components/settings-users/userFormValidation'
+import {
+  EMAIL_RE,
+  validateNewUserPasswordComplexity,
+} from '@/components/settings-users/userFormValidation'
 import SettingsPageShell from '@/components/SettingsPageShell'
 import SettingsSection from '@/components/SettingsSection'
 import { useAuth } from '@/hooks/useAuth'
@@ -36,8 +39,15 @@ import { useTranslation } from 'react-i18next'
 
 export default function SettingsUsersTab() {
   const { t } = useTranslation()
-  const { addUser, deactivateUser, recoverUserMembership, resetPassword, updateUserRole, setBreakGlass, mutationsPending } =
-    useTenantUsers()
+  const {
+    addUser,
+    deactivateUser,
+    recoverUserMembership,
+    resetPassword,
+    updateUserRole,
+    setBreakGlass,
+    mutationsPending,
+  } = useTenantUsers()
   const { user: currentUser, hasAny } = useAuth()
   const { showError, showSuccess } = useNotification()
 
@@ -285,7 +295,11 @@ export default function SettingsUsersTab() {
         }
       }
 
-      if (status === 400 && typeof detail === 'string' && detail.toLowerCase().includes('password')) {
+      if (
+        status === 400 &&
+        typeof detail === 'string' &&
+        detail.toLowerCase().includes('password')
+      ) {
         setResetPasswordFieldError(detail)
         return
       }
@@ -325,7 +339,11 @@ export default function SettingsUsersTab() {
     }
   }
 
-  const deactivateBlockedReason = (userId: number, role: TenantUserRole, membershipStatus: string) => {
+  const deactivateBlockedReason = (
+    userId: number,
+    role: TenantUserRole,
+    membershipStatus: string
+  ) => {
     if (userId === currentUser?.id) {
       return t('settings.usersTab.cannotDeactivateSelf')
     }

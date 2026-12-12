@@ -135,7 +135,11 @@ export default function AgentDetailPage() {
   const canManageTenantSlack = hasAny([PERMISSIONS.AUTH_PROVIDERS_MANAGE])
   const canViewFeedback = hasAny(routeRules.canAccessAgentFeedback())
 
-  const { data: agent, isLoading, isError } = useAgent(Number.isFinite(agentId) ? agentId : undefined)
+  const {
+    data: agent,
+    isLoading,
+    isError,
+  } = useAgent(Number.isFinite(agentId) ? agentId : undefined)
   const settingsTabActive = activeTab === TAB_SETTINGS
   const formOptionsEnabled = settingsTabActive && !!agent && !agent.is_system
   const {
@@ -149,7 +153,9 @@ export default function AgentDetailPage() {
 
   const [formName, setFormName] = useState('')
   const [formPrompt, setFormPrompt] = useState('')
-  const [formConfig, setFormConfig] = useState<AgentCapabilityConfig>(agentConfigFromAgent(undefined))
+  const [formConfig, setFormConfig] = useState<AgentCapabilityConfig>(
+    agentConfigFromAgent(undefined)
+  )
   const [formError, setFormError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<AgentFormFieldErrors>({})
   const formHydratedAt = useRef<string | null>(null)
@@ -352,11 +358,7 @@ export default function AgentDetailPage() {
         parentLabel={t('agentDetail.parentLabel')}
         onParentNavigate={() => navigate('/agents')}
         title={agent.name}
-        meta={
-          agent.is_system ? (
-            <Badge variant="secondary">{t('agents.system')}</Badge>
-          ) : null
-        }
+        meta={agent.is_system ? <Badge variant="secondary">{t('agents.system')}</Badge> : null}
       />
 
       {attachmentGaps.length > 0 ? (
@@ -384,7 +386,11 @@ export default function AgentDetailPage() {
         </TabsList>
 
         <TabsContent value={TAB_OVERVIEW} className="mt-4 space-y-4">
-          <OverviewTab agentId={agent.id} canViewFeedback={canViewFeedback} description={agent.description || agent.system_prompt} />
+          <OverviewTab
+            agentId={agent.id}
+            canViewFeedback={canViewFeedback}
+            description={agent.description || agent.system_prompt}
+          />
         </TabsContent>
 
         <TabsContent value={TAB_METRICS} className="mt-4">

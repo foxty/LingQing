@@ -2,99 +2,112 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { useEffect, useMemo, useState } from 'react'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    displayConfigEditor: {
-      title: 'Title',
-      description: 'Description',
-      xAxisTitle: 'X-Axis Title',
-      yAxisTitle: 'Y-Axis Title',
-      legend: 'Legend',
-      showLegend: 'Show Legend',
-      legendPosition: 'Legend Position',
-      default: 'Default',
-      top: 'Top',
-      bottom: 'Bottom',
-      left: 'Left',
-      right: 'Right',
-      metricFormat: 'Format',
-      number: 'Number',
-      currency: 'Currency',
-      percent: 'Percentage',
-      seriesDisplayName: 'Series Display Name',
-      displayNamePlaceholder: 'Enter display name...',
-      tableConfig: 'Table Configuration',
-      showHeader: 'Show Header',
-      showRowNumber: 'Row Numbers',
-      zebraStripes: 'Zebra Stripes',
-      compactMode: 'Compact Mode',
-      columnConfig: 'Column Configuration',
-      align: 'Align',
-      center: 'Center',
-      width: 'Width',
-      format: 'Format',
-      string: 'String',
-      datetime: 'Date Time',
-      boolean: 'Boolean',
-      precision: 'Precision',
-      currencyCode: 'Currency Code',
-      dateFormat: 'Date Format',
-      nullDisplay: 'Null Display',
-      prefix: 'Prefix',
-      suffix: 'Suffix',
-      trueLabel: 'True Label',
-      falseLabel: 'False Label',
-      pieChartNote: 'Pie chart uses the first series dimension for labels and the first metric for values',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      displayConfigEditor: {
+        title: 'Title',
+        description: 'Description',
+        xAxisTitle: 'X-Axis Title',
+        yAxisTitle: 'Y-Axis Title',
+        legend: 'Legend',
+        showLegend: 'Show Legend',
+        legendPosition: 'Legend Position',
+        default: 'Default',
+        top: 'Top',
+        bottom: 'Bottom',
+        left: 'Left',
+        right: 'Right',
+        metricFormat: 'Format',
+        number: 'Number',
+        currency: 'Currency',
+        percent: 'Percentage',
+        seriesDisplayName: 'Series Display Name',
+        displayNamePlaceholder: 'Enter display name...',
+        tableConfig: 'Table Configuration',
+        showHeader: 'Show Header',
+        showRowNumber: 'Row Numbers',
+        zebraStripes: 'Zebra Stripes',
+        compactMode: 'Compact Mode',
+        columnConfig: 'Column Configuration',
+        align: 'Align',
+        center: 'Center',
+        width: 'Width',
+        format: 'Format',
+        string: 'String',
+        datetime: 'Date Time',
+        boolean: 'Boolean',
+        precision: 'Precision',
+        currencyCode: 'Currency Code',
+        dateFormat: 'Date Format',
+        nullDisplay: 'Null Display',
+        prefix: 'Prefix',
+        suffix: 'Suffix',
+        trueLabel: 'True Label',
+        falseLabel: 'False Label',
+        pieChartNote:
+          'Pie chart uses the first series dimension for labels and the first metric for values',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    displayConfigEditor: {
-      title: '标题',
-      description: '描述',
-      xAxisTitle: 'X 轴标题',
-      yAxisTitle: 'Y 轴标题',
-      legend: '图例',
-      showLegend: '显示图例',
-      legendPosition: '图例位置',
-      default: '默认',
-      top: '顶部',
-      bottom: '底部',
-      left: '左侧',
-      right: '右侧',
-      metricFormat: '格式',
-      number: '数字',
-      currency: '货币',
-      percent: '百分比',
-      seriesDisplayName: '系列显示名称',
-      displayNamePlaceholder: '输入显示名称...',
-      tableConfig: '表格配置',
-      showHeader: '显示表头',
-      showRowNumber: '行号',
-      zebraStripes: '斑马纹',
-      compactMode: '紧凑模式',
-      columnConfig: '列配置',
-      align: '对齐',
-      center: '居中',
-      width: '宽度',
-      format: '格式',
-      string: '字符串',
-      datetime: '日期时间',
-      boolean: '布尔',
-      precision: '精度',
-      currencyCode: '货币代码',
-      dateFormat: '日期格式',
-      nullDisplay: '空值显示',
-      prefix: '前缀',
-      suffix: '后缀',
-      trueLabel: '真值标签',
-      falseLabel: '假值标签',
-      pieChartNote: '饼图使用第一个系列维度作为标签，第一个指标作为值',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      displayConfigEditor: {
+        title: '标题',
+        description: '描述',
+        xAxisTitle: 'X 轴标题',
+        yAxisTitle: 'Y 轴标题',
+        legend: '图例',
+        showLegend: '显示图例',
+        legendPosition: '图例位置',
+        default: '默认',
+        top: '顶部',
+        bottom: '底部',
+        left: '左侧',
+        right: '右侧',
+        metricFormat: '格式',
+        number: '数字',
+        currency: '货币',
+        percent: '百分比',
+        seriesDisplayName: '系列显示名称',
+        displayNamePlaceholder: '输入显示名称...',
+        tableConfig: '表格配置',
+        showHeader: '显示表头',
+        showRowNumber: '行号',
+        zebraStripes: '斑马纹',
+        compactMode: '紧凑模式',
+        columnConfig: '列配置',
+        align: '对齐',
+        center: '居中',
+        width: '宽度',
+        format: '格式',
+        string: '字符串',
+        datetime: '日期时间',
+        boolean: '布尔',
+        precision: '精度',
+        currencyCode: '货币代码',
+        dateFormat: '日期格式',
+        nullDisplay: '空值显示',
+        prefix: '前缀',
+        suffix: '后缀',
+        trueLabel: '真值标签',
+        falseLabel: '假值标签',
+        pieChartNote: '饼图使用第一个系列维度作为标签，第一个指标作为值',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import type {
   ChartDisplayConfig,
   DashboardWidget,
@@ -240,7 +253,9 @@ export default function DisplayConfigEditor({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="display-description">{t('components.displayConfigEditor.description')}</Label>
+          <Label htmlFor="display-description">
+            {t('components.displayConfigEditor.description')}
+          </Label>
           <Input
             id="display-description"
             value={displayConfig.description ?? ''}
@@ -281,7 +296,9 @@ export default function DisplayConfigEditor({
             <span className="text-sm">{t('components.displayConfigEditor.showLegend')}</span>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="legend-position">{t('components.displayConfigEditor.legendPosition')}</Label>
+            <Label htmlFor="legend-position">
+              {t('components.displayConfigEditor.legendPosition')}
+            </Label>
             <Select
               value={displayConfig.legendPosition ?? NONE_VALUE}
               onValueChange={(value) =>
@@ -294,7 +311,9 @@ export default function DisplayConfigEditor({
                 <SelectValue placeholder={t('components.displayConfigEditor.legendPosition')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE_VALUE}>{t('components.displayConfigEditor.default')}</SelectItem>
+                <SelectItem value={NONE_VALUE}>
+                  {t('components.displayConfigEditor.default')}
+                </SelectItem>
                 <SelectItem value="top">{t('components.displayConfigEditor.top')}</SelectItem>
                 <SelectItem value="bottom">{t('components.displayConfigEditor.bottom')}</SelectItem>
                 <SelectItem value="left">{t('components.displayConfigEditor.left')}</SelectItem>
@@ -321,7 +340,9 @@ export default function DisplayConfigEditor({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="number">{t('components.displayConfigEditor.number')}</SelectItem>
-              <SelectItem value="currency">{t('components.displayConfigEditor.currency')}</SelectItem>
+              <SelectItem value="currency">
+                {t('components.displayConfigEditor.currency')}
+              </SelectItem>
               <SelectItem value="percent">{t('components.displayConfigEditor.percent')}</SelectItem>
             </SelectContent>
           </Select>
@@ -409,10 +430,18 @@ export default function DisplayConfigEditor({
                             <SelectValue placeholder={t('components.displayConfigEditor.align')} />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value={NONE_VALUE}>{t('components.displayConfigEditor.default')}</SelectItem>
-                            <SelectItem value="left">{t('components.displayConfigEditor.left')}</SelectItem>
-                            <SelectItem value="center">{t('components.displayConfigEditor.center')}</SelectItem>
-                            <SelectItem value="right">{t('components.displayConfigEditor.right')}</SelectItem>
+                            <SelectItem value={NONE_VALUE}>
+                              {t('components.displayConfigEditor.default')}
+                            </SelectItem>
+                            <SelectItem value="left">
+                              {t('components.displayConfigEditor.left')}
+                            </SelectItem>
+                            <SelectItem value="center">
+                              {t('components.displayConfigEditor.center')}
+                            </SelectItem>
+                            <SelectItem value="right">
+                              {t('components.displayConfigEditor.right')}
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -437,13 +466,27 @@ export default function DisplayConfigEditor({
                             <SelectValue placeholder={t('components.displayConfigEditor.format')} />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value={NONE_VALUE}>{t('components.displayConfigEditor.default')}</SelectItem>
-                            <SelectItem value="string">{t('components.displayConfigEditor.string')}</SelectItem>
-                            <SelectItem value="number">{t('components.displayConfigEditor.number')}</SelectItem>
-                            <SelectItem value="currency">{t('components.displayConfigEditor.currency')}</SelectItem>
-                            <SelectItem value="percent">{t('components.displayConfigEditor.percent')}</SelectItem>
-                            <SelectItem value="datetime">{t('components.displayConfigEditor.datetime')}</SelectItem>
-                            <SelectItem value="boolean">{t('components.displayConfigEditor.boolean')}</SelectItem>
+                            <SelectItem value={NONE_VALUE}>
+                              {t('components.displayConfigEditor.default')}
+                            </SelectItem>
+                            <SelectItem value="string">
+                              {t('components.displayConfigEditor.string')}
+                            </SelectItem>
+                            <SelectItem value="number">
+                              {t('components.displayConfigEditor.number')}
+                            </SelectItem>
+                            <SelectItem value="currency">
+                              {t('components.displayConfigEditor.currency')}
+                            </SelectItem>
+                            <SelectItem value="percent">
+                              {t('components.displayConfigEditor.percent')}
+                            </SelectItem>
+                            <SelectItem value="datetime">
+                              {t('components.displayConfigEditor.datetime')}
+                            </SelectItem>
+                            <SelectItem value="boolean">
+                              {t('components.displayConfigEditor.boolean')}
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -515,7 +558,9 @@ export default function DisplayConfigEditor({
       )}
 
       {isPie && (
-        <div className="text-xs text-muted-foreground">{t('components.displayConfigEditor.pieChartNote')}</div>
+        <div className="text-xs text-muted-foreground">
+          {t('components.displayConfigEditor.pieChartNote')}
+        </div>
       )}
     </div>
   )

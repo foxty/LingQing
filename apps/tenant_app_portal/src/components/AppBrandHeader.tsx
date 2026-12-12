@@ -59,11 +59,7 @@ export default function AppBrandHeader({
     ? 'overflow-visible bg-transparent'
     : 'overflow-hidden border bg-card'
 
-  const fallbackIconClass = forLogin
-    ? 'h-8 w-8 sm:h-9 sm:w-9'
-    : compact
-      ? 'h-5 w-5'
-      : 'h-6 w-6'
+  const fallbackIconClass = forLogin ? 'h-8 w-8 sm:h-9 sm:w-9' : compact ? 'h-5 w-5' : 'h-6 w-6'
 
   const titleClass = forLogin
     ? 'text-xl font-semibold sm:text-2xl'
@@ -126,9 +122,7 @@ export default function AppBrandHeader({
                 forLogin ? 'h-6 w-40 sm:h-7 sm:w-48' : 'h-3.5 w-28'
               )}
             />
-            {!forLogin ? (
-              <div className="h-3 w-36 animate-pulse rounded bg-muted" />
-            ) : null}
+            {!forLogin ? <div className="h-3 w-36 animate-pulse rounded bg-muted" /> : null}
           </div>
         ) : (
           <>
@@ -142,7 +136,13 @@ export default function AppBrandHeader({
               {title}
             </p>
             {metaLine ? (
-              <p className={cn(metaClass, forLogin ? 'mt-1 text-balance' : 'truncate', textWrapClass)}>
+              <p
+                className={cn(
+                  metaClass,
+                  forLogin ? 'mt-1 text-balance' : 'truncate',
+                  textWrapClass
+                )}
+              >
                 {metaLine}
               </p>
             ) : null}

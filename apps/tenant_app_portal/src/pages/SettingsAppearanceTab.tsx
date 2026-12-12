@@ -25,7 +25,8 @@ i18n.addResourceBundle(
     settings: {
       appearance: 'Appearance',
       appearanceTab: {
-        pageDesc: 'Customize the product title, subtitle, and logo shown in the app header and sign-in screen.',
+        pageDesc:
+          'Customize the product title, subtitle, and logo shown in the app header and sign-in screen.',
         fields: 'Branding',
         appTitle: 'Product title',
         appTitleHint: 'Replaces the default LingQing title in the header.',
@@ -161,7 +162,9 @@ export default function SettingsAppearanceTab() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="portal-app-title">{t('settings.appearanceTab.appTitle')}</Label>
-            <p className="text-xs text-muted-foreground">{t('settings.appearanceTab.appTitleHint')}</p>
+            <p className="text-xs text-muted-foreground">
+              {t('settings.appearanceTab.appTitleHint')}
+            </p>
             <Input
               id="portal-app-title"
               value={appTitle}
@@ -171,7 +174,9 @@ export default function SettingsAppearanceTab() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="portal-app-subtitle">{t('settings.appearanceTab.appSubtitle')}</Label>
-            <p className="text-xs text-muted-foreground">{t('settings.appearanceTab.appSubtitleHint')}</p>
+            <p className="text-xs text-muted-foreground">
+              {t('settings.appearanceTab.appSubtitleHint')}
+            </p>
             <Input
               id="portal-app-subtitle"
               value={appSubtitle}
@@ -183,7 +188,9 @@ export default function SettingsAppearanceTab() {
 
         <div className="space-y-2">
           <Label htmlFor="portal-page-title">{t('settings.appearanceTab.pageTitle')}</Label>
-          <p className="text-xs text-muted-foreground">{t('settings.appearanceTab.pageTitleHint')}</p>
+          <p className="text-xs text-muted-foreground">
+            {t('settings.appearanceTab.pageTitleHint')}
+          </p>
           <Input
             id="portal-page-title"
             value={pageTitle}
@@ -198,7 +205,10 @@ export default function SettingsAppearanceTab() {
           <div className="flex flex-wrap items-center gap-3">
             {hasLogo ? (
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border bg-card p-1.5">
-                <PortalLogoImage logoUrl={branding?.logo_url} className="max-h-full max-w-full object-contain" />
+                <PortalLogoImage
+                  logoUrl={branding?.logo_url}
+                  className="max-h-full max-w-full object-contain"
+                />
               </div>
             ) : null}
             <input
@@ -208,7 +218,13 @@ export default function SettingsAppearanceTab() {
               className="hidden"
               onChange={(event) => onLogoSelected(event.target.files?.[0])}
             />
-            <Button type="button" variant="outline" size="sm" onClick={onPickLogo} disabled={logoBusy}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onPickLogo}
+              disabled={logoBusy}
+            >
               {logoBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               {t('settings.appearanceTab.uploadLogo')}
             </Button>

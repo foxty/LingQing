@@ -33,10 +33,8 @@ from dataclasses import dataclass
 from time import monotonic
 from typing import Any, TypedDict
 
-import aiohttp
-
 from apps.shared.common.domain.actor import ActorContext
-from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.common.exceptions import IntegrationNotConnectedError, ResourceNotFoundError, ValidationError
 from apps.shared.external_systems.api_connector.adapters import operation_entity_to_domain
 from apps.shared.external_systems.api_connector.constants import (
     AUTH_TYPE_CUSTOM,
@@ -44,19 +42,22 @@ from apps.shared.external_systems.api_connector.constants import (
     REQUEST_ENCODING_JSON,
 )
 from apps.shared.external_systems.api_connector.domain import ApiConnectorDomain, RequestEncoding
+from apps.shared.external_systems.api_connector.outbound_errors import user_message_for_outbound_validation
 from apps.shared.external_systems.api_connector.outbound_url_policy import (
     assert_connector_relative_path,
     assert_rendered_path_under_template,
     build_connector_absolute_url,
-    outbound_connector_for_target,
-    validate_outbound_http_url,
+    outbound_profile_for_connector,
 )
 from apps.shared.external_systems.api_connector.repository import ApiConnectorRepository, ApiOperationIndexRepository
 from apps.shared.external_systems.api_connector.runtime import load_api_connector_execution_context
 from apps.shared.external_systems.api_connector.schemas import ApiOperationCallParameters
 from apps.shared.external_systems.domain.ports import UserIntegrationAuthPort
 from apps.shared.external_systems.domain.types import CREDENTIAL_MODE_USER
+from apps.shared.infra.egress.transport import outbound_http_request
 from apps.shared.infra.logging import get_logger
+from apps.shared.tenant.egress_policy import TenantEgressConfig, tenant_egress_from_config
+from apps.shared.tenant.repository import TenantRepository
 
 logger = get_logger(__name__)
 
@@ -186,8 +187,8 @@ class ApiConnectorExecutionService:
         )
         operation_domain = ctx.operation_domain
         connector_domain = ctx.connector_domain
-
-        await validate_outbound_http_url(connector_domain.base_url)
+        tenant_egress = await self._load_tenant_egress_config()
+        allow_internal_traffic = connector_domain.allow_internal_traffic
 
         start = monotonic()
         concurrency_guard: asyncio.Semaphore | None = None
@@ -195,7 +196,6 @@ class ApiConnectorExecutionService:
             runtime_parameters = parameters or ApiOperationCallParameters()
             path = self._render_path(operation_domain.path_template, runtime_parameters.path)
             full_url = build_connector_absolute_url(connector_domain.base_url, path)
-            await validate_outbound_http_url(full_url)
             headers = await self._build_headers(
                 connector_domain,
                 runtime_parameters.header,
@@ -211,6 +211,7 @@ class ApiConnectorExecutionService:
 
             status_code, response_headers, payload = await self._send_with_retry(
                 connector=connector_domain,
+                tenant_egress=tenant_egress,
                 method=operation_domain.method,
                 url=full_url,
                 headers=headers,
@@ -225,6 +226,17 @@ class ApiConnectorExecutionService:
                 elapsed_ms=(monotonic() - start) * 1000,
                 error=execution_error,
             )
+        except IntegrationNotConnectedError:
+            raise
+        except ValidationError as exc:
+            logger.warning("API connector outbound validation failed", exc_info=exc)
+            return ApiExecutionResult(
+                status_code=0,
+                body=None,
+                headers={},
+                elapsed_ms=(monotonic() - start) * 1000,
+                error=user_message_for_outbound_validation(exc, allow_internal_traffic=allow_internal_traffic),
+            )
         except Exception as exc:
             logger.exception("API execution failed")
             return ApiExecutionResult(
@@ -238,10 +250,16 @@ class ApiConnectorExecutionService:
             if concurrency_guard is not None:
                 concurrency_guard.release()
 
+    async def _load_tenant_egress_config(self) -> TenantEgressConfig:
+        tenant = await TenantRepository(self.db_session).get_by_id(self.tenant_id)
+        raw_config = tenant.config if tenant and isinstance(tenant.config, dict) else None
+        return tenant_egress_from_config(raw_config)
+
     async def _send_with_retry(
         self,
         *,
         connector: ApiConnectorDomain,
+        tenant_egress: TenantEgressConfig,
         method: str,
         url: str,
         headers: dict[str, str],
@@ -257,6 +275,8 @@ class ApiConnectorExecutionService:
         for attempt in range(max_retries + 1):
             try:
                 status_code, response_headers, payload = await self._send_http_request(
+                    connector=connector,
+                    tenant_egress=tenant_egress,
                     method=method,
                     url=url,
                     headers=headers,
@@ -369,7 +389,7 @@ class ApiConnectorExecutionService:
         # Build login URL and payload using domain methods
         assert_connector_relative_path(login_config.login_endpoint, field="login_endpoint")
         login_url = build_connector_absolute_url(connector.base_url, login_config.login_endpoint)
-        await validate_outbound_http_url(login_url)
+        tenant_egress = await self._load_tenant_egress_config()
         login_method = login_config.login_method.upper()
         login_payload = connector.build_login_payload()
 
@@ -379,6 +399,8 @@ class ApiConnectorExecutionService:
 
         # Reuse _send_http_request for consistent behavior (timeout, error handling, etc.)
         status_code, response_headers, login_response = await self._send_http_request(
+            connector=connector,
+            tenant_egress=tenant_egress,
             method=login_method,
             url=login_url,
             headers={"Content-Type": "application/json"},
@@ -409,6 +431,8 @@ class ApiConnectorExecutionService:
     async def _send_http_request(
         self,
         *,
+        connector: ApiConnectorDomain,
+        tenant_egress: TenantEgressConfig,
         method: str,
         url: str,
         headers: dict[str, str],
@@ -416,38 +440,19 @@ class ApiConnectorExecutionService:
         body: Any,
         timeout_ms: int = 10_000,
     ) -> tuple[int, dict[str, str], Any]:
-        timeout = aiohttp.ClientTimeout(total=max(timeout_ms, 1) / 1000)
-        logger.info(f"Sending {method} request to {url}")
-        content_type = next(
-            (value for key, value in headers.items() if key.lower() == "content-type"),
-            "",
+        profile = outbound_profile_for_connector(
+            allow_internal_traffic=connector.allow_internal_traffic,
+            tenant_egress=tenant_egress,
         )
-        target = await validate_outbound_http_url(url)
-        connector = outbound_connector_for_target(target)
-        try:
-            async with aiohttp.ClientSession(timeout=timeout, connector=connector) as session:
-                request_kwargs = (
-                    {"data": body}
-                    if content_type.startswith("application/x-www-form-urlencoded")
-                    else {"json": body}
-                )
-                async with session.request(
-                    method=method,
-                    url=target.url,
-                    headers=headers,
-                    params=query,
-                    allow_redirects=False,
-                    **request_kwargs,
-                ) as response:
-                    text = await response.text()
-                    payload: Any
-                    try:
-                        payload = await response.json(content_type=None)
-                    except Exception:
-                        payload = text
-                    return response.status, dict(response.headers), payload
-        finally:
-            await connector.close()
+        return await outbound_http_request(
+            profile=profile,
+            method=method,
+            url=url,
+            headers=headers,
+            query=query,
+            body=body,
+            timeout_ms=timeout_ms,
+        )
 
     @staticmethod
     def _request_encoding(operation, connector: ApiConnectorDomain) -> RequestEncoding:

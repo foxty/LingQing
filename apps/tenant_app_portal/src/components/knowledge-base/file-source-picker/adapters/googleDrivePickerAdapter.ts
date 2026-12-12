@@ -32,10 +32,7 @@ interface GooglePickerNamespace {
 declare global {
   interface Window {
     gapi?: {
-      load: (
-        api: string,
-        options: { callback?: () => void; onerror?: () => void }
-      ) => void
+      load: (api: string, options: { callback?: () => void; onerror?: () => void }) => void
     }
     google?: {
       picker?: GooglePickerNamespace
@@ -83,7 +80,9 @@ function loadGooglePicker(): Promise<void> {
   )
 }
 
-export async function pickGoogleDriveFolder(connectionId: number): Promise<FolderPickResult | null> {
+export async function pickGoogleDriveFolder(
+  connectionId: number
+): Promise<FolderPickResult | null> {
   await loadGooglePicker()
 
   const picker = window.google?.picker

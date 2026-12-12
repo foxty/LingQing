@@ -1,8 +1,4 @@
-import {
-  queryOptions,
-  useQuery,
-  type QueryClient,
-} from '@tanstack/react-query'
+import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query'
 import {
   getCurrentUserProfile,
   updateCurrentUserPreferences,

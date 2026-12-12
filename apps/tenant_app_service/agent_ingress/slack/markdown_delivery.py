@@ -18,7 +18,6 @@ from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort, _slack_response_dict
 from apps.tenant_app_service.agent_ingress.slack.domain import (
     ensure_slack_reply_text,
-    format_reply_for_slack,
     split_long_text,
 )
 from apps.tenant_app_service.agent_ingress.slack.markdown_blocks import (
@@ -29,6 +28,7 @@ from apps.tenant_app_service.agent_ingress.slack.markdown_blocks import (
     canvas_truncation_context,
     message_text,
     plan_slack_markdown,
+    render_flat_slack_mrkdwn,
     split_blocks,
 )
 from apps.tenant_app_service.agent_ingress.slack.slack_asset_resolver import SlackAssetResolver
@@ -102,6 +102,7 @@ async def deliver_markdown_to_slack(
     agent_id: int | None = None,
     turn_started_at: datetime | None = None,
     now: datetime | None = None,
+    open_url_host_actions: list[dict[str, str]] | None = None,
 ) -> str | None:
     """Canonical entry for final agent Slack replies (markdown → blocks → post).
 
@@ -133,9 +134,14 @@ async def deliver_markdown_to_slack(
         policy=active,
         image_fetcher=fetcher,
     )
+    host_action_count = len(open_url_host_actions or [])
     messages = _reserve_trailing_blocks(
         messages,
-        trailing=_trailing_block_count(message_id=message_id, include_duration_slot=turn_started_at is not None),
+        trailing=_trailing_block_count(
+            message_id=message_id,
+            include_duration_slot=turn_started_at is not None,
+            include_host_actions_slot=host_action_count > 0,
+        ),
     )
     try:
         return await _send_messages(
@@ -148,6 +154,8 @@ async def deliver_markdown_to_slack(
             update_ts=update_ts,
             turn_started_at=turn_started_at,
             now=now,
+            open_url_host_actions=open_url_host_actions,
+            portal_origin=portal_origin,
         )
     except SlackApiError as exc:
         if not _is_invalid_blocks(exc):
@@ -165,7 +173,11 @@ async def deliver_markdown_to_slack(
                 api_origin=api_origin,
                 policy=active,
             ),
-            trailing=_trailing_block_count(message_id=message_id, include_duration_slot=turn_started_at is not None),
+            trailing=_trailing_block_count(
+                message_id=message_id,
+                include_duration_slot=turn_started_at is not None,
+                include_host_actions_slot=host_action_count > 0,
+            ),
         )
         try:
             return await _send_messages(
@@ -178,6 +190,8 @@ async def deliver_markdown_to_slack(
                 update_ts=update_ts,
                 turn_started_at=turn_started_at,
                 now=now,
+                open_url_host_actions=open_url_host_actions,
+                portal_origin=portal_origin,
             )
         except SlackApiError as retry_exc:
             if not _is_invalid_blocks(retry_exc):
@@ -197,6 +211,8 @@ async def deliver_markdown_to_slack(
                 update_ts=update_ts,
                 turn_started_at=turn_started_at,
                 now=now,
+                open_url_host_actions=open_url_host_actions,
+                portal_origin=portal_origin,
             )
 
 
@@ -260,7 +276,7 @@ async def build_outbound_messages(
             )
     else:
         blocks = await resolver.resolve_blocks(plan.blocks)
-        if plan.truncated_cells:
+        if plan.truncated_cells and policy.enable_canvas:
             canvas_markdown = await resolver.prepare_canvas_markdown(
                 markdown,
                 portal_origin=portal_origin,
@@ -303,7 +319,7 @@ def degraded_outbound_messages(
 ) -> list[SlackOutboundMessage]:
     """Fall back to the existing mrkdwn formatter, one section per chunk."""
     formatted = ensure_slack_reply_text(
-        format_reply_for_slack(markdown, portal_origin=portal_origin, api_origin=api_origin)
+        render_flat_slack_mrkdwn(markdown, portal_origin=portal_origin, api_origin=api_origin)
     )
     chunks = [chunk for chunk in split_long_text(formatted, max_length=policy.section_max_chars) if chunk.strip()]
     if not chunks:
@@ -410,8 +426,13 @@ def _is_invalid_blocks(exc: SlackApiError) -> bool:
     return any("invalid slack file" in str(message).lower() for message in messages)
 
 
-def _trailing_block_count(*, message_id: str | None, include_duration_slot: bool) -> int:
-    return (1 if message_id else 0) + (1 if include_duration_slot else 0)
+def _trailing_block_count(
+    *,
+    message_id: str | None,
+    include_duration_slot: bool,
+    include_host_actions_slot: bool = False,
+) -> int:
+    return (1 if include_host_actions_slot else 0) + (1 if message_id else 0) + (1 if include_duration_slot else 0)
 
 
 def _reserve_trailing_blocks(
@@ -453,6 +474,8 @@ async def _send_messages(
     update_ts: str | None,
     turn_started_at: datetime | None = None,
     now: datetime | None = None,
+    open_url_host_actions: list[dict[str, str]] | None = None,
+    portal_origin: str | None = None,
 ) -> str | None:
     posted_ts: str | None = None
     pending_update_ts = update_ts
@@ -468,6 +491,8 @@ async def _send_messages(
                 turn_started_at=turn_started_at,
                 now=now,
                 message_id=message_id,
+                open_url_host_actions=open_url_host_actions,
+                portal_origin=portal_origin,
             )
         if not blocks:
             blocks = None

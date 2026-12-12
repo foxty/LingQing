@@ -2,12 +2,10 @@ import { AiTurn, TurnProcessItem } from '@/lib/chatTurns'
 import { SessionMetrics } from '@/types'
 
 /** Narrow measure when artifact/workspace pane is open (~40% chat column). */
-export const CHAT_BUBBLE_WIDTH_NARROW =
-  'w-full min-w-[min(92%,18rem)] max-w-[min(92%,42rem)]'
+export const CHAT_BUBBLE_WIDTH_NARROW = 'w-full min-w-[min(92%,18rem)] max-w-[min(92%,42rem)]'
 
 /** Wider measure when chat uses full workbench width (right pane closed). */
-export const CHAT_BUBBLE_WIDTH_WIDE =
-  'w-full min-w-[min(92%,18rem)] max-w-[min(88%,56rem)]'
+export const CHAT_BUBBLE_WIDTH_WIDE = 'w-full min-w-[min(92%,18rem)] max-w-[min(88%,56rem)]'
 
 /** @deprecated Use {@link getChatBubbleWidthClass} */
 export const AI_TURN_BUBBLE_WIDTH = CHAT_BUBBLE_WIDTH_NARROW

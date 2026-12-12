@@ -32,7 +32,12 @@ def normalize_storage_key(tenant_id: int | str, storage_ref: str) -> str:
 
 
 def resolve_storage_ref(tenant_id: int | str, storage_key: str) -> str:
-    """Resolve a persisted storage key to a concrete read/delete path."""
+    """Resolve a persisted storage key to an on-disk absolute path under ``DATA_ROOT``.
+
+    For ``ObjectStore``-backed ``FileStorage`` I/O, prefer
+    ``resolve_document_object_key`` (canonical logical keys). Keep this for host paths
+    (e.g. ``Path`` operations under ``get_tenant_documents_path``).
+    """
     if is_cloud_storage_ref(storage_key):
         return storage_key
 

@@ -21,6 +21,7 @@ from apps.shared.document.manifest import (
     try_read_existing_blocks,
     write_blocks_json,
 )
+from apps.shared.document.object_keys import resolve_document_object_key
 from apps.shared.document.parsers.registry import get_parser_registry
 from apps.shared.document.repository import DBDocumentRepository
 from apps.shared.document.types import (
@@ -36,7 +37,6 @@ from apps.shared.document.types import (
 )
 from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage import FileStorage
-from apps.shared.infra.storage.paths import resolve_storage_ref
 from apps.shared.search.repository import ResourceIndexRepository
 from apps.shared.search.schemas import ResourceIndexCreateDTO
 
@@ -60,6 +60,7 @@ class DocumentParsePipeline:
         self._document_repo = DBDocumentRepository(db_session)
         self._resource_index_repo = ResourceIndexRepository(db_session)
         self._registry = get_parser_registry(file_storage)
+
     async def _index_service(self):
         from apps.shared.search.sync_service import ResourceIndexService
 
@@ -421,9 +422,9 @@ class DocumentParsePipeline:
             return PollJobOutcome.FAILED
 
     async def _ensure_source_file_exists(self, doc: DocumentDomain) -> None:
-        resolved = resolve_storage_ref(self.tenant_id, doc.file_url)
-        if not await self.file_storage.exists(resolved):
-            raise FileNotFoundError(f"File not found: {resolved}")
+        object_key = resolve_document_object_key(self.tenant_id, doc.file_url)
+        if not await self.file_storage.exists(object_key):
+            raise FileNotFoundError(f"File not found: {object_key}")
 
     async def _try_complete_from_existing_blocks(self, doc: DocumentDomain, parser_name: str) -> bool:
         blocks_document = await try_read_existing_blocks(

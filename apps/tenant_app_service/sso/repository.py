@@ -105,12 +105,8 @@ class SsoRepository:
 
     # ---------- External identities (delegated to shared platform kernel) ----------
 
-    async def get_identity_by_subject(
-        self, tenant_id: int, identity_source_id: int, external_subject: str
-    ):
-        return await self._identity_repo.get_identity_by_subject(
-            tenant_id, identity_source_id, external_subject
-        )
+    async def get_identity_by_subject(self, tenant_id: int, identity_source_id: int, external_subject: str):
+        return await self._identity_repo.get_identity_by_subject(tenant_id, identity_source_id, external_subject)
 
     async def list_pending_identities(self, tenant_id: int):
         return await self._identity_repo.list_pending_identities(tenant_id)
@@ -203,4 +199,3 @@ class SsoRepository:
     async def get_tenant(self, tenant_id: int) -> Tenant | None:
         result = await self.db.execute(select(Tenant).where(Tenant.id == tenant_id))
         return result.scalar_one_or_none()
-

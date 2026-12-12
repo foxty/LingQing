@@ -147,7 +147,12 @@ export default function TableWidget({ data, displayConfig }: TableWidgetProps) {
                     maxWidth: col.maxWidth,
                   }}
                 >
-                  {formatTableValue(row[col.field], col.format, config.defaultFormat, formatUserDateTime)}
+                  {formatTableValue(
+                    row[col.field],
+                    col.format,
+                    config.defaultFormat,
+                    formatUserDateTime
+                  )}
                 </td>
               ))}
             </tr>

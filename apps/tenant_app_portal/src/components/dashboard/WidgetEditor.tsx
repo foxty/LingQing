@@ -2,35 +2,48 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { useState } from 'react'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    widgetEditor: {
-      displayConfig: 'Display',
-      dataSource: 'Data Source',
-      fieldMapping: 'Field Mapping',
-      save: 'Save Widget',
-      deleteWidget: 'Delete Widget',
-      deleteConfirmTitle: 'Delete Widget',
-      deleteConfirmDesc: 'Are you sure you want to delete this widget? This action cannot be undone.',
-      confirmDelete: 'Delete',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      widgetEditor: {
+        displayConfig: 'Display',
+        dataSource: 'Data Source',
+        fieldMapping: 'Field Mapping',
+        save: 'Save Widget',
+        deleteWidget: 'Delete Widget',
+        deleteConfirmTitle: 'Delete Widget',
+        deleteConfirmDesc:
+          'Are you sure you want to delete this widget? This action cannot be undone.',
+        confirmDelete: 'Delete',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    widgetEditor: {
-      displayConfig: '显示配置',
-      dataSource: '数据源',
-      fieldMapping: '字段映射',
-      save: '保存组件',
-      deleteWidget: '删除组件',
-      deleteConfirmTitle: '删除组件',
-      deleteConfirmDesc: '确定要删除此组件吗？此操作不可撤销。',
-      confirmDelete: '删除',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      widgetEditor: {
+        displayConfig: '显示配置',
+        dataSource: '数据源',
+        fieldMapping: '字段映射',
+        save: '保存组件',
+        deleteWidget: '删除组件',
+        deleteConfirmTitle: '删除组件',
+        deleteConfirmDesc: '确定要删除此组件吗？此操作不可撤销。',
+        confirmDelete: '删除',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import type { CSSProperties } from 'react'
 import { Eye, Database, GitBranch } from 'lucide-react'
 import type { DashboardFilter, DashboardWidget } from '@/lib/dashboardApi'
@@ -118,16 +131,21 @@ export default function WidgetEditor({
 
   return (
     <div
-      className={cn('shrink-0 border-l bg-background shadow-lg', containerClassName)}
+      className={cn(
+        'flex min-h-0 flex-col shrink-0 border-l bg-background shadow-lg',
+        containerClassName
+      )}
       style={containerStyle}
     >
-      <div className="flex items-center justify-between border-b px-4 py-3">
-        <div className="text-sm font-semibold">{t('common.edit')}: "{widget.displayConfig?.title}"</div>
+      <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
+        <div className="text-sm font-semibold">
+          {t('common.edit')}: "{widget.displayConfig?.title}"
+        </div>
         <button className="text-sm text-muted-foreground hover:text-foreground" onClick={onClose}>
           {t('common.close')}
         </button>
       </div>
-      <div className="overflow-y-auto p-4 space-y-4" style={{ height: 'calc(100% - 53px)' }}>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-6 space-y-4">
         <Tabs defaultValue="display">
           <TabsList className="w-full grid grid-cols-3">
             <TabsTrigger value="display" className="gap-2">
@@ -194,7 +212,9 @@ export default function WidgetEditor({
             disabled={removeConfirm.isLoading}
             className="w-full"
           >
-            {removeConfirm.isLoading ? `${t('common.delete')}...` : t('components.widgetEditor.deleteWidget')}
+            {removeConfirm.isLoading
+              ? `${t('common.delete')}...`
+              : t('components.widgetEditor.deleteWidget')}
           </Button>
         </div>
 
@@ -203,7 +223,9 @@ export default function WidgetEditor({
           <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center">
             <div className="bg-background border rounded-lg shadow-lg p-6 max-w-sm space-y-4">
               <div>
-                <h2 className="text-lg font-semibold">{t('components.widgetEditor.deleteConfirmTitle')}</h2>
+                <h2 className="text-lg font-semibold">
+                  {t('components.widgetEditor.deleteConfirmTitle')}
+                </h2>
                 <p className="text-sm text-muted-foreground mt-2">
                   {t('components.widgetEditor.deleteConfirmDesc')}
                 </p>
@@ -221,7 +243,9 @@ export default function WidgetEditor({
                   onClick={handleConfirmRemove}
                   disabled={removeConfirm.isLoading}
                 >
-                  {removeConfirm.isLoading ? `${t('common.delete')}...` : t('components.widgetEditor.confirmDelete')}
+                  {removeConfirm.isLoading
+                    ? `${t('common.delete')}...`
+                    : t('components.widgetEditor.confirmDelete')}
                 </Button>
               </div>
             </div>

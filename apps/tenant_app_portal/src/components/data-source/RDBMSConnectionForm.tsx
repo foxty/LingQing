@@ -2,45 +2,57 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import ConnectionTestFeedback from '@/components/ConnectionTestFeedback'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    rdbmsForm: {
-      host: 'Host',
-      port: 'Port',
-      database: 'Database',
-      databasePlaceholder: 'e.g. my_database',
-      username: 'Username',
-      usernamePlaceholder: 'e.g. db_user',
-      password: 'Password',
-      enableSsl: 'Enable SSL',
-      testConnection: 'Test Connection',
-      testing: 'Testing...',
-      connectSuccess: 'Connection successful',
-      connectFailed: 'Connection failed',
-      completeRequiredFields: 'Fill in all required connection fields before testing.',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      rdbmsForm: {
+        host: 'Host',
+        port: 'Port',
+        database: 'Database',
+        databasePlaceholder: 'e.g. my_database',
+        username: 'Username',
+        usernamePlaceholder: 'e.g. db_user',
+        password: 'Password',
+        enableSsl: 'Enable SSL',
+        testConnection: 'Test Connection',
+        testing: 'Testing...',
+        connectSuccess: 'Connection successful',
+        connectFailed: 'Connection failed',
+        completeRequiredFields: 'Fill in all required connection fields before testing.',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    rdbmsForm: {
-      host: '主机',
-      port: '端口',
-      database: '数据库',
-      databasePlaceholder: '例如 my_database',
-      username: '用户名',
-      usernamePlaceholder: '例如 db_user',
-      password: '密码',
-      enableSsl: '启用 SSL',
-      testConnection: '测试连接',
-      testing: '测试中...',
-      connectSuccess: '连接成功',
-      connectFailed: '连接失败',
-      completeRequiredFields: '请先填写所有必填连接字段再测试。',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      rdbmsForm: {
+        host: '主机',
+        port: '端口',
+        database: '数据库',
+        databasePlaceholder: '例如 my_database',
+        username: '用户名',
+        usernamePlaceholder: '例如 db_user',
+        password: '密码',
+        enableSsl: '启用 SSL',
+        testConnection: '测试连接',
+        testing: '测试中...',
+        connectSuccess: '连接成功',
+        connectFailed: '连接失败',
+        completeRequiredFields: '请先填写所有必填连接字段再测试。',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -91,7 +103,7 @@ export const rdbmsUserTemplateConnectionSchema = z.object({
 // Helper to build RDBMS config from form data
 export function buildRDBMSConfig(
   data: any,
-  options?: { passwordSecret?: SecretFieldBinding },
+  options?: { passwordSecret?: SecretFieldBinding }
 ): Record<string, any> {
   const config: Record<string, any> = {
     readOnly: true,
@@ -182,7 +194,13 @@ export default function RDBMSConnectionForm({
       sharedPasswordSecret != null
         ? isSecretSatisfiedForTest(sharedPasswordSecret)
         : Boolean(formData.password?.trim())
-    if (!formData.host || !formData.port || !formData.database || !formData.username || !passwordOk) {
+    if (
+      !formData.host ||
+      !formData.port ||
+      !formData.database ||
+      !formData.username ||
+      !passwordOk
+    ) {
       setConnectionTestResult(false, t('components.rdbmsForm.completeRequiredFields'))
       return
     }
@@ -203,7 +221,12 @@ export default function RDBMSConnectionForm({
 
       setConnectionTested(true)
       setConnectionSuccess(result.success)
-      setConnectionMessage(result.message || (result.success ? t('components.rdbmsForm.connectSuccess') : t('components.rdbmsForm.connectFailed')))
+      setConnectionMessage(
+        result.message ||
+          (result.success
+            ? t('components.rdbmsForm.connectSuccess')
+            : t('components.rdbmsForm.connectFailed'))
+      )
 
       if (!result.success && result.error) {
         setConnectionMessage(result.error)

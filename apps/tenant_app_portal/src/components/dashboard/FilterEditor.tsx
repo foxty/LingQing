@@ -2,75 +2,88 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { useEffect, useState } from 'react'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    filterEditor: {
-      title: 'Filter: {{name}}',
-      name: 'Name',
-      type: 'Type',
-      timeRange: 'Time Range',
-      staticDropdown: 'Static Dropdown',
-      datasourceDropdown: 'Datasource Dropdown',
-      paramName: 'Parameter Name',
-      paramNamePlaceholder: 'e.g. date_range',
-      paramNameInvalid: 'Parameter name must start with a letter and contain only letters, numbers, and underscores',
-      defaultValue: 'Default Value',
-      dateOnly: 'Date Only',
-      dateTime: 'Date & Time',
-      all: 'All',
-      noOptions: 'No options available',
-      multiSelect: 'Multi-select',
-      required: 'Required',
-      mustSelectValue: 'Must select a value',
-      dataSource: 'Data Source',
-      optionSql: 'Options SQL',
-      staticOptions: 'Static Options (one per line, format: label=value)',
-      deleteFilter: 'Delete Filter',
-      deleteConfirmDesc: 'Are you sure you want to delete "{{name}}"?',
-      irreversible: 'This action cannot be undone.',
-      paramChangeTitle: 'Parameter Name Change',
-      paramChangeDesc: '{{count}} widget(s) use this parameter and will be updated',
-      affectedWidgets: 'Affected Widgets',
-      willReplace: 'The following parameters will be replaced:',
-      confirmUpdate: 'Update',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      filterEditor: {
+        title: 'Filter: {{name}}',
+        name: 'Name',
+        type: 'Type',
+        timeRange: 'Time Range',
+        staticDropdown: 'Static Dropdown',
+        datasourceDropdown: 'Datasource Dropdown',
+        paramName: 'Parameter Name',
+        paramNamePlaceholder: 'e.g. date_range',
+        paramNameInvalid:
+          'Parameter name must start with a letter and contain only letters, numbers, and underscores',
+        defaultValue: 'Default Value',
+        dateOnly: 'Date Only',
+        dateTime: 'Date & Time',
+        all: 'All',
+        noOptions: 'No options available',
+        multiSelect: 'Multi-select',
+        required: 'Required',
+        mustSelectValue: 'Must select a value',
+        dataSource: 'Data Source',
+        optionSql: 'Options SQL',
+        staticOptions: 'Static Options (one per line, format: label=value)',
+        deleteFilter: 'Delete Filter',
+        deleteConfirmDesc: 'Are you sure you want to delete "{{name}}"?',
+        irreversible: 'This action cannot be undone.',
+        paramChangeTitle: 'Parameter Name Change',
+        paramChangeDesc: '{{count}} widget(s) use this parameter and will be updated',
+        affectedWidgets: 'Affected Widgets',
+        willReplace: 'The following parameters will be replaced:',
+        confirmUpdate: 'Update',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    filterEditor: {
-      title: '筛选: {{name}}',
-      name: '名称',
-      type: '类型',
-      timeRange: '时间范围',
-      staticDropdown: '静态下拉',
-      datasourceDropdown: '数据源下拉',
-      paramName: '参数名称',
-      paramNamePlaceholder: '例如 date_range',
-      paramNameInvalid: '参数名必须以字母开头，仅包含字母、数字和下划线',
-      defaultValue: '默认值',
-      dateOnly: '仅日期',
-      dateTime: '日期时间',
-      all: '全部',
-      noOptions: '无可用选项',
-      multiSelect: '多选',
-      required: '必填',
-      mustSelectValue: '必须选择一个值',
-      dataSource: '数据源',
-      optionSql: '选项 SQL',
-      staticOptions: '静态选项（每行一个，格式: label=value）',
-      deleteFilter: '删除筛选',
-      deleteConfirmDesc: '确定要删除 "{{name}}" 吗？',
-      irreversible: '此操作不可撤销。',
-      paramChangeTitle: '参数名称更改',
-      paramChangeDesc: '{{count}} 个组件使用了此参数，将被更新',
-      affectedWidgets: '受影响的组件',
-      willReplace: '以下参数将被替换:',
-      confirmUpdate: '更新',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      filterEditor: {
+        title: '筛选: {{name}}',
+        name: '名称',
+        type: '类型',
+        timeRange: '时间范围',
+        staticDropdown: '静态下拉',
+        datasourceDropdown: '数据源下拉',
+        paramName: '参数名称',
+        paramNamePlaceholder: '例如 date_range',
+        paramNameInvalid: '参数名必须以字母开头，仅包含字母、数字和下划线',
+        defaultValue: '默认值',
+        dateOnly: '仅日期',
+        dateTime: '日期时间',
+        all: '全部',
+        noOptions: '无可用选项',
+        multiSelect: '多选',
+        required: '必填',
+        mustSelectValue: '必须选择一个值',
+        dataSource: '数据源',
+        optionSql: '选项 SQL',
+        staticOptions: '静态选项（每行一个，格式: label=value）',
+        deleteFilter: '删除筛选',
+        deleteConfirmDesc: '确定要删除 "{{name}}" 吗？',
+        irreversible: '此操作不可撤销。',
+        paramChangeTitle: '参数名称更改',
+        paramChangeDesc: '{{count}} 个组件使用了此参数，将被更新',
+        affectedWidgets: '受影响的组件',
+        willReplace: '以下参数将被替换:',
+        confirmUpdate: '更新',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import type { CSSProperties } from 'react'
 import { Settings2 } from 'lucide-react'
 
@@ -272,10 +285,13 @@ export default function FilterEditor({
 
   return (
     <div
-      className={cn('shrink-0 border-l bg-background shadow-lg', containerClassName)}
+      className={cn(
+        'flex min-h-0 flex-col shrink-0 border-l bg-background shadow-lg',
+        containerClassName
+      )}
       style={containerStyle}
     >
-      <div className="flex items-center justify-between border-b px-4 py-3">
+      <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Settings2 className="h-4 w-4" />
           {t('components.filterEditor.title', { name: filter.name })}
@@ -285,7 +301,7 @@ export default function FilterEditor({
         </button>
       </div>
 
-      <div className="overflow-y-auto p-4 space-y-4" style={{ height: 'calc(100% - 53px)' }}>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-6 space-y-4">
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>{t('components.filterEditor.name')}</Label>
@@ -404,7 +420,9 @@ export default function FilterEditor({
             ) : filter.type === 'dropdown_static' || filter.type === 'dropdown_datasource' ? (
               filter.allowMultiple ? (
                 (filter.options ?? []).length === 0 ? (
-                  <div className="text-xs text-muted-foreground">{t('components.filterEditor.noOptions')}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {t('components.filterEditor.noOptions')}
+                  </div>
                 ) : (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -423,7 +441,9 @@ export default function FilterEditor({
                                 )
                               )
                               .map((option) => option.label)
-                            return selectedLabels.length > 0 ? selectedLabels.join(', ') : t('components.filterBar.pleaseSelect')
+                            return selectedLabels.length > 0
+                              ? selectedLabels.join(', ')
+                              : t('components.filterBar.pleaseSelect')
                           })()}
                         </span>
                         <span className="ml-2 text-xs text-muted-foreground">
@@ -449,7 +469,7 @@ export default function FilterEditor({
                           }}
                         >
                           {t('components.filterEditor.all')}
-                          </DropdownMenuCheckboxItem>
+                        </DropdownMenuCheckboxItem>
                       )}
                       {(filter.options ?? []).map((option) => {
                         const selectedValues = Array.isArray(filter.value) ? filter.value : []
@@ -509,7 +529,11 @@ export default function FilterEditor({
                     <SelectValue placeholder={t('components.filterEditor.defaultValue')} />
                   </SelectTrigger>
                   <SelectContent>
-                    {!filter.required && <SelectItem value={ALL_OPTION_VALUE}>{t('components.filterEditor.all')}</SelectItem>}
+                    {!filter.required && (
+                      <SelectItem value={ALL_OPTION_VALUE}>
+                        {t('components.filterEditor.all')}
+                      </SelectItem>
+                    )}
                     {(filter.options ?? []).length === 0 ? (
                       <SelectItem value="__empty__" disabled>
                         {t('components.filterEditor.noOptions')}
@@ -543,7 +567,9 @@ export default function FilterEditor({
                     onUpdate({ allowMultiple: Boolean(checked) })
                   }}
                 />
-                <span className="text-sm text-muted-foreground">{t('components.filterEditor.multiSelect')}</span>
+                <span className="text-sm text-muted-foreground">
+                  {t('components.filterEditor.multiSelect')}
+                </span>
               </div>
             </div>
           )}
@@ -557,7 +583,9 @@ export default function FilterEditor({
                   onUpdate({ required: Boolean(checked) })
                 }}
               />
-              <span className="text-sm text-muted-foreground">{t('components.filterEditor.mustSelectValue')}</span>
+              <span className="text-sm text-muted-foreground">
+                {t('components.filterEditor.mustSelectValue')}
+              </span>
             </div>
           </div>
 
@@ -650,7 +678,9 @@ export default function FilterEditor({
           <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center">
             <div className="bg-background border rounded-lg shadow-lg p-6 max-w-md space-y-4">
               <div>
-                <h2 className="text-lg font-semibold">{t('components.filterEditor.paramChangeTitle')}</h2>
+                <h2 className="text-lg font-semibold">
+                  {t('components.filterEditor.paramChangeTitle')}
+                </h2>
                 <p className="text-sm text-muted-foreground mt-2">
                   {t('components.filterEditor.paramChangeDesc', { count: affectedWidgets.length })}
                 </p>
@@ -658,7 +688,9 @@ export default function FilterEditor({
 
               <div className="max-h-48 overflow-y-auto">
                 <div className="text-xs text-muted-foreground space-y-2">
-                  <div className="font-medium text-foreground mb-2">{t('components.filterEditor.affectedWidgets')}:</div>
+                  <div className="font-medium text-foreground mb-2">
+                    {t('components.filterEditor.affectedWidgets')}:
+                  </div>
                   {affectedWidgets.map((widget) => (
                     <div key={widget.id} className="rounded-sm bg-muted px-2 py-1">
                       • {widget.id}
@@ -668,7 +700,9 @@ export default function FilterEditor({
               </div>
 
               <div className="text-xs text-muted-foreground bg-blue-50 rounded px-3 py-2 border border-blue-200">
-                <div className="font-medium text-blue-900 mb-1">{t('components.filterEditor.willReplace')}:</div>
+                <div className="font-medium text-blue-900 mb-1">
+                  {t('components.filterEditor.willReplace')}:
+                </div>
                 {getParamChangeInfo(
                   getFilterParamNames(originalFilter),
                   getFilterParamNames(filter)
@@ -684,7 +718,9 @@ export default function FilterEditor({
                   {t('common.cancel')}
                 </Button>
                 <Button variant="default" onClick={handleConfirmParamChange} disabled={isSaving}>
-                  {isSaving ? `${t('components.filterEditor.confirmUpdate')}...` : t('components.filterEditor.confirmUpdate')}
+                  {isSaving
+                    ? `${t('components.filterEditor.confirmUpdate')}...`
+                    : t('components.filterEditor.confirmUpdate')}
                 </Button>
               </div>
             </div>

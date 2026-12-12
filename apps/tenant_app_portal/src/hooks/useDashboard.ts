@@ -389,7 +389,9 @@ export function useDashboardEditor({
     )
   }
 
-  const scheduleFilterValuePersist = (updates: Array<{ id: string; value: DashboardFilter['value'] }>) => {
+  const scheduleFilterValuePersist = (
+    updates: Array<{ id: string; value: DashboardFilter['value'] }>
+  ) => {
     for (const update of updates) {
       pendingValueUpdatesRef.current.set(update.id, update.value)
     }

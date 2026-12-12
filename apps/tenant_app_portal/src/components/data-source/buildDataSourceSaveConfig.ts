@@ -2,7 +2,10 @@ import {
   buildDatabricksConfig,
   buildDatabricksUserTemplateConfig,
 } from '@/components/data-source/DatabricksConnectionForm'
-import { buildRDBMSConfig, buildRDBMSUserTemplateConfig } from '@/components/data-source/RDBMSConnectionForm'
+import {
+  buildRDBMSConfig,
+  buildRDBMSUserTemplateConfig,
+} from '@/components/data-source/RDBMSConnectionForm'
 import type { DataSourceFormValues } from '@/components/data-source/addDataSourceDialogModel'
 import { attachMetadataSyncConfig } from '@/components/data-source/addDataSourceDialogModel'
 import type { OAuth2FormConfig } from '@/components/api-connector/types'
@@ -20,7 +23,7 @@ export function buildDataSourceSaveConfig(
     userCredentialAuthType: DatabricksUserCredentialAuthType
     oauth2Config: OAuth2FormConfig
     oauthClientSecret: SecretCredentialFieldHandle
-  },
+  }
 ): Record<string, unknown> {
   let config: Record<string, unknown>
 

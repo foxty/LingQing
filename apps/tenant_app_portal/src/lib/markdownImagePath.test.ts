@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isSecureChartImageSrc } from '@/lib/chartImagePath'
 import { documentImageApiPath } from '@/lib/documentImagePath'
-import {
-  markdownImageMode,
-  resolveMarkdownImageFetchPath,
-} from '@/lib/markdownImagePath'
+import { markdownImageMode, resolveMarkdownImageFetchPath } from '@/lib/markdownImagePath'
 
 const DOC_IMAGE = `/api/documents/42/images/${'a'.repeat(64)}.png`
 const CHART_SVG = '/api/charts/42/image.svg'

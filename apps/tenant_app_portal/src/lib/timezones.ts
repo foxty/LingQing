@@ -73,5 +73,7 @@ export function filterIanaTimeZones(
     return Array.from(quick).sort()
   }
 
-  return allZones.filter((tz) => tz.toLowerCase().includes(normalized)).slice(0, SEARCH_RESULT_LIMIT)
+  return allZones
+    .filter((tz) => tz.toLowerCase().includes(normalized))
+    .slice(0, SEARCH_RESULT_LIMIT)
 }

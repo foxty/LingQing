@@ -11,6 +11,7 @@ from apps.shared.external_systems.api_connector.domain import ExecutionRulesDoma
 from apps.shared.external_systems.api_connector.execution import ApiConnectorExecutionService
 from apps.shared.external_systems.api_connector.schemas import ApiOperationCallParameters
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
+from tests.helpers.api_connector_execution import patch_send_http_request
 
 
 @pytest.mark.asyncio
@@ -50,16 +51,16 @@ async def test_execute_operation_injects_api_key_and_path_params(async_db_sessio
 
     captured = {}
 
-    async def _fake_send(self, *, method, url, headers, query, body, timeout_ms):
-        captured["method"] = method
-        captured["url"] = url
-        captured["headers"] = headers
-        captured["query"] = query
-        captured["body"] = body
-        captured["timeout_ms"] = timeout_ms
+    async def _capture_send(_self, **kwargs):
+        captured["method"] = kwargs["method"]
+        captured["url"] = kwargs["url"]
+        captured["headers"] = kwargs["headers"]
+        captured["query"] = kwargs["query"]
+        captured["body"] = kwargs["body"]
+        captured["timeout_ms"] = kwargs["timeout_ms"]
         return 200, {"content-type": "application/json"}, {"ok": True}
 
-    monkeypatch.setattr(ApiConnectorExecutionService, "_send_http_request", _fake_send)
+    patch_send_http_request(monkeypatch, _capture_send)
 
     exec_service = ApiConnectorExecutionService(tenant_id=tenant.id, db_session=async_db_session)
     result = await exec_service.execute_operation_for_actor(
@@ -133,7 +134,7 @@ async def test_execute_operation_returns_error_for_missing_path_param(async_db_s
     ],
 )
 async def test_validate_outbound_url_blocks_private_hosts(url: str):
-    from apps.shared.external_systems.api_connector.outbound_url_policy import validate_outbound_http_url
+    from apps.shared.infra.egress.ssrf_policy import validate_outbound_http_url
 
     with pytest.raises(ValidationError):
         await validate_outbound_http_url(url)
@@ -217,7 +218,7 @@ async def test_execute_operation_retries_on_retryable_status(async_db_session, m
     attempts = {"count": 0}
     slept: list[float] = []
 
-    async def _fake_send(self, *, method, url, headers, query, body, timeout_ms):
+    async def _retry_send(_self, **kwargs):
         attempts["count"] += 1
         if attempts["count"] == 1:
             return 503, {}, {"ok": False}
@@ -226,7 +227,7 @@ async def test_execute_operation_retries_on_retryable_status(async_db_session, m
     async def _fake_sleep(seconds: float):
         slept.append(seconds)
 
-    monkeypatch.setattr(ApiConnectorExecutionService, "_send_http_request", _fake_send)
+    patch_send_http_request(monkeypatch, _retry_send)
     monkeypatch.setattr("apps.shared.external_systems.api_connector.execution.asyncio.sleep", _fake_sleep)
 
     exec_service = ApiConnectorExecutionService(tenant_id=tenant.id, db_session=async_db_session)
@@ -382,11 +383,11 @@ async def test_user_mode_connector_uses_per_actor_bearer_token(async_db_session,
 
     captured: list[dict] = []
 
-    async def _fake_send(self, *, method, url, headers, query, body, timeout_ms):
-        captured.append(dict(headers))
+    async def _capture_headers(_self, **kwargs):
+        captured.append(dict(kwargs["headers"]))
         return 200, {}, {"ok": True}
 
-    monkeypatch.setattr(ApiConnectorExecutionService, "_send_http_request", _fake_send)
+    patch_send_http_request(monkeypatch, _capture_headers)
 
     exec_service = ApiConnectorExecutionService(
         tenant_id=tenant.id,

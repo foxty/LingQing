@@ -2,55 +2,67 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { useEffect, useMemo, useState } from 'react'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    timeRangePicker: {
-      selectTimeRange: 'Select time range',
-      presets: 'Presets',
-      custom: 'Custom Range',
-      today: 'Today',
-      yesterday: 'Yesterday',
-      last_7_days: 'Last 7 Days',
-      last_30_days: 'Last 30 Days',
-      this_month: 'This Month',
-      last_month: 'Last Month',
-      this_year: 'This Year',
-      dateOnly: 'Date Only',
-      dateTime: 'Date & Time',
-      start: 'Start',
-      end: 'End',
-      dateHint: 'Dates are inclusive: from 00:00 to 23:59 UTC',
-      dateTimeHint: 'Supports specific time selection',
-      cancel: 'Cancel',
-      confirm: 'Apply',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      timeRangePicker: {
+        selectTimeRange: 'Select time range',
+        presets: 'Presets',
+        custom: 'Custom Range',
+        today: 'Today',
+        yesterday: 'Yesterday',
+        last_7_days: 'Last 7 Days',
+        last_30_days: 'Last 30 Days',
+        this_month: 'This Month',
+        last_month: 'Last Month',
+        this_year: 'This Year',
+        dateOnly: 'Date Only',
+        dateTime: 'Date & Time',
+        start: 'Start',
+        end: 'End',
+        dateHint: 'Dates are inclusive: from 00:00 to 23:59 UTC',
+        dateTimeHint: 'Supports specific time selection',
+        cancel: 'Cancel',
+        confirm: 'Apply',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    timeRangePicker: {
-      selectTimeRange: '选择时间范围',
-      presets: '预设',
-      custom: '自定义范围',
-      today: '今天',
-      yesterday: '昨天',
-      last_7_days: '最近 7 天',
-      last_30_days: '最近 30 天',
-      this_month: '本月',
-      last_month: '上月',
-      this_year: '今年',
-      dateOnly: '仅日期',
-      dateTime: '日期时间',
-      start: '开始',
-      end: '结束',
-      dateHint: '日期包含：从 00:00 到 23:59 UTC',
-      dateTimeHint: '支持具体时间选择',
-      cancel: '取消',
-      confirm: '应用',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      timeRangePicker: {
+        selectTimeRange: '选择时间范围',
+        presets: '预设',
+        custom: '自定义范围',
+        today: '今天',
+        yesterday: '昨天',
+        last_7_days: '最近 7 天',
+        last_30_days: '最近 30 天',
+        this_month: '本月',
+        last_month: '上月',
+        this_year: '今年',
+        dateOnly: '仅日期',
+        dateTime: '日期时间',
+        start: '开始',
+        end: '结束',
+        dateHint: '日期包含：从 00:00 到 23:59 UTC',
+        dateTimeHint: '支持具体时间选择',
+        cancel: '取消',
+        confirm: '应用',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import { CalendarRange } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -58,7 +70,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
-import { formatTimeRangeSummary, normalizeForPrecision, type TimeRangeValue } from '@/lib/timeRangeUtils'
+import {
+  formatTimeRangeSummary,
+  normalizeForPrecision,
+  type TimeRangeValue,
+} from '@/lib/timeRangeUtils'
 
 export type { TimeRangeValue }
 
@@ -230,7 +246,12 @@ export default function TimeRangePicker({
             {/* Start date/datetime input */}
             <div className="space-y-2">
               <Label className="text-xs text-muted-foreground">
-                {t('components.timeRangePicker.start', { precision: tempPrecision === 'date' ? t('components.timeRangePicker.dateOnly').toLowerCase() : t('components.timeRangePicker.dateTime').toLowerCase() })}
+                {t('components.timeRangePicker.start', {
+                  precision:
+                    tempPrecision === 'date'
+                      ? t('components.timeRangePicker.dateOnly').toLowerCase()
+                      : t('components.timeRangePicker.dateTime').toLowerCase(),
+                })}
               </Label>
               <Input
                 type={inputType}
@@ -243,7 +264,12 @@ export default function TimeRangePicker({
             {/* End date/datetime input */}
             <div className="space-y-2">
               <Label className="text-xs text-muted-foreground">
-                {t('components.timeRangePicker.end', { precision: tempPrecision === 'date' ? t('components.timeRangePicker.dateOnly').toLowerCase() : t('components.timeRangePicker.dateTime').toLowerCase() })}
+                {t('components.timeRangePicker.end', {
+                  precision:
+                    tempPrecision === 'date'
+                      ? t('components.timeRangePicker.dateOnly').toLowerCase()
+                      : t('components.timeRangePicker.dateTime').toLowerCase(),
+                })}
               </Label>
               <Input
                 type={inputType}

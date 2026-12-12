@@ -72,10 +72,10 @@ from apps.shared.external_systems.api_connector.domain import (
     SchemaSourceType,
 )
 from apps.shared.external_systems.api_connector.operation_catalog import ApiOperationResourceIndexWriter
+from apps.shared.external_systems.api_connector.outbound_policy import assert_connector_outbound_url_allowed
 from apps.shared.external_systems.api_connector.outbound_url_policy import (
     assert_connector_relative_path,
     build_connector_absolute_url,
-    validate_outbound_http_url_config,
 )
 from apps.shared.external_systems.api_connector.pack_operations import (
     apply_pack_manifest,
@@ -109,6 +109,8 @@ from apps.shared.infra.db.models import AclGrant, ApiConnector, ResourceAcl
 from apps.shared.infra.logging import get_logger
 from apps.shared.search.repository import ResourceIndexRepository
 from apps.shared.tag.repository import TagBindingRepository
+from apps.shared.tenant.egress_policy import TenantEgressConfig, tenant_egress_from_config
+from apps.shared.tenant.repository import TenantRepository
 
 logger = get_logger(__name__)
 
@@ -151,6 +153,7 @@ class ApiConnectorService:
         pack_ref: str | None = None,
         installed_pack_version: str | None = None,
         agent_instructions: str | None = None,
+        allow_internal_traffic: bool = False,
     ) -> ApiConnectorResponse:
         existing = await self.connector_repo.get_by_tenant_and_name(self.tenant_id, name)
         if existing:
@@ -158,7 +161,8 @@ class ApiConnectorService:
 
         auth_config_dict = auth_config_to_dict(auth_config)
         self._validate_auth_config(auth_type, auth_config_dict, credential_mode=credential_mode)
-        await self._validate_connector_outbound_policy(
+        await self._validate_connector_egress_policy(
+            allow_internal_traffic=allow_internal_traffic,
             base_url=base_url,
             schema_source_type=schema_source_type,
             schema_source_url=schema_source_url,
@@ -190,6 +194,7 @@ class ApiConnectorService:
             installed_pack_version=installed_pack_version,
             agent_instructions=agent_instructions,
             execution_rules=(execution_rules or ExecutionRulesDomain()).to_dict(),
+            allow_internal_traffic=allow_internal_traffic,
         )
         created = await self.connector_repo.create(connector)
         created_with_owner = await self.connector_repo.get_by_id_and_tenant(created.id, self.tenant_id)
@@ -384,6 +389,7 @@ class ApiConnectorService:
         credential_mode: CredentialModeStr | None = None,
         execution_rules: ExecutionRulesDomain | None = None,
         agent_instructions: str | None = None,
+        allow_internal_traffic: bool | None = None,
     ) -> ApiConnectorResponse:
         connector = await self.connector_repo.get_by_id_and_tenant(connector_id, self.tenant_id)
         if not connector:
@@ -451,6 +457,8 @@ class ApiConnectorService:
             connector.status = status
         if agent_instructions is not None:
             connector.agent_instructions = agent_instructions.strip() or None
+        if allow_internal_traffic is not None:
+            connector.allow_internal_traffic = allow_internal_traffic
 
         from apps.shared.external_systems.api_connector.auth_config_secrets_policy import (
             decrypt_auth_config_from_storage,
@@ -460,7 +468,8 @@ class ApiConnectorService:
             connector.auth_config or {},
             cipher=self.cipher,
         )
-        await self._validate_connector_outbound_policy(
+        await self._validate_connector_egress_policy(
+            allow_internal_traffic=connector.allow_internal_traffic,
             base_url=connector.base_url,
             schema_source_type=connector.schema_source_type,
             schema_source_url=connector.schema_source_url,
@@ -569,10 +578,13 @@ class ApiConnectorService:
         if not can_write:
             raise AuthorizationError("Write access denied to API connector")
 
+        tenant_egress = await self._load_tenant_egress_config()
         schema = await SchemaSourceResolver.resolve(
             source_type=connector.schema_source_type,
             source_url=connector.schema_source_url,
             file_content=file_content,
+            allow_internal_traffic=connector.allow_internal_traffic,
+            tenant_egress=tenant_egress,
         )
         if schema is None:
             return SyncSchemaSummaryDTO(added=0, updated=0, staled=0, unchanged=0)
@@ -652,9 +664,7 @@ class ApiConnectorService:
         connector_id: int,
         catalog: IntegrationPackCatalog[ApiConnectorPackManifest],
     ) -> tuple[ApiConnectorResponse, PackSyncSummaryDTO]:
-        return await sync_installed_pack_for_connector(
-            self, actor=actor, connector_id=connector_id, catalog=catalog
-        )
+        return await sync_installed_pack_for_connector(self, actor=actor, connector_id=connector_id, catalog=catalog)
 
     async def apply_pack_manifest_for_actor(
         self,
@@ -1175,25 +1185,69 @@ class ApiConnectorService:
             "operation_count": len(specs),
         }
 
-    async def _validate_connector_outbound_policy(
+    async def _load_tenant_egress_config(self) -> TenantEgressConfig:
+        tenant = await TenantRepository(self.db_session).get_by_id(self.tenant_id)
+        raw_config = tenant.config if tenant and isinstance(tenant.config, dict) else None
+        return tenant_egress_from_config(raw_config)
+
+    async def _validate_connector_egress_policy(
         self,
         *,
+        allow_internal_traffic: bool,
         base_url: str,
         schema_source_type: SchemaSourceType,
         schema_source_url: str | None,
         auth_type: AuthType,
         auth_config: dict[str, Any],
     ) -> None:
-        validate_outbound_http_url_config(base_url)
+        tenant_egress = await self._load_tenant_egress_config()
+        if allow_internal_traffic:
+            tenant_egress.assert_internal_connectors_allowed()
+        await self._validate_connector_outbound_policy(
+            base_url=base_url,
+            allow_internal_traffic=allow_internal_traffic,
+            schema_source_type=schema_source_type,
+            schema_source_url=schema_source_url,
+            auth_type=auth_type,
+            auth_config=auth_config,
+        )
+
+    async def _validate_connector_outbound_policy(
+        self,
+        *,
+        base_url: str,
+        allow_internal_traffic: bool,
+        schema_source_type: SchemaSourceType,
+        schema_source_url: str | None,
+        auth_type: AuthType,
+        auth_config: dict[str, Any],
+    ) -> None:
+        tenant_egress = await self._load_tenant_egress_config()
+        await assert_connector_outbound_url_allowed(
+            base_url,
+            allow_internal_traffic=allow_internal_traffic,
+            tenant_egress=tenant_egress,
+            field="base_url",
+        )
         if schema_source_type == SCHEMA_SOURCE_TYPE_OPENAPI_URL and schema_source_url:
             adapted = OpenApiSourceUrlAdapter.adapt(schema_source_url)
-            validate_outbound_http_url_config(adapted.url)
+            await assert_connector_outbound_url_allowed(
+                adapted.url,
+                allow_internal_traffic=allow_internal_traffic,
+                tenant_egress=tenant_egress,
+                field="schema_source_url",
+            )
         if auth_type == AUTH_TYPE_CUSTOM:
             login_endpoint = auth_config.get("login_endpoint")
             if login_endpoint:
                 assert_connector_relative_path(str(login_endpoint), field="login_endpoint")
                 login_url = build_connector_absolute_url(base_url, str(login_endpoint))
-                validate_outbound_http_url_config(login_url)
+                await assert_connector_outbound_url_allowed(
+                    login_url,
+                    allow_internal_traffic=allow_internal_traffic,
+                    tenant_egress=tenant_egress,
+                    field="login_endpoint",
+                )
 
     @staticmethod
     def _merge_auth_config(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:

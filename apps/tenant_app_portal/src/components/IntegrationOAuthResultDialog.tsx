@@ -46,7 +46,7 @@ i18n.addResourceBundle(
     },
   },
   true,
-  true,
+  true
 )
 
 i18n.addResourceBundle(
@@ -69,8 +69,7 @@ i18n.addResourceBundle(
         providerDetail: '提供商返回',
         reasons: {
           missing_callback_params: '授权回调不完整，请从集成面板重新发起连接。',
-          token_exchange_failed:
-            '无法交换授权码。请检查 Redirect URI 与 OAuth 客户端凭证。',
+          token_exchange_failed: '无法交换授权码。请检查 Redirect URI 与 OAuth 客户端凭证。',
           authentication_failed: 'OAuth 认证失败，请重新连接。',
         },
         close: '关闭',
@@ -78,7 +77,7 @@ i18n.addResourceBundle(
     },
   },
   true,
-  true,
+  true
 )
 
 export type { IntegrationOAuthDialogState }
@@ -121,7 +120,7 @@ export default function IntegrationOAuthResultDialog({ state, onClose }: Props) 
     t,
     state.oauthCode,
     state.oauthDetail,
-    state.oauthReason,
+    state.oauthReason
   )
 
   return (

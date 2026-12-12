@@ -27,6 +27,7 @@ from apps.shared.chart.data_processor import (
 )
 from apps.shared.chart.enhancements import apply_chart_enhancements, parse_json_list
 from apps.shared.chart.normalize import normalize_plotly_chart_type
+from apps.shared.chart.title_text import prepare_chart_title_fields
 from apps.shared.chart.types import ChartRenderResult, DistributionChartType, PlotlyChartType
 from apps.shared.infra.logging import get_logger
 
@@ -72,8 +73,7 @@ _CHART_PNG_EXPORT_SCALE = 2
 _TITLE_WRAP_CHARS = 52
 # Must match fonts installed in deploy/docker/Dockerfile.backend-base (Kaleido/fontconfig).
 _CHART_FONT_FAMILY = (
-    '"Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans CJK KR", '
-    '"Noto Sans Thai", "Noto Sans", Arial, sans-serif'
+    '"Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans CJK KR", "Noto Sans Thai", "Noto Sans", Arial, sans-serif'
 )
 _CHART_FONT = dict(family=_CHART_FONT_FAMILY, size=12, color="#2c3e50")
 _CHART_ACCENT = "#667eea"
@@ -217,6 +217,7 @@ def render_chart(
     Returns:
         ChartRenderResult with SVG and PNG bytes.
     """
+    title, subtitle = prepare_chart_title_fields(title, subtitle)
     data_list: List[Dict[str, Any]] = json.loads(data)
     if not data_list:
         raise ValueError("No data provided for visualization")
@@ -283,9 +284,7 @@ def render_chart(
             title,
             subtitle,
         )
-        y_numeric_samples = [
-            float(v) for row in data_list if (v := coerce_numeric_value(row[y_key])) is not None
-        ]
+        y_numeric_samples = [float(v) for row in data_list if (v := coerce_numeric_value(row[y_key])) is not None]
     elif internal_chart_type not in ["grouped_bar", "stacked_bar", "multi_line", "multi_area", "heatmap"]:
         if not y_key or (internal_chart_type != "waterfall" and not x_key):
             keys = list(data_list[0].keys())
@@ -526,9 +525,7 @@ def _create_distribution_figure(
     When ``x_key`` is omitted, a single trace pools all rows (one overall distribution).
     """
     trace_type = go.Box if chart_type == "box" else go.Violin
-    outlier_kw = (
-        {"boxpoints": "outliers"} if chart_type == "box" else {"points": "outliers", "box_visible": True}
-    )
+    outlier_kw = {"boxpoints": "outliers"} if chart_type == "box" else {"points": "outliers", "box_visible": True}
     fig = go.Figure()
     if x_key and x_key in data_list[0]:
         categories: list[Any] = []
@@ -750,7 +747,11 @@ def _create_single_series_figure(
         )
         return fig
 
-    x_tick = _x_tick_layout_kwargs(x_values) if chart_type in ["bar", "line", "area", "scatter", "waterfall"] else {"tickangle": 0}
+    x_tick = (
+        _x_tick_layout_kwargs(x_values)
+        if chart_type in ["bar", "line", "area", "scatter", "waterfall"]
+        else {"tickangle": 0}
+    )
     tickangle = int(x_tick.get("tickangle", 0))
     fig.update_layout(
         title=title_layout,

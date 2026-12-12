@@ -334,7 +334,7 @@ async def test_permission_inheritance_for_admin(async_db_session: AsyncSession):
         Permissions.DATA_SOURCES_WRITE,
         Permissions.USERS_MANAGE,
         Permissions.CHAT_ACCESS,
-        Permissions.ARTIFACTS_MANAGE,
+        Permissions.DASHBOARDS_MANAGE,
         Permissions.REPORTS_WRITE,
         Permissions.SCHEDULED_TASKS_WRITE,
     ]
@@ -364,7 +364,7 @@ async def test_viewer_lacks_write_permissions(async_db_session: AsyncSession):
         Permissions.DOCUMENTS_WRITE,
         Permissions.USERS_MANAGE,
         Permissions.TENANT_ADMIN,
-        Permissions.ARTIFACTS_MANAGE,
+        Permissions.DASHBOARDS_MANAGE,
         Permissions.REPORTS_WRITE,
         Permissions.SCHEDULED_TASKS_WRITE,
         Permissions.APPS_WRITE,

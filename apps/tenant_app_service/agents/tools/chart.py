@@ -9,6 +9,7 @@ from typing import List
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
+from apps.shared.chart.async_render import run_blocking_chart_render
 from apps.shared.chart.renderer import render_chart
 from apps.shared.chart.types import AgentChartInputType
 from apps.shared.infra.logging import get_logger
@@ -53,7 +54,7 @@ async def create_chart_from_structured_data(
         chart_type: 'bar', 'horizontal_bar', 'line', 'pie', 'scatter', 'area', 'heatmap', 'waterfall', 'box', or 'violin'.
             Use series_key or series_keys for multi-series bar, line, or area.
         data: JSON array of objects, e.g. '[{"month":"Jan","sales":100}, ...]'
-        title: Chart title
+        title: Chart title (plain text only; use subtitle for a second line — do not use HTML)
         x_key: Column for the X-axis (defaults to the first column if omitted)
         y_key: Column for values (single-series); for heatmap, the row dimension column
         x_label: X-axis label (defaults to x_key)
@@ -66,7 +67,7 @@ async def create_chart_from_structured_data(
             Examples — do not use raw calendar dates across disjoint periods on one axis.
         z_key: Value column for heatmap intensity
         stacked: With chart_type='bar' and multiple series, stack bars instead of grouping
-        subtitle: Optional subtitle under the chart title
+        subtitle: Optional plain-text subtitle under the chart title
         reference_lines_json: JSON array of {y, label?} horizontal reference lines
         annotations_json: JSON array of {x, y, text} callout annotations
         y_axis_percent: Format Y axis as percent when values are rates
@@ -177,7 +178,8 @@ async def create_chart_from_structured_data(
     logger.info(f"Creating static Plotly chart: type={chart_type}, title={title}")
     try:
         runtime = extract_runtime_context(config)
-        rendered = render_chart(
+        rendered = await run_blocking_chart_render(
+            render_chart,
             **chart_render_kwargs(
                 chart_type=chart_type,
                 data=data,
@@ -195,7 +197,7 @@ async def create_chart_from_structured_data(
                 annotations_json=annotations_json,
                 y_axis_percent=y_axis_percent,
                 measure_key=measure_key,
-            )
+            ),
         )
         markdown = await register_agent_chart(rendered=rendered, runtime=runtime)
         logger.info(f"Static chart created: {title}")
@@ -243,7 +245,7 @@ async def create_chart_from_sql(
         data_source_id: Data source ID
         sql_query: SQL SELECT query (≤100 rows recommended for readability)
         chart_type: 'bar', 'horizontal_bar', 'line', 'pie', 'scatter', 'area', 'heatmap', 'waterfall', 'box', or 'violin'
-        title: Chart title
+        title: Chart title (plain text only; use subtitle for a second line — do not use HTML)
         x_key: Result column for the X-axis (or slice labels for pie)
         y_key: Result column for values (single-series); row labels for heatmap y-axis
         x_label: X-axis label (defaults to x_key)
@@ -255,7 +257,7 @@ async def create_chart_from_sql(
             axis; see Examples.
         z_key: Result column for heatmap cell values
         stacked: With chart_type='bar' and multiple series, stack bars instead of grouping
-        subtitle: Optional subtitle under the chart title
+        subtitle: Optional plain-text subtitle under the chart title
         reference_lines_json: JSON array of {y, label?} horizontal reference lines
         annotations_json: JSON array of {x, y, text} callout annotations
         y_axis_percent: Format Y axis as percent when values are rates
@@ -416,7 +418,8 @@ async def create_chart_from_sql(
         return err
 
     try:
-        rendered = render_chart(
+        rendered = await run_blocking_chart_render(
+            render_chart,
             **chart_render_kwargs(
                 chart_type=chart_type,
                 data=data_json,
@@ -434,7 +437,7 @@ async def create_chart_from_sql(
                 annotations_json=annotations_json,
                 y_axis_percent=y_axis_percent,
                 measure_key=measure_key,
-            )
+            ),
         )
         markdown = await register_agent_chart(rendered=rendered, runtime=runtime)
         logger.info(f"Chart created from SQL: {title}")

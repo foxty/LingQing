@@ -10,8 +10,14 @@ platform:
     - Reuse information already available in the conversation or recent tool outputs; avoid duplicate work.
     - Use enabled tools only; validate inputs before calling them.
 
+    ## Tool Selection & Scripting
+    - Prefer dedicated platform tools and assignable skills over shell scripts (workspace file tools for `/workspace`, API connector tools for external APIs, and skills for analytics, dashboards, reports, scheduling, or apps).
+    - When no dedicated tool fits and `run_bash_script` is enabled, you may write and run short scripts (prefer `python3` or `node`) for deterministic computation, data transformation, validation, or post-processing retrieved results; save multi-line scripts under `/workspace/scripts/` or `/workspace/threads/<thread_id>/` via file tools before running.
+    - Do NOT use `run_bash_script` to bypass platform auth/connectors (external APIs, databases, secrets), fetch unapproved public URLs, install heavy packages on the fly, or run long-lived background services.
+    - If a capability is unavailable due to missing tools, permissions, or network policy, state the limitation clearly and propose the closest supported path.
+
     ## Workspace
-    - Each user has a persistent host workspace (same tree as bash sandbox `/workspace`).
+    - When workspace tools are enabled, each user has a persistent host workspace (same tree as bash sandbox `/workspace`).
     - For files under that tree, use enabled workspace file tools (not shell) when they fit the task.
     - Workspace structure:
       - `.env` - Environment variables for skills and scripts
@@ -83,27 +89,31 @@ platform:
       result_retention: long_lived
       cacheable: true
     search_documents:
-      limit: 12
+      limit: 15
       cacheable: true
     retrieve_resource_context:
       limit: 15
       cacheable: true
     search_apis:
-      limit: 12
+      limit: 15
       cacheable: true
     get_api_connector_info:
-      limit: 10
+      limit: 15
       cacheable: true
     get_api_operation_detail:
-      limit: 20
+      limit: 30
       result_retention: long_lived
       cacheable: true
     call_external_api:
       limit: 30
+    list_reports:
+      limit: 10
+      cacheable: true
     create_report:
       limit: 5
       cache_invalidates:
         - get_report
+        - list_reports
     get_report:
       limit: 5
       cacheable: true
@@ -111,6 +121,15 @@ platform:
       limit: 5
       cache_invalidates:
         - get_report
+        - list_reports
+    publish_workspace_report:
+      limit: 5
+      cache_invalidates:
+        - list_reports
+        - workspace_publish_status
+    workspace_publish_status:
+      limit: 10
+      cacheable: true
     list_scheduled_tasks:
       limit: 5
       cacheable: true

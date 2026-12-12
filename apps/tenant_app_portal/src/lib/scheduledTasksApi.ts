@@ -2,7 +2,13 @@ import api from './api'
 
 export type ScheduledTaskType = 'agent_run' | 'skill_call' | 'liveapp_job' | 'system'
 export type ScheduledTaskScheduleType = 'once' | 'cron'
-export type ScheduledTaskStatus = 'pending' | 'running' | 'completed' | 'failed' | 'paused' | 'cancelled'
+export type ScheduledTaskStatus =
+  | 'pending'
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'paused'
+  | 'cancelled'
 export type ScheduledTaskRunStatus = 'running' | 'success' | 'failed'
 
 export interface AgentRunTaskConfig {
@@ -80,7 +86,9 @@ export interface ListScheduledTasksParams {
   offset?: number
 }
 
-export async function listScheduledTasks(params?: ListScheduledTasksParams): Promise<ScheduledTask[]> {
+export async function listScheduledTasks(
+  params?: ListScheduledTasksParams
+): Promise<ScheduledTask[]> {
   const response = await api.get<ScheduledTask[]>('/scheduled-tasks', { params })
   return response.data
 }

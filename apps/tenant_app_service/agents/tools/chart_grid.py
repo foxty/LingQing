@@ -3,6 +3,7 @@
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
+from apps.shared.chart.async_render import run_blocking_chart_render
 from apps.shared.chart.grid import render_chart_grid
 from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context
@@ -33,17 +34,18 @@ async def create_chart_grid_from_structured_data(
 
     Args:
         data: JSON array of row objects shared by all panels
-        title: Overall figure title
+        title: Overall figure title (plain text only; use subtitle for a second line)
         panels: JSON array of panel specs: chart_type, title, x_key, y_key, row, col
         rows: Grid row count (default 2)
         cols: Grid column count (default 2)
-        subtitle: Optional subtitle under the title
+        subtitle: Optional plain-text subtitle under the title
         config: Runtime configuration (auto-injected)
     """
     logger.info("Creating chart grid: title=%s rows=%s cols=%s", title, rows, cols)
     try:
         runtime = extract_runtime_context(config)
-        rendered = render_chart_grid(
+        rendered = await run_blocking_chart_render(
+            render_chart_grid,
             data=data,
             title=title,
             panels=panels,
@@ -95,7 +97,8 @@ async def create_chart_grid_from_sql(
         return err
 
     try:
-        rendered = render_chart_grid(
+        rendered = await run_blocking_chart_render(
+            render_chart_grid,
             data=data_json,
             title=title,
             panels=panels,

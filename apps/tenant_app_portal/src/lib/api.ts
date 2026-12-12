@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { stashAuthReturnPath } from '@/lib/authReturnPath'
 import config from './config'
 
 export interface ApiErrorEnvelope {
@@ -41,7 +42,11 @@ export function parseFastApiValidationDetail(detail: unknown): FastApiValidation
     return []
   }
   return detail.filter((item): item is FastApiValidationErrorItem => {
-    return item !== null && typeof item === 'object' && typeof (item as FastApiValidationErrorItem).msg === 'string'
+    return (
+      item !== null &&
+      typeof item === 'object' &&
+      typeof (item as FastApiValidationErrorItem).msg === 'string'
+    )
   })
 }
 
@@ -99,7 +104,9 @@ export function getApiErrorMessage(err: unknown, fallback: string): string {
 
   const candidates = [
     axiosErr.apiError?.message,
-    typeof axiosErr.response?.data?.message === 'string' ? axiosErr.response.data.message : undefined,
+    typeof axiosErr.response?.data?.message === 'string'
+      ? axiosErr.response.data.message
+      : undefined,
     typeof axiosErr.response?.data?.detail === 'string' ? axiosErr.response.data.detail : undefined,
     validationFromResponse,
     typeof axiosErr.message === 'string' ? axiosErr.message : undefined,
@@ -175,7 +182,7 @@ export function normalizeApiErrorPayload(data: unknown, status?: number): ApiErr
       ? payload.message
       : typeof payload.detail === 'string'
         ? payload.detail
-        : validationMessage ?? 'Request failed'
+        : (validationMessage ?? 'Request failed')
   return {
     code: typeof payload.code === 'string' ? payload.code : 'UNKNOWN_ERROR',
     message: sanitizeUserFacingMessage(rawMessage, 'Request failed'),
@@ -213,12 +220,17 @@ const createApiClient = (baseURL: string) => {
       if (error.response?.status === 401) {
         localStorage.removeItem('token')
         localStorage.removeItem('user')
-        window.location.href = '/login'
+        if (typeof window !== 'undefined') {
+          stashAuthReturnPath(`${window.location.pathname}${window.location.search}`)
+          window.location.href = '/login'
+        }
       }
 
       const rawData = error.response?.data
       const validationErrors = parseFastApiValidationDetail(
-        rawData && typeof rawData === 'object' ? (rawData as { detail?: unknown }).detail : undefined
+        rawData && typeof rawData === 'object'
+          ? (rawData as { detail?: unknown }).detail
+          : undefined
       )
       const normalized = normalizeApiErrorPayload(error.response?.data, error.response?.status)
       error.apiError = normalized

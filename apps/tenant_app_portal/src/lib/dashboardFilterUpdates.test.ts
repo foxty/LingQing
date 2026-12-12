@@ -42,9 +42,9 @@ describe('getDatasourceOptionsSourceKey', () => {
 
 describe('isValueOnlyFilterChange', () => {
   it('returns true when only value changes', () => {
-    expect(isValueOnlyFilterChange(baseFilter({ value: 'apac' }), baseFilter({ value: 'emea' }))).toBe(
-      true
-    )
+    expect(
+      isValueOnlyFilterChange(baseFilter({ value: 'apac' }), baseFilter({ value: 'emea' }))
+    ).toBe(true)
   })
 
   it('returns false when definition fields change', () => {
@@ -82,12 +82,12 @@ describe('widgetUsesFilter', () => {
   it('matches explicit param tokens and ignores unused filters', () => {
     const region = baseFilter()
     const channel = baseFilter({ id: 'filter-channel', paramKey: 'channel' })
-    expect(widgetUsesFilter('SELECT 1 FROM orders WHERE $in_or_equal(:region, region)', region)).toBe(
-      true
-    )
-    expect(widgetUsesFilter('SELECT 1 FROM orders WHERE $in_or_equal(:region, region)', channel)).toBe(
-      false
-    )
+    expect(
+      widgetUsesFilter('SELECT 1 FROM orders WHERE $in_or_equal(:region, region)', region)
+    ).toBe(true)
+    expect(
+      widgetUsesFilter('SELECT 1 FROM orders WHERE $in_or_equal(:region, region)', channel)
+    ).toBe(false)
   })
 
   it('matches implicit time filter macros', () => {
@@ -96,9 +96,9 @@ describe('widgetUsesFilter', () => {
       type: 'time_range',
       paramKey: 'time',
     })
-    expect(widgetUsesFilter('SELECT 1 FROM orders WHERE $time_filter(order_date)', timeFilter)).toBe(
-      true
-    )
+    expect(
+      widgetUsesFilter('SELECT 1 FROM orders WHERE $time_filter(order_date)', timeFilter)
+    ).toBe(true)
   })
 })
 

@@ -54,7 +54,7 @@ function packIdFromRef(packRef: string | null | undefined): string | null {
 
 export function apiConnectorOAuthScopeSuggestions(
   packRef: string | null | undefined,
-  authorizeUrl: string,
+  authorizeUrl: string
 ): readonly string[] {
   const packId = packIdFromRef(packRef)
   if (packId === 'slack-user') return SUGGESTED_SLACK_USER_OAUTH_SCOPES

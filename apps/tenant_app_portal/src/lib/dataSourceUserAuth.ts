@@ -1,11 +1,17 @@
 import type { SecretFieldBinding } from '@/lib/sensitiveCredential'
 import { applyNestedSecretKey } from '@/lib/sensitiveCredential'
-import { createDefaultOAuth2Config, textToScopes, type OAuth2FormConfig } from '@/components/api-connector/types'
+import {
+  createDefaultOAuth2Config,
+  textToScopes,
+  type OAuth2FormConfig,
+} from '@/components/api-connector/types'
 
 export const DATABRICKS_USER_AUTH_PAT = 'pat'
 export const DATABRICKS_USER_AUTH_OAUTH2 = 'oauth2'
 
-export type DatabricksUserCredentialAuthType = typeof DATABRICKS_USER_AUTH_PAT | typeof DATABRICKS_USER_AUTH_OAUTH2
+export type DatabricksUserCredentialAuthType =
+  | typeof DATABRICKS_USER_AUTH_PAT
+  | typeof DATABRICKS_USER_AUTH_OAUTH2
 
 /** Suggested authorize scopes (must match the Databricks OAuth app assignment). */
 export const SUGGESTED_DATABRICKS_OAUTH_SCOPES = [
@@ -33,9 +39,10 @@ export function databricksOidcUrls(host: string): { authorizeUrl: string; tokenU
   if (!trimmed) {
     return { authorizeUrl: '', tokenUrl: '' }
   }
-  const base = trimmed.startsWith('http://') || trimmed.startsWith('https://')
-    ? trimmed.replace(/\/$/, '')
-    : `https://${trimmed.replace(/\/$/, '')}`
+  const base =
+    trimmed.startsWith('http://') || trimmed.startsWith('https://')
+      ? trimmed.replace(/\/$/, '')
+      : `https://${trimmed.replace(/\/$/, '')}`
   return {
     authorizeUrl: `${base}/oidc/v1/authorize`,
     tokenUrl: `${base}/oidc/v1/token`,
@@ -58,7 +65,7 @@ export function defaultDatabricksOAuth2Config(host?: string): OAuth2FormConfig {
 
 export function oauth2ConfigFromDataSourceConfig(
   config: Record<string, unknown> | undefined,
-  host?: string,
+  host?: string
 ): OAuth2FormConfig {
   const defaults = {
     ...defaultDatabricksOAuth2Config(host),
@@ -76,18 +83,20 @@ export function oauth2ConfigFromDataSourceConfig(
       typeof raw.redirect_uri === 'string' && raw.redirect_uri.trim()
         ? raw.redirect_uri
         : createDefaultOAuth2Config().redirectUri,
-    authorizeUrl: typeof raw.authorize_url === 'string' && raw.authorize_url.trim()
-      ? raw.authorize_url
-      : defaults.authorizeUrl,
-    tokenUrl: typeof raw.token_url === 'string' && raw.token_url.trim() ? raw.token_url : defaults.tokenUrl,
+    authorizeUrl:
+      typeof raw.authorize_url === 'string' && raw.authorize_url.trim()
+        ? raw.authorize_url
+        : defaults.authorizeUrl,
+    tokenUrl:
+      typeof raw.token_url === 'string' && raw.token_url.trim() ? raw.token_url : defaults.tokenUrl,
     scopes,
-    scopeParam: typeof raw.scope_param === 'string' && raw.scope_param.trim() ? raw.scope_param : 'scope',
+    scopeParam:
+      typeof raw.scope_param === 'string' && raw.scope_param.trim() ? raw.scope_param : 'scope',
     tokenAuthMethod:
       typeof raw.token_auth_method === 'string' && raw.token_auth_method.trim()
         ? raw.token_auth_method
         : 'client_secret_post',
-    tokenResponsePath:
-      typeof raw.token_response_path === 'string' ? raw.token_response_path : '',
+    tokenResponsePath: typeof raw.token_response_path === 'string' ? raw.token_response_path : '',
   }
 }
 
@@ -97,7 +106,7 @@ export function attachDatabricksUserCredentialAuth(
     userCredentialAuthType: DatabricksUserCredentialAuthType
     oauth2Config: OAuth2FormConfig
     clientSecret: SecretFieldBinding
-  },
+  }
 ): Record<string, unknown> {
   const next: Record<string, unknown> = {
     ...config,
@@ -129,8 +138,10 @@ export function attachDatabricksUserCredentialAuth(
     block.token_response_path = tokenPath
   }
   const merged = { ...next, user_oauth: block }
-  return applyNestedSecretKey(merged, 'user_oauth', 'client_secret', options.clientSecret) as Record<
-    string,
-    unknown
-  >
+  return applyNestedSecretKey(
+    merged,
+    'user_oauth',
+    'client_secret',
+    options.clientSecret
+  ) as Record<string, unknown>
 }

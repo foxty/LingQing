@@ -1403,7 +1403,9 @@ class LLMProvider(Base):
     tenant_id: Mapped[int] = mapped_column(Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
     display_name: Mapped[str] = mapped_column(String(100), nullable=False)
     preset_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    type: Mapped[str] = mapped_column(String(32), nullable=False, default="openai-compatible", server_default="openai-compatible")
+    type: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="openai-compatible", server_default="openai-compatible"
+    )
     api_base: Mapped[str] = mapped_column(String(1024), nullable=False)
     embedding_api_base: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     api_key_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
@@ -1441,7 +1443,9 @@ class LLMModelProfile(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     tenant_id: Mapped[int] = mapped_column(Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
-    provider_id: Mapped[int] = mapped_column(Integer, ForeignKey("llm_providers.id", ondelete="RESTRICT"), nullable=False)
+    provider_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("llm_providers.id", ondelete="RESTRICT"), nullable=False
+    )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     category: Mapped[str] = mapped_column(String(20), nullable=False)
     model_id: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -1514,6 +1518,13 @@ class ApiConnector(Base):
         comment="Trusted agent usage guidance copied from an installed preset pack",
     )
     execution_rules: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
+    allow_internal_traffic: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+        comment="May reach private-network HTTP targets when tenant egress policy allows",
+    )
     rate_policy: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
     schema_source_type: Mapped[str] = mapped_column(String(50), nullable=False)
     schema_source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
@@ -2331,9 +2342,7 @@ class Chart(Base):
     """Persisted chart resource (artifact-backed, thread-scoped creation)."""
 
     __tablename__ = "charts"
-    __table_args__ = (
-        Index("idx_charts_tenant_thread", "tenant_id", "thread_id"),
-    )
+    __table_args__ = (Index("idx_charts_tenant_thread", "tenant_id", "thread_id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     tenant_id: Mapped[int] = mapped_column(
@@ -2364,7 +2373,7 @@ class AclPrincipal(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     tenant_id: Mapped[int] = mapped_column(Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
-    principal_type: Mapped[str] = mapped_column(String(20), nullable=False, comment="user or role")
+    principal_type: Mapped[str] = mapped_column(String(20), nullable=False, comment="user, role, or tenant")
     principal_id: Mapped[str] = mapped_column(String(128), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active", server_default="active")
     created_at: Mapped[datetime] = mapped_column(
@@ -2437,7 +2446,7 @@ class AclGrant(Base):
     tenant_id: Mapped[int] = mapped_column(Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False)
     resource_type: Mapped[str] = mapped_column(String(50), nullable=False)
     resource_id: Mapped[int] = mapped_column(Integer, nullable=False)
-    principal_type: Mapped[str] = mapped_column(String(20), nullable=False, comment="user or role")
+    principal_type: Mapped[str] = mapped_column(String(20), nullable=False, comment="user, role, or tenant")
     principal_id: Mapped[str] = mapped_column(String(128), nullable=False)
     permission: Mapped[str] = mapped_column(String(20), nullable=False, comment="read, write, manage")
     effect: Mapped[str] = mapped_column(String(10), nullable=False, default="allow", server_default="allow")

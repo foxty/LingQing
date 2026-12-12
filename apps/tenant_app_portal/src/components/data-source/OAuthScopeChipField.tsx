@@ -23,7 +23,7 @@ i18n.addResourceBundle(
     },
   },
   true,
-  true,
+  true
 )
 
 i18n.addResourceBundle(
@@ -38,7 +38,7 @@ i18n.addResourceBundle(
     },
   },
   true,
-  true,
+  true
 )
 
 type OAuthScopeChipFieldProps = {
@@ -77,7 +77,7 @@ export default function OAuthScopeChipField({
 
   const matchingSuggestions = useMemo(
     () => filterScopeSuggestions(suggestions, scopes, draft),
-    [draft, scopes, suggestions],
+    [draft, scopes, suggestions]
   )
 
   const draftNormalized = normalizeScopeToken(draft)
@@ -104,7 +104,7 @@ export default function OAuthScopeChipField({
       setDraft('')
       inputRef.current?.focus()
     },
-    [onChange, scopes],
+    [onChange, scopes]
   )
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -135,7 +135,7 @@ export default function OAuthScopeChipField({
           'relative flex min-h-9 w-full flex-wrap items-center gap-1 rounded-md border border-input bg-background px-2 py-1.5 text-sm',
           'focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2',
           disabled && 'cursor-not-allowed opacity-50',
-          hasError && 'border-destructive focus-within:ring-destructive',
+          hasError && 'border-destructive focus-within:ring-destructive'
         )}
         onClick={() => inputRef.current?.focus()}
       >

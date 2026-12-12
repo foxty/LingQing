@@ -12,9 +12,9 @@
  * Permissions come from the tenant app service and match apps/shared/authz/ta_permissions.py
  *
  * Artifact access model:
- * - Read access is ownership-based (own + shared + artifacts.manage), not permission-gated
- * - *.write permissions gate creation only
- * - artifacts.manage grants viewing/managing all artifacts in the tenant
+ * - Read access is ownership + ACL shares (API-enforced), not a single global permission
+ * - *.write permissions gate creation and mutate API entry where applicable
+ * - tenant.admin and per-type *.manage grant delete/manage affordances in list UIs
  */
 
 // ==============================================================================
@@ -41,6 +41,7 @@ export const PERMISSIONS = {
 
   // Dashboards
   DASHBOARDS_WRITE: 'dashboards.write',
+  DASHBOARDS_MANAGE: 'dashboards.manage',
   DASHBOARDS_SQL_EXECUTE: 'dashboards.sql.execute',
 
   // Chat
@@ -61,11 +62,13 @@ export const PERMISSIONS = {
 
   // Live apps
   APPS_WRITE: 'apps.write',
+  APPS_MANAGE: 'apps.manage',
 
-  // Artifacts
-  ARTIFACTS_MANAGE: 'artifacts.manage',
   REPORTS_WRITE: 'reports.write',
+  REPORTS_MANAGE: 'reports.manage',
   SCHEDULED_TASKS_WRITE: 'scheduled_tasks.write',
+  SCHEDULED_TASKS_MANAGE: 'scheduled_tasks.manage',
+  API_CONNECTORS_READ: 'api_connectors.read',
   API_CONNECTORS_CREATE: 'api_connectors.create',
   API_CONNECTORS_MANAGE: 'api_connectors.manage',
 
@@ -89,14 +92,9 @@ export const PERMISSIONS = {
  * since users may have items shared with them regardless of creation permission.
  */
 export const navRules = {
-  showConversationMenu: () => [
-    PERMISSIONS.CHAT_ACCESS,
-  ],
+  showConversationMenu: () => [PERMISSIONS.CHAT_ACCESS],
 
-  showSkillsMenu: () => [
-    PERMISSIONS.SKILLS_READ,
-    PERMISSIONS.SKILLS_WRITE,
-  ],
+  showSkillsMenu: () => [PERMISSIONS.SKILLS_READ, PERMISSIONS.SKILLS_WRITE],
 
   showAgentsMenu: () => [
     PERMISSIONS.AGENTS_READ,
@@ -104,15 +102,9 @@ export const navRules = {
     PERMISSIONS.AGENTS_MANAGE,
   ],
 
-  showDocumentsMenu: () => [
-    PERMISSIONS.DOCUMENTS_READ,
-    PERMISSIONS.DOCUMENTS_WRITE,
-  ],
+  showDocumentsMenu: () => [PERMISSIONS.DOCUMENTS_READ, PERMISSIONS.DOCUMENTS_WRITE],
 
-  showDataSourcesMenu: () => [
-    PERMISSIONS.DATA_SOURCES_READ,
-    PERMISSIONS.DATA_SOURCES_WRITE,
-  ],
+  showDataSourcesMenu: () => [PERMISSIONS.DATA_SOURCES_READ, PERMISSIONS.DATA_SOURCES_WRITE],
 
   showSettingsMenu: () => [
     PERMISSIONS.TENANT_SETTINGS_READ,
@@ -123,6 +115,7 @@ export const navRules = {
   ],
 
   showApiConnectorsMenu: () => [
+    PERMISSIONS.API_CONNECTORS_READ,
     PERMISSIONS.API_CONNECTORS_CREATE,
     PERMISSIONS.API_CONNECTORS_MANAGE,
   ],
@@ -151,14 +144,20 @@ export const actionRules = {
 
   canCreateDashboard: () => [PERMISSIONS.DASHBOARDS_WRITE],
   canDeleteDashboard: () => [PERMISSIONS.DASHBOARDS_WRITE],
+  canManageDashboards: () => [PERMISSIONS.TENANT_ADMIN, PERMISSIONS.DASHBOARDS_MANAGE],
 
   canCreateReport: () => [PERMISSIONS.REPORTS_WRITE],
+  canManageReports: () => [PERMISSIONS.TENANT_ADMIN, PERMISSIONS.REPORTS_MANAGE],
+
   canCreateScheduledTask: () => [PERMISSIONS.SCHEDULED_TASKS_WRITE],
   canCreateApp: () => [PERMISSIONS.APPS_WRITE],
 
   canCreateApiConnector: () => [PERMISSIONS.API_CONNECTORS_CREATE],
   canEditApiConnector: () => [PERMISSIONS.API_CONNECTORS_CREATE, PERMISSIONS.API_CONNECTORS_MANAGE],
-  canDeleteApiConnector: () => [PERMISSIONS.API_CONNECTORS_CREATE, PERMISSIONS.API_CONNECTORS_MANAGE],
+  canDeleteApiConnector: () => [
+    PERMISSIONS.API_CONNECTORS_CREATE,
+    PERMISSIONS.API_CONNECTORS_MANAGE,
+  ],
 
   canExecuteSQL: () => [PERMISSIONS.DASHBOARDS_SQL_EXECUTE],
 
@@ -169,20 +168,18 @@ export const actionRules = {
   canDeleteSkill: () => [PERMISSIONS.SKILLS_MANAGE],
 
   canCreateAgent: () => [PERMISSIONS.AGENTS_WRITE, PERMISSIONS.AGENTS_MANAGE],
-
-  canManageAllArtifacts: () => [PERMISSIONS.ARTIFACTS_MANAGE],
 }
 
 /**
- * Delete/manage ACL on artifacts is owner-only unless the actor has artifacts.manage.
- * Role-level *.write does not grant delete on shared artifacts.
+ * Delete on artifact list rows: owner, or tenant admin / per-type manage.
+ * Role-level *.write alone does not grant delete on another user's artifact.
  */
 export function canDeleteOwnedArtifact(
   ownerId: number | null | undefined,
   userId: number | null | undefined,
-  hasManageAll: boolean,
+  hasManageBypass: boolean
 ): boolean {
-  if (hasManageAll) {
+  if (hasManageBypass) {
     return true
   }
   if (ownerId == null || userId == null) {
@@ -193,41 +190,36 @@ export function canDeleteOwnedArtifact(
 
 /**
  * Rules for route protection.
- * Artifact list/detail access is enforced by the API (own + shared + artifacts.manage).
+ * Artifact list/detail access is enforced by the API (own + shared + manage bypass).
  * Do not gate UI on chat.access alone; use a broad OR so users without chat can still
  * open shared dashboards, apps, reports, etc. when their role allows.
  */
 export const routeRules = {
-  canAccessDocuments: () => [
-    PERMISSIONS.DOCUMENTS_READ,
-    PERMISSIONS.DOCUMENTS_WRITE,
-  ],
+  canAccessDocuments: () => [PERMISSIONS.DOCUMENTS_READ, PERMISSIONS.DOCUMENTS_WRITE],
 
-  canAccessDataSources: () => [
-    PERMISSIONS.DATA_SOURCES_READ,
-    PERMISSIONS.DATA_SOURCES_WRITE,
-  ],
+  canAccessDataSources: () => [PERMISSIONS.DATA_SOURCES_READ, PERMISSIONS.DATA_SOURCES_WRITE],
 
   canAccessArtifacts: () => [
+    PERMISSIONS.TENANT_ADMIN,
     PERMISSIONS.DATA_SOURCES_READ,
     PERMISSIONS.DATA_SOURCES_WRITE,
     PERMISSIONS.DOCUMENTS_READ,
     PERMISSIONS.DOCUMENTS_WRITE,
     PERMISSIONS.CHAT_ACCESS,
     PERMISSIONS.DASHBOARDS_WRITE,
+    PERMISSIONS.DASHBOARDS_MANAGE,
     PERMISSIONS.DASHBOARDS_SQL_EXECUTE,
     PERMISSIONS.REPORTS_WRITE,
+    PERMISSIONS.REPORTS_MANAGE,
     PERMISSIONS.SCHEDULED_TASKS_WRITE,
+    PERMISSIONS.SCHEDULED_TASKS_MANAGE,
     PERMISSIONS.APPS_WRITE,
-    PERMISSIONS.ARTIFACTS_MANAGE,
+    PERMISSIONS.APPS_MANAGE,
     PERMISSIONS.TAGS_READ,
     PERMISSIONS.TAGS_MANAGE,
   ],
 
-  canAccessSkills: () => [
-    PERMISSIONS.SKILLS_READ,
-    PERMISSIONS.SKILLS_WRITE,
-  ],
+  canAccessSkills: () => [PERMISSIONS.SKILLS_READ, PERMISSIONS.SKILLS_WRITE],
 
   canAccessAgents: () => [
     PERMISSIONS.AGENTS_READ,

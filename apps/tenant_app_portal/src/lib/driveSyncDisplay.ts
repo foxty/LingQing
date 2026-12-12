@@ -2,7 +2,11 @@ import type { DocumentCollection } from '@/lib/documentCollectionsApi'
 import type { SyncConnector } from '@/lib/documentSyncApi'
 import { CONNECTOR_STATUS, SOURCE_CONNECTION_STATUS } from '@/lib/documentSyncConstants'
 import type { TFunction } from 'i18next'
-export type DriveSyncUiState = 'active-ok' | 'active-error' | 'stopped-paused' | 'stopped-disconnected'
+export type DriveSyncUiState =
+  | 'active-ok'
+  | 'active-error'
+  | 'stopped-paused'
+  | 'stopped-disconnected'
 
 export type DriveSyncBadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline'
 
@@ -35,9 +39,7 @@ function driveSyncChipSpec(state: DriveSyncUiState | 'none'): DriveSyncChipSpec 
   }
 }
 
-export function driveSyncHeaderChip(
-  state: DriveSyncTriggerState
-): DriveSyncChipSpec | 'loading' {
+export function driveSyncHeaderChip(state: DriveSyncTriggerState): DriveSyncChipSpec | 'loading' {
   if (state === 'loading') {
     return 'loading'
   }

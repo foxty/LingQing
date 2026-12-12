@@ -48,7 +48,7 @@ i18n.addResourceBundle(
     },
   },
   true,
-  true,
+  true
 )
 
 i18n.addResourceBundle(
@@ -71,7 +71,7 @@ i18n.addResourceBundle(
     },
   },
   true,
-  true,
+  true
 )
 
 export type DataSourceUserAuthFieldErrors = Partial<{
@@ -110,7 +110,8 @@ export default function DataSourceUserCredentialAuthSection({
   onClearFieldError,
 }: DataSourceUserCredentialAuthSectionProps) {
   const { t } = useTranslation()
-  const showOauthApp = dataSourceType === 'databricks' && userCredentialAuthType === DATABRICKS_USER_AUTH_OAUTH2
+  const showOauthApp =
+    dataSourceType === 'databricks' && userCredentialAuthType === DATABRICKS_USER_AUTH_OAUTH2
 
   if (dataSourceType !== 'databricks') {
     return (
@@ -121,12 +122,16 @@ export default function DataSourceUserCredentialAuthSection({
           description={t('components.dataSourceUserAuth.sectionHelp')}
         />
         <div className={dsFieldRowClass}>
-          <Label className={dsFieldLabelClass}>{t('components.dataSourceUserAuth.loginMethod')}</Label>
+          <Label className={dsFieldLabelClass}>
+            {t('components.dataSourceUserAuth.loginMethod')}
+          </Label>
           <p className="text-sm text-muted-foreground min-w-0">
             {t('components.dataSourceUserAuth.rdbmsPassword')}
           </p>
         </div>
-        <p className={`text-xs text-muted-foreground leading-relaxed ${dsFormValueColumnInsetClass}`}>
+        <p
+          className={`text-xs text-muted-foreground leading-relaxed ${dsFormValueColumnInsetClass}`}
+        >
           {t('components.dataSourceUserAuth.rdbmsPasswordHelp')}
         </p>
       </div>
@@ -141,7 +146,9 @@ export default function DataSourceUserCredentialAuthSection({
         description={t('components.dataSourceUserAuth.sectionHelp')}
       />
       <div className={dsFieldRowStartClass}>
-        <Label className={`${dsFieldLabelClass} pt-2`}>{t('components.dataSourceUserAuth.loginMethod')}</Label>
+        <Label className={`${dsFieldLabelClass} pt-2`}>
+          {t('components.dataSourceUserAuth.loginMethod')}
+        </Label>
         <Select
           value={userCredentialAuthType}
           onValueChange={(value) => {
@@ -169,7 +176,9 @@ export default function DataSourceUserCredentialAuthSection({
 
       {showOauthApp ? (
         <div className="space-y-2.5">
-          <p className={`text-xs text-muted-foreground leading-relaxed ${dsFormValueColumnInsetClass}`}>
+          <p
+            className={`text-xs text-muted-foreground leading-relaxed ${dsFormValueColumnInsetClass}`}
+          >
             {t('components.dataSourceUserAuth.oauthAppHelp')}
           </p>
           <DataSourceDatabricksOAuthForm

@@ -119,7 +119,9 @@ export async function listAuthProviders(): Promise<AuthProvider[]> {
   return res.data
 }
 
-export async function createAuthProvider(payload: CreateAuthProviderRequest): Promise<AuthProvider> {
+export async function createAuthProvider(
+  payload: CreateAuthProviderRequest
+): Promise<AuthProvider> {
   const res = await api.post<AuthProvider>('/tenants/auth-providers', payload)
   return res.data
 }
@@ -148,8 +150,12 @@ export async function disableAuthProvider(id: number): Promise<AuthProvider> {
 
 // ============ Public login flow ============
 
-export async function resolveTenantMethods(identifier: string): Promise<ResolveTenantMethodsResponse> {
-  const res = await api.post<ResolveTenantMethodsResponse>('/auth/resolve-tenant-methods', { identifier })
+export async function resolveTenantMethods(
+  identifier: string
+): Promise<ResolveTenantMethodsResponse> {
+  const res = await api.post<ResolveTenantMethodsResponse>('/auth/resolve-tenant-methods', {
+    identifier,
+  })
   return res.data
 }
 

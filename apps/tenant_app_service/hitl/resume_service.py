@@ -50,11 +50,7 @@ class HitlResumeService:
             return None
 
         thread_runs = ThreadRunService(self.db, self.tenant_id)
-        run = (
-            await thread_runs.get_run_by_session_id(approval.session_id)
-            if approval.session_id
-            else None
-        )
+        run = await thread_runs.get_run_by_session_id(approval.session_id) if approval.session_id else None
         if not run:
             logger.warning("HITL resume: no agent run for session_id=%s", approval.session_id)
             return None

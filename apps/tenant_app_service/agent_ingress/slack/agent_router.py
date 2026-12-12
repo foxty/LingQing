@@ -180,9 +180,7 @@ async def update_agent_slack_integration(
     service = SlackAdminService(db)
     result = await service.update_integration(current_user.tenant_id, agent_id, request)
     fields_changed = [
-        key
-        for key in request.model_dump(exclude_unset=True)
-        if key not in {"bot_token", "signing_secret"}
+        key for key in request.model_dump(exclude_unset=True) if key not in {"bot_token", "signing_secret"}
     ]
     recorder = TenantAuditRecorder(db, tenant_id=current_user.tenant_id)
     await record_slack_integration_update(

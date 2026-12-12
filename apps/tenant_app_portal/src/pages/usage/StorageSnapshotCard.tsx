@@ -6,35 +6,47 @@ import type { EChartsOption } from 'echarts'
 import SettingsSection from '@/components/SettingsSection'
 import { useFormatUserDateTime } from '@/hooks/useUserDateTimeFormat'
 
-i18n.addResourceBundle('en', 'translation', {
-  settings: {
-    usageTab: {
-      storageSnapshot: 'Storage Snapshot',
-      storageDesc: 'Storage usage breakdown',
-      updatedAt: ' (Updated: {{date}})',
-      totalStorage: 'Total Storage',
-      docStorage: 'Document Storage',
-      dbStorage: 'Database Storage',
-      vectorDbStorage: 'Vector DB Storage',
-      notAvailable: 'N/A',
-    }
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    settings: {
+      usageTab: {
+        storageSnapshot: 'Storage Snapshot',
+        storageDesc: 'Storage usage breakdown',
+        updatedAt: ' (Updated: {{date}})',
+        totalStorage: 'Total Storage',
+        docStorage: 'Document Storage',
+        dbStorage: 'Database Storage',
+        vectorDbStorage: 'Vector DB Storage',
+        notAvailable: 'N/A',
+      },
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  settings: {
-    usageTab: {
-      storageSnapshot: '存储快照',
-      storageDesc: '存储使用明细',
-      updatedAt: '（更新于: {{date}}）',
-      totalStorage: '总存储',
-      docStorage: '文档存储',
-      dbStorage: '数据库存储',
-      vectorDbStorage: '向量数据库存储',
-      notAvailable: '不可用',
-    }
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    settings: {
+      usageTab: {
+        storageSnapshot: '存储快照',
+        storageDesc: '存储使用明细',
+        updatedAt: '（更新于: {{date}}）',
+        totalStorage: '总存储',
+        docStorage: '文档存储',
+        dbStorage: '数据库存储',
+        vectorDbStorage: '向量数据库存储',
+        notAvailable: '不可用',
+      },
+    },
+  },
+  true,
+  true
+)
 
 function formatBytes(bytes: number | null | undefined): string {
   if (!bytes || bytes <= 0) return '0 B'

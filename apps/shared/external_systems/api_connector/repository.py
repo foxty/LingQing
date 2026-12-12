@@ -106,9 +106,13 @@ class ApiConnectorRepository(BaseRepository[ApiConnector]):
     ) -> list[ApiConnector]:
         if not connector_ids:
             return []
-        stmt = select(ApiConnector).options(selectinload(ApiConnector.owner_user)).where(
-            ApiConnector.id.in_(connector_ids),
-            ApiConnector.tenant_id == tenant_id,
+        stmt = (
+            select(ApiConnector)
+            .options(selectinload(ApiConnector.owner_user))
+            .where(
+                ApiConnector.id.in_(connector_ids),
+                ApiConnector.tenant_id == tenant_id,
+            )
         )
         if scope_clause is not None:
             stmt = stmt.where(scope_clause)
@@ -120,8 +124,10 @@ class ApiConnectorRepository(BaseRepository[ApiConnector]):
         tenant_id: int,
         scope_clause: ColumnElement[bool] | None = None,
     ) -> list[ApiConnector]:
-        stmt = select(ApiConnector).options(selectinload(ApiConnector.owner_user)).where(
-            ApiConnector.tenant_id == tenant_id
+        stmt = (
+            select(ApiConnector)
+            .options(selectinload(ApiConnector.owner_user))
+            .where(ApiConnector.tenant_id == tenant_id)
         )
         if scope_clause is not None:
             stmt = stmt.where(scope_clause)
@@ -138,8 +144,10 @@ class ApiConnectorRepository(BaseRepository[ApiConnector]):
         scope_clause: ColumnElement[bool] | None = None,
         query: str | None = None,
     ) -> list[ApiConnector]:
-        stmt = select(ApiConnector).options(selectinload(ApiConnector.owner_user)).where(
-            ApiConnector.tenant_id == tenant_id
+        stmt = (
+            select(ApiConnector)
+            .options(selectinload(ApiConnector.owner_user))
+            .where(ApiConnector.tenant_id == tenant_id)
         )
         if scope_clause is not None:
             stmt = stmt.where(scope_clause)
@@ -221,9 +229,7 @@ class ApiOperationIndexRepository(BaseRepository[ApiOperationIndex]):
             func.count(ApiOperationIndex.id)
             .filter(ApiOperationIndex.status == OPERATION_STATUS_DISABLED)
             .label("disabled"),
-            func.count(ApiOperationIndex.id)
-            .filter(ApiOperationIndex.status == OPERATION_STATUS_STALE)
-            .label("stale"),
+            func.count(ApiOperationIndex.id).filter(ApiOperationIndex.status == OPERATION_STATUS_STALE).label("stale"),
             func.count(ApiOperationIndex.id)
             .filter(ApiOperationIndex.source == OPERATION_SOURCE_MANUAL)
             .label("manual"),
@@ -447,7 +453,6 @@ class ApiOperationIndexRepository(BaseRepository[ApiOperationIndex]):
                 )
             )
         return stmt
-
 
     async def list_active_by_ids(
         self,

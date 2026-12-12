@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  TIMEZONE_QUICK_PICKS,
-  filterIanaTimeZones,
-  isValidIanaTimeZone,
-} from '@/lib/timezones'
+import { TIMEZONE_QUICK_PICKS, filterIanaTimeZones, isValidIanaTimeZone } from '@/lib/timezones'
 
 const SAMPLE_ZONES = [
   'UTC',

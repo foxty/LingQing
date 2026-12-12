@@ -69,9 +69,7 @@ class MainMessageRepository:
         return _to_domain(row) if row else None
 
     async def get_promoted_ai_for_run(self, agent_run_id: str) -> ThreadMainMessageDomain | None:
-        result = await self.db.execute(
-            select(ThreadMainMessage).where(ThreadMainMessage.agent_run_id == agent_run_id)
-        )
+        result = await self.db.execute(select(ThreadMainMessage).where(ThreadMainMessage.agent_run_id == agent_run_id))
         row = result.scalar_one_or_none()
         return _to_domain(row) if row else None
 
@@ -148,9 +146,7 @@ class MainMessageRepository:
         return _to_domain(row) if row else None
 
     async def get_by_message_id_only(self, message_id: str) -> ThreadMainMessage | None:
-        result = await self.db.execute(
-            select(ThreadMainMessage).where(ThreadMainMessage.message_id == message_id)
-        )
+        result = await self.db.execute(select(ThreadMainMessage).where(ThreadMainMessage.message_id == message_id))
         return result.scalar_one_or_none()
 
     async def update_message_metadata(self, row: ThreadMainMessage, metadata: dict) -> None:

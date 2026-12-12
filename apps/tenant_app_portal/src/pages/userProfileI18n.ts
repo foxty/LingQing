@@ -42,7 +42,8 @@ const en = {
     currentPasswordPlaceholder: 'Enter current password',
     newPassword: 'New Password',
     newPasswordPlaceholder: 'Enter new password',
-    passwordRequirements: 'Password must be at least 8 characters with uppercase, lowercase, and a number',
+    passwordRequirements:
+      'Password must be at least 8 characters with uppercase, lowercase, and a number',
     confirmPassword: 'Confirm Password',
     confirmPasswordPlaceholder: 'Confirm new password',
     reset: 'Reset',

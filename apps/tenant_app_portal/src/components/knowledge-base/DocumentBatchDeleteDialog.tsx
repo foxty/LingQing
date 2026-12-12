@@ -1,5 +1,8 @@
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
-import type { CollectionDocumentsDeleteBatchConfirm, CollectionDocumentsData } from '@/hooks/useCollectionDocumentsPage'
+import type {
+  CollectionDocumentsDeleteBatchConfirm,
+  CollectionDocumentsData,
+} from '@/hooks/useCollectionDocumentsPage'
 import { Trans, useTranslation } from 'react-i18next'
 
 interface DocumentBatchDeleteDialogProps {
@@ -23,7 +26,9 @@ export default function DocumentBatchDeleteDialog({
       title={t('knowledgeBase.confirmBatchDelete')}
       description={(docIds) => {
         const selectedDocs = documentsData?.items.filter((doc) => docIds?.includes(doc.id)) || []
-        const driveLinkedCount = selectedDocs.filter((doc) => doc.intakeSource === 'drive_sync').length
+        const driveLinkedCount = selectedDocs.filter(
+          (doc) => doc.intakeSource === 'drive_sync'
+        ).length
         return (
           <>
             <Trans i18nKey="knowledgeBase.confirmBatchDeleteDesc" count={docIds?.length || 0} />
@@ -36,7 +41,9 @@ export default function DocumentBatchDeleteDialog({
               <ul className="list-disc space-y-1 pl-4">
                 {selectedDocs.slice(0, 5).map((doc) => (
                   <li key={doc.id} className="break-words">
-                    <span className="font-mono text-xs text-muted-foreground mr-1.5">#{doc.id}</span>
+                    <span className="font-mono text-xs text-muted-foreground mr-1.5">
+                      #{doc.id}
+                    </span>
                     {doc.filename}
                   </li>
                 ))}

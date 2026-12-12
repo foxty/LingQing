@@ -12,11 +12,11 @@ from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import ValidationError
 from apps.shared.external_systems.api_connector.execution import ApiConnectorExecutionService
 from apps.shared.external_systems.api_connector.outbound_url_policy import (
-    OutboundHttpTarget,
     assert_connector_relative_path,
     build_connector_absolute_url,
-    validate_outbound_http_url,
+    ip_policy_tier_for_connector,
 )
+from apps.shared.infra.egress.ssrf_policy import validate_outbound_http_url
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
 from apps.shared.infra.db.models import Tenant, User
 
@@ -34,7 +34,34 @@ from apps.shared.infra.db.models import Tenant, User
 @pytest.mark.asyncio
 async def test_validate_outbound_http_url_rejects_disallowed_targets(url: str):
     with pytest.raises(ValidationError):
-        await validate_outbound_http_url(url)
+        await validate_outbound_http_url(url, ip_policy_tier=ip_policy_tier_for_connector(False))
+
+
+@pytest.mark.asyncio
+async def test_validate_outbound_http_url_internal_allows_private_host():
+    target = await validate_outbound_http_url(
+        "http://10.0.0.5/",
+        ip_policy_tier=ip_policy_tier_for_connector(True),
+    )
+    assert target.host == "10.0.0.5"
+
+
+@pytest.mark.asyncio
+async def test_validate_outbound_http_url_internal_still_blocks_metadata():
+    with pytest.raises(ValidationError):
+        await validate_outbound_http_url(
+            "http://169.254.169.254/latest/meta-data/",
+            ip_policy_tier=ip_policy_tier_for_connector(True),
+        )
+
+
+@pytest.mark.asyncio
+async def test_validate_outbound_http_url_public_blocks_private():
+    with pytest.raises(ValidationError):
+        await validate_outbound_http_url(
+            "http://10.0.0.5/",
+            ip_policy_tier=ip_policy_tier_for_connector(False),
+        )
 
 
 @pytest.mark.parametrize(
@@ -216,66 +243,48 @@ def test_build_connector_absolute_url_legal_path_unchanged():
 
 
 @pytest.mark.asyncio
-async def test_send_http_request_does_not_follow_redirects(monkeypatch):
+async def test_send_http_request_delegates_to_outbound_http_request(monkeypatch):
+    from apps.shared.tenant.egress_policy import TenantEgressConfig
+    from apps.shared.external_systems.api_connector.domain import ApiConnectorDomain
+
     recorded: dict[str, object] = {}
-    request_count = 0
 
-    class _FakeResponse:
-        status = 302
+    async def _fake_outbound_http_request(**kwargs):
+        recorded.update(kwargs)
+        return 302, {"Location": "http://127.0.0.1:9/internal"}, ""
 
-        headers = {"Location": "http://127.0.0.1:9/internal"}
-
-        async def text(self):
-            return ""
-
-        async def json(self, content_type=None):
-            raise ValueError("no json")
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, exc_type, exc, tb):
-            return False
-
-    class _FakeSession:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, exc_type, exc, tb):
-            return False
-
-        def request(self, **kwargs):
-            nonlocal request_count
-            request_count += 1
-            recorded.update(kwargs)
-
-            class _Ctx:
-                async def __aenter__(self_inner):
-                    return _FakeResponse()
-
-                async def __aexit__(self_inner, exc_type, exc, tb):
-                    return False
-
-            return _Ctx()
-
-    target = OutboundHttpTarget(url="https://8.8.8.8/", host="8.8.8.8", port=443, pinned_ips=("8.8.8.8",))
     monkeypatch.setattr(
-        "apps.shared.external_systems.api_connector.execution.validate_outbound_http_url",
-        AsyncMock(return_value=target),
+        "apps.shared.external_systems.api_connector.execution.outbound_http_request",
+        _fake_outbound_http_request,
     )
-    fake_connector = MagicMock()
-    fake_connector.close = AsyncMock()
-    monkeypatch.setattr(
-        "apps.shared.external_systems.api_connector.execution.outbound_connector_for_target",
-        lambda _target: fake_connector,
+
+    connector = ApiConnectorDomain(
+        id=1,
+        tenant_id=1,
+        owner_id=1,
+        name="c",
+        description=None,
+        base_url="https://8.8.8.8",
+        allow_internal_traffic=False,
+        auth_type="none",
+        auth_config={},
+        rate_policy=__import__(
+            "apps.shared.external_systems.api_connector.domain",
+            fromlist=["RatePolicyDomain"],
+        ).RatePolicyDomain(),
+        schema_source_type="manual",
+        schema_source_url=None,
+        schema_metadata={},
+        schema_last_synced_at=None,
+        status="active",
+        created_at=__import__("datetime").datetime.now(__import__("datetime").UTC),
+        updated_at=__import__("datetime").datetime.now(__import__("datetime").UTC),
     )
-    monkeypatch.setattr(aiohttp, "ClientSession", _FakeSession)
 
     service = ApiConnectorExecutionService(tenant_id=1, db_session=object())
     status, _, _ = await service._send_http_request(
+        connector=connector,
+        tenant_egress=TenantEgressConfig(),
         method="GET",
         url="https://8.8.8.8/",
         headers={"X-Api-Key": "tenant-secret"},
@@ -283,8 +292,6 @@ async def test_send_http_request_does_not_follow_redirects(monkeypatch):
         body=None,
     )
     assert status == 302
-    assert recorded.get("allow_redirects") is False
-    assert request_count == 1
     assert recorded.get("headers", {}).get("X-Api-Key") == "tenant-secret"
 
 

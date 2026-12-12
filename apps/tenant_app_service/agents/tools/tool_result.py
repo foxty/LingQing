@@ -80,14 +80,18 @@ class ToolError:
     message: str
     retryable: bool = False
     hint: str | None = None
+    details: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "code": self.code,
             "message": self.message,
             "retryable": self.retryable,
             "hint": self.hint,
         }
+        if self.details:
+            payload["details"] = self.details
+        return payload
 
 
 @dataclass
@@ -158,12 +162,19 @@ class ToolResult:
         retryable: bool = False,
         hint: str | None = None,
         metadata: dict[str, Any] | None = None,
+        details: dict[str, Any] | None = None,
     ) -> "ToolResult":
         message_text = cls._coerce_content(message)
         return cls(
             content=message_text,
             status=ToolResultStatus.ERROR,
-            error=ToolError(code=str(code), message=message_text, retryable=retryable, hint=hint),
+            error=ToolError(
+                code=str(code),
+                message=message_text,
+                retryable=retryable,
+                hint=hint,
+                details=details,
+            ),
             metadata=metadata or {},
         )
 

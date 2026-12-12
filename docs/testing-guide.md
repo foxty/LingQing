@@ -230,9 +230,11 @@ uv run pytest tests/unit/shared/core/test_rbac.py -v
 
 Push/PR runs [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
 
-- Backend: ruff + `pytest tests/` + API spec + SDK checks
+- Backend: `npm run check:lock`, `ruff check`, `ruff format --check`, `pytest tests/` + API spec + SDK checks
 - Tenant app portal: lint + build + vitest
 - Tenant manager portal: lint + build
+
+Local pre-commit (`.husky/pre-commit`): codegen, `npm run check:lock`, `npm run check:python`, `npm run check:portals`.
 
 Local pre-push (`.husky/pre-push`): contract checks + `npm run test:unit`.
 

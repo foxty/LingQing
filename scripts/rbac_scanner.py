@@ -226,7 +226,7 @@ def check_consistency(endpoints: list[Endpoint]) -> bool:
         "chat.access",
         "documents.read",
         "documents.write",
-        "artifacts.manage",
+        "dashboards.manage",
         "reports.write",
         "scheduled_tasks.write",
     }

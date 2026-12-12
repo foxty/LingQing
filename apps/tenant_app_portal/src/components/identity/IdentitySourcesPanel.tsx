@@ -114,7 +114,10 @@ function slackTeamId(source: IdentitySource): string | null {
   return scope.startsWith('tenant:') ? null : scope
 }
 
-function slackDetails(source: IdentitySource, t: (key: string, opts?: Record<string, unknown>) => string) {
+function slackDetails(
+  source: IdentitySource,
+  t: (key: string, opts?: Record<string, unknown>) => string
+) {
   const teamId = slackTeamId(source)
   const parts: string[] = []
   if (teamId) {
@@ -218,7 +221,9 @@ export default function IdentitySourcesPanel({
         }
       >
         {loginSources.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">{t('identity.sourcesPanel.oidcEmpty')}</p>
+          <p className="p-4 text-sm text-muted-foreground">
+            {t('identity.sourcesPanel.oidcEmpty')}
+          </p>
         ) : (
           <div className="overflow-x-auto">
             <Table>
@@ -226,9 +231,15 @@ export default function IdentitySourcesPanel({
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="h-10">{t('identity.sourcesPanel.colProvider')}</TableHead>
                   <TableHead className="h-10">{t('identity.sourcesPanel.colIssuer')}</TableHead>
-                  <TableHead className="h-10 w-[100px]">{t('identity.sourcesPanel.colStatus')}</TableHead>
-                  <TableHead className="h-10 min-w-[200px]">{t('identity.sourcesPanel.colBindPolicy')}</TableHead>
-                  <TableHead className="h-10 text-right">{t('identity.sourcesPanel.colActions')}</TableHead>
+                  <TableHead className="h-10 w-[100px]">
+                    {t('identity.sourcesPanel.colStatus')}
+                  </TableHead>
+                  <TableHead className="h-10 min-w-[200px]">
+                    {t('identity.sourcesPanel.colBindPolicy')}
+                  </TableHead>
+                  <TableHead className="h-10 text-right">
+                    {t('identity.sourcesPanel.colActions')}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -316,7 +327,9 @@ export default function IdentitySourcesPanel({
         }
       >
         {slackSources.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">{t('identity.sourcesPanel.slackEmpty')}</p>
+          <p className="p-4 text-sm text-muted-foreground">
+            {t('identity.sourcesPanel.slackEmpty')}
+          </p>
         ) : (
           <div className="overflow-x-auto">
             <Table>
@@ -324,8 +337,12 @@ export default function IdentitySourcesPanel({
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="h-10">{t('identity.sourcesPanel.colWorkspace')}</TableHead>
                   <TableHead className="h-10">{t('identity.sourcesPanel.colDetails')}</TableHead>
-                  <TableHead className="h-10 min-w-[200px]">{t('identity.sourcesPanel.colBindPolicy')}</TableHead>
-                  <TableHead className="h-10 w-[88px] text-right">{t('identity.sourcesPanel.colActions')}</TableHead>
+                  <TableHead className="h-10 min-w-[200px]">
+                    {t('identity.sourcesPanel.colBindPolicy')}
+                  </TableHead>
+                  <TableHead className="h-10 w-[88px] text-right">
+                    {t('identity.sourcesPanel.colActions')}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

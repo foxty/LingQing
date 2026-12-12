@@ -11,6 +11,7 @@ from tests.helpers.artifact_access_fixtures import (
     create_standalone_artifact,
     create_tenant_with_users,
     grant_artifact_acl,
+    grant_artifact_acl_tenant,
 )
 
 
@@ -113,6 +114,33 @@ async def test_list_for_user_access_includes_peer_with_write_share_only(async_db
 
 
 @pytest.mark.asyncio
+async def test_list_for_user_access_includes_peer_with_tenant_read_share(async_db_session):
+    tenant, owner, peer = await create_tenant_with_users(
+        async_db_session,
+        owner_username=f"owner_{_suffix()}",
+        peer_username=f"peer_{_suffix()}",
+    )
+    shared = await create_standalone_artifact(
+        async_db_session,
+        tenant_id=tenant.id,
+        owner_id=owner.id,
+        resource_id=1010,
+        title="Tenant Shared Report",
+    )
+    await grant_artifact_acl_tenant(
+        async_db_session,
+        tenant_id=tenant.id,
+        artifact_type="report",
+        resource_id=shared.resource_id,
+        owner_id=owner.id,
+        permission="read",
+    )
+    repo = ArtifactRepository(async_db_session)
+    peer_rows = await repo.list_for_user_access(tenant_id=tenant.id, user_id=peer.id)
+    assert {a.id for a in peer_rows} == {shared.id}
+
+
+@pytest.mark.asyncio
 async def test_list_for_user_access_excludes_peer_when_resource_acl_has_no_allow_grant(async_db_session):
     tenant, owner, peer = await create_tenant_with_users(
         async_db_session,
@@ -175,7 +203,7 @@ async def test_list_for_user_access_title_query_filter(async_db_session):
 
 @pytest.mark.asyncio
 async def test_list_for_user_access_admin_without_acl_does_not_see_others(async_db_session):
-    """artifacts.manage does not widen context-picker listing."""
+    """Tenant admin role does not widen artifact context-picker listing (API uses user access SQL)."""
     tenant = Tenant(name=f"tenant_admin_{_suffix()}", slug=f"tenant_admin_{_suffix()}", config=None)
     async_db_session.add(tenant)
     await async_db_session.flush()

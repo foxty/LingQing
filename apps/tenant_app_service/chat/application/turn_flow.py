@@ -106,9 +106,7 @@ async def run_non_stream_chat_turn(
 ) -> ChatResponse:
     """Prepare in one session, run agent in another (non-streaming)."""
     if request.tenant_id != tenant_id:
-        raise AuthorizationError(
-            f"Tenant mismatch: request tenant {request.tenant_id} != service tenant {tenant_id}"
-        )
+        raise AuthorizationError(f"Tenant mismatch: request tenant {request.tenant_id} != service tenant {tenant_id}")
 
     prepared = await prepare_chat_turn_committed(
         tenant_id,

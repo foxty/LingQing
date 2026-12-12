@@ -7,8 +7,7 @@ from apps.shared.artifact.access import ArtifactAccessGuard
 from apps.shared.artifact.domain import ArtifactType
 from apps.shared.artifact.lifecycle import ArtifactLifecycle
 from apps.shared.artifact.schemas import Artifact
-from apps.shared.authz.ta_permissions import TenantAppPermissions
-from apps.shared.authz.ta_rbac import role_has_permission
+from apps.shared.authz.acl_share_config import actor_has_resource_manage_bypass
 from apps.shared.chart.access import validate_embedded_chart_ids
 from apps.shared.chart.embed import embedded_chart_ids_from_content, merge_embedded_chart_ids_metadata
 from apps.shared.common.domain.actor import ActorContext
@@ -60,12 +59,12 @@ class ReportService:
             artifact_type=ArtifactType.REPORT.value,
         )
 
-    async def _has_manage(self, *, actor: ActorContext) -> bool:
-        return await role_has_permission(
-            db=self.db,
+    async def _has_manage_bypass(self, *, actor: ActorContext) -> bool:
+        return await actor_has_resource_manage_bypass(
+            self.db,
             tenant_id=actor.tenant_id,
-            role_key=actor.user_role,
-            permission=TenantAppPermissions.ARTIFACTS_MANAGE,
+            user_role=actor.user_role,
+            resource_type=ArtifactType.REPORT.value,
         )
 
     async def _workspace_report_for_entry(self, *, owner_id: int, entry_path: str):
@@ -128,7 +127,7 @@ class ReportService:
         limit: int = 50,
         offset: int = 0,
     ) -> list[ReportDTO]:
-        has_manage = await self._has_manage(actor=actor)
+        has_manage = await self._has_manage_bypass(actor=actor)
         reports = await self.artifacts.list_entities(
             user_id=actor.user_id,
             has_manage=has_manage,
@@ -140,7 +139,7 @@ class ReportService:
     @transaction
     async def delete_report_for_actor(self, report_id: int, *, actor: ActorContext) -> None:
         await self.require_owner_access(report_id=report_id, actor=actor)
-        has_manage = await self._has_manage(actor=actor)
+        has_manage = await self._has_manage_bypass(actor=actor)
         report = await self._get_report(report_id)
         if not has_manage and report.owner_id != actor.user_id:
             raise AuthorizationError("You do not have permission to delete this report")
@@ -162,7 +161,7 @@ class ReportService:
         report_metadata: dict | None = None,
     ) -> ReportDTO:
         await self.require_owner_access(report_id=report_id, actor=actor)
-        has_manage = await self._has_manage(actor=actor)
+        has_manage = await self._has_manage_bypass(actor=actor)
         report = await self._get_report(report_id)
         if not has_manage and report.owner_id != actor.user_id:
             raise AuthorizationError("You do not have permission to update this report")

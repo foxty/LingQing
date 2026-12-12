@@ -209,7 +209,9 @@ export default function SettingsModelsRegistryTab() {
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="h-10">{t(modelsRegistryKey('displayName'))}</TableHead>
                   <TableHead className="h-10 w-40">{t(modelsRegistryKey('presetCol'))}</TableHead>
-                  <TableHead className="h-10 w-32">{t(modelsRegistryKey('modelCountCol'))}</TableHead>
+                  <TableHead className="h-10 w-32">
+                    {t(modelsRegistryKey('modelCountCol'))}
+                  </TableHead>
                   <TableHead className="h-10 w-28">{t(modelsRegistryKey('statusCol'))}</TableHead>
                   <TableHead className="h-10 w-24 text-right">{t('common.operation')}</TableHead>
                 </TableRow>

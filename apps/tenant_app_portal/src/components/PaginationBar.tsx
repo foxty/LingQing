@@ -2,25 +2,37 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { Button } from '@/components/ui/button'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    pagination: {
-      showing: 'Showing {{start}} to {{end}} of {{total}}',
-      previous: 'Previous',
-      next: 'Next',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      pagination: {
+        showing: 'Showing {{start}} to {{end}} of {{total}}',
+        previous: 'Previous',
+        next: 'Next',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    pagination: {
-      showing: '第 {{start}} - {{end}} 条，共 {{total}} 条',
-      previous: '上一页',
-      next: '下一页',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      pagination: {
+        showing: '第 {{start}} - {{end}} 条，共 {{total}} 条',
+        previous: '上一页',
+        next: '下一页',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 interface PaginationBarProps {
   page: number

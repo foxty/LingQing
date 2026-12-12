@@ -20,8 +20,10 @@ export interface CopyIconButtonProps {
   disabled?: boolean
 }
 
-export interface CopyToClipboardIconButtonProps
-  extends Pick<CopyIconButtonProps, 'label' | 'copiedLabel' | 'variant' | 'className' | 'disabled'> {
+export interface CopyToClipboardIconButtonProps extends Pick<
+  CopyIconButtonProps,
+  'label' | 'copiedLabel' | 'variant' | 'className' | 'disabled'
+> {
   /** String written to the clipboard on click. */
   text: string
   /** When this or `text` changes, copy feedback resets to idle. */

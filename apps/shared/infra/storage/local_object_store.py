@@ -6,16 +6,29 @@ import asyncio
 from pathlib import Path
 from typing import BinaryIO
 
-from apps.config import get_tenant_documents_path, get_tenant_media_path
-from apps.shared.common.data_paths import get_tenant_bash_workspace_dir
+from apps.shared.common.data_paths import (
+    get_tenant_bash_workspace_dir,
+    get_tenant_documents_dir,
+    get_tenant_media_dir,
+    get_tenant_root_dir,
+    get_tenant_workspace_scope_dir,
+)
+from apps.shared.common.object_key_layout import (
+    DISK_TENANT_DIR_PREFIX,
+    DISK_USER_DIR_PREFIX,
+    MIN_KEY_SEGMENTS,
+    OBJECT_STORE_SCOPES,
+    TENANTS_SEGMENT,
+    parse_tenant_id_from_token,
+    parse_user_id_from_token,
+    tenant_key_segment,
+    user_key_segment,
+)
 from apps.shared.infra.fs_text import resolve_path_under_root
 from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage.object_store import ListResult, ObjectMeta, ObjectStore
 
 logger = get_logger(__name__)
-
-# Key grammar: tenants/t{tenant_id}/{scope}/... (see per-context ``object_keys`` modules).
-_KNOWN_KEY_SCOPES = frozenset({"documents", "media", "workspace"})
 
 
 class ObjectNotFoundError(FileNotFoundError):
@@ -29,33 +42,54 @@ class LocalObjectStore(ObjectStore):
             raise ValueError("data_root must be set for LocalObjectStore")
 
     def resolve_key_to_path(self, key: str) -> Path:
-        """Map canonical object key to on-disk path (for tests and diagnostics)."""
-        normalized = (key or "").strip().replace("\\", "/").strip("/")
-        parts = [part for part in normalized.split("/") if part]
-        if len(parts) < 3 or parts[0] != "tenants":
+        """Map a logical object key or list prefix to an on-disk path (no I/O, no mkdir).
+
+        Directory-level prefixes (``tenants/t1/workspace``, ``.../u5``) resolve to
+        their scope directories; ``get_bytes`` / ``head`` still require a file key.
+        """
+        path = self._resolve_prefix_to_path(key)
+        if path is None:
             raise ValueError(f"Invalid object key: {key}")
+        return path
 
-        tenant_token = parts[1]
-        if not tenant_token.startswith("t") or not tenant_token[1:].isdigit():
-            raise ValueError(f"Invalid tenant token in key: {key}")
-        tenant_id = int(tenant_token[1:])
+    def _parse_tenant_token(self, parts: list[str]) -> int | None:
+        if len(parts) < 2 or parts[0] != TENANTS_SEGMENT:
+            return None
+        return parse_tenant_id_from_token(parts[1])
+
+    def _resolve_prefix_to_path(self, raw: str) -> Path | None:
+        """Map a logical key or directory prefix to an on-disk path (no I/O, no mkdir)."""
+        normalized = (raw or "").strip().replace("\\", "/").strip("/")
+        if not normalized:
+            return None
+
+        parts = [part for part in normalized.split("/") if part]
+        tenant_id = self._parse_tenant_token(parts)
+        if tenant_id is None:
+            return None
+
+        if len(parts) == 2:
+            return Path(get_tenant_root_dir(self._data_root, tenant_id))
+
         scope_name = parts[2]
-
-        if scope_name not in _KNOWN_KEY_SCOPES:
-            raise ValueError(f"Unknown storage scope in key: {key}")
+        if scope_name not in OBJECT_STORE_SCOPES:
+            return None
 
         if scope_name == "workspace":
-            if len(parts) < 5 or not parts[3].startswith("u") or not parts[3][1:].isdigit():
-                raise ValueError(f"Invalid workspace key (missing user): {key}")
-            user_id = int(parts[3][1:])
-            rel = "/".join(parts[4:])
+            if len(parts) == MIN_KEY_SEGMENTS:
+                return Path(get_tenant_workspace_scope_dir(self._data_root, tenant_id))
+            user_token = parts[3]
+            user_id = parse_user_id_from_token(user_token)
+            if user_id is None:
+                return None
             root = Path(get_tenant_bash_workspace_dir(self._data_root, tenant_id, user_id))
+            rel = "/".join(parts[4:])
         elif scope_name == "media":
+            root = Path(get_tenant_media_dir(self._data_root, tenant_id))
             rel = "/".join(parts[3:])
-            root = Path(get_tenant_media_path(tenant_id))
         else:
+            root = Path(get_tenant_documents_dir(self._data_root, tenant_id))
             rel = "/".join(parts[3:])
-            root = Path(get_tenant_documents_path(tenant_id))
 
         if not rel:
             return root
@@ -122,15 +156,15 @@ class LocalObjectStore(ObjectStore):
         normalized_prefix = (prefix or "").strip().replace("\\", "/").strip("/")
 
         if normalized_prefix:
-            try:
-                base_path = self.resolve_key_to_path(normalized_prefix)
-            except ValueError:
+            base_path = self._resolve_prefix_to_path(normalized_prefix)
+            if base_path is None:
                 return ListResult(keys=[], prefixes=[], truncated=False)
             if not base_path.exists():
                 return ListResult(keys=[], prefixes=[], truncated=False)
             scan_root = base_path if base_path.is_dir() else base_path.parent
         else:
-            scan_root = Path(self._data_root) / "tenants"
+            base_path = None
+            scan_root = Path(self._data_root) / TENANTS_SEGMENT
             if not scan_root.is_dir():
                 return ListResult(keys=[], prefixes=[], truncated=False)
 
@@ -139,19 +173,24 @@ class LocalObjectStore(ObjectStore):
         truncated = False
 
         if delimiter == "/":
-            target = base_path if normalized_prefix and base_path.is_dir() else scan_root
+            target = scan_root
+            if normalized_prefix and base_path is not None and base_path.is_dir():
+                target = base_path
             if not target.is_dir():
                 return ListResult(keys=[], prefixes=[], truncated=False)
             for entry in sorted(target.iterdir(), key=lambda p: p.name.lower()):
-                rel = self._path_to_key(entry)
-                if rel is None:
+                logical = self._fs_path_to_logical_key(entry)
+                if logical is None:
                     continue
-                if not rel.startswith(normalized_prefix):
+                prefix_key = logical.rstrip("/")
+                if normalized_prefix and not (
+                    prefix_key == normalized_prefix or prefix_key.startswith(f"{normalized_prefix}/")
+                ):
                     continue
                 if entry.is_dir():
-                    prefixes.append(rel.rstrip("/") + "/")
+                    prefixes.append(prefix_key + "/")
                 elif entry.is_file():
-                    keys.append(rel)
+                    keys.append(logical)
                 if len(keys) + len(prefixes) >= cap:
                     truncated = True
                     break
@@ -161,7 +200,7 @@ class LocalObjectStore(ObjectStore):
         for path in sorted(pattern_root.rglob("*")):
             if not path.is_file():
                 continue
-            rel_key = self._path_to_key(path)
+            rel_key = self._fs_path_to_logical_key(path)
             if rel_key is None:
                 continue
             if normalized_prefix and not rel_key.startswith(normalized_prefix):
@@ -173,30 +212,56 @@ class LocalObjectStore(ObjectStore):
 
         return ListResult(keys=keys, prefixes=[], truncated=truncated)
 
-    def _path_to_key(self, path: Path) -> str | None:
-        """Best-effort: map resolved file path back to object key under DATA_ROOT."""
+    def list_all_keys_sync(self, prefix: str, *, max_total: int) -> tuple[list[str], bool]:
+        """List up to ``max_total`` object keys under ``prefix`` (recursive, no delimiter)."""
+        result = self._list_keys_sync(prefix, max_keys=max(1, int(max_total)), delimiter=None)
+        return result.keys, result.truncated
+
+    def _fs_path_to_logical_key(self, path: Path) -> str | None:
+        """Map a path under ``data_root`` back to a logical key for ``list_keys``.
+
+        ``list_keys`` walks the filesystem; this inverts ``_resolve_prefix_to_path``
+        so delimiter listings and recursive scans emit the same key strings that
+        ``get_bytes`` / ``put_bytes`` use.
+        """
         data_root = Path(self._data_root).resolve()
         try:
             rel = path.resolve().relative_to(data_root)
         except ValueError:
             return None
         parts = rel.as_posix().split("/")
-        if len(parts) < 4 or parts[0] != "tenants" or not parts[1].startswith("tenant_"):
+        if len(parts) < MIN_KEY_SEGMENTS or parts[0] != TENANTS_SEGMENT:
             return None
-        tenant_id = parts[1].replace("tenant_", "", 1)
+        if not parts[1].startswith(DISK_TENANT_DIR_PREFIX):
+            return None
+        tenant_id = parts[1][len(DISK_TENANT_DIR_PREFIX) :]
         if not tenant_id.isdigit():
             return None
+
+        t_key = tenant_key_segment(int(tenant_id))
+
+        if len(parts) == MIN_KEY_SEGMENTS:
+            scope = parts[2]
+            if scope in OBJECT_STORE_SCOPES and path.is_dir():
+                return f"{TENANTS_SEGMENT}/{t_key}/{scope}"
+            return None
+
         segment = parts[2]
         if segment == "media":
             suffix = "/".join(parts[3:])
-            return f"tenants/t{tenant_id}/media/{suffix}"
+            return f"{TENANTS_SEGMENT}/{t_key}/media/{suffix}" if suffix else f"{TENANTS_SEGMENT}/{t_key}/media"
         if segment == "documents":
             suffix = "/".join(parts[3:])
-            return f"tenants/t{tenant_id}/documents/{suffix}"
-        if segment == "workspace" and len(parts) >= 5 and parts[3].startswith("user_"):
-            user_id = parts[3].replace("user_", "", 1)
+            head = f"{TENANTS_SEGMENT}/{t_key}/documents"
+            return f"{head}/{suffix}" if suffix else head
+        if segment == "workspace" and len(parts) >= 4 and parts[3].startswith(DISK_USER_DIR_PREFIX):
+            user_id = parts[3][len(DISK_USER_DIR_PREFIX) :]
+            if not user_id.isdigit():
+                return None
+            u_key = user_key_segment(int(user_id))
             suffix = "/".join(parts[4:])
-            return f"tenants/t{tenant_id}/workspace/u{user_id}/{suffix}"
+            head = f"{TENANTS_SEGMENT}/{t_key}/workspace/{u_key}"
+            return f"{head}/{suffix}" if suffix else head
         return None
 
     async def presign_get(self, key: str, *, ttl_seconds: int = 3600) -> str | None:

@@ -84,14 +84,20 @@ async def lifespan(app: FastAPI):
     await init_langgraph_checkpointer()
     get_agent_pool()
     logger.info("Agent pool initialized")
+
+    from apps.tenant_app_service.chart_kaleido_runtime import start_chart_kaleido_sync_server
+
+    start_chart_kaleido_sync_server()
     logger.info("LingQing Backend Server started successfully")
 
     yield
 
     # Shutdown
+    from apps.tenant_app_service.chart_kaleido_runtime import stop_chart_kaleido_sync_server
     from apps.tenant_app_service.chat.agent_run_execution_registry import cancel_all_registered
 
     cancel_all_registered()
+    stop_chart_kaleido_sync_server()
     await shutdown_langgraph_checkpointer()
     logger.info("LingQing Backend Server shutdown")
 

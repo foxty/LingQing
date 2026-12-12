@@ -3,18 +3,22 @@
 from __future__ import annotations
 
 import mimetypes
-from io import BytesIO
 from typing import Any
 
 from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.config import get_file_storage
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.infra.db.models import Tenant
 from apps.shared.infra.logging import get_logger
-from apps.shared.infra.storage.base import FileStorage
-from apps.shared.infra.storage.paths import normalize_storage_key, resolve_storage_ref
+from apps.shared.infra.storage.factory import get_object_store
+from apps.shared.infra.storage.local_object_store import ObjectNotFoundError
+from apps.shared.infra.storage.object_store import ObjectStore
+from apps.shared.media.object_keys import (
+    media_object_key,
+    portal_logo_object_key_candidates,
+    portal_logo_relative_key,
+)
 from apps.shared.schemas.tenant import (
     PORTAL_BRANDING_AUTHENTICATED_LOGO_PATH,
     PortalBrandingDTO,
@@ -31,6 +35,7 @@ def portal_branding_from_tenant(tenant: Tenant | TenantDomain) -> PortalBranding
     if isinstance(tenant, TenantDomain):
         return tenant.config.portal_branding
     return TenantConfig.from_dict(tenant.config).portal_branding
+
 
 logger = get_logger(__name__)
 
@@ -50,10 +55,10 @@ def public_logo_path(slug: str) -> str:
 
 
 class PortalBrandingService:
-    def __init__(self, db: AsyncSession, file_storage: FileStorage | None = None):
+    def __init__(self, db: AsyncSession, object_store: ObjectStore | None = None) -> None:
         self.db = db
         self.tenant_repo = TenantRepository(db)
-        self.file_storage = file_storage or get_file_storage()
+        self._object_store = object_store or get_object_store()
 
     def _to_dto(self, branding: PortalBranding, *, logo_url: str | None) -> PortalBrandingDTO:
         return PortalBrandingDTO(
@@ -84,9 +89,7 @@ class PortalBrandingService:
             raise ResourceNotFoundError("Tenant not found", {"slug": slug})
         return self._public_dto(domain.config.portal_branding, slug)
 
-    async def update_for_tenant(
-        self, tenant_id: int, request: UpdatePortalBrandingRequest
-    ) -> PortalBrandingDTO:
+    async def update_for_tenant(self, tenant_id: int, request: UpdatePortalBrandingRequest) -> PortalBrandingDTO:
         tenant = await self.tenant_repo.get_by_id(tenant_id)
         if not tenant:
             raise ResourceNotFoundError("Tenant not found", {"tenant_id": tenant_id})
@@ -144,9 +147,10 @@ class PortalBrandingService:
         branding = domain.config.portal_branding
         await self._delete_logo_file(tenant_id, branding.logo_path)
 
-        filename = f"portal-logo{ext}"
-        saved_key = await self.file_storage.save(str(tenant_id), filename, BytesIO(raw))
-        branding.logo_path = normalize_storage_key(tenant_id, saved_key)
+        relative_key = portal_logo_relative_key(ext)
+        object_key = media_object_key(tenant_id=tenant_id, relative_key=relative_key)
+        await self._object_store.put_bytes(object_key, raw, content_type=content_type or None)
+        branding.logo_path = relative_key
 
         domain.config.portal_branding = branding
         merged_config = self._merge_config_dict(tenant.config, domain.config.to_dict())
@@ -187,22 +191,30 @@ class PortalBrandingService:
     async def _read_logo(self, tenant_id: int, branding: PortalBranding) -> tuple[bytes, str]:
         if not branding.logo_path:
             raise ResourceNotFoundError("Logo not configured", {"code": "PORTAL_LOGO_NOT_FOUND"})
-        resolved = resolve_storage_ref(tenant_id, branding.logo_path)
-        try:
-            content = await self.file_storage.read(resolved)
-        except FileNotFoundError as e:
-            raise ResourceNotFoundError("Logo file not found", {"code": "PORTAL_LOGO_NOT_FOUND"}) from e
+        content = await self._read_logo_bytes(tenant_id, branding.logo_path)
         media_type = mimetypes.guess_type(branding.logo_path)[0] or "application/octet-stream"
         return content, media_type
+
+    async def _read_logo_bytes(self, tenant_id: int, logo_path: str) -> bytes:
+        last_error: Exception | None = None
+        for object_key in portal_logo_object_key_candidates(tenant_id, logo_path):
+            try:
+                return await self._object_store.get_bytes(object_key)
+            except (ObjectNotFoundError, FileNotFoundError) as exc:
+                last_error = exc
+                continue
+        raise ResourceNotFoundError("Logo file not found", {"code": "PORTAL_LOGO_NOT_FOUND"}) from last_error
 
     async def _delete_logo_file(self, tenant_id: int, logo_path: str | None) -> None:
         if not logo_path:
             return
-        resolved = resolve_storage_ref(tenant_id, logo_path)
-        try:
-            await self.file_storage.delete(resolved)
-        except Exception:
-            logger.warning("Failed to delete previous portal logo at %s", resolved, exc_info=True)
+        for object_key in portal_logo_object_key_candidates(tenant_id, logo_path):
+            try:
+                deleted = await self._object_store.delete(object_key)
+                if deleted:
+                    logger.info("Deleted portal logo object key=%s", object_key)
+            except Exception:
+                logger.warning("Failed to delete portal logo at %s", object_key, exc_info=True)
 
     @staticmethod
     def _merge_config_dict(existing: dict[str, Any] | None, patch: dict[str, Any]) -> dict[str, Any]:

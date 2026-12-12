@@ -16,7 +16,7 @@ export type DataSourceConnectionFieldErrors = Partial<{
 export function resolveConnectionFieldError(
   key: keyof DataSourceConnectionFieldErrors,
   connectionFieldErrors?: DataSourceConnectionFieldErrors,
-  errors?: FieldErrors,
+  errors?: FieldErrors
 ): string | undefined {
   return connectionFieldErrors?.[key] ?? (errors?.[key]?.message as string | undefined)
 }

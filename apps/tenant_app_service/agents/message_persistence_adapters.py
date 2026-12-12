@@ -71,8 +71,7 @@ def chat_message_to_langchain(db_msg: ChatMessage) -> BaseMessage:
         tool_call_id = db_msg.additional_kwargs.get("tool_call_id") if db_msg.additional_kwargs else None
         if not tool_call_id:
             logger.warning(
-                "ToolMessage %s missing tool_call_id in additional_kwargs. "
-                "This should not happen in normal operation.",
+                "ToolMessage %s missing tool_call_id in additional_kwargs. This should not happen in normal operation.",
                 message_id,
             )
             tool_call_id = message_id

@@ -30,7 +30,7 @@
 ## Backend Guidelines
 
 - Runtime: `uv`, local env via `.env.local`. Commands: `uv run --env-file .env.local <script>`, `uv add <pkg>`, `uv run pytest`.
-- Lint/format: ruff + black.
+- Lint/format: `ruff check` + `ruff format` via `uv run` / `npm run format` (see [docs/dev-guide.md](docs/dev-guide.md#4-code-style-python-and-portals)).
 - Fixtures: check `tests/conftest.py`.
 
 ### Layers and models (DDD)
@@ -54,35 +54,13 @@ There is **no separate “service layer”** below Application. Classes in **`se
 
 **Dependency direction:** **Presentation → Application → Domain**. Application depends on Domain (and port interfaces). Infrastructure depends on Domain and is wired at the edges (handlers construct repos/adapters with `db`).
 
-**Application layer (detail):**
+- **Application:** `application/` = multi-step orchestrators; `services.py` / `*_service.py` = one `AsyncSession` per call; coordinate domain + ports; invariants stay in domain.
+- **Domain:** aggregates, domain services, port interfaces — no framework types.
+- **Infrastructure:** repo adapters (`flush()` only), ORM at boundary, external adapters without business rules.
+- **Contexts:** name by capability; cross-context via orchestration or ports, not cross-repo table access.
+- **Presentation:** DTO mapping at the edge; call application use cases; let domain exceptions bubble ([Exception handling](#exception-handling)).
 
-- **Orchestrators** (`<module>/application/`, e.g. `turn_flow.py`): which use-case steps run, in which order, in which committed session; SSE/background wiring.
-- **Session-scoped use cases** (`services.py`, `*_service.py`): one transaction on supplied `AsyncSession` — load/save via repositories or port implementations, invoke **domain** behavior, return DTOs upward.
-- **Compose peers** in the same transaction when the use case spans aggregates (e.g. turn execution + run finalization): still Application, same layer.
-- **Invariants** live in **Domain**; Application coordinates only.
-- Prefer **ports** for cross-context I/O (e.g. `AgentRunPort`); concrete repositories in the same module are acceptable where ports are not yet extracted.
-
-**Domain (detail):**
-
-- **Aggregates** and **aggregate roots** define consistency boundaries (e.g. agent run status, promotion eligibility).
-- **Domain services** for rules that do not fit a single entity.
-- **Ports** (repository interfaces, invoker interfaces) declared here; no SQLAlchemy or FastAPI types.
-
-**Infrastructure (detail):**
-
-- **Repositories:** tenant-scoped persistence; `flush()` only; map ORM ↔ domain at the boundary.
-- **Adapters:** thin DTO↔domain mappers at presentation or persistence edges.
-- **External systems:** LangGraph invoke, Slack client, etc. — no business rules.
-
-**Bounded contexts:** Name modules by capability (chat, HITL, agents). Cross-context interaction via **application orchestration** or **ports**, not repositories reaching into another context’s tables ad hoc.
-
-**Incremental strictness:** New behavior → put rules on **domain** first; add port interfaces when swapping implementations or testing demands it; keep use cases thin. Refactor **inward**; no big-bang folder moves required.
-
-Session-scoped use cases stay in **`services.py`** (**Presentation → `SomeService(db)`**). Session rules: [Database sessions](#database-sessions). Example: `chat/__init__.py`. When to add **`application/`** orchestration: [Backend Module Structure](#backend-module-structure-per-service-module).
-
-**Layer detail (presentation):**
-
-- Map request/response DTOs; call Application use cases; let domain exceptions bubble ([Exception handling](#exception-handling)); no broad `try/except` around use cases.
+Session rules: [Database sessions](#database-sessions). Folder layout: [Backend Module Structure](#backend-module-structure-per-service-module).
 
 **Models (three types — do not mix):**
 
@@ -129,11 +107,13 @@ Session lifecycle is owned by the **Application** entry point — not by reposit
 | Connector `auth_config` | `api_connector/auth_config_secrets_policy.py` |
 | BYOT `secrets_enc` | `credentials/user_secrets_policy.py` |
 
-Engines: `apps/shared/common/secrets/engines.py` (`encrypt_config`, `decrypt_config`, `merge_config`, `redact_for_get`, `strip_template`). Shared leaf names: `apps/shared/common/secrets/integration_secret_keys.py`. BYOT template strip (avoid import cycles): `apps/shared/common/secrets/byot_template_strip.py`. PATCH omitting secrets → `merge_config` then `prepare_*` on save; user overlay → strip template then merge binding secrets.
+Engines and leaf keys: `apps/shared/common/secrets/` (`engines.py`, `integration_secret_keys.py`). PATCH omitting secrets → `merge_config` then `prepare_*` on save.
+
+**User-influenced HTTP outbound:** `apps/shared/infra/egress/` (package + `profile.py` module docstring is the map). Tenant settings live under `apps/shared/tenant/`; connector-specific URL/profile wiring under `apps/shared/external_systems/api_connector/`. New call paths → `OutboundHttpProfile` + `outbound_http_request` from that package. Not SQL drivers or in-cluster service RPC.
 
 **Backend Module Structure (per service module):**
 
-Prefer a flat, file-per-layer layout. Each layer is a single Python module; promote to a package only when a file grows unwieldy (e.g. >1000 LOC or multiple cohesive concerns).
+Prefer a flat, file-per-layer layout; add `application/` when orchestration spans sessions, modules, or long I/O; promote a file to a package only when unwieldy (>~1000 LOC or several cohesive concerns).
 
 <module>/
 ├── **init**.py
@@ -144,54 +124,17 @@ Prefer a flat, file-per-layer layout. Each layer is a single Python module; prom
 ├── repository.py # Infrastructure: persistence adapters (+ ORM models at boundary)
 └── dtos.py # Presentation/application API contracts (Pydantic)
 
-_Why files over packages by default:_
-
-- **KISS / YAGNI:** one file per layer is the simplest thing that works; no premature folder hierarchy.
-- **Discoverability:** layer boundaries are visible at a glance; fewer `__init__.py` re-exports to maintain.
-- **Refactor cost is low:** splitting `repository.py` into a `repos/` package later is mechanical when a real need arises.
-
-_When to promote a file to a package:_
-
-- `domain.py` → `domain/` when entities, ports, and domain services each warrant their own file.
-- `repository.py` → `repos/` when multiple aggregates or ORM models bloat the file.
-- `services.py` → `services/` when Application use-case classes multiply and cross-cut concerns.
-- Add `<module>/application/` when use cases need orchestration (multiple steps, committed sessions, cross-module glue, or long I/O — not before).
-- `dtos.py` → `dtos/` when request/response schemas diverge significantly (e.g. v1/v2).
-
 ## Frontend Guidelines
 
 - Monorepo, npm, node 24, and React.
-- Lint/format: ESLint + Prettier.
-- Stack: shadcn/ui, Tailwind, React Query, React Router. Path alias: `@/...` from `tsconfig.json`.
-- Architecture: Components → Hooks(React Query) → `lib/*Api.ts`.
-- Components: render/UI state only; no raw HTTP. Always prefer small, shareable components over large monolithic ones.
-- Hooks: loading/error/data state management; call lib API functions.
-- Use React Query for API data fetching.
-- `lib/*Api.ts`: stateless transport layer (axios) with shared types.
-- **i18n**: Component-level translation resources are defined in the component file via `i18n.addResourceBundle()`. Global/shared translations (e.g., `common.*`, `sidebar.*`) go in `i18n/locales/{lang}/translation.json`. Page-specific translations use `addResourceBundle` at the top of the component file, following the pattern in `KnowledgeBasePage.tsx`.
-- **LingQing UI (`apps/tenant_app_portal`):** Follow `apps/tenant_app_portal/DESIGN.md`. Classify the job, pick one layout surface (Detail views: one `prose` or `metrics` modifier), compose from existing shadcn primitives, pass the lint list. Feedback: one channel per event — `useNotification` for toasts, `getApiErrorMessage` for API errors, inline for validation and diagnostics (§5). Do not add a route/page inventory to that file.
-
-### Error handling
-
-- Parse transport/API errors in `lib/*Api.ts` helpers. Hooks map failures to stable UI states.
-- Components render user-facing fallbacks and retry affordances. Prefer typed shared error payloads from `lib/`.
-
-**UI Layout & Component Reuse:**
-
-- Reuse existing components in `components/` first (tables, dialogs, pagination, stats/action bars, empty/loading states).
-- Keep new components generic and composable. Avoid duplicating interaction patterns.
-- Prefer shared `PageStatsActionBar` for metrics rows, not as the home of the page CTA.
+- Lint/format: ESLint + Prettier (`npm run check:portals` / `fix:portals`; [dev-guide §4](docs/dev-guide.md#4-code-style-python-and-portals)).
+- shadcn/ui, Tailwind, React Query, React Router; path alias `@/...`. **Layering:** Components → Hooks → `lib/*Api.ts`; no raw HTTP in components.
+- **i18n:** shared strings in `i18n/locales/`; page bundles via `addResourceBundle` in the component (see `KnowledgeBasePage.tsx`).
+- **Tenant portal UI:** follow `apps/tenant_app_portal/DESIGN.md` (layout surfaces, feedback channels, reuse existing `components/`).
 
 ## Testing & CI
 
-**Normative testing strategy (pyramid, architecture layer → unit vs integration, examples):** [docs/testing-guide.md](docs/testing-guide.md) — especially [Where tests live (by architecture layer)](docs/testing-guide.md#where-tests-live-by-architecture-layer).
-
-- **Local fast path:** `npm run test:unit` (pre-push runs this + contract checks).
-- **Full backend:** `uv run pytest tests/ -v` (CI Backend job).
-- **Integration:** `uv run pytest tests/integration/ -v` (requires Docker).
-- CI workflow: `.github/workflows/ci.yml` (backend + both frontends in parallel).
-
-**Agent rule (summary):** domain → unit, no I/O mocks; `application/*_flow` orchestrators → integration + real DB; session `*_service.py` → unit with repo/port mocks; routers/hooks → unit at the HTTP/transport boundary. Do not duplicate long testing rules here — use the guide.
+**Normative:** [docs/testing-guide.md](docs/testing-guide.md) (pyramid, layer → test type, commands, CI). **Agent summary:** domain → unit; `application/*_flow` → integration + DB; session `*_service.py` → unit + mocked ports; routers/hooks → HTTP/transport boundary. Local: `npm run test:unit`; full backend/integration per guide.
 
 ### Test data (all agents)
 
@@ -199,11 +142,6 @@ _When to promote a file to a package:_
 - Prefer `uuid4()` suffixes or small factories (e.g. `_build_asset_db()`, `test_schema.orders_<id>`) over real paths like `main.gold_*.*`.
 - Do not paste conversation snippets, screenshots, or live metadata verbatim into assertions or fixtures.
 - Integration tests may seed DB rows, but names must still be synthetic and unique per run.
-
-**CI Gates (all must pass):**
-
-- **Python:** ruff lint/format, `uv run pytest`.
-- **Frontend:** ESLint, Prettier, `npm run typecheck`, `npm run build`.
 
 ## Common Pitfalls
 
@@ -274,65 +212,9 @@ _Review the diff against sections above — not style preferences. Check each bo
 - [ ] **Executed** — run pytest/vitest (or lint/typecheck) on touched areas when feasible before claiming done.
 - [ ] **Gaps** — if tests skipped, state what is missing and what would cover it.
 
-### Git commits (only when the user explicitly asks)
+### Git commits and pull requests (only when the user explicitly asks)
 
-Follow [Conventional Commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/#summary):
-
-```
-<type>[optional scope]: <description>
-
-[optional body]
-
-[optional footer(s)]
-```
-
-- **Types (lowercase):** `feat` (new feature), `fix` (bug fix), plus `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf` as needed
-- **Scope (optional):** noun in parentheses — e.g. `deploy`, `docs`, `ci`, `tenant-app`, `shared`
-- **Description:** imperative mood, lowercase start, no trailing period, ≤72 chars — e.g. `refactor(deploy): simplify release bundle and consolidate docs`
-- **Body:** optional; blank line after description; explain **why**, not a file list
-- **Breaking changes:** `feat!:` / `fix(scope)!:` or footer `BREAKING CHANGE: …`
-- **Do not** commit unless explicitly requested; never skip hooks; never amend unless user rules allow
-- **Never auto-commit or auto-push.** `commit`, `push`, and `PR` are three separate actions, each requiring its own explicit user request:
-  - A request to commit does **not** imply permission to push
-  - A request to push does **not** imply permission to open a PR
-  - An earlier agreement like "we'll PR this later" is a plan, not a trigger — wait for the explicit ask at that point
-  - When in doubt, stop after the requested action and confirm before proceeding
-
-```bash
-git commit -m "$(cat <<'EOF'
-refactor(deploy): simplify release bundle and consolidate docs
-
-Drop side-by-side staging on one VM; ship init_db.sh in the bundle.
-EOF
-)"
-```
-
-### Pull requests (only when the user explicitly asks)
-
-- **Title:** same [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/#summary) format as the commit subject — e.g. `refactor(deploy): simplify release bundle and consolidate docs`
-- **Body sections** (use what applies):
-  - `## Summary` — 1–3 bullets: what changed and why
-  - `## Architecture / decisions` — key design choices, trade-offs, or behavior changes reviewers should know (omit if trivial)
-  - `## Test plan` — checkbox list of verification steps
-- Push with `git push -u origin HEAD`; create with `gh pr create`; return the PR URL — **only after the user explicitly asks to push/open the PR**
-
-```bash
-gh pr create --title "refactor(deploy): simplify release bundle and consolidate docs" --body "$(cat <<'EOF'
-## Summary
-- Drop side-by-side staging/prod on one VM
-- Ship init_db.sh and minimal .env.template in release bundle
-
-## Architecture / decisions
-- One VM per environment; same bundle for prod and staging, only `.env` differs
-- PostgreSQL stays external; bundle includes `init_db.sh` for no-repo operators
-- Deploy docs consolidated to guide + reference (procedure vs lookup)
-
-## Test plan
-- [ ] package-release-bundle.sh produces expected tarball
-- [ ] bootstrap.sh smoke checks pass
-EOF
-)"
-```
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/#summary) for commit subjects (and PR titles). **Do not** commit, push, or open a PR unless the user explicitly asks for each step. Follow Cursor user rules for git safety, `gh pr create` body shape (Summary / Architecture / Test plan), and hooks.
 
 ### Output style
 

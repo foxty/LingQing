@@ -6,29 +6,41 @@ import { TurnToolCallItem, ToolCallProgressStatus } from '@/lib/chatTurns'
 import { getToolCallDisplayStatus, isToolCallMetrics } from '@/lib/toolCallStatus'
 import ToolCallWithResult from './ToolCallWithResult'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    toolCallTimeline: {
-      stepsCompleted: '{{completed}}/{{total}} completed',
-      toolsCompleted: '{{count}} tools completed',
-      toolsCompletedWithDuration: '{{count}} tools · {{duration}}s',
-      expandSteps: 'Show steps',
-      collapseSteps: 'Hide steps',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      toolCallTimeline: {
+        stepsCompleted: '{{completed}}/{{total}} completed',
+        toolsCompleted: '{{count}} tools completed',
+        toolsCompletedWithDuration: '{{count}} tools · {{duration}}s',
+        expandSteps: 'Show steps',
+        collapseSteps: 'Hide steps',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    toolCallTimeline: {
-      stepsCompleted: '{{completed}}/{{total}} 已完成',
-      toolsCompleted: '{{count}} 个工具已完成',
-      toolsCompletedWithDuration: '{{count}} 个工具 · {{duration}}s',
-      expandSteps: '展开步骤',
-      collapseSteps: '收起步骤',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      toolCallTimeline: {
+        stepsCompleted: '{{completed}}/{{total}} 已完成',
+        toolsCompleted: '{{count}} 个工具已完成',
+        toolsCompletedWithDuration: '{{count}} 个工具 · {{duration}}s',
+        expandSteps: '展开步骤',
+        collapseSteps: '收起步骤',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 const AUTO_COLLAPSE_THRESHOLD = 3
 
@@ -85,10 +97,7 @@ function TimelineRow({ item, threadId, sessionId, isLast }: TimelineRowProps) {
   return (
     <div className="relative pl-4">
       {!isLast && (
-        <span
-          className="absolute left-[5px] top-[18px] bottom-0 w-px bg-border"
-          aria-hidden
-        />
+        <span className="absolute left-[5px] top-[18px] bottom-0 w-px bg-border" aria-hidden />
       )}
       <span
         className="absolute left-[3px] top-[10px] flex h-[7px] w-[7px] items-center justify-center"
@@ -154,8 +163,7 @@ export default function ToolCallTimeline({
       return status !== 'running' && status !== 'hitl_pending'
     })
 
-  const shouldAutoCollapse =
-    !isStreaming && items.length >= AUTO_COLLAPSE_THRESHOLD && allComplete
+  const shouldAutoCollapse = !isStreaming && items.length >= AUTO_COLLAPSE_THRESHOLD && allComplete
 
   const userToggledRef = useRef(false)
   const [listExpanded, setListExpanded] = useState(() => !shouldAutoCollapse)

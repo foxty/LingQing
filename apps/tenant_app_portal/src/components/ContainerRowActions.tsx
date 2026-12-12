@@ -126,7 +126,9 @@ export default function ContainerRowActions({
                 {connection.label}
               </DropdownMenuItem>
             ) : null}
-            {showConnection && (showShare || showTags || showEdit) ? <DropdownMenuSeparator /> : null}
+            {showConnection && (showShare || showTags || showEdit) ? (
+              <DropdownMenuSeparator />
+            ) : null}
             {showShare ? (
               <DropdownMenuItem
                 onClick={(e) => {
@@ -165,7 +167,9 @@ export default function ContainerRowActions({
             ) : null}
             {showDelete ? (
               <>
-                {showConnection || showShare || showTags || showEdit ? <DropdownMenuSeparator /> : null}
+                {showConnection || showShare || showTags || showEdit ? (
+                  <DropdownMenuSeparator />
+                ) : null}
                 <DropdownMenuItem
                   className="text-destructive focus:text-destructive"
                   disabled={deleteDisabled}

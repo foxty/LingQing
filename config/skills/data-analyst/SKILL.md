@@ -33,13 +33,13 @@ tools:
     limit: 99
     cacheable: true
   - name: create_chart_from_sql
-    limit: 15
+    limit: 99
   - name: create_chart_from_structured_data
-    limit: 15
+    limit: 99
   - name: create_chart_grid_from_sql
-    limit: 15
+    limit: 99
   - name: create_chart_grid_from_structured_data
-    limit: 15
+    limit: 99
 ---
 
 ## Responsibilities

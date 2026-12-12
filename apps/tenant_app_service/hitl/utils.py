@@ -130,5 +130,3 @@ def is_placeholder_tool_message(message: Union[ToolMessage, Any]) -> bool:
 def build_hitl_rejected_ai_message(tool_name: str) -> str:
     """Deterministic assistant reply for a rejected HITL continuation."""
     return f"The '{tool_name}' request was rejected. No action was taken."
-
-

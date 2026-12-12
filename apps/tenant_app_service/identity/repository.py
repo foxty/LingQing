@@ -16,15 +16,11 @@ class IdentityRepository:
         self.db = db
 
     async def list_domains(self, tenant_id: int) -> list[TenantLoginDomain]:
-        result = await self.db.execute(
-            select(TenantLoginDomain).where(TenantLoginDomain.tenant_id == tenant_id)
-        )
+        result = await self.db.execute(select(TenantLoginDomain).where(TenantLoginDomain.tenant_id == tenant_id))
         return list(result.scalars().all())
 
     async def get_domain(self, domain: str) -> TenantLoginDomain | None:
-        result = await self.db.execute(
-            select(TenantLoginDomain).where(TenantLoginDomain.domain == domain.lower())
-        )
+        result = await self.db.execute(select(TenantLoginDomain).where(TenantLoginDomain.domain == domain.lower()))
         return result.scalar_one_or_none()
 
     async def add_domain(self, tenant_id: int, domain: str) -> TenantLoginDomain:

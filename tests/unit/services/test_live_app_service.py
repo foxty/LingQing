@@ -315,7 +315,7 @@ async def test_list_apps_returns_tenant_scoped_records(async_db_session):
     await async_db_session.commit()
 
     service = LiveAppService.create(tenant_id=tenant.id, db_session=async_db_session)
-    result = await service.list_apps(user.id, has_artifacts_manage=True)
+    result = await service.list_apps(user.id, has_manage_bypass=True)
 
     assert len(result) == 2
     returned_names = {item.name for item in result}

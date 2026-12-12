@@ -238,9 +238,7 @@ class HttpChromaBackend(VectorStoreBackend):
         client = self._client
         if client is None:
             raise RuntimeError("Chroma client not initialized")
-        await self._await_with_chroma_timeout(
-            asyncio.to_thread(client.delete_collection, name=self.collection_name)
-        )
+        await self._await_with_chroma_timeout(asyncio.to_thread(client.delete_collection, name=self.collection_name))
         self._client = None
         self._collection = None
         self._logger.info(

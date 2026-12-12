@@ -6,31 +6,43 @@ import type { EChartsOption } from 'echarts'
 import SettingsSection from '@/components/SettingsSection'
 import type { TokenUsageDailyPoint } from '@/lib/tenantApi'
 
-i18n.addResourceBundle('en', 'translation', {
-  settings: {
-    usageTab: {
-      totalTokens: 'Total Tokens',
-      llmCalls: 'LLM Calls',
-      tokenTrend: 'Token Trend',
-      tokenTrendDesc: 'Token usage · {{period}}',
-      tokenTrendDescForUser: '{{username}} · {{period}}',
-      noTokenData: 'No token data available',
-    }
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    settings: {
+      usageTab: {
+        totalTokens: 'Total Tokens',
+        llmCalls: 'LLM Calls',
+        tokenTrend: 'Token Trend',
+        tokenTrendDesc: 'Token usage · {{period}}',
+        tokenTrendDescForUser: '{{username}} · {{period}}',
+        noTokenData: 'No token data available',
+      },
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  settings: {
-    usageTab: {
-      totalTokens: '总令牌数',
-      llmCalls: 'LLM 调用',
-      tokenTrend: '令牌趋势',
-      tokenTrendDesc: '令牌用量 · {{period}}',
-      tokenTrendDescForUser: '{{username}} · {{period}}',
-      noTokenData: '暂无令牌数据',
-    }
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    settings: {
+      usageTab: {
+        totalTokens: '总令牌数',
+        llmCalls: 'LLM 调用',
+        tokenTrend: '令牌趋势',
+        tokenTrendDesc: '令牌用量 · {{period}}',
+        tokenTrendDescForUser: '{{username}} · {{period}}',
+        noTokenData: '暂无令牌数据',
+      },
+    },
+  },
+  true,
+  true
+)
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat('zh-CN').format(value)
@@ -110,17 +122,16 @@ export default function TokenTrendChart({ periodLabel, username, rows }: TokenTr
   }, [rows])
 
   return (
-    <SettingsSection
-      title={t('settings.usageTab.tokenTrend')}
-      description={description}
-    >
-        {option ? (
-          <div className="h-[320px] w-full">
-            <ReactECharts option={option} style={{ height: '100%', width: '100%' }} />
-          </div>
-        ) : (
-          <div className="py-8 text-center text-sm text-muted-foreground">{t('settings.usageTab.noTokenData')}</div>
-        )}
+    <SettingsSection title={t('settings.usageTab.tokenTrend')} description={description}>
+      {option ? (
+        <div className="h-[320px] w-full">
+          <ReactECharts option={option} style={{ height: '100%', width: '100%' }} />
+        </div>
+      ) : (
+        <div className="py-8 text-center text-sm text-muted-foreground">
+          {t('settings.usageTab.noTokenData')}
+        </div>
+      )}
     </SettingsSection>
   )
 }

@@ -16,7 +16,12 @@ logger = get_logger(__name__)
 
 
 class ObjectStoreFileStorage(FileStorage):
-    """Persist document layout keys through ``ObjectStore`` (same on-disk tree as ``LocalFileStorage``)."""
+    """Persist document layout keys through ``ObjectStore`` (same on-disk tree as ``LocalFileStorage``).
+
+    ``read`` / ``delete`` / ``exists`` accept canonical document object keys
+    (``tenants/t*/documents/...``) or legacy absolute paths; callers should pass keys from
+    ``resolve_document_object_key``.
+    """
 
     def __init__(self, store: ObjectStore | None = None) -> None:
         self._store = store or get_object_store()

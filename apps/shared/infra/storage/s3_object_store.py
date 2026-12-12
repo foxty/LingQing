@@ -185,6 +185,51 @@ class S3ObjectStore(ObjectStore):
 
         return ListResult(keys=keys[:cap], prefixes=prefixes, truncated=truncated)
 
+    def list_all_keys_sync(self, prefix: str, *, max_total: int) -> tuple[list[str], bool]:
+        """Paginate ``ListObjectsV2`` until ``max_total`` keys or prefix exhausted."""
+        cap = max(1, int(max_total))
+        logical_prefix = (prefix or "").strip().replace("\\", "/").strip("/")
+        s3_prefix = self.bucket_key(logical_prefix) if logical_prefix else self._key_prefix
+        prefix_strip = f"{self._key_prefix}/" if self._key_prefix else ""
+
+        keys: list[str] = []
+        truncated = False
+        token: str | None = None
+        response: dict[str, Any] = {}
+
+        while len(keys) < cap:
+            batch = min(1000, cap - len(keys))
+            kwargs: dict[str, Any] = {
+                "Bucket": self._bucket,
+                "Prefix": s3_prefix or "",
+                "MaxKeys": batch,
+            }
+            if token:
+                kwargs["ContinuationToken"] = token
+            response = self._client.list_objects_v2(**kwargs)
+            for entry in response.get("Contents") or []:
+                raw = str(entry.get("Key") or "")
+                if raw.endswith("/"):
+                    continue
+                logical = _logical_key_from_bucket_key(raw, prefix_strip)
+                if logical:
+                    keys.append(logical)
+                if len(keys) >= cap:
+                    truncated = True
+                    break
+            if truncated:
+                break
+            if not response.get("IsTruncated"):
+                break
+            token = response.get("NextContinuationToken")
+            if not token:
+                break
+
+        if not truncated and response.get("IsTruncated"):
+            truncated = True
+
+        return keys, truncated
+
     async def presign_get(self, key: str, *, ttl_seconds: int = 3600) -> str | None:
         return await asyncio.to_thread(self._presign_get_sync, key, ttl_seconds)
 

@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from apps.shared.authz.acl_principals import sqlalchemy_acl_principal_match_or_filters
 from apps.shared.common.domain.types import required_acl_permissions
 from apps.shared.infra.db.models import AclGrant, Artifact, ArtifactLink, ResourceAcl
 
@@ -101,7 +102,7 @@ class ArtifactRepository:
         limit: int = 50,
         offset: int = 0,
     ) -> list[Artifact]:
-        """All artifacts in the tenant (caller must have verified ``artifacts.manage``)."""
+        """All artifacts in the tenant (caller must have verified manage bypass)."""
         filters = self._tenant_type_filters(tenant_id, artifact_type)
         return await self._execute_artifact_list(*filters, limit=limit, offset=offset)
 
@@ -121,6 +122,11 @@ class ArtifactRepository:
             escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             filters.append(Artifact.title.ilike(f"%{escaped}%", escape="\\"))
         allowed_permissions = required_acl_permissions("read")
+        actor_match = sqlalchemy_acl_principal_match_or_filters(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            user_role=None,
+        )
         acl_allow_exists = exists(
             select(AclGrant.id)
             .join(
@@ -136,8 +142,7 @@ class ArtifactRepository:
                 AclGrant.resource_type == Artifact.artifact_type,
                 AclGrant.resource_id == Artifact.resource_id,
                 AclGrant.permission.in_(allowed_permissions),
-                AclGrant.principal_type == "user",
-                AclGrant.principal_id == str(user_id),
+                actor_match,
                 AclGrant.effect == "allow",
                 ResourceAcl.status == "active",
                 not_(
@@ -147,8 +152,7 @@ class ArtifactRepository:
                             AclGrant.resource_type == Artifact.artifact_type,
                             AclGrant.resource_id == Artifact.resource_id,
                             AclGrant.permission.in_(allowed_permissions),
-                            AclGrant.principal_type == "user",
-                            AclGrant.principal_id == str(user_id),
+                            actor_match,
                             AclGrant.effect == "deny",
                         )
                     )

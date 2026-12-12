@@ -1,30 +1,38 @@
 import { MarkdownImage } from '@/components/markdown/MarkdownImage'
-import {
-  chartArtifactImageSrc,
-  isChartArtifact,
-  isEmbedArtifactUrl,
-} from '@/lib/chartArtifactUrl'
+import { chartArtifactImageSrc, isChartArtifact, isEmbedArtifactUrl } from '@/lib/chartArtifactUrl'
 import { Artifact } from '@/types'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    artifactRenderer: {
-      noPreview: 'No preview available for this artifact',
-      chartLoadFailed: 'Could not load chart image',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      artifactRenderer: {
+        noPreview: 'No preview available for this artifact',
+        chartLoadFailed: 'Could not load chart image',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    artifactRenderer: {
-      noPreview: '此产物暂无预览',
-      chartLoadFailed: '无法加载图表',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      artifactRenderer: {
+        noPreview: '此产物暂无预览',
+        chartLoadFailed: '无法加载图表',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 interface ArtifactRendererProps {
   artifact: Artifact
@@ -55,8 +63,8 @@ export default function ArtifactRenderer({ artifact, isDragging = false }: Artif
   const embedUrl = artifact.url && isEmbedArtifactUrl(artifact.url) ? artifact.url : null
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex-1 overflow-hidden">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="min-h-0 flex-1 overflow-hidden">
         {embedUrl ? (
           <iframe
             src={embedUrl}

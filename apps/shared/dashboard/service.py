@@ -10,8 +10,7 @@ from apps.shared.artifact.access import ArtifactAccessGuard
 from apps.shared.artifact.domain import ArtifactType
 from apps.shared.artifact.lifecycle import ArtifactLifecycle
 from apps.shared.artifact.schemas import Artifact
-from apps.shared.authz.ta_permissions import TenantAppPermissions
-from apps.shared.authz.ta_rbac import role_has_permission
+from apps.shared.authz.acl_share_config import actor_has_resource_manage_bypass
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.value_objects import SQLDialectStr, resolve_sql_dialect
 from apps.shared.common.exceptions import (
@@ -124,6 +123,13 @@ class DashboardService(TenantAwareService):
     async def require_write_access(self, *, dashboard_id: int, actor: ActorContext) -> None:
         await self._dashboard_guard(actor).require_write(resource_id=dashboard_id)
 
+    async def has_write_access_for_actor(self, *, dashboard_id: int, actor: ActorContext) -> bool:
+        try:
+            await self.require_write_access(dashboard_id=dashboard_id, actor=actor)
+        except AuthorizationError:
+            return False
+        return True
+
     async def require_owner_access(self, *, dashboard_id: int, actor: ActorContext) -> None:
         await self._dashboard_guard(actor).require_owner_or_manage(
             resource_id=dashboard_id,
@@ -149,24 +155,24 @@ class DashboardService(TenantAwareService):
         self,
         user_id: int,
         *,
-        has_artifacts_manage: bool = False,
+        has_manage_bypass: bool = False,
     ) -> list[DashboardDomain]:
         dashboards = await self.artifacts.list_entities(
             user_id=user_id,
-            has_manage=has_artifacts_manage,
+            has_manage=has_manage_bypass,
         )
         return dashboards
 
     async def list_dashboards_for_actor(self, *, actor: ActorContext) -> list[DashboardDomain]:
-        has_manage = await role_has_permission(
-            db=self.dashboard_repo.db,
+        has_manage_bypass = await actor_has_resource_manage_bypass(
+            self.dashboard_repo.db,
             tenant_id=actor.tenant_id,
-            role_key=actor.user_role,
-            permission=TenantAppPermissions.ARTIFACTS_MANAGE,
+            user_role=actor.user_role,
+            resource_type=ArtifactType.DASHBOARD.value,
         )
         return await self.list_dashboards(
             actor.user_id,
-            has_artifacts_manage=has_manage,
+            has_manage_bypass=has_manage_bypass,
         )
 
     @transaction

@@ -13,6 +13,6 @@ export function dispatchIntegrationOAuthComplete(detail: IntegrationOAuthComplet
     return
   }
   window.dispatchEvent(
-    new CustomEvent<IntegrationOAuthCompleteDetail>(INTEGRATION_OAUTH_COMPLETE_EVENT, { detail }),
+    new CustomEvent<IntegrationOAuthCompleteDetail>(INTEGRATION_OAUTH_COMPLETE_EVENT, { detail })
   )
 }

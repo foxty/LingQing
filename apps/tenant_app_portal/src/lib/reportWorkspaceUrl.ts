@@ -30,7 +30,10 @@ export function reportWorkspaceAssetUrl(reportId: number, assetPath: string): st
   return `${base}/reports/${reportId}/workspace/${path}`
 }
 
-export function reportWorkspaceEntryUrl(reportId: number, metadata?: Record<string, unknown> | null): string {
+export function reportWorkspaceEntryUrl(
+  reportId: number,
+  metadata?: Record<string, unknown> | null
+): string {
   return reportWorkspaceAssetUrl(reportId, workspaceEntryAssetPath(metadata))
 }
 

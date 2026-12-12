@@ -3,24 +3,36 @@ import { useTranslation } from 'react-i18next'
 import i18n from 'i18next'
 import { SessionMetrics } from '@/types'
 
-i18n.addResourceBundle('en', 'translation', {
-  workbench: {
-    sessionStatus: 'Session status:',
-    sessionStatusCompleted: 'Completed',
-    sessionStatusCompletedWithToolErrors: 'Completed (tool errors)',
-    sessionStatusActive: 'Active',
-    sessionStatusError: 'Error',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    workbench: {
+      sessionStatus: 'Session status:',
+      sessionStatusCompleted: 'Completed',
+      sessionStatusCompletedWithToolErrors: 'Completed (tool errors)',
+      sessionStatusActive: 'Active',
+      sessionStatusError: 'Error',
+    },
   },
-}, true, true)
-i18n.addResourceBundle('zh', 'translation', {
-  workbench: {
-    sessionStatus: '会话状态：',
-    sessionStatusCompleted: '已完成',
-    sessionStatusCompletedWithToolErrors: '已完成（工具有误）',
-    sessionStatusActive: '进行中',
-    sessionStatusError: '错误',
+  true,
+  true
+)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    workbench: {
+      sessionStatus: '会话状态：',
+      sessionStatusCompleted: '已完成',
+      sessionStatusCompletedWithToolErrors: '已完成（工具有误）',
+      sessionStatusActive: '进行中',
+      sessionStatusError: '错误',
+    },
   },
-}, true, true)
+  true,
+  true
+)
 
 interface AiTurnSessionMetricsPanelProps {
   sessionMetrics: SessionMetrics
@@ -43,7 +55,8 @@ export default function AiTurnSessionMetricsPanel({
     const status = sessionMetrics.status
     if (!status) return null
     if (status === 'completed') return t('workbench.sessionStatusCompleted')
-    if (status === 'completed_with_tool_errors') return t('workbench.sessionStatusCompletedWithToolErrors')
+    if (status === 'completed_with_tool_errors')
+      return t('workbench.sessionStatusCompletedWithToolErrors')
     if (status === 'active') return t('workbench.sessionStatusActive')
     if (status === 'error') return t('workbench.sessionStatusError')
     return status
@@ -70,7 +83,9 @@ export default function AiTurnSessionMetricsPanel({
       </div>
       <div className="flex justify-between gap-2">
         <span className="text-muted-foreground">{t('workbench.modelUsed')}</span>
-        <span className="text-right font-medium">{usedModels.length > 0 ? usedModels.join(', ') : '-'}</span>
+        <span className="text-right font-medium">
+          {usedModels.length > 0 ? usedModels.join(', ') : '-'}
+        </span>
       </div>
       <div className="flex justify-between">
         <span className="text-muted-foreground">{t('workbench.inputTokens')}</span>
@@ -109,7 +124,9 @@ export default function AiTurnSessionMetricsPanel({
           </div>
           {'thinking_effort_requested' in sessionMetrics.thinking ? (
             <div className="flex justify-between gap-2">
-              <span className="text-muted-foreground">{t('workbench.reasoningEffortRequested')}</span>
+              <span className="text-muted-foreground">
+                {t('workbench.reasoningEffortRequested')}
+              </span>
               <span className="font-medium">
                 {sessionMetrics.thinking.thinking_effort_requested ?? 'none'}
               </span>

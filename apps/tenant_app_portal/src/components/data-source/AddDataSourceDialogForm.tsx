@@ -4,7 +4,10 @@ import DataSourceFormSectionHeader from '@/components/data-source/DataSourceForm
 import DataSourceUserCredentialAuthSection, {
   type DataSourceUserAuthFieldErrors,
 } from '@/components/data-source/DataSourceUserCredentialAuthSection'
-import type { DataSourceFormType, DataSourceFormValues } from '@/components/data-source/addDataSourceDialogModel'
+import type {
+  DataSourceFormType,
+  DataSourceFormValues,
+} from '@/components/data-source/addDataSourceDialogModel'
 import RDBMSConnectionForm from '@/components/data-source/RDBMSConnectionForm'
 import {
   type DataSourceConnectionFieldErrors,
@@ -36,7 +39,7 @@ export type AddDataSourceDialogFormProps = {
   setValue: (
     name: 'credentialMode',
     value: 'shared' | 'user',
-    options?: { shouldDirty?: boolean },
+    options?: { shouldDirty?: boolean }
   ) => void
   watchedCredentialMode: 'shared' | 'user'
   watchedHost: string
@@ -103,7 +106,9 @@ export default function AddDataSourceDialogForm({
         ))}
       </div>
       {dataSource ? (
-        <p className="text-xs text-muted-foreground">{t('components.addDataSourceDialog.typeChangeDisabled')}</p>
+        <p className="text-xs text-muted-foreground">
+          {t('components.addDataSourceDialog.typeChangeDisabled')}
+        </p>
       ) : null}
 
       <div className="space-y-2.5">
@@ -202,7 +207,9 @@ export default function AddDataSourceDialogForm({
           getFormData={() => watch()}
           disabled={isSubmitting || saving}
           dataSourceId={dataSource?.id}
-          sharedPasswordSecret={watchedCredentialMode === 'shared' ? sharedPasswordSecret : undefined}
+          sharedPasswordSecret={
+            watchedCredentialMode === 'shared' ? sharedPasswordSecret : undefined
+          }
           syncPasswordSecret={watchedCredentialMode === 'user' ? syncPasswordSecret : undefined}
         />
       </div>
@@ -224,14 +231,24 @@ function CredentialModePicker({
   const { t } = useTranslation()
   return (
     <div className={dsFieldRowStartClass}>
-      <Label className={`${dsFieldLabelClass} pt-2`}>{t('components.addDataSourceDialog.credentialMode')}</Label>
+      <Label className={`${dsFieldLabelClass} pt-2`}>
+        {t('components.addDataSourceDialog.credentialMode')}
+      </Label>
       <div className="min-w-0 space-y-1.5">
         <input type="hidden" {...register('credentialMode')} />
         <div className="grid grid-cols-2 gap-2">
           {(
             [
-              { value: 'shared' as const, titleKey: 'credentialModeSharedTitle', subtitleKey: 'credentialModeSharedSubtitle' },
-              { value: 'user' as const, titleKey: 'credentialModeUserTitle', subtitleKey: 'credentialModeUserSubtitle' },
+              {
+                value: 'shared' as const,
+                titleKey: 'credentialModeSharedTitle',
+                subtitleKey: 'credentialModeSharedSubtitle',
+              },
+              {
+                value: 'user' as const,
+                titleKey: 'credentialModeUserTitle',
+                subtitleKey: 'credentialModeUserSubtitle',
+              },
             ] as const
           ).map((option) => {
             const selected = watchedCredentialMode === option.value
@@ -365,14 +382,16 @@ function MetadataSyncSection(props: {
           </Label>
           <Input
             id="metadataSyncUsername"
-            {...props.register('metadataSyncUsername', { onChange: () => props.clearConnectionFieldErrors() })}
+            {...props.register('metadataSyncUsername', {
+              onChange: () => props.clearConnectionFieldErrors(),
+            })}
             disabled={props.isSubmitting}
             className="h-8 text-sm w-full min-w-0"
             autoComplete="off"
             errorMsg={resolveConnectionFieldError(
               'metadataSyncUsername',
               props.connectionFieldErrors,
-              props.errors,
+              props.errors
             )}
           />
           <Label htmlFor="metadataSyncPassword" className={dsFieldLabelClass}>
@@ -398,7 +417,7 @@ function MetadataSyncSection(props: {
             errorMsg={resolveConnectionFieldError(
               'metadataSyncPassword',
               props.connectionFieldErrors,
-              props.errors,
+              props.errors
             )}
             onStartEdit={props.syncPasswordSecret.startEdit}
             onCancelEdit={props.syncPasswordSecret.cancelEdit}
@@ -433,7 +452,7 @@ function MetadataSyncSection(props: {
             errorMsg={resolveConnectionFieldError(
               'metadataSyncPassword',
               props.connectionFieldErrors,
-              props.errors,
+              props.errors
             )}
             onStartEdit={props.syncPasswordSecret.startEdit}
             onCancelEdit={props.syncPasswordSecret.cancelEdit}

@@ -36,7 +36,8 @@ i18n.addResourceBundle(
         roleUpdated: 'Role updated',
         roleUpdateFailed: 'Role update failed',
         breakGlassCol: 'Break-glass',
-        breakGlassHint: 'Allows password login even when Force SSO is on. Required to enable Force SSO.',
+        breakGlassHint:
+          'Allows password login even when Force SSO is on. Required to enable Force SSO.',
         breakGlassUpdated: 'Break-glass updated',
         breakGlassUpdateFailed: 'Break-glass update failed',
         searchPlaceholder: 'Search by username or ID…',
@@ -51,8 +52,7 @@ i18n.addResourceBundle(
           role: 'Role',
           password: 'Password',
           passwordPlaceholder: 'Enter password',
-          passwordRequirements:
-            'At least 8 characters with uppercase, lowercase, and a number',
+          passwordRequirements: 'At least 8 characters with uppercase, lowercase, and a number',
           usernameRequired: 'Username is required',
           passwordRequired: 'Password is required',
           passwordMinLength: 'Password must be at least 8 characters',
@@ -67,8 +67,7 @@ i18n.addResourceBundle(
           description: 'Enter a new password for the user',
           newPassword: 'New Password',
           confirm: 'Reset',
-          passwordRequirements:
-            'At least 8 characters with uppercase, lowercase, and a number',
+          passwordRequirements: 'At least 8 characters with uppercase, lowercase, and a number',
           passwordRequired: 'Password is required',
         },
         deactivateDialog: {

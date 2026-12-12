@@ -23,48 +23,61 @@ import { useConfirmation } from '@/hooks/useConfirmation'
 import { LayoutDashboard, Share2, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
-i18n.addResourceBundle('en', 'translation', {
-  dashboards: {
-    description: 'Create and manage visual dashboards',
-    noDashboards: 'No dashboards yet',
-    noDashboardsHint: 'Ask the workbench agent to build a dashboard from a query, or wait until one is shared with you.',
-    openWorkbench: 'Open workbench',
-    nameCol: 'Name',
-    ownerCol: 'Owner',
-    updatedCol: 'Last Updated',
-    actionsCol: 'Actions',
-    share: 'Share',
-    confirmDeleteTitle: 'Delete dashboard',
-    confirmDelete: 'Are you sure you want to delete "{{name}}"?',
-    deleteSuccess: 'Dashboard deleted successfully',
-    deleteFailed: 'Failed to delete dashboard',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    dashboards: {
+      description: 'Create and manage visual dashboards',
+      noDashboards: 'No dashboards yet',
+      noDashboardsHint:
+        'Ask the workbench agent to build a dashboard from a query, or wait until one is shared with you.',
+      openWorkbench: 'Open workbench',
+      nameCol: 'Name',
+      ownerCol: 'Owner',
+      updatedCol: 'Last Updated',
+      actionsCol: 'Actions',
+      share: 'Share',
+      confirmDeleteTitle: 'Delete dashboard',
+      confirmDelete: 'Are you sure you want to delete "{{name}}"?',
+      deleteSuccess: 'Dashboard deleted successfully',
+      deleteFailed: 'Failed to delete dashboard',
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  dashboards: {
-    description: '创建和管理可视化仪表盘',
-    noDashboards: '暂无仪表盘',
-    noDashboardsHint: '在工作台让 Agent 根据查询生成仪表盘，或等待他人分享给你。',
-    openWorkbench: '打开工作台',
-    nameCol: '名称',
-    ownerCol: '所有者',
-    updatedCol: '最后更新',
-    actionsCol: '操作',
-    share: '分享',
-    confirmDeleteTitle: '删除仪表盘',
-    confirmDelete: '确定要删除"{{name}}"吗？',
-    deleteSuccess: '仪表盘删除成功',
-    deleteFailed: '删除仪表盘失败',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    dashboards: {
+      description: '创建和管理可视化仪表盘',
+      noDashboards: '暂无仪表盘',
+      noDashboardsHint: '在工作台让 Agent 根据查询生成仪表盘，或等待他人分享给你。',
+      openWorkbench: '打开工作台',
+      nameCol: '名称',
+      ownerCol: '所有者',
+      updatedCol: '最后更新',
+      actionsCol: '操作',
+      share: '分享',
+      confirmDeleteTitle: '删除仪表盘',
+      confirmDelete: '确定要删除"{{name}}"吗？',
+      deleteSuccess: '仪表盘删除成功',
+      deleteFailed: '删除仪表盘失败',
+    },
+  },
+  true,
+  true
+)
 import { Link } from 'react-router-dom'
 
 export default function DashboardsPage() {
   const { t } = useTranslation()
   const formatUserDateTime = useFormatUserDateTime()
   const { user, hasAny } = useAuth()
-  const canManageAllArtifacts = hasAny(actionRules.canManageAllArtifacts())
+  const canManageDashboards = hasAny(actionRules.canManageDashboards())
   const { data: dashboards = [], isLoading } = useDashboards()
   const deleteMutation = useDeleteDashboard()
   const { showError, showSuccess } = useNotification()
@@ -143,7 +156,11 @@ export default function DashboardsPage() {
                       >
                         <Share2 className="w-3.5 h-3.5" />
                       </Button>
-                      {canDeleteOwnedArtifact(dashboard.owner_id, user?.id, canManageAllArtifacts) && (
+                      {canDeleteOwnedArtifact(
+                        dashboard.owner_id,
+                        user?.id,
+                        canManageDashboards
+                      ) && (
                         <Button
                           variant="ghost"
                           size="sm"

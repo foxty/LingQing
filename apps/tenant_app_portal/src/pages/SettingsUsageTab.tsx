@@ -22,75 +22,87 @@ import StorageSnapshotCard from '@/pages/usage/StorageSnapshotCard'
 import TokenTable from '@/pages/usage/TokenTable'
 import UsageSummaryMetrics from '@/pages/usage/UsageSummaryMetrics'
 
-i18n.addResourceBundle('en', 'translation', {
-  settings: {
-    usageTab: {
-      title: 'Usage',
-      description: 'Monitor token consumption and storage',
-      tokenUsageTitle: 'Token Usage',
-      tokenUsageDesc: 'LLM token consumption · {{period}}',
-      tokenUsageDescForUser: '{{username}} · {{period}}',
-      storageTitle: 'Storage',
-      storageDesc: 'Tenant-wide storage snapshot',
-      selectUser: 'Select user',
-      allUsers: 'All users',
-      userSearch: 'Search users…',
-      userSearchEmpty: 'No users found',
-      loadFailed: 'Failed to load usage data',
-      tokenLoadFailed: 'Failed to load token usage data',
-      totalTokens: 'Total Tokens',
-      inputTokens: 'Input Tokens',
-      outputTokens: 'Output Tokens',
-      llmCalls: 'LLM Calls',
-      toolCalls: 'Tool Calls',
-      activeUsers: 'Active Users',
-      currentStorage: 'Current Storage',
-      lastNDays: 'last {{days}} days',
-      tokenBreakdown: '{{input}} input · {{output}} output',
-      reachSection: 'Reach',
-      performanceSection: 'Performance',
-      llmErrorRate: 'LLM Error Rate',
-      toolErrorRate: 'Tool Error Rate',
-      avgLlmDuration: 'Avg LLM Duration',
-      avgToolDuration: 'Avg Tool Duration',
-    }
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    settings: {
+      usageTab: {
+        title: 'Usage',
+        description: 'Monitor token consumption and storage',
+        tokenUsageTitle: 'Token Usage',
+        tokenUsageDesc: 'LLM token consumption · {{period}}',
+        tokenUsageDescForUser: '{{username}} · {{period}}',
+        storageTitle: 'Storage',
+        storageDesc: 'Tenant-wide storage snapshot',
+        selectUser: 'Select user',
+        allUsers: 'All users',
+        userSearch: 'Search users…',
+        userSearchEmpty: 'No users found',
+        loadFailed: 'Failed to load usage data',
+        tokenLoadFailed: 'Failed to load token usage data',
+        totalTokens: 'Total Tokens',
+        inputTokens: 'Input Tokens',
+        outputTokens: 'Output Tokens',
+        llmCalls: 'LLM Calls',
+        toolCalls: 'Tool Calls',
+        activeUsers: 'Active Users',
+        currentStorage: 'Current Storage',
+        lastNDays: 'last {{days}} days',
+        tokenBreakdown: '{{input}} input · {{output}} output',
+        reachSection: 'Reach',
+        performanceSection: 'Performance',
+        llmErrorRate: 'LLM Error Rate',
+        toolErrorRate: 'Tool Error Rate',
+        avgLlmDuration: 'Avg LLM Duration',
+        avgToolDuration: 'Avg Tool Duration',
+      },
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  settings: {
-    usageTab: {
-      title: '用量',
-      description: '监控令牌消耗和存储',
-      tokenUsageTitle: '令牌用量',
-      tokenUsageDesc: 'LLM 令牌消耗 · {{period}}',
-      tokenUsageDescForUser: '{{username}} · {{period}}',
-      storageTitle: '存储',
-      storageDesc: '租户级存储快照',
-      selectUser: '选择用户',
-      allUsers: '全部用户',
-      userSearch: '搜索用户…',
-      userSearchEmpty: '未找到用户',
-      loadFailed: '加载用量数据失败',
-      tokenLoadFailed: '加载令牌用量数据失败',
-      totalTokens: '总令牌数',
-      inputTokens: '输入令牌',
-      outputTokens: '输出令牌',
-      llmCalls: 'LLM 调用',
-      toolCalls: '工具调用',
-      activeUsers: '活跃用户',
-      currentStorage: '当前存储',
-      lastNDays: '最近 {{days}} 天',
-      tokenBreakdown: '{{input}} 输入 · {{output}} 输出',
-      reachSection: '覆盖',
-      performanceSection: '性能',
-      llmErrorRate: 'LLM 错误率',
-      toolErrorRate: '工具错误率',
-      avgLlmDuration: 'LLM 平均耗时',
-      avgToolDuration: '工具平均耗时',
-    }
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    settings: {
+      usageTab: {
+        title: '用量',
+        description: '监控令牌消耗和存储',
+        tokenUsageTitle: '令牌用量',
+        tokenUsageDesc: 'LLM 令牌消耗 · {{period}}',
+        tokenUsageDescForUser: '{{username}} · {{period}}',
+        storageTitle: '存储',
+        storageDesc: '租户级存储快照',
+        selectUser: '选择用户',
+        allUsers: '全部用户',
+        userSearch: '搜索用户…',
+        userSearchEmpty: '未找到用户',
+        loadFailed: '加载用量数据失败',
+        tokenLoadFailed: '加载令牌用量数据失败',
+        totalTokens: '总令牌数',
+        inputTokens: '输入令牌',
+        outputTokens: '输出令牌',
+        llmCalls: 'LLM 调用',
+        toolCalls: '工具调用',
+        activeUsers: '活跃用户',
+        currentStorage: '当前存储',
+        lastNDays: '最近 {{days}} 天',
+        tokenBreakdown: '{{input}} 输入 · {{output}} 输出',
+        reachSection: '覆盖',
+        performanceSection: '性能',
+        llmErrorRate: 'LLM 错误率',
+        toolErrorRate: '工具错误率',
+        avgLlmDuration: 'LLM 平均耗时',
+        avgToolDuration: '工具平均耗时',
+      },
+    },
+  },
+  true,
+  true
+)
 
 export default function SettingsUsageTab() {
   const { t } = useTranslation()
@@ -132,7 +144,10 @@ export default function SettingsUsageTab() {
   }
 
   const tokenSectionDescription = selectedUsername
-    ? t('settings.usageTab.tokenUsageDescForUser', { period: periodLabel, username: selectedUsername })
+    ? t('settings.usageTab.tokenUsageDescForUser', {
+        period: periodLabel,
+        username: selectedUsername,
+      })
     : t('settings.usageTab.tokenUsageDesc', { period: periodLabel })
 
   const tokenFilters = (
@@ -208,7 +223,11 @@ export default function SettingsUsageTab() {
 
       {!tokenLoading && (
         <>
-          <TokenTrendChart periodLabel={periodLabel} username={selectedUsername} rows={tokenDaily} />
+          <TokenTrendChart
+            periodLabel={periodLabel}
+            username={selectedUsername}
+            rows={tokenDaily}
+          />
           <TokenTable
             periodLabel={periodLabel}
             username={selectedUsername}

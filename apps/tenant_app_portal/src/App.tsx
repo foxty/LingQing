@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import Layout from './components/Layout'
 import { Toaster } from './components/ui/sonner'
 import { useAuth } from './hooks/useAuth'
+import { stashAuthReturnPath } from '@/lib/authReturnPath'
 import { PERMISSIONS } from '@/lib/permissionRules'
 import ArtifactsPage from './pages/ArtifactsPage'
 import DashboardPage from './pages/DashboardPage'
@@ -21,6 +22,7 @@ import SearchPage from './pages/SearchPage'
 import SettingsPage from './pages/SettingsPage'
 import SettingsAbacTab from './pages/SettingsAbacTab'
 import SettingsAppearanceTab from './pages/SettingsAppearanceTab'
+import SettingsEgressTab from './pages/SettingsEgressTab'
 import SettingsModelsRegistryTab from './pages/SettingsModelsRegistryTab'
 import SettingsProviderDetailPage from './pages/SettingsProviderDetailPage'
 import SettingsSubscriptionTab from './pages/SettingsSubscriptionTab'
@@ -54,6 +56,7 @@ function ProtectedRoute({
 }) {
   const { user, loading, hasPermission } = useAuth()
   const { t } = useTranslation()
+  const location = useLocation()
 
   // Wait for auth to finish loading
   if (loading) {
@@ -65,6 +68,7 @@ function ProtectedRoute({
   }
 
   if (!user) {
+    stashAuthReturnPath(`${location.pathname}${location.search}`)
     return <Navigate to="/login" replace />
   }
 
@@ -252,7 +256,10 @@ function App() {
         <Route path="/dashboards" element={<Navigate to="/artifacts/dashboards" replace />} />
         <Route path="/reports" element={<Navigate to="/artifacts/reports" replace />} />
         <Route path="/live-apps" element={<Navigate to="/artifacts/live-apps" replace />} />
-        <Route path="/scheduled-tasks" element={<RedirectWithSearch to="/artifacts/scheduled-tasks" />} />
+        <Route
+          path="/scheduled-tasks"
+          element={<RedirectWithSearch to="/artifacts/scheduled-tasks" />}
+        />
         <Route
           path="/scheduled-tasks/:taskId"
           element={
@@ -286,6 +293,14 @@ function App() {
           }
         />
         <Route
+          path="/reports/:reportId/present"
+          element={
+            <ProtectedRoute withLayout={false}>
+              <ReportPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/reports/:reportId/*"
           element={
             <ProtectedRoute>
@@ -311,23 +326,25 @@ function App() {
         >
           <Route index element={<SettingsHomeRedirect />} />
           <Route path="appearance" element={<SettingsAppearanceTab />} />
+          <Route path="egress" element={<SettingsEgressTab />} />
           <Route path="models" element={<SettingsModelsRegistryTab />} />
           <Route path="models/providers/:providerId" element={<SettingsProviderDetailPage />} />
           <Route path="embedding" element={<Navigate to="/settings/models" replace />} />
           <Route path="tags" element={<SettingsTagsTab />} />
           <Route path="abac" element={<SettingsAbacTab />} />
           <Route path="identity" element={<SettingsIdentityTab />} />
-          <Route
-            path="document-sources"
-            element={<SettingsDocumentSourcesTab />}
-          />
+          <Route path="document-sources" element={<SettingsDocumentSourcesTab />} />
           <Route path="sso" element={<Navigate to="/settings/identity" replace />} />
           <Route
             path="users"
             element={
               <ProtectedRoute
                 withLayout={false}
-                permission={[PERMISSIONS.TENANT_ADMIN, PERMISSIONS.TENANT_SETTINGS_READ, PERMISSIONS.USERS_MANAGE]}
+                permission={[
+                  PERMISSIONS.TENANT_ADMIN,
+                  PERMISSIONS.TENANT_SETTINGS_READ,
+                  PERMISSIONS.USERS_MANAGE,
+                ]}
               >
                 <SettingsUsersTab />
               </ProtectedRoute>

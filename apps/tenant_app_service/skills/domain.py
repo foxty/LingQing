@@ -12,6 +12,7 @@ from typing import BinaryIO, Protocol
 from urllib.parse import urlparse
 
 from apps.shared.common.exceptions import ValidationError
+from apps.tenant_app_service.skills.source_hosts import is_allowed_skill_source_host
 
 
 class SkillType(StrEnum):
@@ -43,16 +44,7 @@ class SkillPackageFetcherPort(Protocol):
     def fetch_as_zip(self, ref: SkillSourceRef) -> BinaryIO: ...
 
 
-ALLOWED_SKILL_SOURCE_HOSTS = frozenset(
-    {
-        "skills.sh",
-        "www.skills.sh",
-        "github.com",
-        "www.github.com",
-        "codeload.github.com",
-        "raw.githubusercontent.com",
-    }
-)
+# Host rules: ``source_hosts`` in this package.
 
 _SHORTHAND_SOURCE_RE = re.compile(r"^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)?$")
 
@@ -66,9 +58,7 @@ def parse_skill_source_url(url: str) -> SkillSourceRef:
     if _SHORTHAND_SOURCE_RE.match(url):
         parts = url.split("/")
         if len(parts) == 3:
-            return SkillSourceRef(
-                kind=SkillSourceKind.SKILLS_SH, owner=parts[0], repo=parts[1], slug=parts[2]
-            )
+            return SkillSourceRef(kind=SkillSourceKind.SKILLS_SH, owner=parts[0], repo=parts[1], slug=parts[2])
         if len(parts) == 2:
             return SkillSourceRef(kind=SkillSourceKind.GITHUB, owner=parts[0], repo=parts[1])
         raise ValidationError(f"Invalid shorthand format: {url}")
@@ -77,8 +67,8 @@ def parse_skill_source_url(url: str) -> SkillSourceRef:
     if parsed.scheme and parsed.scheme != "https":
         raise ValidationError("Only HTTPS URLs are supported")
 
-    host = (parsed.hostname or "").lower()
-    if host and host not in ALLOWED_SKILL_SOURCE_HOSTS:
+    host = parsed.hostname or ""
+    if host and not is_allowed_skill_source_host(host):
         raise ValidationError(f"Unsupported host: {host}. Only skills.sh and GitHub URLs are allowed.")
 
     path = parsed.path.strip("/")
@@ -116,12 +106,8 @@ def skill_md_base_prefix(skill_md_path: str) -> str | None:
 def _parse_skills_sh_path(path: str) -> SkillSourceRef:
     parts = path.split("/")
     if len(parts) == 3:
-        return SkillSourceRef(
-            kind=SkillSourceKind.SKILLS_SH, owner=parts[0], repo=parts[1], slug=parts[2]
-        )
-    raise ValidationError(
-        "skills.sh URL must be https://skills.sh/{owner}/{repo}/{slug} or owner/repo/slug"
-    )
+        return SkillSourceRef(kind=SkillSourceKind.SKILLS_SH, owner=parts[0], repo=parts[1], slug=parts[2])
+    raise ValidationError("skills.sh URL must be https://skills.sh/{owner}/{repo}/{slug} or owner/repo/slug")
 
 
 def _parse_github_source_path(path: str) -> SkillSourceRef:
@@ -140,13 +126,10 @@ def _parse_github_source_path(path: str) -> SkillSourceRef:
             subpath = subpath[: -len("/SKILL.md")]
         elif subpath == "SKILL.md":
             subpath = ""
-        return SkillSourceRef(
-            kind=SkillSourceKind.GITHUB, owner=owner, repo=repo, ref=ref, path=subpath or None
-        )
+        return SkillSourceRef(kind=SkillSourceKind.GITHUB, owner=owner, repo=repo, ref=ref, path=subpath or None)
 
     raise ValidationError(
-        "GitHub URL must be https://github.com/{owner}/{repo} or "
-        "https://github.com/{owner}/{repo}/tree/{ref}/{path}"
+        "GitHub URL must be https://github.com/{owner}/{repo} or https://github.com/{owner}/{repo}/tree/{ref}/{path}"
     )
 
 

@@ -41,7 +41,9 @@ export function useUpsertGoogleDriveSource() {
   return useMutation({
     mutationFn: (payload: GoogleDriveSourceConfigUpsert) => upsertGoogleDriveSource(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['document-sources', 'google-drive', user?.tenantId] })
+      queryClient.invalidateQueries({
+        queryKey: ['document-sources', 'google-drive', user?.tenantId],
+      })
       showSuccess(i18n.t('settings.documentSourcesTab.saveSuccess'))
     },
     onError: (error: unknown) => {

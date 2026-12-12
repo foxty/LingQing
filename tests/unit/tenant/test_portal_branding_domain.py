@@ -1,4 +1,3 @@
-from apps.shared.infra.storage.paths import resolve_storage_ref
 from apps.shared.schemas.tenant import tenant_config_dict_to_dto
 from apps.tenant_app_service.tenant.domain import PortalBranding, TenantConfig
 
@@ -34,7 +33,7 @@ def test_tenant_config_dict_to_dto_includes_portal_branding():
             "portal_branding": {
                 "app_title": "Acme",
                 "app_subtitle": "Workbench",
-                "logo_path": "portal-logo.png",
+                "logo_path": "logo.png",
             },
         }
     )
@@ -45,6 +44,9 @@ def test_tenant_config_dict_to_dto_includes_portal_branding():
     assert dto.llm_defaults is None
 
 
-def test_resolve_storage_ref_for_portal_logo_key():
-    resolved = resolve_storage_ref(1, "portal-logo.png")
-    assert resolved.endswith("/tenants/tenant_1/documents/portal-logo.png")
+def test_portal_logo_stored_under_media_scope():
+    from apps.shared.media.object_keys import media_object_key, portal_logo_relative_key
+
+    rel = portal_logo_relative_key(".png")
+    assert rel == "logo.png"
+    assert media_object_key(tenant_id=1, relative_key=rel) == "tenants/t1/media/logo.png"

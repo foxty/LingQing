@@ -43,6 +43,10 @@ export default function Sidebar({ sidebarCollapsed, onToggleSidebar, isActive }:
       getSettingsNavItems(t, {
         includeAppearance: hasAny([PERMISSIONS.TENANT_SETTINGS_WRITE]),
         includeDocumentSources: hasAny(actionRules.canManageDocumentSources()),
+        includeEgress: hasAny([
+          PERMISSIONS.TENANT_SETTINGS_READ,
+          PERMISSIONS.TENANT_SETTINGS_WRITE,
+        ]),
         includeSystemJobs: hasAny([PERMISSIONS.TENANT_ADMIN]),
         includeAuditLogs: hasAny([PERMISSIONS.AUDIT_READ]),
         includeUsers: hasAny([

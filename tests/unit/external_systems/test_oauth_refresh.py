@@ -10,10 +10,35 @@ import pytest
 from apps.shared.common.exceptions import IntegrationNotConnectedError, ValidationError
 from apps.shared.external_systems.oauth.refresh import (
     REFRESH_LEEWAY_SECONDS,
+    OAuthRefreshFailureKind,
+    classify_oauth_refresh_validation_error,
     is_oauth_refresh_due,
     maybe_refresh_oauth2_secrets,
 )
 from apps.shared.infra.oauth import OAuthTokenSet
+
+
+@pytest.mark.parametrize(
+    ("details", "expected"),
+    [
+        (
+            {"oauth_error": "invalid_grant", "oauth_token_failure_kind": "token_endpoint_error", "http_status": 400},
+            OAuthRefreshFailureKind.PERMANENT,
+        ),
+        (
+            {"oauth_error": "server_error", "oauth_token_failure_kind": "token_endpoint_error", "http_status": 503},
+            OAuthRefreshFailureKind.TRANSIENT,
+        ),
+        ({"oauth_token_failure_kind": "transport"}, OAuthRefreshFailureKind.TRANSIENT),
+        (
+            {"oauth_error": "invalid_client", "oauth_token_failure_kind": "token_endpoint_error", "http_status": 401},
+            OAuthRefreshFailureKind.TRANSIENT,
+        ),
+    ],
+)
+def test_classify_oauth_refresh_validation_error(details: dict, expected: OAuthRefreshFailureKind):
+    exc = ValidationError("OAuth token endpoint returned HTTP 400 (invalid_grant)", details)
+    assert classify_oauth_refresh_validation_error(exc) == expected
 
 
 def test_is_oauth_refresh_due_false_when_expires_at_missing():
@@ -130,3 +155,64 @@ async def test_maybe_refresh_oauth2_secrets_wraps_validation_error_from_config()
         )
     assert exc_info.value.details.get("code") == "INTEGRATION_OAUTH_CONFIG_INVALID"
     assert isinstance(exc_info.value.__cause__, ValidationError)
+
+
+@pytest.mark.asyncio
+async def test_maybe_refresh_raises_reconnect_required_on_permanent_oauth_error(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from apps.shared.external_systems.credentials.domain import CREDENTIAL_STATUS_EXPIRED
+    from apps.shared.external_systems.credentials.integration_codes import INTEGRATION_RECONNECT_REQUIRED
+    from apps.shared.infra.crypto.field_cipher import FieldCipher
+    from apps.shared.infra.oauth import OAuth2TokenClient
+
+    cipher = FieldCipher("synthetic-maybe-refresh-expire-key")
+
+    commit_mock = AsyncMock()
+    monkeypatch.setattr(
+        "apps.shared.external_systems.oauth.refresh._commit_binding_refresh_rejected",
+        commit_mock,
+    )
+
+    binding = SimpleNamespace(
+        tenant_id=1,
+        user_id=2,
+        resource_type="data_source",
+        resource_id=7,
+        status="active",
+        secrets_enc={},
+        updated_at=None,
+    )
+
+    async def fake_refresh(self, *, config, refresh_token):
+        raise ValidationError(
+            "OAuth token endpoint returned HTTP 400 (invalid_grant)",
+            {
+                "oauth_error": "invalid_grant",
+                "oauth_token_failure_kind": "token_endpoint_error",
+                "http_status": 400,
+            },
+        )
+
+    monkeypatch.setattr(OAuth2TokenClient, "refresh", fake_refresh)
+
+    with pytest.raises(IntegrationNotConnectedError) as exc_info:
+        await maybe_refresh_oauth2_secrets(
+            auth_type="oauth2",
+            oauth_template={
+                "client_id": "synthetic-client",
+                "client_secret": "secret",
+                "token_url": "https://auth.example.test/token",
+            },
+            user_secrets={"access_token": "stale", "refresh_token": "refresh-token"},
+            expires_at=datetime.now(UTC) - timedelta(minutes=1),
+            resource_type="data_source",
+            resource_id=7,
+            binding=binding,
+            cipher=cipher,
+        )
+
+    assert exc_info.value.details.get("code") == INTEGRATION_RECONNECT_REQUIRED
+    assert binding.status == CREDENTIAL_STATUS_EXPIRED
+    commit_mock.assert_awaited_once()

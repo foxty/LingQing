@@ -54,10 +54,7 @@ export default function CollectionDetailPanel({
   const { t } = useTranslation()
 
   const showEmptyCollection =
-    !isLoading &&
-    !normalizedQuery &&
-    (data?.total ?? 0) === 0 &&
-    collection.document_count === 0
+    !isLoading && !normalizedQuery && (data?.total ?? 0) === 0 && collection.document_count === 0
 
   return (
     <div className="space-y-4 min-w-0">

@@ -190,9 +190,7 @@ def db_data_source_to_domain(
         assets = [db_asset_metadata_to_domain(asset) for asset in db_ds.assets if asset]
 
     config_payload = (
-        decrypt_data_source_config_from_storage(db_ds.config or {})
-        if decrypt_config
-        else dict(db_ds.config or {})
+        decrypt_data_source_config_from_storage(db_ds.config or {}) if decrypt_config else dict(db_ds.config or {})
     )
     return DataSourceDomain(
         id=db_ds.id,

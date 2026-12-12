@@ -75,22 +75,25 @@ export function useArtifacts(threadId: string | null): UseArtifactsReturn {
     }
   }, [threadId, getStorageKey])
 
-  const saveSelectedArtifactToStorage = useCallback((artifact: Artifact | null) => {
-    if (!threadId) return
-    
-    const storageKey = getStorageKey()
-    if (!storageKey) return
+  const saveSelectedArtifactToStorage = useCallback(
+    (artifact: Artifact | null) => {
+      if (!threadId) return
 
-    try {
-      if (artifact) {
-        localStorage.setItem(storageKey, artifact.id.toString())
-      } else {
-        localStorage.removeItem(storageKey)
+      const storageKey = getStorageKey()
+      if (!storageKey) return
+
+      try {
+        if (artifact) {
+          localStorage.setItem(storageKey, artifact.id.toString())
+        } else {
+          localStorage.removeItem(storageKey)
+        }
+      } catch (error) {
+        console.warn('Failed to save selected artifact to localStorage:', error)
       }
-    } catch (error) {
-      console.warn('Failed to save selected artifact to localStorage:', error)
-    }
-  }, [threadId, getStorageKey])
+    },
+    [threadId, getStorageKey]
+  )
 
   const reloadArtifacts = useCallback(async (): Promise<Artifact[]> => {
     if (!threadId) {
@@ -122,10 +125,13 @@ export function useArtifacts(threadId: string | null): UseArtifactsReturn {
     void reloadArtifacts()
   }, [reloadArtifacts])
 
-  const selectArtifact = useCallback((artifact: Artifact) => {
-    setSelectedArtifact(artifact)
-    saveSelectedArtifactToStorage(artifact)
-  }, [saveSelectedArtifactToStorage])
+  const selectArtifact = useCallback(
+    (artifact: Artifact) => {
+      setSelectedArtifact(artifact)
+      saveSelectedArtifactToStorage(artifact)
+    },
+    [saveSelectedArtifactToStorage]
+  )
 
   const clearSelection = useCallback(() => {
     setSelectedArtifact(null)

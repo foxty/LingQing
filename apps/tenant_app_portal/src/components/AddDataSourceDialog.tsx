@@ -58,28 +58,23 @@ export default function AddDataSourceDialog({
     }
   }
 
-  const hasUnsavedData = () => {
-    const formData = dialog.watch()
-    return !!(
-      formData.name ||
-      formData.description ||
-      formData.host ||
-      formData.port ||
-      formData.database ||
-      formData.username ||
-      formData.password
-    )
-  }
-
   const handleCloseWithConfirm = () => {
     if (dialog.isSubmitting || dialog.saving) {
       return
     }
-    if (hasUnsavedData()) {
+    if (dialog.hasUnsavedChanges()) {
       setShowCloseConfirm(true)
       return
     }
     handleClose()
+  }
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      onOpenChange(true)
+      return
+    }
+    handleCloseWithConfirm()
   }
 
   const handleFormSubmit = dialog.handleSubmit(async (data) => {
@@ -96,7 +91,7 @@ export default function AddDataSourceDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={handleCloseWithConfirm}>
+      <Dialog open={open} onOpenChange={handleDialogOpenChange}>
         <DialogContent className="flex max-h-[85vh] min-h-0 min-w-0 flex-col sm:max-w-[700px]">
           <DialogHeader>
             <DialogTitle>
@@ -111,7 +106,10 @@ export default function AddDataSourceDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleFormSubmit} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <form
+            onSubmit={handleFormSubmit}
+            className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+          >
             <AddDataSourceDialogForm
               dataSource={dataSource}
               selectedType={dialog.selectedType}
@@ -157,8 +155,17 @@ export default function AddDataSourceDialog({
               >
                 {t('common.cancel')}
               </Button>
-              <Button type="submit" size="sm" disabled={dialog.isSubmitting || dialog.saving} className="h-9">
-                {dialog.saving ? t('common.loading') : dataSource ? t('common.confirm') : t('common.next')}
+              <Button
+                type="submit"
+                size="sm"
+                disabled={dialog.isSubmitting || dialog.saving}
+                className="h-9"
+              >
+                {dialog.saving
+                  ? t('common.loading')
+                  : dataSource
+                    ? t('common.confirm')
+                    : t('common.next')}
               </Button>
             </DialogFooter>
           </form>
@@ -168,14 +175,21 @@ export default function AddDataSourceDialog({
       <AlertDialog open={showCloseConfirm} onOpenChange={setShowCloseConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('components.addDataSourceDialog.cancelConfirmTitle')}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t('components.addDataSourceDialog.cancelConfirmTitle')}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {t('components.addDataSourceDialog.cancelConfirmDesc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t('components.addDataSourceDialog.continueEditing')}</AlertDialogCancel>
-            <AlertDialogAction className={buttonVariants({ variant: 'destructive' })} onClick={handleClose}>
+            <AlertDialogCancel>
+              {t('components.addDataSourceDialog.continueEditing')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: 'destructive' })}
+              onClick={handleClose}
+            >
               {t('components.addDataSourceDialog.discard')}
             </AlertDialogAction>
           </AlertDialogFooter>

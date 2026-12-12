@@ -7,7 +7,7 @@ import { isDisplayMask } from '@/lib/secretWire'
 
 export function hasMaskedFieldPath(
   maskedFields: readonly string[] | undefined,
-  path: string,
+  path: string
 ): boolean {
   return (maskedFields ?? []).includes(path)
 }
@@ -24,9 +24,7 @@ export function secretKeysFromMaskedFields(maskedFields: readonly string[] | und
 }
 
 /** BYOT GET: which secret leaves are stored (from ``masked_fields``). */
-export function configuredSecretKeysFromConnection(status: {
-  masked_fields?: string[]
-}): string[] {
+export function configuredSecretKeysFromConnection(status: { masked_fields?: string[] }): string[] {
   return secretKeysFromMaskedFields(status.masked_fields)
 }
 

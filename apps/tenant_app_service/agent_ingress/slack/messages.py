@@ -54,8 +54,7 @@ _CATALOG: dict[str, dict[SlackMessageKey, str]] = {
         SlackMessageKey.CHAT_PERMISSION_DENIED: ("You don't have permission to chat with the agent."),
         SlackMessageKey.EMPTY_MENTION_MESSAGE: ("Please include a message after mentioning the bot."),
         SlackMessageKey.FORWARDED_CONTEXT_INCOMPLETE: (
-            "Some forwarded message details could not be read completely. "
-            "I'll use whatever context Slack provided."
+            "Some forwarded message details could not be read completely. I'll use whatever context Slack provided."
         ),
         SlackMessageKey.CANVAS_CONTEXT_INCOMPLETE: (
             "Some canvas content could not be loaded. Share the canvas into this conversation "

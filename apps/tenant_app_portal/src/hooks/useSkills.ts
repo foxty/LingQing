@@ -68,7 +68,15 @@ export function useToggleSkillEnabled() {
   const queryClient = useQueryClient()
   const { showError } = useNotification()
   return useMutation({
-    mutationFn: async ({ scope, name, enabled }: { scope: string; name: string; enabled: boolean }) => {
+    mutationFn: async ({
+      scope,
+      name,
+      enabled,
+    }: {
+      scope: string
+      name: string
+      enabled: boolean
+    }) => {
       return await toggleSkillEnabled(scope, name, enabled)
     },
     onSuccess: () => {
@@ -118,7 +126,9 @@ export function useUpdateEnvVars(scope: string, name: string | undefined) {
       return await updateEnvVars(scope, name!, envVars)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['skills', user?.tenantId, scope, name, 'env-vars'] })
+      queryClient.invalidateQueries({
+        queryKey: ['skills', user?.tenantId, scope, name, 'env-vars'],
+      })
     },
     onError: (error: unknown) => {
       showError(getApiErrorMessage(error, i18n.t('skills.envVarsFailed')))

@@ -57,8 +57,7 @@ i18n.addResourceBundle(
         channelChatSaveFailed: 'Could not update channel chat',
         ingress: 'Slack ingress',
         ingressDesc: 'When on, this agent handles Slack direct messages and events.',
-        channelChatRequiresIngress:
-          'Turn on Slack ingress before enabling channel and group chat.',
+        channelChatRequiresIngress: 'Turn on Slack ingress before enabling channel and group chat.',
         saveCredentialsFirst: 'Save credentials before you can turn on Slack ingress.',
         identityPending: 'Run Test connection to show the workspace, app, and bot.',
         sectionSlackDesc:

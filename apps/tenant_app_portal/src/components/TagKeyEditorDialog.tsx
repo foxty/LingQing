@@ -2,63 +2,75 @@ import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { Badge } from '@/components/ui/badge'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    tagKeyEditor: {
-      createTitle: 'Create Tag Key',
-      editTitle: 'Edit Tag Key',
-      description: 'Manage tag key and its values',
-      name: 'Name',
-      descriptionField: 'Description',
-      tagColor: 'Color',
-      selectColor: 'Select a color',
-      tagValues: 'Tag Values',
-      noTagValues: 'No tag values yet',
-      addValuePlaceholder: 'New value...',
-      levelPlaceholder: 'Level (optional)',
-      enabled: 'Enabled',
-      disabled: 'Disabled',
-      save: 'Save',
-      cancel: 'Cancel',
-      edit: 'Edit',
-      create: 'Create',
-      add: 'Add',
-      deactivate: 'Deactivate',
-      activate: 'Activate',
-      delete: 'Delete',
-      noValuesHint: 'Save the tag key first, then add values',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      tagKeyEditor: {
+        createTitle: 'Create Tag Key',
+        editTitle: 'Edit Tag Key',
+        description: 'Manage tag key and its values',
+        name: 'Name',
+        descriptionField: 'Description',
+        tagColor: 'Color',
+        selectColor: 'Select a color',
+        tagValues: 'Tag Values',
+        noTagValues: 'No tag values yet',
+        addValuePlaceholder: 'New value...',
+        levelPlaceholder: 'Level (optional)',
+        enabled: 'Enabled',
+        disabled: 'Disabled',
+        save: 'Save',
+        cancel: 'Cancel',
+        edit: 'Edit',
+        create: 'Create',
+        add: 'Add',
+        deactivate: 'Deactivate',
+        activate: 'Activate',
+        delete: 'Delete',
+        noValuesHint: 'Save the tag key first, then add values',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    tagKeyEditor: {
-      createTitle: '创建标签键',
-      editTitle: '编辑标签键',
-      description: '管理标签键及其值',
-      name: '名称',
-      descriptionField: '描述',
-      tagColor: '颜色',
-      selectColor: '选择颜色',
-      tagValues: '标签值',
-      noTagValues: '暂无标签值',
-      addValuePlaceholder: '新值...',
-      levelPlaceholder: '级别（可选）',
-      enabled: '已启用',
-      disabled: '已禁用',
-      save: '保存',
-      cancel: '取消',
-      edit: '编辑',
-      create: '创建',
-      add: '添加',
-      deactivate: '停用',
-      activate: '启用',
-      delete: '删除',
-      noValuesHint: '先保存标签键，然后添加值',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      tagKeyEditor: {
+        createTitle: '创建标签键',
+        editTitle: '编辑标签键',
+        description: '管理标签键及其值',
+        name: '名称',
+        descriptionField: '描述',
+        tagColor: '颜色',
+        selectColor: '选择颜色',
+        tagValues: '标签值',
+        noTagValues: '暂无标签值',
+        addValuePlaceholder: '新值...',
+        levelPlaceholder: '级别（可选）',
+        enabled: '已启用',
+        disabled: '已禁用',
+        save: '保存',
+        cancel: '取消',
+        edit: '编辑',
+        create: '创建',
+        add: '添加',
+        deactivate: '停用',
+        activate: '启用',
+        delete: '删除',
+        noValuesHint: '先保存标签键，然后添加值',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -161,7 +173,11 @@ export default function TagKeyEditorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl h-[80vh] overflow-hidden">
         <DialogHeader>
-          <DialogTitle>{isEditing ? t('components.tagKeyEditor.editTitle') : t('components.tagKeyEditor.createTitle')}</DialogTitle>
+          <DialogTitle>
+            {isEditing
+              ? t('components.tagKeyEditor.editTitle')
+              : t('components.tagKeyEditor.createTitle')}
+          </DialogTitle>
           <DialogDescription>{t('components.tagKeyEditor.description')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 overflow-y-auto pr-2 h-full">
@@ -216,7 +232,9 @@ export default function TagKeyEditorDialog({
             <div className="space-y-3">
               <div className="text-sm font-semibold">{t('components.tagKeyEditor.tagValues')}</div>
               {tagValues.length === 0 ? (
-                <div className="text-sm text-muted-foreground">{t('components.tagKeyEditor.noTagValues')}</div>
+                <div className="text-sm text-muted-foreground">
+                  {t('components.tagKeyEditor.noTagValues')}
+                </div>
               ) : (
                 <div className="space-y-2">
                   {tagValues.map((value) => (
@@ -241,7 +259,9 @@ export default function TagKeyEditorDialog({
                             <span className="text-sm">{value.value}</span>
                             {value.rank != null && <Badge variant="outline">R{value.rank}</Badge>}
                             <Badge variant={value.status === 'active' ? 'secondary' : 'outline'}>
-                              {value.status === 'active' ? t('components.tagKeyEditor.enabled') : t('components.tagKeyEditor.disabled')}
+                              {value.status === 'active'
+                                ? t('components.tagKeyEditor.enabled')
+                                : t('components.tagKeyEditor.disabled')}
                             </Badge>
                           </div>
                         )}
@@ -277,7 +297,7 @@ export default function TagKeyEditorDialog({
                               onClick={() => onEditTagValue(value)}
                               disabled={!canManage}
                             >
-                             {t('components.tagKeyEditor.edit')}
+                              {t('components.tagKeyEditor.edit')}
                             </Button>
                             {value.status === 'active' && (
                               <Button
@@ -337,7 +357,9 @@ export default function TagKeyEditorDialog({
               </div>
             </div>
           ) : (
-            <div className="text-sm text-muted-foreground">{t('components.tagKeyEditor.noValuesHint')}</div>
+            <div className="text-sm text-muted-foreground">
+              {t('components.tagKeyEditor.noValuesHint')}
+            </div>
           )}
         </div>
         <DialogFooter>

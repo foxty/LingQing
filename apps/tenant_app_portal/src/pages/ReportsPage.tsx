@@ -23,46 +23,59 @@ import { isWorkspaceReport } from '@/lib/reportWorkspaceUrl'
 import { FileText, Share2, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
-i18n.addResourceBundle('en', 'translation', {
-  reports: {
-    description: 'View and manage generated reports',
-    noReports: 'No reports yet',
-    noReportsHint: 'Reports are generated from workbench conversations. Open a conversation and ask the agent to write one.',
-    openWorkbench: 'Open workbench',
-    nameCol: 'Title',
-    ownerCol: 'Owner',
-    updatedCol: 'Last Updated',
-    actionsCol: 'Actions',
-    share: 'Share',
-    workspaceBadge: 'Interactive',
-    confirmDeleteTitle: 'Delete report',
-    confirmDelete: 'Are you sure you want to delete "{{title}}"?',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    reports: {
+      description: 'View and manage generated reports',
+      noReports: 'No reports yet',
+      noReportsHint:
+        'Reports are generated from workbench conversations. Open a conversation and ask the agent to write one.',
+      openWorkbench: 'Open workbench',
+      nameCol: 'Title',
+      ownerCol: 'Owner',
+      updatedCol: 'Last Updated',
+      actionsCol: 'Actions',
+      share: 'Share',
+      workspaceBadge: 'Interactive',
+      confirmDeleteTitle: 'Delete report',
+      confirmDelete: 'Are you sure you want to delete "{{title}}"?',
+    },
+  },
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  reports: {
-    description: '查看和管理生成的报告',
-    noReports: '暂无报告',
-    noReportsHint: '报告从工作台对话中生成。打开一个会话，让 Agent 撰写报告。',
-    openWorkbench: '打开工作台',
-    nameCol: '标题',
-    ownerCol: '所有者',
-    updatedCol: '最后更新',
-    actionsCol: '操作',
-    share: '分享',
-    workspaceBadge: '交互式',
-    confirmDeleteTitle: '删除报告',
-    confirmDelete: '确定要删除"{{title}}"吗？',
-  }
-}, true, true)
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    reports: {
+      description: '查看和管理生成的报告',
+      noReports: '暂无报告',
+      noReportsHint: '报告从工作台对话中生成。打开一个会话，让 Agent 撰写报告。',
+      openWorkbench: '打开工作台',
+      nameCol: '标题',
+      ownerCol: '所有者',
+      updatedCol: '最后更新',
+      actionsCol: '操作',
+      share: '分享',
+      workspaceBadge: '交互式',
+      confirmDeleteTitle: '删除报告',
+      confirmDelete: '确定要删除"{{title}}"吗？',
+    },
+  },
+  true,
+  true
+)
 import { Link } from 'react-router-dom'
 
 export default function ReportsPage() {
   const { t } = useTranslation()
   const formatUserDateTime = useFormatUserDateTime()
   const { user, hasAny } = useAuth()
-  const canManageAllArtifacts = hasAny(actionRules.canManageAllArtifacts())
+  const canManageReports = hasAny(actionRules.canManageReports())
   const { data: reports = [], isLoading } = useReports()
   const deleteMutation = useDeleteReport()
   const [sharingReport, setSharingReport] = useState<Report | null>(null)
@@ -143,7 +156,7 @@ export default function ReportsPage() {
                       >
                         <Share2 className="w-3.5 h-3.5" />
                       </Button>
-                      {canDeleteOwnedArtifact(report.owner_id, user?.id, canManageAllArtifacts) && (
+                      {canDeleteOwnedArtifact(report.owner_id, user?.id, canManageReports) && (
                         <Button
                           variant="ghost"
                           size="sm"

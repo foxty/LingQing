@@ -3,7 +3,13 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { listThreads, createThread, deleteThread, updateThreadTitle, getThread } from '@/lib/threadsApi'
+import {
+  listThreads,
+  createThread,
+  deleteThread,
+  updateThreadTitle,
+  getThread,
+} from '@/lib/threadsApi'
 import { convertApiThreadToThread } from '@/types'
 import type { ChatThread } from '@/types'
 

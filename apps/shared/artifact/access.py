@@ -1,6 +1,8 @@
 """Artifact access control helpers.
 
-Reusable across routers for ownership/sharing/artifacts.manage checks.
+Reusable across routers for ownership/sharing and RBAC manage bypass checks.
+Bypass order: tenant.admin, then per-type *_MANAGE from `RESOURCE_SHARE_CONFIG` (same
+map as the share control plane). Owner + ACL grants always apply for non-bypass access.
 Authorization policy lives here; ArtifactRepository only loads data (e.g. shares).
 """
 
@@ -10,8 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.acl import AclCheckInput, AclDecision, evaluate_acl_action
-from apps.shared.authz.ta_permissions import TenantAppPermissions
-from apps.shared.authz.ta_rbac import role_has_permission
+from apps.shared.authz.acl_share_config import actor_has_resource_manage_bypass
 from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError
 from apps.shared.infra.db.models import Artifact
 
@@ -37,7 +38,12 @@ async def _require_artifact_access(
     if not artifact:
         raise ResourceNotFoundError(f"{artifact_type} {resource_id} not found")
 
-    has_manage = await role_has_permission(db, tenant_id, user_role, TenantAppPermissions.ARTIFACTS_MANAGE)
+    has_manage = await actor_has_resource_manage_bypass(
+        db,
+        tenant_id=tenant_id,
+        user_role=user_role,
+        resource_type=artifact_type,
+    )
 
     effective_owner_id = artifact.owner_id
 
@@ -59,7 +65,7 @@ async def _require_artifact_access(
     if acl_decision == AclDecision.DENY:
         raise AuthorizationError("Access denied")
 
-    # ACL is not configured for this resource. Owner or artifacts.manage can still access.
+    # ACL is not configured for this resource. Owner or RBAC manage bypass can still access.
     owner_id = effective_owner_id
     if has_manage or owner_id == user_id:
         return artifact
@@ -113,11 +119,11 @@ class ArtifactAccessGuard:
 
     async def _get_has_manage(self) -> bool:
         if self._has_manage is None:
-            self._has_manage = await role_has_permission(
+            self._has_manage = await actor_has_resource_manage_bypass(
                 self._db,
-                self._tenant_id,
-                self._user_role,
-                TenantAppPermissions.ARTIFACTS_MANAGE,
+                tenant_id=self._tenant_id,
+                user_role=self._user_role,
+                resource_type=self._artifact_type,
             )
         return self._has_manage
 

@@ -34,7 +34,14 @@ SCHEDULER_TOOLS = (
     "update_scheduled_task",
     "cancel_scheduled_task",
 )
-REPORT_TOOLS = ("create_report", "get_report", "update_report")
+REPORT_TOOLS = (
+    "list_reports",
+    "create_report",
+    "get_report",
+    "update_report",
+    "publish_workspace_report",
+    "workspace_publish_status",
+)
 WORKSPACE_TOOLS = (
     "run_bash_script",
     "list_user_workspace_files",

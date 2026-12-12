@@ -188,8 +188,9 @@ async def record_acl_share_create(
     actor_user_id: int,
     resource_type: str,
     resource_id: int,
-    shared_with_user_id: int,
     permission: str,
+    principal_type: str,
+    shared_with_user_id: int | None = None,
     request_context: AuditRequestContext | None = None,
 ) -> None:
     recorder = TenantAuditRecorder(db, tenant_id=tenant_id, request_context=request_context)
@@ -201,8 +202,9 @@ async def record_acl_share_create(
         resource_type=resource_type,
         resource_id=str(resource_id),
         payload=build_acl_share_create_payload(
-            shared_with_user_id=shared_with_user_id,
             permission=permission,
+            principal_type=principal_type,
+            shared_with_user_id=shared_with_user_id,
         ),
     )
 
@@ -214,7 +216,8 @@ async def record_acl_share_revoke(
     actor_user_id: int,
     resource_type: str,
     resource_id: int,
-    shared_with_user_id: int,
+    principal_type: str,
+    shared_with_user_id: int | None = None,
     request_context: AuditRequestContext | None = None,
 ) -> None:
     recorder = TenantAuditRecorder(db, tenant_id=tenant_id, request_context=request_context)
@@ -225,7 +228,10 @@ async def record_acl_share_revoke(
         actor_type=ACTOR_TYPE_USER,
         resource_type=resource_type,
         resource_id=str(resource_id),
-        payload=build_acl_share_revoke_payload(shared_with_user_id=shared_with_user_id),
+        payload=build_acl_share_revoke_payload(
+            principal_type=principal_type,
+            shared_with_user_id=shared_with_user_id,
+        ),
     )
 
 

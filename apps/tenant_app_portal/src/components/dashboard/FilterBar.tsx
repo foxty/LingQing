@@ -7,35 +7,47 @@ import {
   getDatasourceOptionsSourceKey,
 } from '@/lib/dashboardFilterUpdates'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    filterBar: {
-      all: 'All',
-      pleaseSelect: 'Please select',
-      noOptions: 'No options',
-      newFilter: 'New Filter',
-      noFilters: 'No filters',
-      brokenFilters: '{{count}} filter(s) have errors',
-      optionLoadFailed: 'Failed to load options',
-      optionLoadError: 'Error loading options',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      filterBar: {
+        all: 'All',
+        pleaseSelect: 'Please select',
+        noOptions: 'No options',
+        newFilter: 'New Filter',
+        noFilters: 'No filters',
+        brokenFilters: '{{count}} filter(s) have errors',
+        optionLoadFailed: 'Failed to load options',
+        optionLoadError: 'Error loading options',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    filterBar: {
-      all: '全部',
-      pleaseSelect: '请选择',
-      noOptions: '无选项',
-      newFilter: '新建筛选',
-      noFilters: '无筛选条件',
-      brokenFilters: '{{count}} 个筛选条件有错误',
-      optionLoadFailed: '加载选项失败',
-      optionLoadError: '加载选项出错',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      filterBar: {
+        all: '全部',
+        pleaseSelect: '请选择',
+        noOptions: '无选项',
+        newFilter: '新建筛选',
+        noFilters: '无筛选条件',
+        brokenFilters: '{{count}} 个筛选条件有错误',
+        optionLoadFailed: '加载选项失败',
+        optionLoadError: '加载选项出错',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 import { AlertCircle, Plus } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -162,7 +174,11 @@ const FilterValue = ({
               size="sm"
               className={`w-72 justify-between ${errorBorderClass}`}
             >
-              <span className="truncate">{isAllSelected ? t('components.filterBar.all') : displayValue || t('components.filterBar.pleaseSelect')}</span>
+              <span className="truncate">
+                {isAllSelected
+                  ? t('components.filterBar.all')
+                  : displayValue || t('components.filterBar.pleaseSelect')}
+              </span>
               <span className="ml-2 text-xs text-muted-foreground">{selectedValues.length}</span>
             </Button>
           </DropdownMenuTrigger>
@@ -183,7 +199,9 @@ const FilterValue = ({
               </DropdownMenuCheckboxItem>
             )}
             {safeOptions.length === 0 ? (
-              <div className="px-2 py-1.5 text-xs text-muted-foreground">{t('components.filterBar.noOptions')}</div>
+              <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                {t('components.filterBar.noOptions')}
+              </div>
             ) : (
               safeOptions.map((option) => {
                 const isChecked = selectedValues.some((value) => String(value) === option.valueStr)
@@ -233,11 +251,13 @@ const FilterValue = ({
           onUpdate({ value: matched ? matched.rawValue : nextValue })
         }}
       >
-          <SelectTrigger className={`w-56 ${errorBorderClass}`}>
-            <SelectValue placeholder={t('components.filterBar.pleaseSelect')} />
-          </SelectTrigger>
+        <SelectTrigger className={`w-56 ${errorBorderClass}`}>
+          <SelectValue placeholder={t('components.filterBar.pleaseSelect')} />
+        </SelectTrigger>
         <SelectContent>
-          {!filter.required && <SelectItem value={ALL_OPTION_VALUE}>{t('components.filterBar.all')}</SelectItem>}
+          {!filter.required && (
+            <SelectItem value={ALL_OPTION_VALUE}>{t('components.filterBar.all')}</SelectItem>
+          )}
           {safeOptions.map((option) => (
             <SelectItem key={option.valueStr} value={option.valueStr}>
               {option.label}
@@ -370,7 +390,8 @@ export default function FilterBar({
           const result = await getDashboardFilterOptions(dashboardId, filterId)
           updated[filterId] = result.options
           if (result.hasError) {
-            optionErrors[filterId] = result.errorMessage || t('components.filterBar.optionLoadError')
+            optionErrors[filterId] =
+              result.errorMessage || t('components.filterBar.optionLoadError')
           }
         } catch {
           updated[filterId] = []
@@ -426,7 +447,9 @@ export default function FilterBar({
         )}
       </div>
 
-      {filters.length === 0 && <div className="text-sm text-muted-foreground">{t('components.filterBar.noFilters')}</div>}
+      {filters.length === 0 && (
+        <div className="text-sm text-muted-foreground">{t('components.filterBar.noFilters')}</div>
+      )}
 
       {brokenFilterCount > 0 && (
         <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">

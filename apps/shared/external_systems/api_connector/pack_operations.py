@@ -182,7 +182,9 @@ async def apply_pack_manifest(
     connector = await _load_and_validate_pack_connector(session, connector_id, manifest)
     await session.require_write_access_for_actor(actor, connector)
 
-    specs = [PackOperationSyncSpec.from_template(template, pack_id=manifest.pack_id) for template in manifest.operations]
+    specs = [
+        PackOperationSyncSpec.from_template(template, pack_id=manifest.pack_id) for template in manifest.operations
+    ]
     counters = await _sync_pack_operations(session, connector, specs, manifest.pack_id)
     counters.staled = await _stale_removed_pack_operations(
         session,
@@ -286,9 +288,7 @@ async def _upsert_pack_operation(
         return "added"
 
     should_update = (
-        current.content_hash != content_hash
-        or current.status != spec.target_status
-        or not current.upstream_key
+        current.content_hash != content_hash or current.status != spec.target_status or not current.upstream_key
     )
     if not should_update:
         return "unchanged"

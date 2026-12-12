@@ -12,7 +12,6 @@ export type { UserIntegrationConnection, UserIntegrationConnectionUpsert }
 
 export type ApiConnectorAuthType = 'none' | 'api_key' | 'bearer' | 'basic' | 'custom' | 'oauth2'
 export type ApiConnectorSchemaSourceType = 'manual' | 'openapi_url' | 'openapi_upload'
-
 export interface ApiConnector {
   id: number
   tenant_id: number
@@ -21,6 +20,7 @@ export interface ApiConnector {
   name: string
   description: string | null
   base_url: string
+  allow_internal_traffic?: boolean
   auth_type: ApiConnectorAuthType
   auth_config: Record<string, any>
   rate_policy: Record<string, any>
@@ -47,6 +47,7 @@ export interface ApiConnectorCreateRequest {
   name: string
   description?: string
   base_url: string
+  allow_internal_traffic?: boolean
   credential_mode?: 'shared' | 'user'
   auth_type: ApiConnectorAuthType
   auth_config: Record<string, any>
@@ -59,6 +60,7 @@ export interface ApiConnectorUpdateRequest {
   name?: string
   description?: string
   base_url?: string
+  allow_internal_traffic?: boolean
   credential_mode?: 'shared' | 'user'
   auth_type?: ApiConnectorAuthType
   auth_config?: Record<string, any>
@@ -69,13 +71,7 @@ export interface ApiConnectorUpdateRequest {
   agent_instructions?: string | null
 }
 
-export type ApiConnectorPackAuthType =
-  | 'none'
-  | 'api_key'
-  | 'bearer'
-  | 'basic'
-  | 'custom'
-  | 'oauth2'
+export type ApiConnectorPackAuthType = 'none' | 'api_key' | 'bearer' | 'basic' | 'custom' | 'oauth2'
 
 export interface ApiConnectorPackSummary {
   pack_id: string
@@ -174,6 +170,11 @@ export async function listApiConnectors(
 ): Promise<ApiConnectorListResponse> {
   const params = { page, page_size: pageSize, ...(query ? { query } : {}) }
   const response = await api.get<ApiConnectorListResponse>(API_ENDPOINTS.apiConnectors, { params })
+  return response.data
+}
+
+export async function getApiConnector(connectorId: number): Promise<ApiConnector> {
+  const response = await api.get<ApiConnector>(API_ENDPOINTS.apiConnectorById(connectorId))
   return response.data
 }
 
@@ -340,9 +341,10 @@ export async function installApiConnectorPack(body: {
 export async function syncApiConnectorPack(
   connectorId: number
 ): Promise<{ connector: ApiConnector; summary: SyncApiConnectorPackSummary }> {
-  const response = await api.post<{ connector: ApiConnector; summary: SyncApiConnectorPackSummary }>(
-    `/api-connectors/${connectorId}/sync-pack`
-  )
+  const response = await api.post<{
+    connector: ApiConnector
+    summary: SyncApiConnectorPackSummary
+  }>(`/api-connectors/${connectorId}/sync-pack`)
   return response.data
 }
 

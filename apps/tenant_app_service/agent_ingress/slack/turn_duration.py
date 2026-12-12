@@ -18,6 +18,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agent_ingress.slack.feedback_blocks import append_feedback_actions
+from apps.tenant_app_service.agent_ingress.slack.host_action_blocks import (
+    append_open_url_host_actions_for_slack,
+)
 
 logger = get_logger(__name__)
 
@@ -90,16 +93,24 @@ def apply_turn_footer_to_outbound(
     now: datetime | None = None,
     message_id: str | None = None,
     footer_text: str | None = None,
+    open_url_host_actions: list[dict[str, str]] | None = None,
+    portal_origin: str | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
-    """Append feedback actions and/or duration footer to one outbound Slack payload."""
+    """Append host actions, feedback actions, and/or duration footer to one outbound Slack payload."""
     footer = footer_text
     if footer is None and turn_started_at is not None:
         footer = format_slack_turn_footer(elapsed_seconds_since(turn_started_at, now=now))
 
     original_blocks = list(blocks)
     result_blocks = list(blocks)
+    if open_url_host_actions:
+        result_blocks = append_open_url_host_actions_for_slack(
+            result_blocks,
+            open_url_host_actions,
+            portal_origin=portal_origin,
+        )
     if message_id:
-        result_blocks = append_feedback_actions(original_blocks, message_id)
+        result_blocks = append_feedback_actions(result_blocks, message_id)
     if footer and original_blocks:
         result_blocks = [*result_blocks, turn_duration_context_block(footer)]
     if footer:

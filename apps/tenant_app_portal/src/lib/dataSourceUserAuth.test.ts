@@ -45,7 +45,7 @@ describe('oauth2ConfigFromDataSourceConfig', () => {
           scopes: ['sql', 'offline_access'],
         },
       },
-      'adb.example.net',
+      'adb.example.net'
     )
     expect(cfg.clientId).toBe('cid')
     expect(cfg.scopes).toEqual(['sql', 'offline_access'])
@@ -73,7 +73,7 @@ describe('attachDatabricksUserCredentialAuth', () => {
         userCredentialAuthType: DATABRICKS_USER_AUTH_PAT,
         oauth2Config: defaultDatabricksOAuth2Config('adb.example.net'),
         clientSecret,
-      },
+      }
     )
     expect(out.user_credential_auth_type).toBe(DATABRICKS_USER_AUTH_PAT)
     expect(out.user_oauth).toBeUndefined()
@@ -92,7 +92,7 @@ describe('attachDatabricksUserCredentialAuth', () => {
         userCredentialAuthType: DATABRICKS_USER_AUTH_OAUTH2,
         oauth2Config: oauth2,
         clientSecret,
-      },
+      }
     )
     expect(out.user_credential_auth_type).toBe(DATABRICKS_USER_AUTH_OAUTH2)
     const block = out.user_oauth as Record<string, unknown>

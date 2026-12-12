@@ -13,6 +13,7 @@ from apps.config import get_settings
 from apps.shared.auth.membership_access import login_blocked_reason
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.authz.ta_rbac import role_has_permission
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.infra.db.base_repository import BaseRepository
 from apps.shared.infra.db.models import TenantMembership, User
 from apps.shared.infra.db.session import app_db_session, get_db
@@ -42,6 +43,8 @@ def set_access_token_cookie(response, token: str) -> None:
         max_age=max_age,
         path="/",
     )
+
+
 # Allow cookie auth fallback for browser navigation (iframes, img/script/link) without Bearer.
 _COOKIE_AUTH_GET_PATHS: tuple[re.Pattern[str], ...] = (
     # Live app entry, embed, and static assets under /apps/{id}/{env}/...
@@ -55,9 +58,7 @@ _COOKIE_AUTH_GET_PATHS: tuple[re.Pattern[str], ...] = (
     re.compile(r"^(/api)?/documents/\d+/images/.+$"),
 )
 # Allow cookie auth for v1 data API routes used by the embedded SDK.
-_COOKIE_AUTH_DATA_PATH = re.compile(
-    r"^(/api)?/apps/v1/\d+/[A-Za-z0-9_-]+/data/(query|mutate|import)$"
-)
+_COOKIE_AUTH_DATA_PATH = re.compile(r"^(/api)?/apps/v1/\d+/[A-Za-z0-9_-]+/data/(query|mutate|import)$")
 
 
 def _allow_cookie_auth(request: Request) -> bool:
@@ -366,4 +367,13 @@ async def get_current_tenant(
         slug=tenant.slug,
         description=tenant.description or "",
         config=config,
+    )
+
+
+def actor_context_from_user(user: UserDTO) -> ActorContext:
+    """Map authenticated API user to application-layer actor context."""
+    return ActorContext(
+        tenant_id=user.tenant_id,
+        user_id=user.id,
+        user_role=user.role,
     )

@@ -28,9 +28,13 @@ export async function getSkill(name: string) {
 export async function createSkill(type: string, file: File) {
   const formData = new FormData()
   formData.append('file', file)
-  const response = await api.post<{ name: string; type: string; message: string }>(`/skills?type=${type}`, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  })
+  const response = await api.post<{ name: string; type: string; message: string }>(
+    `/skills?type=${type}`,
+    formData,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }
+  )
   return response.data
 }
 
@@ -38,7 +42,7 @@ export async function createSkill(type: string, file: File) {
 export async function importSkill(type: string, url: string) {
   const response = await api.post<{ name: string; type: string; message: string }>(
     `/skills/import?type=${type}`,
-    { url },
+    { url }
   )
   return response.data
 }
@@ -52,14 +56,16 @@ export async function deleteSkill(name: string, type: string) {
 export async function toggleSkillEnabled(scope: string, name: string, enabled: boolean) {
   const response = await api.patch<{ name: string; type: string; enabled: boolean }>(
     `/skills/${scope}/${encodeURIComponent(name)}/enabled`,
-    { enabled },
+    { enabled }
   )
   return response.data
 }
 
 // GET /skills/{scope}/{name}/env-vars
 export async function getEnvVars(scope: string, name: string) {
-  const response = await api.get<EnvVarResponse>(`/skills/${scope}/${encodeURIComponent(name)}/env-vars`)
+  const response = await api.get<EnvVarResponse>(
+    `/skills/${scope}/${encodeURIComponent(name)}/env-vars`
+  )
   return response.data
 }
 
@@ -67,7 +73,7 @@ export async function getEnvVars(scope: string, name: string) {
 export async function updateEnvVars(scope: string, name: string, envVars: Record<string, string>) {
   const response = await api.put<EnvVarResponse>(
     `/skills/${scope}/${encodeURIComponent(name)}/env-vars`,
-    { env_vars: envVars },
+    { env_vars: envVars }
   )
   return response.data
 }

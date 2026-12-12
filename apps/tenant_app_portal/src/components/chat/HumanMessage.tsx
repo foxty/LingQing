@@ -43,7 +43,7 @@ export default function HumanMessage({ message, wideChatMeasure = false }: Human
         <div
           className={cn(
             'ml-auto w-fit min-w-[9rem] rounded-lg bg-primary px-4 py-2 text-primary-foreground',
-            getChatBubbleMaxWidthClass(wideChatMeasure),
+            getChatBubbleMaxWidthClass(wideChatMeasure)
           )}
         >
           {contextResources && contextResources.length > 0 && (
@@ -73,7 +73,9 @@ export default function HumanMessage({ message, wideChatMeasure = false }: Human
             <p className="text-sm whitespace-pre-wrap">{message.content}</p>
           </CollapsibleMessageBody>
           {copyStatus === 'error' ? (
-            <p className="mt-1 text-right text-[11px] text-primary-foreground/90">{t('workbench.copyFailed')}</p>
+            <p className="mt-1 text-right text-[11px] text-primary-foreground/90">
+              {t('workbench.copyFailed')}
+            </p>
           ) : null}
           <div className="mt-2 flex min-w-0 flex-wrap items-center justify-end gap-2 text-xs text-primary-foreground/70">
             {formattedTimestamp ? (

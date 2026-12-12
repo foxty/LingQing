@@ -533,6 +533,10 @@ class DashboardResponse(BaseModel):
         default=None,
         description="Optional linked artifact when created with thread context",
     )
+    can_write: bool = Field(
+        default=False,
+        description="Whether the current user may edit layout, widgets, and filters",
+    )
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
@@ -628,4 +632,3 @@ class DashboardFilterOptionsResponse(BaseModel):
     options: list[DashboardFilterOptionResponse]
     has_error: bool = Field(default=False, description="Whether option query failed")
     error_message: str | None = Field(default=None, description="Option query error message")
-

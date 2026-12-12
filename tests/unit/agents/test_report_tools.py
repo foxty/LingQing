@@ -221,3 +221,64 @@ async def test_update_report_tool_calls_service_with_owner(monkeypatch, runnable
     assert captured["report_metadata"]["length"] == len("new report content")
     assert payload["report_id"] == 11
     assert payload["report_url"] == "/reports/11"
+
+
+@pytest.mark.asyncio
+async def test_list_reports_tool_returns_summaries(monkeypatch, runnable_config):
+    report_row = SimpleNamespace(
+        id=3,
+        title="Board deck",
+        format="html",
+        report_metadata={"storage": "workspace"},
+        owner_id=123,
+        updated_at=datetime(2026, 2, 1, tzinfo=timezone.utc),
+    )
+
+    async def _fake_list_reports_for_actor(**kwargs):
+        assert kwargs["limit"] == 25
+        assert kwargs["offset"] == 5
+        return [report_row]
+
+    fake_service = SimpleNamespace(list_reports_for_actor=_fake_list_reports_for_actor)
+
+    monkeypatch.setattr(report_tool, "agent_tool_db_session", _fake_agent_tool_db_session)
+    monkeypatch.setattr(report_tool.ReportService, "create", lambda tenant_id, db_session: fake_service)
+
+    result = await report_tool.list_reports.ainvoke({"limit": 25, "offset": 5}, config=runnable_config)
+    payload = json.loads(result.content)
+
+    assert result.status == ToolResultStatus.SUCCESS
+    assert payload["count"] == 1
+    assert payload["reports"][0]["report_id"] == 3
+    assert payload["reports"][0]["storage"] == "workspace"
+    assert payload["reports"][0]["report_url"] == "/reports/3"
+
+
+@pytest.mark.asyncio
+async def test_publish_workspace_report_tool(monkeypatch, runnable_config):
+    async def _allow(*args, **kwargs):
+        return None
+
+    async def _fake_publish(**kwargs):
+        return SimpleNamespace(
+            report=SimpleNamespace(id=88, title=kwargs["title"], format="html"),
+            artifact=_FakeArtifact(),
+        )
+
+    fake_service = SimpleNamespace(publish_workspace_for_actor=_fake_publish)
+
+    monkeypatch.setattr(report_tool, "agent_tool_db_session", _fake_agent_tool_db_session)
+    monkeypatch.setattr(report_tool, "tool_rbac_denied", _allow)
+    monkeypatch.setattr(report_tool.ReportService, "create", lambda tenant_id, db_session: fake_service)
+
+    result = await report_tool.publish_workspace_report.ainvoke(
+        {"title": "Q4", "entry_path": "decks/q4/index.html", "summary": "Deck"},
+        config=runnable_config,
+    )
+    payload = json.loads(result.content)
+
+    assert result.status == ToolResultStatus.SUCCESS
+    assert payload["report_id"] == 88
+    assert payload["storage"] == "workspace"
+    assert payload["entry_path"] == "decks/q4/index.html"
+    assert payload["report_url"] == "/reports/88"

@@ -104,7 +104,10 @@ export function validatePackInstallConfigure(
   return errors
 }
 
-export function validatePackInstallPick(packId: string, packRequired: string): PackInstallFieldErrors {
+export function validatePackInstallPick(
+  packId: string,
+  packRequired: string
+): PackInstallFieldErrors {
   if (packId.trim()) {
     return {}
   }

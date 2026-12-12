@@ -59,7 +59,11 @@ function endOfLocalDay(date: Date): Date {
   return copy
 }
 
-function parseAbsoluteBound(raw: string, bound: 'start' | 'end', precision: TimePrecision): Date | undefined {
+function parseAbsoluteBound(
+  raw: string,
+  bound: 'start' | 'end',
+  precision: TimePrecision
+): Date | undefined {
   if (!raw) return undefined
   if (precision === 'date' || !raw.includes('T')) {
     const day = new Date(`${raw.split('T')[0]}T00:00:00`)
@@ -168,9 +172,11 @@ export function formatTimeRangeSummary(
   }
   if (value.mode === 'absolute' && (value.start || value.end)) {
     const start =
-      normalizeForPrecision(value.start, precision) ?? t('components.timeRangePicker.start').split(' ')[0]
+      normalizeForPrecision(value.start, precision) ??
+      t('components.timeRangePicker.start').split(' ')[0]
     const end =
-      normalizeForPrecision(value.end, precision) ?? t('components.timeRangePicker.end').split(' ')[0]
+      normalizeForPrecision(value.end, precision) ??
+      t('components.timeRangePicker.end').split(' ')[0]
     return `${start} ~ ${end}`
   }
   return t('components.timeRangePicker.selectTimeRange')

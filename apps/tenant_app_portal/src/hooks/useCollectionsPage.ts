@@ -48,8 +48,11 @@ export function useCollectionsPage() {
   const collectionsTotal = collectionsPage?.total ?? 0
   const collectionsTotalPages = collectionsPage?.total_pages ?? 0
 
-  const { tagKeys, tagsMap: collectionTagsMap, setTagsForResource: setCollectionTags } =
-    useResourceListTags(TAG_RESOURCE_TYPES.DOCUMENT_COLLECTION, collections, canReadTags)
+  const {
+    tagKeys,
+    tagsMap: collectionTagsMap,
+    setTagsForResource: setCollectionTags,
+  } = useResourceListTags(TAG_RESOURCE_TYPES.DOCUMENT_COLLECTION, collections, canReadTags)
 
   const createCollection = useCreateDocumentCollection()
   const updateCollection = useUpdateDocumentCollection()

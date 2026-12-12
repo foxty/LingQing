@@ -44,9 +44,7 @@ class AgentRunMessageRepository:
     async def get_messages_by_ids(self, message_ids: list[str]) -> list[AgentRunMessage]:
         if not message_ids:
             return []
-        result = await self.db.execute(
-            select(AgentRunMessage).where(AgentRunMessage.message_id.in_(message_ids))
-        )
+        result = await self.db.execute(select(AgentRunMessage).where(AgentRunMessage.message_id.in_(message_ids)))
         return list(result.scalars().all())
 
     async def get_unsummarized_messages(
@@ -86,9 +84,7 @@ class AgentRunMessageRepository:
         return result.scalar_one_or_none()
 
     async def get_message_by_message_id(self, message_id: str) -> AgentRunMessage | None:
-        result = await self.db.execute(
-            select(AgentRunMessage).where(AgentRunMessage.message_id == message_id)
-        )
+        result = await self.db.execute(select(AgentRunMessage).where(AgentRunMessage.message_id == message_id))
         return result.scalar_one_or_none()
 
     async def update_message_metadata(self, message: AgentRunMessage, metadata: dict) -> None:

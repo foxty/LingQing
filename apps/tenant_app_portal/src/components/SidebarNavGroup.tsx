@@ -102,9 +102,7 @@ export default function SidebarNavGroup({ collapsed, icon, label, items }: Sideb
   )
 }
 
-export function getArtifactNavItems(
-  t: (key: string) => string
-): SidebarNavItem[] {
+export function getArtifactNavItems(t: (key: string) => string): SidebarNavItem[] {
   return [
     {
       to: '/artifacts/reports',
@@ -134,6 +132,7 @@ export function getSettingsNavItems(
   options: {
     includeAppearance?: boolean
     includeDocumentSources?: boolean
+    includeEgress?: boolean
     includeSystemJobs?: boolean
     includeAuditLogs?: boolean
     /** Show Users nav when caller can list users (settings read or user admin). */
@@ -169,6 +168,14 @@ export function getSettingsNavItems(
     })
   }
 
+  if (options.includeEgress) {
+    items.push({
+      to: '/settings/egress',
+      label: t('settings.egress'),
+      matchPrefixes: ['/settings/egress'],
+    })
+  }
+
   if (options.includeUsers) {
     items.push({
       to: '/settings/users',
@@ -177,7 +184,11 @@ export function getSettingsNavItems(
     })
   }
 
-  items.push({ to: '/settings/usage', label: t('settings.usage'), matchPrefixes: ['/settings/usage'] })
+  items.push({
+    to: '/settings/usage',
+    label: t('settings.usage'),
+    matchPrefixes: ['/settings/usage'],
+  })
 
   if (options.includeSystemJobs) {
     items.push({

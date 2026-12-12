@@ -250,6 +250,7 @@ services:
       - PYTHONUNBUFFERED=1
       - APP_MODULE=tenant_app_service
       - UVICORN_WORKERS=${UVICORN_WORKERS:-2}
+      - KALEIDO_SYNC_SERVER_N=${KALEIDO_SYNC_SERVER_N:-2}
       - DOCUMENT_PARSER=${DOCUMENT_PARSER:-docling}
       - DOCLING_SERVICE_URL=${DOCLING_SERVICE_URL:-http://docling-serve:5001}
       - DOCLING_TASK_TIMEOUT_SECONDS=${DOCLING_TASK_TIMEOUT_SECONDS:-600}
@@ -265,8 +266,8 @@ services:
       postgres:
         condition: service_healthy
         required: false
-    mem_limit: 2g
-    cpus: 1.5
+    mem_limit: 3g
+    cpus: 2.0
     restart: on-failure:3
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]

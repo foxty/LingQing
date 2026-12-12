@@ -55,7 +55,10 @@ export default function AgentUsagePanel({ agentId, enabled = true }: AgentUsageP
   }
 
   const periodDescription = selectedUsername
-    ? t('settings.usageTab.tokenUsageDescForUser', { period: periodLabel, username: selectedUsername })
+    ? t('settings.usageTab.tokenUsageDescForUser', {
+        period: periodLabel,
+        username: selectedUsername,
+      })
     : t('settings.usageTab.tokenUsageDesc', { period: periodLabel })
 
   return (

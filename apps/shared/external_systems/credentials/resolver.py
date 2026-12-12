@@ -9,7 +9,13 @@ from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR, RESOURCE_TYPE_DATA_SOURCE
 from apps.shared.common.exceptions import IntegrationNotConnectedError
 from apps.shared.common.secrets.engines import strip_template
-from apps.shared.external_systems.credentials.domain import AUTH_TYPE_OAUTH2, CREDENTIAL_STATUS_ACTIVE
+from apps.shared.external_systems.credentials.domain import (
+    AUTH_TYPE_OAUTH2,
+    CREDENTIAL_STATUS_ACTIVE,
+    CREDENTIAL_STATUS_EXPIRED,
+    CREDENTIAL_STATUS_REVOKED,
+)
+from apps.shared.external_systems.credentials.integration_codes import INTEGRATION_RECONNECT_REQUIRED
 from apps.shared.external_systems.credentials.repository import UserIntegrationCredentialRepository
 from apps.shared.external_systems.credentials.user_secrets_policy import (
     USER_BINDING_POLICY,
@@ -68,6 +74,7 @@ class IntegrationCredentialResolver:
                 template=template,
                 user_secrets=user_secrets,
                 resource_type=RESOURCE_TYPE_DATA_SOURCE,
+                resource_id=data_source.id,
             )
             overlay = {"password": user_secrets.get("access_token")}
         else:
@@ -116,13 +123,13 @@ class IntegrationCredentialResolver:
                 template=template,
                 user_secrets=user_secrets,
                 resource_type=RESOURCE_TYPE_API_CONNECTOR,
+                resource_id=subject.id,
             )
         return self._merge_user_secrets_into_connector_template(
             template=template,
             user_secrets=user_secrets,
             auth_type=subject.auth_type,
         )
-
 
     async def _load_active_user_secrets(
         self,
@@ -142,7 +149,26 @@ class IntegrationCredentialResolver:
             resource_type=resource_type,
             resource_id=resource_id,
         )
-        if binding is None or binding.status != CREDENTIAL_STATUS_ACTIVE:
+        if binding is None or binding.status == CREDENTIAL_STATUS_REVOKED:
+            raise IntegrationNotConnectedError(
+                "Connect your account to use this integration",
+                {
+                    "code": "INTEGRATION_NOT_CONNECTED",
+                    "resource_type": resource_type,
+                    "resource_id": resource_id,
+                },
+            )
+        if binding.status == CREDENTIAL_STATUS_EXPIRED:
+            raise IntegrationNotConnectedError(
+                "Integration credentials expired; reconnect to continue",
+                {
+                    "code": INTEGRATION_RECONNECT_REQUIRED,
+                    "resource_type": resource_type,
+                    "resource_id": resource_id,
+                    "reason": "binding_expired",
+                },
+            )
+        if binding.status != CREDENTIAL_STATUS_ACTIVE:
             raise IntegrationNotConnectedError(
                 "Connect your account to use this integration",
                 {
@@ -156,7 +182,6 @@ class IntegrationCredentialResolver:
         )
         return binding, user_secrets
 
-
     async def _maybe_refresh_oauth2_user_secrets(
         self,
         *,
@@ -164,6 +189,7 @@ class IntegrationCredentialResolver:
         template: dict[str, Any],
         user_secrets: dict[str, Any],
         resource_type: str,
+        resource_id: int,
     ) -> dict[str, Any]:
         from apps.shared.external_systems.oauth.refresh import maybe_refresh_oauth2_secrets
 
@@ -173,6 +199,9 @@ class IntegrationCredentialResolver:
             user_secrets=user_secrets,
             expires_at=binding.expires_at,
             resource_type=resource_type,
+            resource_id=resource_id,
+            binding=binding,
+            cipher=self.cipher,
         )
         if tokens is None:
             return user_secrets
@@ -230,7 +259,11 @@ class IntegrationCredentialResolver:
             resource_type=resource_type,
             resource_id=resource_id,
         )
-        if row is None or row.status != CREDENTIAL_STATUS_ACTIVE:
+        if row is None or row.status == CREDENTIAL_STATUS_REVOKED:
+            return USER_CONNECTION_NOT_CONNECTED, row
+        if row.status == CREDENTIAL_STATUS_EXPIRED:
+            return USER_CONNECTION_EXPIRED, row
+        if row.status != CREDENTIAL_STATUS_ACTIVE:
             return USER_CONNECTION_NOT_CONNECTED, row
         if self._binding_shows_expired_status(row):
             return USER_CONNECTION_EXPIRED, row

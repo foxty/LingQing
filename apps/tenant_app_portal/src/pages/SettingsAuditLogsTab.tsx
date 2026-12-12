@@ -272,7 +272,9 @@ export default function SettingsAuditLogsTab() {
                   const payloadText = formatAuditPayload(row.payload)
                   const actorLabel =
                     row.actor_username ??
-                    (row.actor_user_id != null ? String(row.actor_user_id) : row.actor_type ?? '—')
+                    (row.actor_user_id != null
+                      ? String(row.actor_user_id)
+                      : (row.actor_type ?? '—'))
                   return (
                     <TableRow key={row.id}>
                       <TableCell>{formatDt(row.created_at)}</TableCell>

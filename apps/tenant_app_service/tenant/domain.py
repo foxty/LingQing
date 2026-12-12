@@ -14,7 +14,7 @@ class PortalBranding:
     app_title: str | None = None
     app_subtitle: str | None = None
     page_title: str | None = None
-    logo_path: str | None = None
+    logo_path: str | None = None  # Tenant-relative key under media scope (e.g. logo.png)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any] | None) -> "PortalBranding":

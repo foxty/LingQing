@@ -29,7 +29,7 @@ def _stub_live_app_artifact_access(monkeypatch):
         return domain_live_app_to_dto(await self.get_app(app_id=app_id))
 
     async def _list_apps_for_actor(self, *, actor):
-        return domain_live_app_list_to_dto(await self.list_apps(actor.user_id, has_artifacts_manage=False))
+        return domain_live_app_list_to_dto(await self.list_apps(actor.user_id, has_manage_bypass=False))
 
     async def _get_entry_page_for_actor(self, app_id: int, *, actor, environment: str = "dev"):
         return await self.get_entry_page(app_id=app_id, environment=environment)
@@ -246,7 +246,7 @@ def test_list_live_apps_success(app, monkeypatch):
     async def _fake_db():
         yield None
 
-    async def _fake_list_apps(self, user_id, *, has_artifacts_manage=False):
+    async def _fake_list_apps(self, user_id, *, has_manage_bypass=False):
         return [
             LiveAppRecord(
                 app_id=31,
@@ -477,7 +477,7 @@ def test_list_live_apps_allows_without_rbac_read_permission(app, monkeypatch):
     async def _fake_db():
         yield None
 
-    async def _fake_list_apps(self, user_id, *, has_artifacts_manage=False):
+    async def _fake_list_apps(self, user_id, *, has_manage_bypass=False):
         return []
 
     monkeypatch.setattr(live_apps.LiveAppService, "list_apps", _fake_list_apps)

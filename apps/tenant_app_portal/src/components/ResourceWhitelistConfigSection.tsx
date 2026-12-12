@@ -2,55 +2,67 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 
-i18n.addResourceBundle('en', 'translation', {
-  components: {
-    resourceWhitelist: {
-      resourceType: 'Resource Type',
-      tagDimension: 'Tag Dimension',
-      valuePattern: 'Value Pattern',
-      noConfigs: 'No configurations yet',
-      configure: 'Configure',
-      editTitle: 'Edit Resource Tag Configuration',
-      editDesc: 'Configure which tag dimensions apply to this resource type',
-      selectResourceType: 'Select Resource Type',
-      enabledCol: 'Enabled',
-      dimensionCol: 'Dimension',
-      patternCol: 'Pattern',
-      noDimensions: 'No tag dimensions available',
-      selectPattern: 'Select pattern',
-      disabled: 'Disabled',
-      cancel: 'Cancel',
-      save: 'Save',
-      updateSuccess: 'Configuration updated',
-      updateFailed: 'Failed to update configuration',
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  {
+    components: {
+      resourceWhitelist: {
+        resourceType: 'Resource Type',
+        tagDimension: 'Tag Dimension',
+        valuePattern: 'Value Pattern',
+        noConfigs: 'No configurations yet',
+        configure: 'Configure',
+        editTitle: 'Edit Resource Tag Configuration',
+        editDesc: 'Configure which tag dimensions apply to this resource type',
+        selectResourceType: 'Select Resource Type',
+        enabledCol: 'Enabled',
+        dimensionCol: 'Dimension',
+        patternCol: 'Pattern',
+        noDimensions: 'No tag dimensions available',
+        selectPattern: 'Select pattern',
+        disabled: 'Disabled',
+        cancel: 'Cancel',
+        save: 'Save',
+        updateSuccess: 'Configuration updated',
+        updateFailed: 'Failed to update configuration',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
-i18n.addResourceBundle('zh', 'translation', {
-  components: {
-    resourceWhitelist: {
-      resourceType: '资源类型',
-      tagDimension: '标签维度',
-      valuePattern: '值模式',
-      noConfigs: '暂无配置',
-      configure: '配置',
-      editTitle: '编辑资源标签配置',
-      editDesc: '配置哪些标签维度适用于此资源类型',
-      selectResourceType: '选择资源类型',
-      enabledCol: '启用',
-      dimensionCol: '维度',
-      patternCol: '模式',
-      noDimensions: '没有可用的标签维度',
-      selectPattern: '选择模式',
-      disabled: '已禁用',
-      cancel: '取消',
-      save: '保存',
-      updateSuccess: '配置已更新',
-      updateFailed: '配置更新失败',
+i18n.addResourceBundle(
+  'zh',
+  'translation',
+  {
+    components: {
+      resourceWhitelist: {
+        resourceType: '资源类型',
+        tagDimension: '标签维度',
+        valuePattern: '值模式',
+        noConfigs: '暂无配置',
+        configure: '配置',
+        editTitle: '编辑资源标签配置',
+        editDesc: '配置哪些标签维度适用于此资源类型',
+        selectResourceType: '选择资源类型',
+        enabledCol: '启用',
+        dimensionCol: '维度',
+        patternCol: '模式',
+        noDimensions: '没有可用的标签维度',
+        selectPattern: '选择模式',
+        disabled: '已禁用',
+        cancel: '取消',
+        save: '保存',
+        updateSuccess: '配置已更新',
+        updateFailed: '配置更新失败',
+      },
     },
   },
-}, true, true)
+  true,
+  true
+)
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -197,59 +209,57 @@ export default function ResourceWhitelistConfigSection({
   return (
     <>
       <Table>
-          <TableHeader>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('components.resourceWhitelist.resourceType')}</TableHead>
+            <TableHead>{t('components.resourceWhitelist.tagDimension')}</TableHead>
+            <TableHead>{t('components.resourceWhitelist.valuePattern')}</TableHead>
+            <TableHead className="text-right">{t('common.operation')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {resourceTypes.length === 0 ? (
             <TableRow>
-              <TableHead>{t('components.resourceWhitelist.resourceType')}</TableHead>
-              <TableHead>{t('components.resourceWhitelist.tagDimension')}</TableHead>
-              <TableHead>{t('components.resourceWhitelist.valuePattern')}</TableHead>
-              <TableHead className="text-right">{t('common.operation')}</TableHead>
+              <TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
+                {t('components.resourceWhitelist.noConfigs')}
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {resourceTypes.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
-                 {t('components.resourceWhitelist.noConfigs')}
-                 </TableCell>
-              </TableRow>
-            ) : (
-              resourceTypes.map((type) => {
-                const configs = Array.from(resourceConfigByType.get(type)?.values() || [])
-                const keyNames = configs
-                  .map((config) => tagKeyMap.get(config.tag_key_id)?.name || config.tag_key_id)
-                  .join(', ')
-                const modeSummary = configs
-                  .map(
-                    (config) =>
-                      `${tagKeyMap.get(config.tag_key_id)?.name || config.tag_key_id}: ${config.value_mode || 'inclusive'}`
-                  )
-                  .join(', ')
-
-                return (
-                  <TableRow key={type}>
-                    <TableCell>{type}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {keyNames || '—'}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {modeSummary || '—'}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleOpenResourceConfig(type)}
-                        disabled={!canManage}
-                      >
-                        {t('components.resourceWhitelist.configure')}
-                      </Button>
-                    </TableCell>
-                  </TableRow>
+          ) : (
+            resourceTypes.map((type) => {
+              const configs = Array.from(resourceConfigByType.get(type)?.values() || [])
+              const keyNames = configs
+                .map((config) => tagKeyMap.get(config.tag_key_id)?.name || config.tag_key_id)
+                .join(', ')
+              const modeSummary = configs
+                .map(
+                  (config) =>
+                    `${tagKeyMap.get(config.tag_key_id)?.name || config.tag_key_id}: ${config.value_mode || 'inclusive'}`
                 )
-              })
-            )}
-          </TableBody>
-        </Table>
+                .join(', ')
+
+              return (
+                <TableRow key={type}>
+                  <TableCell>{type}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{keyNames || '—'}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {modeSummary || '—'}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleOpenResourceConfig(type)}
+                      disabled={!canManage}
+                    >
+                      {t('components.resourceWhitelist.configure')}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              )
+            })
+          )}
+        </TableBody>
+      </Table>
 
       <Dialog open={resourceConfigOpen} onOpenChange={setResourceConfigOpen}>
         <DialogContent className="max-w-2xl">
@@ -282,20 +292,24 @@ export default function ResourceWhitelistConfigSection({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[140px]">{t('components.resourceWhitelist.enabledCol')}</TableHead>
+                    <TableHead className="w-[140px]">
+                      {t('components.resourceWhitelist.enabledCol')}
+                    </TableHead>
                     <TableHead>{t('components.resourceWhitelist.dimensionCol')}</TableHead>
-                    <TableHead className="w-[180px]">{t('components.resourceWhitelist.patternCol')}</TableHead>
+                    <TableHead className="w-[180px]">
+                      {t('components.resourceWhitelist.patternCol')}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {tagKeys.length === 0 ? (
                     <TableRow>
-                        <TableCell
-                          colSpan={3}
-                          className="py-6 text-center text-sm text-muted-foreground"
-                        >
-                          {t('components.resourceWhitelist.noDimensions')}
-                        </TableCell>
+                      <TableCell
+                        colSpan={3}
+                        className="py-6 text-center text-sm text-muted-foreground"
+                      >
+                        {t('components.resourceWhitelist.noDimensions')}
+                      </TableCell>
                     </TableRow>
                   ) : (
                     tagKeys.map((key) => {
@@ -320,7 +334,9 @@ export default function ResourceWhitelistConfigSection({
                                 aria-label={t('common.toggle') + ' ' + key.name}
                               />
                               <span className="text-sm text-muted-foreground">
-                                {formItem?.enabled ? t('components.resourceWhitelist.enabledCol') : t('components.resourceWhitelist.disabled')}
+                                {formItem?.enabled
+                                  ? t('components.resourceWhitelist.enabledCol')
+                                  : t('components.resourceWhitelist.disabled')}
                               </span>
                             </div>
                           </TableCell>
@@ -332,9 +348,9 @@ export default function ResourceWhitelistConfigSection({
                               />
                               <span>{key.name}</span>
                               {isDisabled && (
-                                  <Badge variant="outline" className="ml-2">
-                                    {t('components.resourceWhitelist.disabled')}
-                                  </Badge>
+                                <Badge variant="outline" className="ml-2">
+                                  {t('components.resourceWhitelist.disabled')}
+                                </Badge>
                               )}
                             </div>
                           </TableCell>
@@ -353,7 +369,9 @@ export default function ResourceWhitelistConfigSection({
                               disabled={!formItem?.enabled || isDisabled || !canManage}
                             >
                               <SelectTrigger>
-                                <SelectValue placeholder={t('components.resourceWhitelist.selectPattern')} />
+                                <SelectValue
+                                  placeholder={t('components.resourceWhitelist.selectPattern')}
+                                />
                               </SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="inclusive">inclusive</SelectItem>

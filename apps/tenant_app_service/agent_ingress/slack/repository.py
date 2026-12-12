@@ -126,9 +126,7 @@ class SlackRepository:
 
         existing = await self.get_endpoint_by_agent(tenant_id, agent_id)
         if existing is None:
-            raise RuntimeError(
-                f"Failed to ensure Slack ingress endpoint for tenant {tenant_id} agent {agent_id}"
-            )
+            raise RuntimeError(f"Failed to ensure Slack ingress endpoint for tenant {tenant_id} agent {agent_id}")
         return existing
 
     async def create_endpoint(

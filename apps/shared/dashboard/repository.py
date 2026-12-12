@@ -46,7 +46,7 @@ class DashboardRepository(ArtifactAwareMixin, BaseRepository[Dashboard]):
         return [db_dashboard_to_domain(d) for d in dashboards if d]
 
     async def list_for_tenant(self, tenant_id: int) -> list[DashboardDomain]:
-        """All dashboards in the tenant (caller must have verified ``artifacts.manage``)."""
+        """All dashboards in the tenant (caller must have verified manage bypass)."""
         stmt = self._build_list_stmt(
             tenant_id=tenant_id,
             configure=lambda stmt: stmt.order_by(Dashboard.updated_at.desc()),

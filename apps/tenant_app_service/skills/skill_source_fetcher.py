@@ -14,11 +14,11 @@ import httpx
 from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.skills.domain import (
-    ALLOWED_SKILL_SOURCE_HOSTS,
     SkillSourceKind,
     SkillSourceRef,
     skill_md_base_prefix,
 )
+from apps.tenant_app_service.skills.source_hosts import is_allowed_skill_source_host
 from apps.tenant_app_service.skills.validator import MAX_SKILL_SIZE_BYTES
 
 logger = get_logger(__name__)
@@ -111,9 +111,7 @@ class SkillSourceFetcher:
 
             if len(skill_md_paths) > 1 and not path_filter:
                 dirs = sorted({os.path.dirname(p) for p in skill_md_paths})
-                raise ValidationError(
-                    f"Repository contains multiple skills. Specify a path: {', '.join(dirs)}"
-                )
+                raise ValidationError(f"Repository contains multiple skills. Specify a path: {', '.join(dirs)}")
 
             base_dir = skill_md_base_prefix(skill_md_paths[0])
 
@@ -125,9 +123,7 @@ class SkillSourceFetcher:
                         continue
                     if member_path.startswith("..") or member_path.startswith("/"):
                         continue
-                    if base_dir and not (
-                        member_path == base_dir or member_path.startswith(base_dir + "/")
-                    ):
+                    if base_dir and not (member_path == base_dir or member_path.startswith(base_dir + "/")):
                         continue
 
                     if base_dir and member_path.startswith(base_dir + "/"):
@@ -172,22 +168,20 @@ class SkillSourceFetcher:
         parsed = urlparse(url)
         if parsed.scheme != "https":
             raise ValidationError("Only HTTPS URLs are supported")
-        host = (parsed.hostname or "").lower()
-        if host not in ALLOWED_SKILL_SOURCE_HOSTS:
+        host = parsed.hostname or ""
+        if not is_allowed_skill_source_host(host):
             raise ValidationError(f"Host not allowed: {host}")
 
     @staticmethod
     def _validate_response(url: str, resp: httpx.Response) -> None:
         if resp.status_code in (301, 302, 303, 307, 308):
             location = resp.headers.get("location", "")
-            redirect_host = (urlparse(location).hostname or "").lower()
-            if redirect_host not in ALLOWED_SKILL_SOURCE_HOSTS:
+            redirect_host = urlparse(location).hostname or ""
+            if not is_allowed_skill_source_host(redirect_host):
                 raise ValidationError(f"Redirect to disallowed host: {redirect_host or location}")
             raise ValidationError(f"Unexpected redirect from {urlparse(url).hostname}")
         if resp.status_code >= 400:
-            raise ValidationError(
-                f"Failed to fetch from {urlparse(url).hostname}: HTTP {resp.status_code}"
-            )
+            raise ValidationError(f"Failed to fetch from {urlparse(url).hostname}: HTTP {resp.status_code}")
 
     def close(self) -> None:
         if self._owns_client and self._client is not None:

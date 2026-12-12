@@ -1,10 +1,10 @@
 """ACL share routes must not resolve users outside the caller tenant."""
 
 import pytest
-from fastapi import HTTPException
 from sqlalchemy import select
 
 from apps.shared.common.domain.types import RESOURCE_TYPE_DASHBOARD
+from apps.shared.common.exceptions import ResourceNotFoundError
 from apps.shared.infra.db.models import AclGrant, Dashboard, ResourceAcl, Tenant, User
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.routers.acl_shares import AclShareRequest, list_resource_shares, share_resource
@@ -49,7 +49,7 @@ async def test_share_resource_rejects_cross_tenant_user_id(async_db_session):
     )
     request = AclShareRequest(user_id=victim.id, permission="read")
 
-    with pytest.raises(HTTPException) as exc_info:
+    with pytest.raises(ResourceNotFoundError):
         await share_resource(
             RESOURCE_TYPE_DASHBOARD,
             dashboard.id,
@@ -57,8 +57,6 @@ async def test_share_resource_rejects_cross_tenant_user_id(async_db_session):
             current_user=current_user,
             db=async_db_session,
         )
-
-    assert exc_info.value.status_code == 404
     grants = (await async_db_session.execute(select(AclGrant))).scalars().all()
     assert grants == []
 
@@ -85,7 +83,7 @@ async def test_share_resource_rejects_unknown_user_in_same_tenant(async_db_sessi
         tenant_name=tenant.name,
     )
 
-    with pytest.raises(HTTPException) as exc_info:
+    with pytest.raises(ResourceNotFoundError):
         await share_resource(
             RESOURCE_TYPE_DASHBOARD,
             dashboard.id,
@@ -93,8 +91,6 @@ async def test_share_resource_rejects_unknown_user_in_same_tenant(async_db_sessi
             current_user=current_user,
             db=async_db_session,
         )
-
-    assert exc_info.value.status_code == 404
 
 
 @pytest.mark.asyncio
