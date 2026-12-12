@@ -100,3 +100,5 @@ def test_render_chart_grid_preserves_comparison_operators_in_titles(capture_figu
         subtitle="Churn < 2% > plan",
     )
     assert result.title == grid_title
+    assert capture_figure["fig"].layout.title.text == f"<b>{grid_title}</b><br><sub>Churn < 2% > plan</sub>"
+    assert [a.text for a in capture_figure["fig"].layout.annotations] == ["Q1 < Q2 > Q3"]
