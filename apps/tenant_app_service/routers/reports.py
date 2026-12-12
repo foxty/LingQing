@@ -7,7 +7,7 @@ thread is deleted. Access control for collaboration uses the artifacts API
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions
@@ -25,6 +25,12 @@ from apps.shared.report.schemas import (
     WorkspacePublishStatusResponse,
 )
 from apps.shared.report.service import ReportService
+from apps.shared.report.untrusted_html_headers import REPORT_WORKSPACE_ASSET_RESPONSE_HEADERS
+from apps.shared.report.workspace_asset_cookie import (
+    issue_report_workspace_asset_token,
+    set_report_workspace_asset_cookie,
+    set_report_workspace_embed_cookie,
+)
 from apps.shared.schemas.user import UserDTO
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -125,13 +131,14 @@ async def get_report(
 async def get_report_workspace_asset(
     report_id: int,
     asset_path: str,
+    request: Request,
     current_user: UserDTO = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """Serve a file for a workspace-backed report (paths relative to published base_path)."""
     service = ReportService.create(tenant_id=current_user.tenant_id, db_session=db)
     try:
-        payload, full_path = await service.read_workspace_asset_for_actor(
+        payload, full_path, is_entry, capability_grants = await service.read_workspace_asset_for_actor(
             report_id=report_id,
             asset_path=asset_path,
             actor=_actor_ctx(current_user),
@@ -143,11 +150,24 @@ async def get_report_workspace_asset(
     except ValidationError as e:
         raise HTTPException(status_code=400, detail=e.message) from e
 
-    return Response(
+    response = Response(
         content=payload,
         media_type=guess_media_type(full_path),
-        headers={"Cache-Control": "private, max-age=60"},
+        headers=REPORT_WORKSPACE_ASSET_RESPONSE_HEADERS,
     )
+    if is_entry and capability_grants is not None:
+        chart_ids, document_ids = capability_grants
+        asset_token = issue_report_workspace_asset_token(
+            report_id=report_id,
+            tenant_id=current_user.tenant_id,
+            user_id=current_user.id,
+            chart_ids=chart_ids,
+            document_ids=document_ids,
+        )
+        set_report_workspace_asset_cookie(response, report_id=report_id, token=asset_token, request=request)
+        if chart_ids or document_ids:
+            set_report_workspace_embed_cookie(response, report_id=report_id, token=asset_token, request=request)
+    return response
 
 
 @router.delete("/{report_id}", status_code=status.HTTP_204_NO_CONTENT)
