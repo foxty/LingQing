@@ -1,4 +1,4 @@
-"""Pinned outbound HTTP for SSO (reuses API connector resolver + connector)."""
+"""Pinned outbound HTTP for SSO (reuses shared egress resolver + connector)."""
 
 from __future__ import annotations
 
