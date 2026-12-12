@@ -8,10 +8,16 @@ from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter
     ChatAgentRunPort,
     chat_agent_run_port_for_run,
 )
+from apps.tenant_app_service.chat.infrastructure.adapters.user_memory_adapter import (
+    ChatUserMemoryAdapter,
+    chat_user_memory_adapter,
+)
 
 __all__ = [
     "ChatAgentRunLifecycle",
     "ChatAgentRunPort",
+    "ChatUserMemoryAdapter",
     "chat_agent_run_lifecycle",
     "chat_agent_run_port_for_run",
+    "chat_user_memory_adapter",
 ]

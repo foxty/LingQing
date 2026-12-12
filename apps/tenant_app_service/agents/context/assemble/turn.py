@@ -1,4 +1,4 @@
-"""Orchestrate prompt assembly: pin Layer A, shape run transcript, in-run compact."""
+"""Per-LLM-call prompt assembly: ephemeral system stack + conversation shaping."""
 
 from __future__ import annotations
 
@@ -10,15 +10,17 @@ from langchain_core.tools import BaseTool
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.tenant_app_service.agents.agent_config import AgentConfig
-from apps.tenant_app_service.agents.domain import AgentRuntimeContext, PromptContextStats
-from apps.tenant_app_service.agents.memory.agent_run_summary_service import compact_prepared_messages
-from apps.tenant_app_service.agents.memory.prompt_defaults import (
+from apps.tenant_app_service.agents.context.assemble.defaults import (
     PromptLoadLimits,
     default_prompt_load_limits,
 )
-from apps.tenant_app_service.agents.memory.transcript_split import split_pinned_and_run_transcript
+from apps.tenant_app_service.agents.context.assemble.stack import build_ephemeral_system_messages
+from apps.tenant_app_service.agents.context.assemble.transcript_split import split_pinned_and_run_transcript
+from apps.tenant_app_service.agents.context.compact.agent_run_summary_service import compact_prepared_messages
+from apps.tenant_app_service.agents.domain import AgentRuntimeContext, PromptContextStats
 from apps.tenant_app_service.agents.message_preparer import MessagePreparer
 from apps.tenant_app_service.agents.ports.agent_run_port import AgentRunPort
+from apps.tenant_app_service.agents.ports.harness_ports import resolve_harness_ports
 
 
 def _merge_prompt_stats(
@@ -43,6 +45,23 @@ class PromptContextBuilder:
         self._preparer = MessagePreparer(
             agent_config.agent_name,
             max_messages=agent_config.prompt_run_tail_message_groups,
+        )
+
+    async def build_system_messages_for_llm_turn(
+        self,
+        *,
+        state: dict,
+        config: RunnableConfig,
+        runtime: AgentRuntimeContext,
+        loaded_skills: list[str],
+    ) -> list[SystemMessage]:
+        """Ephemeral system stack: core, profile, learned user memory, environment, skills."""
+        return await build_ephemeral_system_messages(
+            state=state,
+            agent_config=self._agent_config,
+            runtime=runtime,
+            loaded_skills=loaded_skills,
+            user_memory_port=resolve_harness_ports(config).user_memory_port,
         )
 
     def thread_history_load_limits(self) -> PromptLoadLimits:

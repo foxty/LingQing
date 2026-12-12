@@ -2,7 +2,16 @@
 
 from apps.shared.artifact.domain import ArtifactDomain
 from apps.shared.infra.db.models import Artifact, ChatMessage, ChatThread, ThreadSummary
+from apps.tenant_app_service.agents.context.derive.extraction_dtos import (
+    PlaybookAssertionExtraction,
+    ThreadOperationalPlaybookExtraction,
+)
 from apps.tenant_app_service.chat.domain import MessageDomain, ThreadDomain, ThreadSummaryDomain
+from apps.tenant_app_service.chat.domain.thread.playbook import (
+    PlaybookAssertion,
+    PlaybookAssertionKind,
+    ThreadOperationalPlaybook,
+)
 from apps.tenant_app_service.chat.schemas import ConversationHistoryResponse, Message
 from apps.tenant_app_service.hitl.utils import has_hitl_payload
 
@@ -170,6 +179,27 @@ def domain_thread_to_api(thread: ThreadDomain) -> dict:
     }
 
 
+def _playbook_assertions_from_extraction(items: list[PlaybookAssertionExtraction]) -> list[PlaybookAssertion]:
+    return [
+        PlaybookAssertion(kind=PlaybookAssertionKind(item.kind), content=content, confidence=item.confidence)
+        for item in items
+        if (content := item.content.strip())
+    ]
+
+
+def thread_playbook_from_extraction(dto: ThreadOperationalPlaybookExtraction) -> ThreadOperationalPlaybook:
+    """Convert the extractor's thread payload into a chat playbook."""
+    return ThreadOperationalPlaybook(
+        goals=list(dto.goals),
+        verified=list(dto.verified),
+        working_patterns=_playbook_assertions_from_extraction(dto.working_patterns),
+        anti_patterns=_playbook_assertions_from_extraction(dto.anti_patterns),
+        constraints=_playbook_assertions_from_extraction(dto.constraints),
+        open_items=list(dto.open_items),
+        artifact_refs=list(dto.artifact_refs),
+    )
+
+
 def thread_summary_domain_to_db(domain: ThreadSummaryDomain) -> ThreadSummary:
     """Convert ThreadSummaryDomain to ThreadSummary DB model.
 
@@ -190,6 +220,7 @@ def thread_summary_domain_to_db(domain: ThreadSummaryDomain) -> ThreadSummary:
         token_count_before=domain.token_count_before,
         token_count_after=domain.token_count_after,
         through_trigger_message_id=domain.through_trigger_message_id,
+        operational_playbook=domain.operational_playbook.to_storage() if domain.operational_playbook else None,
     )
 
 

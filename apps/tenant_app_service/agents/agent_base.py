@@ -30,6 +30,7 @@ from typing_extensions import NotRequired, TypedDict
 from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.agent_config import AgentConfig
 from apps.tenant_app_service.agents.context import extract_runtime_context
+from apps.tenant_app_service.agents.context.assemble.turn import PromptContextBuilder
 from apps.tenant_app_service.agents.domain import (
     AgentLoadedConfig,
     AgentRuntimeContext,
@@ -39,14 +40,12 @@ from apps.tenant_app_service.agents.domain import (
     ToolCallCounts,
 )
 from apps.tenant_app_service.agents.hitl_message import is_hitl_approval_request
-from apps.tenant_app_service.agents.memory.prompt_context import PromptContextBuilder
 from apps.tenant_app_service.agents.message_content import ensure_visible_ai_content
 from apps.tenant_app_service.agents.metrics import llm_call_tracker
 from apps.tenant_app_service.agents.model_binding_manager import ModelBindingManager
 from apps.tenant_app_service.agents.ports.agent_run_port import AgentRunPort
 from apps.tenant_app_service.agents.ports.resolve_agent_run_port import resolve_agent_run_port
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
-from apps.tenant_app_service.agents.prompt.stack import build_ephemeral_system_messages
 from apps.tenant_app_service.agents.tool_executor import ToolExecutor
 
 _GraphDbT = TypeVar("_GraphDbT")
@@ -62,7 +61,7 @@ class AgentState(TypedDict):
     skill_state: NotRequired[SkillState]  # Skill runtime state
     tool_limit_blocked: NotRequired[bool]  # True after a tool hit its limit; one text-only LLM turn then stop
     run_cancelled: NotRequired[bool]  # User/agent run stop; route to save_messages
-    system_prompt_cache: NotRequired[dict[str, str]]  # Ephemeral system sections (see prompt/stack.py)
+    system_prompt_cache: NotRequired[dict[str, str]]  # Ephemeral system sections (see context/assemble/stack.py)
 
 
 class AgentBase(ABC):
@@ -319,9 +318,9 @@ class AgentBase(ABC):
         current_messages: list[BaseMessage],
     ) -> tuple[AIMessage, set[str], PromptContextStats, int]:
         """Prepare prompt, bind model, invoke LLM, and return response plus prep metadata."""
-        system_messages = build_ephemeral_system_messages(
+        system_messages = await self._context_builder.build_system_messages_for_llm_turn(
             state=state,
-            agent_config=self.agent_config,
+            config=config,
             runtime=runtime,
             loaded_skills=loaded_skills,
         )

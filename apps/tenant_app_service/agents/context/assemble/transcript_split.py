@@ -1,8 +1,9 @@
 """Split merged prompt messages into pinned (Layer A) and run transcript (Layer B).
 
-Shared by :mod:`prompt_context` (per-LLM-call shaping) and
-:mod:`agent_run_summary_service` (in-run summary splice). Kept separate from the builder
-so compact does not import :class:`PromptContextBuilder`.
+Shared by :mod:`~apps.tenant_app_service.agents.context.assemble.turn` (per-LLM-call shaping)
+and :mod:`~apps.tenant_app_service.agents.context.compact.agent_run_summary_service` (in-run splice).
+Kept separate from :class:`~apps.tenant_app_service.agents.context.assemble.turn.PromptContextBuilder`
+so compact does not depend on the full turn assembler.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
 from apps.shared.infra.logging import get_logger
 from apps.shared.llm_providers.context_window import ContextLimits
-from apps.tenant_app_service.agents.memory.in_run_budget import (
+from apps.tenant_app_service.agents.context.compact.in_run_budget import (
     InRunSummaryBudget,
     resolve_in_run_compact_threshold,
 )

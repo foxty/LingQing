@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import UserProfileAgentContextCard from '@/components/user-profile/UserProfileAgentContextCard'
 import UserProfileDateTimeCard from '@/components/user-profile/UserProfileDateTimeCard'
 import UserProfileOverviewCard from '@/components/user-profile/UserProfileOverviewCard'
+import UserProfileMemoriesCard from '@/components/user-profile/UserProfileMemoriesCard'
 import UserProfileSecurityCard from '@/components/user-profile/UserProfileSecurityCard'
 import './userProfileI18n'
 import { useTranslation } from 'react-i18next'
@@ -173,6 +174,7 @@ export default function UserProfilePage() {
         <TabsList className="h-auto w-full flex-wrap justify-start gap-1 p-1 md:w-auto">
           <TabsTrigger value="overview">{t('userProfile.tabOverview')}</TabsTrigger>
           <TabsTrigger value="preferences">{t('userProfile.tabPreferences')}</TabsTrigger>
+          <TabsTrigger value="memories">{t('userProfile.tabMemories')}</TabsTrigger>
           <TabsTrigger value="security">{t('userProfile.tabSecurity')}</TabsTrigger>
         </TabsList>
 
@@ -207,6 +209,17 @@ export default function UserProfilePage() {
             onAgentInstructionsChange={setAgentInstructions}
             onSave={onAgentContextSubmit}
           />
+        </TabsContent>
+
+        <TabsContent value="memories" className="mt-0">
+          {profile ? (
+            <UserProfileMemoriesCard
+              key={`${profile.tenant_id}:${profile.id}`}
+              tenantId={profile.tenant_id}
+              userId={profile.id}
+              displayFormatOpts={displayFormatOpts}
+            />
+          ) : null}
         </TabsContent>
 
         <TabsContent value="security" className="mt-0">

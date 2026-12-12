@@ -14,8 +14,8 @@ from typing import Protocol
 from langchain_core.messages import BaseMessage
 from langchain_core.runnables import RunnableConfig
 
-from apps.tenant_app_service.agents.memory.in_run_compact_meta import InRunCompactEvent
-from apps.tenant_app_service.agents.memory.prompt_defaults import PromptLoadLimits
+from apps.tenant_app_service.agents.context.assemble.defaults import PromptLoadLimits
+from apps.tenant_app_service.agents.context.compact.in_run_compact_meta import InRunCompactEvent
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
 
 

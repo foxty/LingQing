@@ -5,7 +5,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from apps.tenant_app_service.agents.memory.memory_budget import THREAD_SUMMARY_MIN_AGED_PAIRS
+from apps.tenant_app_service.agents.context.derive.extraction_dtos import MemoryExtractionResult
+from apps.tenant_app_service.agents.context.derive.memory_budget import THREAD_SUMMARY_MIN_AGED_PAIRS
 from apps.tenant_app_service.chat.domain import (
     ThreadMainMessageDomain,
     aged_out_uncovered_turns,
@@ -123,7 +124,7 @@ def test_context_keeps_unsummarized_pairs_between_watermark_and_tail():
 
 def _manager() -> ThreadSummaryManager:
     db = AsyncMock()
-    db.get.return_value = MagicMock(summary_count=0)
+    db.get.return_value = MagicMock(summary_count=0, user_id=10)
     manager = ThreadSummaryManager(db, tenant_id=1)
     manager.main_repo = AsyncMock()
     manager.repo = AsyncMock()
@@ -134,6 +135,7 @@ def _manager() -> ThreadSummaryManager:
     manager.run_message_repo = AsyncMock()
     manager.run_message_repo.list_for_run.return_value = []
     manager._summarize = AsyncMock(return_value="status")
+    manager._extract_thread_memory = AsyncMock(return_value=None)
     return manager
 
 
@@ -160,17 +162,63 @@ async def test_manager_defers_when_only_one_pair_has_aged_out():
 
 
 @pytest.mark.asyncio
-async def test_manager_summarizes_when_two_pairs_have_aged_out():
+@pytest.mark.parametrize("extraction_error", [None, RuntimeError("extractor unavailable")])
+async def test_manager_saves_narrative_when_extraction_returns_no_playbook(extraction_error):
     manager = _manager()
     manager.main_repo.list_for_thread.return_value = _pairs(6)
+    manager._extract_thread_memory.side_effect = extraction_error
 
     created = await manager.check_and_create_if_needed("thread-1")
 
     assert created is not None
+    manager._extract_thread_memory.assert_awaited_once()
     saved = manager.repo.create.await_args.args[0]
     assert saved.through_trigger_message_id == "h1"
     assert saved.summary_content == "status"
+    assert saved.operational_playbook is None
     manager.db.commit.assert_awaited()
+
+
+@pytest.mark.asyncio
+async def test_rollup_stores_thread_playbook_and_promotes_only_user_candidates(monkeypatch):
+    manager = _manager()
+    manager.main_repo.list_for_thread.return_value = _pairs(6)
+    extraction = MemoryExtractionResult.model_validate(
+        {
+            "thread": {
+                "goals": ["Prepare sample charts"],
+                "constraints": [
+                    {"kind": "guardrail", "content": " Use sample data ", "confidence": 0.9},
+                    {"kind": "guardrail", "content": " ", "confidence": 0.8},
+                ],
+            },
+            "user_candidates": [{"kind": "preference", "content": "Use compact charts", "confidence": 0.9}],
+        }
+    )
+    manager._extract_thread_memory.return_value = extraction
+    promote = AsyncMock()
+    monkeypatch.setattr(
+        "apps.tenant_app_service.chat.thread_summary_manager.UserMemoryService.promote_candidates", promote
+    )
+
+    created = await manager.check_and_create_if_needed("thread-1")
+
+    assert created is not None
+    assert created.operational_playbook["goals"] == ["Prepare sample charts"]
+    assert created.operational_playbook["constraints"] == [
+        {"kind": "guardrail", "content": "Use sample data", "confidence": 0.9},
+    ]
+    promote.assert_awaited_once_with(
+        user_id=10,
+        candidates=extraction.user_candidates,
+        source={
+            "thread_id": "thread-1",
+            "thread_summary_version": 1,
+            "run_id": None,
+            "trigger_message_id": "h1",
+            "extractor_version": 1,
+        },
+    )
 
 
 def test_should_write_batches_at_min_aged_pairs():
@@ -212,4 +260,3 @@ def test_should_write_when_summary_exceeds_max_tokens(monkeypatch):
     )
     assert write is True
     assert reason == "summary_over_max"
-

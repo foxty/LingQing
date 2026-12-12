@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from apps.shared.common.domain.base_domain_model import BaseDomainModel
+from apps.tenant_app_service.chat.domain.thread.playbook import ThreadOperationalPlaybook
 
 
 @dataclass
@@ -21,6 +22,7 @@ class ThreadSummaryDomain(BaseDomainModel):
     token_count_after: int
     created_at: datetime | None = None
     through_trigger_message_id: str | None = None
+    operational_playbook: ThreadOperationalPlaybook | None = None
 
     @classmethod
     def create_cumulative(
@@ -36,6 +38,7 @@ class ThreadSummaryDomain(BaseDomainModel):
         session_count: int,
         token_count_before: int,
         token_count_after: int,
+        operational_playbook: ThreadOperationalPlaybook | None = None,
     ) -> ThreadSummaryDomain:
         return cls(
             thread_id=thread_id,
@@ -48,6 +51,7 @@ class ThreadSummaryDomain(BaseDomainModel):
             token_count_before=token_count_before,
             token_count_after=token_count_after,
             through_trigger_message_id=through_trigger_message_id,
+            operational_playbook=operational_playbook,
         )
 
     def get_token_savings(self) -> int:

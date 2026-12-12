@@ -6,13 +6,13 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
 from apps.shared.llm_providers.context_window import ContextLimits
-from apps.tenant_app_service.agents.memory.agent_run_summary_service import (
+from apps.tenant_app_service.agents.context.compact.agent_run_summary_service import (
     compact_prepared_messages,
     older_tool_round_prefix,
     splice_run_summary,
 )
-from apps.tenant_app_service.agents.memory.in_run_budget import InRunSummaryBudget
-from apps.tenant_app_service.agents.memory.transcript_split import split_pinned_and_run_transcript
+from apps.tenant_app_service.agents.context.compact.in_run_budget import InRunSummaryBudget
+from apps.tenant_app_service.agents.context.assemble.transcript_split import split_pinned_and_run_transcript
 from apps.tenant_app_service.agents.ports.agent_run_context_port import RunSummaryRecord
 
 
@@ -125,7 +125,7 @@ async def test_existing_run_summary_is_spliced_when_under_budget(monkeypatch):
         existing=RunSummaryRecord(summary_text="did the search", cutoff_message_id="tool-1"),
     )
     monkeypatch.setattr(
-        "apps.tenant_app_service.agents.memory.agent_run_summary_service.count_tokens",
+        "apps.tenant_app_service.agents.context.compact.agent_run_summary_service.count_tokens",
         lambda *args, **kwargs: 1,
     )
 
@@ -171,7 +171,7 @@ async def test_compact_without_context_port_returns_messages_unchanged():
 async def test_over_budget_latest_tool_round_is_left_verbatim(monkeypatch):
     port = _mock_context_port(existing=None)
     monkeypatch.setattr(
-        "apps.tenant_app_service.agents.memory.agent_run_summary_service.count_tokens",
+        "apps.tenant_app_service.agents.context.compact.agent_run_summary_service.count_tokens",
         lambda *args, **kwargs: 10**9,
     )
 
@@ -206,7 +206,7 @@ async def test_compact_uses_context_limits_threshold(monkeypatch):
         return 500 if call_count == 1 else 1
 
     monkeypatch.setattr(
-        "apps.tenant_app_service.agents.memory.agent_run_summary_service.count_tokens",
+        "apps.tenant_app_service.agents.context.compact.agent_run_summary_service.count_tokens",
         _fake_count,
     )
 

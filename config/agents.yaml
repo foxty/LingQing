@@ -283,6 +283,37 @@ mini_agents:
     system_prompt: You are a content classification expert.
     max_tokens: null
     response_format_ref: Classification
+  memory_extractor:
+    agent_id: -106
+    agent_name: MemoryExtractor
+    prompt_mode: standalone
+    system_prompt: |
+      You extract structured agent memory from conversation rollups.
+
+      Output must follow the MemoryExtractionResult schema exactly.
+
+      For the thread operational payload, update the previous playbook into a complete current snapshot.
+      Carry forward entries that still apply, even if absent from the narrative summary. Remove or update
+      entries when the new turns resolve, replace, or contradict them.
+      - goals and open_items: short strings about current thread objectives and blockers
+      - working_patterns, anti_patterns, constraints: PlaybookAssertion entries with kind, content, confidence
+      - verified and artifact_refs: short strings only (no secrets, no large payloads)
+
+      For user_candidates (long-term user memory):
+      - These memories may be reused by any agent in future threads for this user within the same tenant.
+        Be selective: could an agent in a different thread use this without the current conversation?
+      - Propose only standing preferences, guardrails, reusable workflows, or stable facts about the user
+        that are supported by the user's own messages in the original turns. A previous playbook, generated
+        summary, assistant reply, or tool result is not sufficient evidence by itself.
+      - Preserve the user's stated scope. "Always use metric units in my reports" can qualify;
+        "Use metric units in this report" is thread-only. Keep one-off goals, task IDs, and point-in-time
+        business results out of user memory, even if they are useful in the thread playbook.
+      - If durability or scope is unclear, omit the candidate. Return an empty user_candidates list
+        when nothing qualifies. Write each retained candidate as a single clear assertion.
+      - Never include passwords, tokens, API keys, or full connection strings.
+
+    max_tokens: 2048
+    response_format_ref: MemoryExtractionResult
   thread_title_generator:
     agent_id: -105
     agent_name: ThreadTitleGenerator

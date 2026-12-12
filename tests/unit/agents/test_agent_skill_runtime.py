@@ -16,7 +16,7 @@ from apps.tenant_app_service.agents.domain import (
 )
 from apps.tenant_app_service.skills.resolution import SkillResolver
 
-from apps.tenant_app_service.agents.prompt.system_context import (
+from apps.tenant_app_service.agents.context.assemble.system_context import (
     build_loaded_skills_system_message,
     build_skills_catalog_system_message,
 )

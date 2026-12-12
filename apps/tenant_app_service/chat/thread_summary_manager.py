@@ -1,30 +1,35 @@
 """Cumulative thread summary: merge the previous status with pairs that aged out of the main-line tail."""
 
+import json
+
 from langchain_core.messages import SystemMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.infra.db.models import ChatThread, ThreadSummary
 from apps.shared.infra.logging import get_logger
-from apps.tenant_app_service.agents.memory.memory_budget import (
+from apps.tenant_app_service.agents.context.assemble.defaults import DEFAULT_MAIN_TIMELINE_TURN_LIMIT
+from apps.tenant_app_service.agents.context.derive.extraction_dtos import MemoryExtractionResult
+from apps.tenant_app_service.agents.context.derive.memory_budget import (
     THREAD_SUMMARY_MAX_TOKENS,
     THREAD_SUMMARY_MIN_AGED_PAIRS,
     THREAD_SUMMARY_TURN_FIELD_CHARS,
 )
-from apps.tenant_app_service.agents.memory.prompt_defaults import DEFAULT_MAIN_TIMELINE_TURN_LIMIT
 from apps.tenant_app_service.agents.token_counter import count_tokens
-from apps.tenant_app_service.chat.adapters import thread_summary_domain_to_db
+from apps.tenant_app_service.chat.adapters import thread_playbook_from_extraction, thread_summary_domain_to_db
 from apps.tenant_app_service.chat.domain import (
     ThreadMainMessageDomain,
     ThreadSummaryDomain,
     aged_out_uncovered_turns,
     sort_timeline_trigger_anchored,
 )
+from apps.tenant_app_service.chat.domain.thread.playbook import ThreadOperationalPlaybook
 from apps.tenant_app_service.chat.infrastructure.persistence import (
     AgentRunMessageRepository,
     AgentRunSummaryRepository,
     MainMessageRepository,
     ThreadSummaryRepository,
 )
+from apps.tenant_app_service.user_memory.services import UserMemoryService
 
 logger = get_logger(__name__)
 
@@ -135,6 +140,30 @@ class ThreadSummaryManager:
             logger.warning("Thread summarizer returned no text for %s; keeping previous version", thread_id)
             return None
 
+        prior_playbook = ThreadOperationalPlaybook.from_storage(previous.operational_playbook) if previous else None
+        operational_playbook = prior_playbook
+        try:
+            prior_playbook_json = (
+                json.dumps(prior_playbook.to_storage(), ensure_ascii=False) if prior_playbook else None
+            )
+            extraction = await self._extract_thread_memory(
+                thread_id,
+                previous_summary=previous_text,
+                previous_playbook=prior_playbook_json,
+                new_summary=summary_content,
+                turn_blocks=turn_blocks,
+            )
+            if extraction is not None:
+                operational_playbook = thread_playbook_from_extraction(extraction.thread)
+        except Exception as exc:
+            extraction = None
+            logger.warning(
+                "Memory extraction failed for %s; keeping prior playbook, if any: %s",
+                thread_id,
+                exc,
+                exc_info=True,
+            )
+
         current_version = await self.repo.get_latest_version(thread_id)
         new_version = current_version + 1
         through_trigger_message_id = delta[-1][0].message_id
@@ -164,12 +193,25 @@ class ThreadSummaryManager:
             session_count=len(delta),
             token_count_before=prompt_tokens,
             token_count_after=count_tokens([SystemMessage(content=summary_content)]),
+            operational_playbook=operational_playbook,
         )
         row = thread_summary_domain_to_db(domain)
         await self.repo.create(row)
         thread = await self.db.get(ChatThread, thread_id)
         if thread:
             thread.summary_count += 1
+            if extraction is not None and thread.user_id is not None:
+                await UserMemoryService(self.db, self.tenant_id).promote_candidates(
+                    user_id=thread.user_id,
+                    candidates=extraction.user_candidates,
+                    source={
+                        "thread_id": thread_id,
+                        "thread_summary_version": new_version,
+                        "run_id": None,
+                        "trigger_message_id": through_trigger_message_id,
+                        "extractor_version": 1,
+                    },
+                )
         await self.db.commit()
         logger.info(
             "Created cumulative thread summary v%s for %s (%s): %s aged-out pair(s) through %s",
@@ -218,6 +260,27 @@ class ThreadSummaryManager:
                 continue
             lines.append(f"{message.type}: {_clip(content)}")
         return "\n".join(lines) if lines else None
+
+    async def _extract_thread_memory(
+        self,
+        thread_id: str,
+        *,
+        previous_summary: str | None,
+        previous_playbook: str | None,
+        new_summary: str,
+        turn_blocks: list[str],
+    ) -> MemoryExtractionResult | None:
+        if self._mini_agent_service is None:
+            from apps.tenant_app_service.agents.mini_agent import MiniAgentService
+
+            self._mini_agent_service = MiniAgentService.create(self.db, self.tenant_id)
+        return await self._mini_agent_service.extract_thread_memory(
+            thread_id=thread_id,
+            previous_summary=previous_summary,
+            previous_playbook=previous_playbook,
+            new_summary=new_summary,
+            aged_out_turns=turn_blocks,
+        )
 
     async def _summarize(
         self,

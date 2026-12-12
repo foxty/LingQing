@@ -9,12 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.shared.infra.logging import get_logger
 from apps.shared.llm_providers.context_window import ContextLimits, resolve_context_limits
 from apps.shared.llm_providers.service import LLMProviderConfigService
-from apps.tenant_app_service.agents.memory.in_run_budget import InRunSummaryBudget
-from apps.tenant_app_service.agents.memory.in_run_compact_meta import build_compact_event
-from apps.tenant_app_service.agents.memory.transcript_split import (
+from apps.tenant_app_service.agents.context.assemble.transcript_split import (
     effective_in_run_compact_threshold,
     split_pinned_and_run_transcript,
 )
+from apps.tenant_app_service.agents.context.compact.in_run_budget import InRunSummaryBudget
+from apps.tenant_app_service.agents.context.compact.in_run_compact_meta import build_compact_event
 from apps.tenant_app_service.agents.ports.agent_run_port import AgentRunPort
 from apps.tenant_app_service.agents.token_counter import count_tokens
 

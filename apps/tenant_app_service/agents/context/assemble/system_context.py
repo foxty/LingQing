@@ -1,4 +1,4 @@
-"""Section builders for ephemeral system messages (identity, skills, user, environment)."""
+"""Ephemeral system message section builders (all ``context_type`` blocks for the stack)."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from apps.tenant_app_service.agents.domain import AgentRuntimeContext, AgentUser
 
 if TYPE_CHECKING:
     from apps.tenant_app_service.agents.agent_config import AgentConfig
+    from apps.tenant_app_service.agents.ports.user_memory_port import UserMemoryPort
 
 DEFAULT_TIMEZONE_IANA = "UTC"
 
@@ -131,6 +132,22 @@ def build_user_system_message(user: AgentUserContext) -> SystemMessage:
     )
 
 
+async def build_user_learned_memory_system_message(
+    *,
+    tenant_id: int,
+    user_id: int,
+    user_memory_port: UserMemoryPort,
+) -> SystemMessage | None:
+    """Build the block for the user's active learned memories."""
+    content = await user_memory_port.render_learned_memory_for_prompt(tenant_id, user_id)
+    if not content:
+        return None
+    return SystemMessage(
+        content=content,
+        additional_kwargs={"context_type": "user_learned_memory"},
+    )
+
+
 def build_environment_system_message(
     runtime: AgentRuntimeContext,
     *,
@@ -170,6 +187,7 @@ __all__ = [
     "build_environment_system_message",
     "build_loaded_skills_system_message",
     "build_skills_catalog_system_message",
+    "build_user_learned_memory_system_message",
     "build_user_system_message",
     "resolve_effective_timezone",
 ]

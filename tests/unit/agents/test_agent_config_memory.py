@@ -1,7 +1,7 @@
 """Agent YAML memory.runtime settings."""
 
 from apps.tenant_app_service.agents.agent_config import AgentConfig
-from apps.tenant_app_service.agents.memory.in_run_budget import InRunSummaryBudget
+from apps.tenant_app_service.agents.context.compact.in_run_budget import InRunSummaryBudget
 
 
 def test_prompt_memory_settings_from_agent_yaml():

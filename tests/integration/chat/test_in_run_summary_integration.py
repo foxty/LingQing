@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
-from apps.tenant_app_service.agents.memory.agent_run_summary_service import compact_prepared_messages
+from apps.tenant_app_service.agents.context.compact.agent_run_summary_service import compact_prepared_messages
 from apps.tenant_app_service.chat.infrastructure.persistence.agent_run_repository import AgentRunRepository
 from apps.tenant_app_service.chat.infrastructure.persistence.agent_run_summary_repository import AgentRunSummaryRepository
 from apps.tenant_app_service.chat.conversation_memory_manager import ConversationMemoryManager
@@ -77,7 +77,7 @@ async def test_compact_persists_in_run_summary_row(
     )
 
     monkeypatch.setattr(
-        "apps.tenant_app_service.agents.memory.agent_run_summary_service.count_tokens",
+        "apps.tenant_app_service.agents.context.compact.agent_run_summary_service.count_tokens",
         lambda *args, **kwargs: 10**9,
     )
     monkeypatch.setattr(

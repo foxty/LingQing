@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.core import TenantAwareService
 from apps.shared.infra.logging import get_logger
+from apps.tenant_app_service.agents.context.derive.extraction_dtos import MemoryExtractionResult
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext, AgentUserContext
 from apps.tenant_app_service.agents.mini import MiniAgentConfig, MiniAgentExecutor
 from apps.tenant_app_service.agents.system_agent_config import get_config_loader
@@ -140,6 +141,42 @@ Do not paste tool transcripts.
         result = await self.executor.execute(config=mini_config, context=runtime_context, user_prompt=user_prompt)
         content = (result.content or "").strip()
         return content or None
+
+    async def extract_thread_memory(
+        self,
+        *,
+        thread_id: str,
+        previous_summary: str | None,
+        previous_playbook: str | None,
+        new_summary: str,
+        aged_out_turns: list[str],
+    ) -> MemoryExtractionResult | None:
+        """Extract thread operational payload and user memory candidates."""
+        turns = "\n\n".join(f"Turn {index}:\n{block}" for index, block in enumerate(aged_out_turns, 1))
+        user_prompt = f"""Extract structured memory from this thread rollup.
+
+Previous thread summary:
+{previous_summary or "(none)"}
+
+Previous thread playbook (thread context only):
+{previous_playbook or "(none)"}
+
+New cumulative thread summary:
+{new_summary}
+
+Turns merged in this rollup:
+{turns}
+"""
+        loader = get_config_loader()
+        mini_config = loader.create_mini_agent_config(agent_name="MemoryExtractor")
+        runtime_context = await self._create_system_runtime_context(
+            config=mini_config,
+            thread_id=thread_id,
+        )
+        result = await self.executor.execute(config=mini_config, context=runtime_context, user_prompt=user_prompt)
+        if result.structured_data is None:
+            return None
+        return MemoryExtractionResult.model_validate(result.structured_data)
 
     async def generate_in_run_summary(
         self,

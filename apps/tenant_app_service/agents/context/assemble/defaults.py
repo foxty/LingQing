@@ -1,4 +1,4 @@
-"""Agent memory YAML defaults and DB load policy (no agent_config import)."""
+"""Harness defaults for context load caps and prompt token budgets (no agent_config import)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 DEFAULT_PROMPT_RUN_TAIL_MESSAGE_GROUPS = 50
 DEFAULT_MAIN_TIMELINE_TURN_LIMIT = 4
+DEFAULT_THREAD_PLAYBOOK_MAX_TOKENS = 500
 
 
 @dataclass(frozen=True, slots=True)

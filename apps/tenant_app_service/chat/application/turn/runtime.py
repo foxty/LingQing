@@ -177,6 +177,9 @@ class ChatTurnRuntimeMixin:
             from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter import (
                 chat_agent_run_port_for_run,
             )
+            from apps.tenant_app_service.chat.infrastructure.adapters.user_memory_adapter import (
+                chat_user_memory_adapter,
+            )
 
             run_port = chat_agent_run_port_for_run(
                 tenant_id=self.tenant_id,
@@ -184,6 +187,7 @@ class ChatTurnRuntimeMixin:
                 run_id=run_id,
             )
             config["configurable"]["agent_run_port"] = run_port
+            config["configurable"]["user_memory_port"] = chat_user_memory_adapter(self.tenant_id)
         self.logger.debug(
             f"Agent runtime context created - session_id: {session_id}, thread_id: {runtime_ctx.thread_id}, "
             f"user: {runtime_ctx.user.username}, role: {runtime_ctx.user.role}, "

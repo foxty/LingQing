@@ -10,7 +10,7 @@ from apps.tenant_app_service.agents.system_agent_config import (
     AgentConfigLoader,
     load_yaml_agent_config,
 )
-from apps.tenant_app_service.agents.prompt.system_context import (
+from apps.tenant_app_service.agents.context.assemble.system_context import (
     build_agent_core_system_message,
     build_loaded_skills_system_message,
     build_skills_catalog_system_message,

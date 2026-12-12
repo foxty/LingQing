@@ -1,4 +1,4 @@
-"""Thread roll-up policy constants. In-run limits: ``apps.shared.llm_providers.context_window``."""
+"""Thread rollup policy constants (derive path). In-run limits: ``context.compact`` / shared LLM context_window."""
 
 from __future__ import annotations
 

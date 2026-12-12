@@ -1,13 +1,13 @@
-"""Tests for ephemeral system message assembly (:mod:`agents.prompt.stack`)."""
+"""Tests for ephemeral system message assembly (:mod:`agents.context.assemble.stack`)."""
 
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+import pytest
 from langchain_core.messages import SystemMessage
 
 from apps.tenant_app_service.agents.agent_base import AgentState
 from apps.tenant_app_service.agents.agent_config import AgentConfig
-from apps.tenant_app_service.agents.domain import AgentRuntimeContext, AgentTenantContext, AgentUserContext
-from apps.tenant_app_service.agents.prompt.stack import (
+from apps.tenant_app_service.agents.context.assemble.stack import (
     CACHE_AGENT_CORE,
     CACHE_ENVIRONMENT,
     CACHE_RUN_STARTED_AT,
@@ -15,9 +15,13 @@ from apps.tenant_app_service.agents.prompt.stack import (
     CACHE_USER,
     build_ephemeral_system_messages,
 )
+from apps.tenant_app_service.agents.domain import AgentRuntimeContext, AgentTenantContext, AgentUserContext
+from apps.tenant_app_service.agents.ports.user_memory_port import UserMemoryPort
 from apps.tenant_app_service.agents.system_agent_config import load_yaml_agent_config
 
-_BUILDER_PATCH_ROOT = "apps.tenant_app_service.agents.prompt.stack"
+pytestmark = pytest.mark.asyncio
+
+_BUILDER_PATCH_ROOT = "apps.tenant_app_service.agents.context.assemble.stack"
 
 
 def _runtime(*, timezone_iana: str | None = "UTC") -> AgentRuntimeContext:
@@ -38,8 +42,8 @@ def _runtime(*, timezone_iana: str | None = "UTC") -> AgentRuntimeContext:
     )
 
 
-def _stack(state: AgentState, runtime: AgentRuntimeContext, loaded_skills: list[str] | None = None):
-    return build_ephemeral_system_messages(
+async def _stack(state: AgentState, runtime: AgentRuntimeContext, loaded_skills: list[str] | None = None):
+    return await build_ephemeral_system_messages(
         state=state,
         agent_config=AgentConfig(load_yaml_agent_config(-1)),
         runtime=runtime,
@@ -51,11 +55,13 @@ def _context_types(messages: list[SystemMessage]) -> list[str]:
     return [(m.additional_kwargs or {}).get("context_type") for m in messages]
 
 
-def test_ephemeral_stack_includes_user_and_environment():
+async def test_ephemeral_stack_includes_user_and_environment():
     state: AgentState = {"messages": [], "loop_count": 0, "tool_call_counts": {}}
     runtime = _runtime(timezone_iana="Asia/Shanghai")
-    contents = [m.content for m in _stack(state, runtime)]
+    messages = await _stack(state, runtime)
+    contents = [m.content for m in messages]
 
+    assert "user_learned_memory" not in _context_types(messages)
     assert any("## User profile" in c for c in contents)
     assert any("## Environment" in c for c in contents)
     assert any("timezone_for_interpretation: Asia/Shanghai" in c for c in contents)
@@ -63,18 +69,18 @@ def test_ephemeral_stack_includes_user_and_environment():
     assert CACHE_USER in state.get("system_prompt_cache", {})
 
 
-def test_ephemeral_stack_environment_defaults_timezone_to_utc():
+async def test_ephemeral_stack_environment_defaults_timezone_to_utc():
     state: AgentState = {"messages": [], "loop_count": 0, "tool_call_counts": {}}
     runtime = _runtime(timezone_iana=None)
-    contents = [m.content for m in _stack(state, runtime)]
+    contents = [m.content for m in await _stack(state, runtime)]
 
     assert any("timezone_for_interpretation: UTC" in c for c in contents)
 
 
-def test_cache_miss_populates_stable_keys_on_first_build():
+async def test_cache_miss_populates_stable_keys_on_first_build():
     state: AgentState = {"messages": [], "loop_count": 0, "tool_call_counts": {}}
     runtime = _runtime()
-    _stack(state, runtime)
+    await _stack(state, runtime)
 
     cache = state["system_prompt_cache"]
     assert CACHE_AGENT_CORE in cache
@@ -85,7 +91,7 @@ def test_cache_miss_populates_stable_keys_on_first_build():
     assert cache[CACHE_USER]
 
 
-def test_cache_hit_reuses_stable_sections_on_second_build():
+async def test_cache_hit_reuses_stable_sections_on_second_build():
     state: AgentState = {"messages": [], "loop_count": 0, "tool_call_counts": {}}
     runtime = _runtime()
     agent_config = AgentConfig(load_yaml_agent_config(-1))
@@ -108,13 +114,13 @@ def test_cache_hit_reuses_stable_sections_on_second_build():
             additional_kwargs={"context_type": "runtime_environment"},
         )
 
-        first = build_ephemeral_system_messages(
+        first = await build_ephemeral_system_messages(
             state=state,
             agent_config=agent_config,
             runtime=runtime,
             loaded_skills=[],
         )
-        second = build_ephemeral_system_messages(
+        second = await build_ephemeral_system_messages(
             state=state,
             agent_config=agent_config,
             runtime=runtime,
@@ -128,7 +134,7 @@ def test_cache_hit_reuses_stable_sections_on_second_build():
     assert first[-1].content == second[-1].content
 
 
-def test_skill_set_change_rebuilds_only_loaded_skills_section():
+async def test_skill_set_change_rebuilds_only_loaded_skills_section():
     state: AgentState = {"messages": [], "loop_count": 0, "tool_call_counts": {}}
     runtime = _runtime()
     agent_config = AgentConfig(load_yaml_agent_config(-1))
@@ -162,19 +168,19 @@ def test_skill_set_change_rebuilds_only_loaded_skills_section():
             additional_kwargs={"context_type": "runtime_environment"},
         )
 
-        with_a = build_ephemeral_system_messages(
+        with_a = await build_ephemeral_system_messages(
             state=state,
             agent_config=agent_config,
             runtime=runtime,
             loaded_skills=["skill_a"],
         )
-        with_ab = build_ephemeral_system_messages(
+        with_ab = await build_ephemeral_system_messages(
             state=state,
             agent_config=agent_config,
             runtime=runtime,
             loaded_skills=["skill_a", "skill_b"],
         )
-        with_a_again = build_ephemeral_system_messages(
+        with_a_again = await build_ephemeral_system_messages(
             state=state,
             agent_config=agent_config,
             runtime=runtime,
@@ -192,15 +198,15 @@ def test_skill_set_change_rebuilds_only_loaded_skills_section():
     assert "loaded_skills:skill_a,skill_b" not in cache
     assert [k for k in cache if k.startswith("loaded_skills:")] == ["loaded_skills:skill_a"]
 
-    env_types = lambda msgs: [m for m in msgs if (m.additional_kwargs or {}).get("context_type") == "runtime_environment"]
-    assert env_types(with_a)[0].content == env_types(with_ab)[0].content == env_types(with_a_again)[0].content
+    for messages in (with_a, with_ab, with_a_again):
+        assert messages[_context_types(messages).index("runtime_environment")].content == "env"
     assert with_a[0].content == with_ab[0].content
     assert with_a[-1].content == "# Loaded Skills\n\nskill_a"
     assert with_ab[-1].content == "# Loaded Skills\n\nskill_a,skill_b"
     assert with_a_again[-1].content == with_a[-1].content
 
 
-def test_loaded_skills_cache_hit_on_same_skill_set():
+async def test_loaded_skills_cache_hit_on_same_skill_set():
     state: AgentState = {"messages": [], "loop_count": 0, "tool_call_counts": {}}
     runtime = _runtime()
     agent_config = AgentConfig(load_yaml_agent_config(-1))
@@ -212,13 +218,13 @@ def test_loaded_skills_cache_hit_on_same_skill_set():
             additional_kwargs={"context_type": "loaded_skills"},
         ),
     ) as loaded_build:
-        build_ephemeral_system_messages(
+        await build_ephemeral_system_messages(
             state=state,
             agent_config=agent_config,
             runtime=runtime,
             loaded_skills=["skill_a"],
         )
-        build_ephemeral_system_messages(
+        await build_ephemeral_system_messages(
             state=state,
             agent_config=agent_config,
             runtime=runtime,
@@ -229,7 +235,7 @@ def test_loaded_skills_cache_hit_on_same_skill_set():
     assert state["system_prompt_cache"]["loaded_skills:skill_a"] == "loaded-once"
 
 
-def test_full_context_type_order_when_loaded_skills_present():
+async def test_full_context_type_order_with_learned_memory_and_loaded_skills():
     state: AgentState = {"messages": [], "loop_count": 0, "tool_call_counts": {}}
     runtime = _runtime()
     agent_config = AgentConfig(load_yaml_agent_config(-1))
@@ -237,27 +243,32 @@ def test_full_context_type_order_when_loaded_skills_present():
         content="# Loaded Skills\n\nstub",
         additional_kwargs={"context_type": "loaded_skills"},
     )
+    memory_port = Mock(spec=UserMemoryPort)
+    memory_port.render_learned_memory_for_prompt.return_value = "# Learned user context\n\n- Use metric units"
     with patch(
         f"{_BUILDER_PATCH_ROOT}.build_loaded_skills_system_message",
         return_value=loaded_stub,
     ):
-        messages = build_ephemeral_system_messages(
+        messages = await build_ephemeral_system_messages(
             state=state,
             agent_config=agent_config,
             runtime=runtime,
             loaded_skills=["skill_a"],
+            user_memory_port=memory_port,
         )
 
     types = _context_types(messages)
-    assert types[-1] == "loaded_skills"
-    assert types[-2] == "runtime_environment"
-    assert types.index("user_profile") < types.index("runtime_environment")
+    assert types[-4:] == ["user_profile", "user_learned_memory", "runtime_environment", "loaded_skills"]
+    assert "Use metric units" in messages[-3].content
+    memory_port.render_learned_memory_for_prompt.assert_awaited_once_with(
+        runtime.tenant.tenant_id, runtime.user.user_id
+    )
     assert types.index("agent_core") < types.index("user_profile")
     if CACHE_SKILLS_CATALOG in state["system_prompt_cache"] and state["system_prompt_cache"][CACHE_SKILLS_CATALOG]:
         assert types.index("skills_catalog") < types.index("user_profile")
 
 
-def test_prune_stale_loaded_skills_cache_keys():
+async def test_prune_stale_loaded_skills_cache_keys():
     state: AgentState = {"messages": [], "loop_count": 0, "tool_call_counts": {}}
     runtime = _runtime()
     agent_config = AgentConfig(load_yaml_agent_config(-1))
@@ -269,13 +280,13 @@ def test_prune_stale_loaded_skills_cache_keys():
             additional_kwargs={"context_type": "loaded_skills"},
         ),
     ):
-        build_ephemeral_system_messages(
+        await build_ephemeral_system_messages(
             state=state,
             agent_config=agent_config,
             runtime=runtime,
             loaded_skills=["a", "b"],
         )
-        build_ephemeral_system_messages(
+        await build_ephemeral_system_messages(
             state=state,
             agent_config=agent_config,
             runtime=runtime,
@@ -287,12 +298,12 @@ def test_prune_stale_loaded_skills_cache_keys():
     assert cache.get("loaded_skills:a") == "a"
 
 
-def test_ephemeral_stack_is_identical_across_loops():
+async def test_ephemeral_stack_is_identical_across_loops():
     state: AgentState = {"messages": [], "loop_count": 0, "tool_call_counts": {}}
     runtime = _runtime()
 
-    first = _stack(state, runtime)
-    second = _stack(state, runtime)
+    first = await _stack(state, runtime)
+    second = await _stack(state, runtime)
 
     assert len(first) == len(second)
     for left, right in zip(first, second, strict=True):
