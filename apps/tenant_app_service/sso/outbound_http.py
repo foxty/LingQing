@@ -8,11 +8,8 @@ from typing import Any
 import aiohttp
 
 from apps.shared.common.exceptions import ValidationError
-from apps.shared.external_systems.api_connector.outbound_url_policy import (
-    OutboundHttpTarget,
-    outbound_connector_for_target,
-    validate_outbound_http_url,
-)
+from apps.shared.infra.egress.http_client import aiohttp_connector_for_target
+from apps.shared.infra.egress.ssrf_policy import OutboundHttpTarget, validate_outbound_http_url
 from apps.tenant_app_service.sso.outbound_url import _require_https
 
 
@@ -40,7 +37,7 @@ async def sso_http_get_json(
     headers: dict[str, str] | None = None,
 ) -> tuple[int, Any]:
     target = await resolve_sso_outbound_target(url, field=field)
-    connector = outbound_connector_for_target(target)
+    connector = aiohttp_connector_for_target(target)
     client_timeout = aiohttp.ClientTimeout(total=timeout)
     try:
         async with aiohttp.ClientSession(timeout=client_timeout, connector=connector) as session:
@@ -67,7 +64,7 @@ async def sso_http_post_form(
     timeout: float = 15.0,
 ) -> tuple[int, Any]:
     target = await resolve_sso_outbound_target(url, field=field)
-    connector = outbound_connector_for_target(target)
+    connector = aiohttp_connector_for_target(target)
     client_timeout = aiohttp.ClientTimeout(total=timeout)
     form_headers = {"Content-Type": "application/x-www-form-urlencoded"}
     try:

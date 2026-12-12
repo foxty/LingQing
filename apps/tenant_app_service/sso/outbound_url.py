@@ -5,7 +5,7 @@ from __future__ import annotations
 from urllib.parse import urlparse
 
 from apps.shared.common.exceptions import ValidationError
-from apps.shared.external_systems.api_connector.outbound_url_policy import validate_outbound_http_url_config
+from apps.shared.infra.egress.ssrf_policy import validate_outbound_http_url_config
 
 _ALLOWED_JWT_ALGORITHMS: frozenset[str] = frozenset(
     {
