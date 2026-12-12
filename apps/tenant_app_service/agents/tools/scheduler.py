@@ -48,7 +48,7 @@ class ScheduleTaskSchema(BaseModel):
 
     - 'agent_run': {"agent_id": int (optional), "task_description": str (optional), "origin_thread_id": str (optional)}
     - 'skill_call': {"skill_id": str, "entrypoint": str (optional)}
-    - 'liveapp_job': {"app_id": int, "job_name": str, "entrypoint": str, "environment": str (default: 'prod')}
+    - 'liveapp_job': {"app_id": int, "job_name": str, "entrypoint": str, "environment": str (required: dev/test/prod)}
 
     Note: 'system' task type is NOT available via agent tools - system tasks are
     managed internally by SystemTaskReconciler only.
@@ -242,7 +242,7 @@ async def schedule_task(
            "app_id": 123,                      # Required: live app ID
            "job_name": "etl_pipeline",         # Required: job script name
            "entrypoint": "jobs/etl_pipeline.py", # Required: script path
-           "environment": "prod"               # Optional: dev/test/prod (default: prod)
+           "environment": "prod"               # Required: dev, test, or prod (prod requires HITL)
        }
        ```
 

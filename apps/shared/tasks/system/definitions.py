@@ -100,6 +100,13 @@ SYSTEM_TASK_DEFINITIONS: list[SystemTaskDefinition] = [
         schedule_spec={"cron": "*/15 * * * *", "timezone": "UTC"},
         default_input_params={},
     ),
+    SystemTaskDefinition(
+        stable_key="system.scheduled_tasks.liveapp_job_grandfather",
+        name="LiveApp Job Environment Grandfather Backfill",
+        handler_ref="apps.shared.tasks.system.jobs.liveapp_job_grandfather:backfill_liveapp_job_environments",
+        schedule_spec={"cron": "0 4 * * *", "timezone": "UTC"},
+        default_input_params={},
+    ),
 ]
 
 # Stable keys dropped from SYSTEM_TASK_DEFINITIONS; reconciler deletes matching rows per tenant.
