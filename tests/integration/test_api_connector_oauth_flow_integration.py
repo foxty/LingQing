@@ -27,6 +27,7 @@ from apps.shared.external_systems.oauth.flow import IntegrationOAuthFlow
 from apps.shared.infra.oauth import OAuth2TokenClient, OAuthTokenSet
 from apps.shared.infra.crypto.field_cipher import FieldCipher
 from apps.tenant_app_service.server import app
+from tests.helpers.api_connector_execution import patch_send_http_request
 
 
 @pytest.mark.asyncio
@@ -285,11 +286,18 @@ async def test_oauth2_user_binding_executes_search_messages_with_bearer(async_db
 
     captured: list[dict] = []
 
-    async def _fake_send(self, *, method, url, headers, query, body, timeout_ms):
-        captured.append({"method": method, "url": url, "headers": dict(headers), "body": body})
+    async def _capture_send(_self, **kwargs):
+        captured.append(
+            {
+                "method": kwargs["method"],
+                "url": kwargs["url"],
+                "headers": dict(kwargs["headers"]),
+                "body": kwargs["body"],
+            }
+        )
         return 200, {}, {"ok": True, "messages": {"matches": []}}
 
-    monkeypatch.setattr(ApiConnectorExecutionService, "_send_http_request", _fake_send)
+    patch_send_http_request(monkeypatch, _capture_send)
 
     exec_service = ApiConnectorExecutionService(
         tenant_id=tenant.id,
@@ -506,11 +514,11 @@ async def test_expired_oauth_token_refresh_on_execute_uses_refreshed_bearer(
 
     captured: list[dict] = []
 
-    async def _fake_send(self, *, method, url, headers, query, body, timeout_ms):
-        captured.append({"headers": dict(headers)})
+    async def _capture_send(_self, **kwargs):
+        captured.append({"headers": dict(kwargs["headers"])})
         return 200, {}, {"ok": True}
 
-    monkeypatch.setattr(ApiConnectorExecutionService, "_send_http_request", _fake_send)
+    patch_send_http_request(monkeypatch, _capture_send)
 
     exec_service = ApiConnectorExecutionService(
         tenant_id=tenant.id,

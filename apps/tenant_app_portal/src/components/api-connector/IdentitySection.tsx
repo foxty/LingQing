@@ -1,4 +1,8 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { LabeledChoice } from '@/components/LabeledChoice'
+import { LabeledSwitch } from '@/components/LabeledSwitch'
+import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { FieldErrorKey } from '@/components/api-connector/types'
@@ -7,14 +11,19 @@ interface IdentitySectionProps {
   submitting: boolean
   packLocked: boolean
   credentialModeLocked: boolean
+  showInternalTrafficControl: boolean
+  internalTrafficEditable: boolean
+  egressAllowlist: string[]
   name: string
   baseUrl: string
   description: string
+  allowInternalTraffic: boolean
   credentialMode: 'shared' | 'user'
   fieldErrors: Partial<Record<FieldErrorKey, string>>
   onNameChange: (value: string) => void
   onBaseUrlChange: (value: string) => void
   onDescriptionChange: (value: string) => void
+  onAllowInternalTrafficChange: (value: boolean) => void
   onCredentialModeChange: (value: 'shared' | 'user') => void
   clearFieldError: (key: FieldErrorKey) => void
 }
@@ -23,14 +32,19 @@ export function IdentitySection({
   submitting,
   packLocked,
   credentialModeLocked,
+  showInternalTrafficControl,
+  internalTrafficEditable,
+  egressAllowlist,
   name,
   baseUrl,
   description,
+  allowInternalTraffic,
   credentialMode,
   fieldErrors,
   onNameChange,
   onBaseUrlChange,
   onDescriptionChange,
+  onAllowInternalTrafficChange,
   onCredentialModeChange,
   clearFieldError,
 }: IdentitySectionProps) {
@@ -82,44 +96,92 @@ export function IdentitySection({
               />
             )}
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="add-connector-credential-mode">
-              {t('components.addApiConnectorDialog.credentialMode')}
-            </Label>
-            {credentialModeLocked ? (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  {credentialMode === 'user'
-                    ? t('components.addApiConnectorDialog.credentialModeUser')
-                    : t('components.addApiConnectorDialog.credentialModeShared')}
-                </p>
-                {!packLocked ? (
-                  <p className="text-xs text-muted-foreground">
-                    {t('components.addApiConnectorDialog.credentialModeOauthLocked')}
-                  </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    {t('components.addApiConnectorDialog.packLockedHint')}
-                  </p>
-                )}
-              </>
-            ) : (
-              <select
-                id="add-connector-credential-mode"
-                className="h-9 w-full rounded-md border bg-background px-2 text-sm"
-                value={credentialMode}
-                onChange={(e) => onCredentialModeChange(e.target.value as 'shared' | 'user')}
-                disabled={submitting}
-              >
-                <option value="shared">
-                  {t('components.addApiConnectorDialog.credentialModeShared')}
-                </option>
-                <option value="user">
-                  {t('components.addApiConnectorDialog.credentialModeUser')}
-                </option>
-              </select>
-            )}
-          </div>
+          {showInternalTrafficControl ? (
+            <div className="space-y-2 md:col-span-2">
+              <LabeledSwitch
+                id="add-connector-internal-traffic"
+                label={t('components.addApiConnectorDialog.allowInternalTraffic')}
+                hint={t('components.addApiConnectorDialog.allowInternalTrafficDesc')}
+                labelPosition="left"
+                checked={allowInternalTraffic}
+                onCheckedChange={onAllowInternalTrafficChange}
+                disabled={submitting || !internalTrafficEditable}
+                readOnlyDisplay={
+                  internalTrafficEditable
+                    ? undefined
+                    : allowInternalTraffic
+                      ? t('components.addApiConnectorDialog.allowInternalTrafficOn')
+                      : t('components.addApiConnectorDialog.allowInternalTrafficOff')
+                }
+              />
+              {internalTrafficEditable && allowInternalTraffic ? (
+                <div className="max-w-lg space-y-1.5 pl-0">
+                  {egressAllowlist.length > 0 ? (
+                    <>
+                      <p className="text-xs text-muted-foreground">
+                        {t('components.addApiConnectorDialog.egressAllowlistLead')}
+                      </p>
+                      <div className="flex max-h-20 flex-wrap gap-1.5 overflow-y-auto">
+                        {egressAllowlist.map((domain) => (
+                          <Badge
+                            key={domain}
+                            variant="outline"
+                            className="font-mono text-[11px] font-normal"
+                          >
+                            {domain}
+                          </Badge>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      {t('components.addApiConnectorDialog.egressAllowlistEmpty')}{' '}
+                      <Link
+                        to="/settings/egress"
+                        className="text-primary underline-offset-2 hover:underline"
+                      >
+                        {t('components.addApiConnectorDialog.egressAllowlistSettingsLink')}
+                      </Link>
+                    </p>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          <LabeledChoice
+            id="add-connector-credential-mode"
+            className="md:col-span-2"
+            label={t('components.addApiConnectorDialog.credentialMode')}
+            variant="segmented"
+            selectionMode="single"
+            value={credentialMode}
+            onValueChange={(value) => onCredentialModeChange(value as 'shared' | 'user')}
+            disabled={submitting || credentialModeLocked}
+            readOnlyDisplay={
+              credentialModeLocked
+                ? credentialMode === 'user'
+                  ? t('components.addApiConnectorDialog.credentialModeUser')
+                  : t('components.addApiConnectorDialog.credentialModeShared')
+                : undefined
+            }
+            description={
+              credentialModeLocked
+                ? packLocked
+                  ? t('components.addApiConnectorDialog.packLockedHint')
+                  : t('components.addApiConnectorDialog.credentialModeOauthLocked')
+                : undefined
+            }
+            options={[
+              {
+                value: 'shared',
+                label: t('components.addApiConnectorDialog.credentialModeShared'),
+              },
+              {
+                value: 'user',
+                label: t('components.addApiConnectorDialog.credentialModeUser'),
+              },
+            ]}
+          />
         </div>
         <div className="space-y-1">
           <Label htmlFor="add-connector-description">

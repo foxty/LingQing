@@ -21,7 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InlineErrorAlert } from '@/components/InlineErrorAlert'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Dialog,
@@ -31,8 +31,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useAuth } from '@/hooks/useAuth'
 import { useNotification } from '@/hooks/useNotification'
+import { useTenantEgressSettings } from '@/hooks/useTenantEgressSettings'
 import { getApiErrorMessage } from '@/lib/api'
+import { PERMISSIONS } from '@/lib/permissionRules'
 
 export function ApiConnectorFormDialog({
   open,
@@ -50,6 +53,14 @@ export function ApiConnectorFormDialog({
   const [showCloseConfirm, setShowCloseConfirm] = useState(false)
   const showPackUpdate = mode === 'edit' && canApplyPackUpdate(connector)
   const submitErrorRef = useRef<HTMLDivElement>(null)
+
+  const { hasAny } = useAuth()
+  const { data: egressSettings } = useTenantEgressSettings()
+  const internalEgressEnabled = Boolean(egressSettings?.internal_connectors_enabled)
+  const canManageConnectorEgress = hasAny([PERMISSIONS.API_CONNECTORS_MANAGE])
+  const canSetInternalTraffic = canManageConnectorEgress && internalEgressEnabled
+  const showInternalTrafficControl =
+    canSetInternalTraffic || (mode === 'edit' && Boolean(connector?.allow_internal_traffic))
 
   const form = useApiConnectorForm({ open, connector, mode })
 
@@ -84,7 +95,10 @@ export function ApiConnectorFormDialog({
     try {
       form.setSubmitError(null)
       if (mode === 'edit' && connector && onUpdate) {
-        const updated = await onUpdate(connector.id, form.buildUpdatePayload())
+        const updated = await onUpdate(
+          connector.id,
+          form.buildUpdatePayload({ includeAllowInternalTraffic: canSetInternalTraffic })
+        )
         showSuccess(t('components.addApiConnectorDialog.updateSuccess'))
         onUpdated?.(updated)
       } else {
@@ -92,7 +106,9 @@ export function ApiConnectorFormDialog({
           showError(t('common.failedToLoad'))
           return
         }
-        const created = await onCreate(form.buildCreatePayload())
+        const created = await onCreate(
+          form.buildCreatePayload({ includeAllowInternalTraffic: canSetInternalTraffic })
+        )
         showSuccess(t('components.addApiConnectorDialog.createSuccess'))
         onCreated?.(created)
       }
@@ -135,6 +151,8 @@ export function ApiConnectorFormDialog({
             </DialogDescription>
           </DialogHeader>
 
+          <InlineErrorAlert message={form.submitError} ref={submitErrorRef} />
+
           <div className="space-y-4">
             {showPackUpdate && connector ? (
               <PackUpdateAvailableAlert
@@ -149,14 +167,19 @@ export function ApiConnectorFormDialog({
                 submitting={submitting}
                 packLocked={form.packLocked}
                 credentialModeLocked={form.credentialModeLocked}
+                showInternalTrafficControl={showInternalTrafficControl}
+                internalTrafficEditable={canSetInternalTraffic}
+                egressAllowlist={egressSettings?.allowed_destination_domains ?? []}
                 name={form.name}
                 baseUrl={form.baseUrl}
                 description={form.description}
+                allowInternalTraffic={form.allowInternalTraffic}
                 credentialMode={form.credentialMode}
                 fieldErrors={form.fieldErrors}
                 onNameChange={form.setName}
                 onBaseUrlChange={form.setBaseUrl}
                 onDescriptionChange={form.setDescription}
+                onAllowInternalTrafficChange={form.setAllowInternalTraffic}
                 onCredentialModeChange={form.setCredentialMode}
                 clearFieldError={form.clearFieldError}
               />
@@ -199,11 +222,6 @@ export function ApiConnectorFormDialog({
           </div>
 
           <DialogFooter className="gap-3 sm:flex-col sm:items-stretch sm:space-x-0">
-            {form.submitError ? (
-              <Alert ref={submitErrorRef} variant="destructive" className="text-left">
-                <AlertDescription>{form.submitError}</AlertDescription>
-              </Alert>
-            ) : null}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button variant="outline" onClick={closeWithConfirm} disabled={submitting}>
                 {t('common.cancel')}

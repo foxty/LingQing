@@ -207,3 +207,15 @@ class TenantUserUpdateRequest(BaseModel):
     """Update tenant user request."""
 
     role: Literal["admin", "member", "viewer"]
+
+
+class TenantEgressSettingsDTO(BaseModel):
+    """Tenant allowlist for internal API connector egress."""
+
+    internal_connectors_enabled: bool = False
+    allowed_destination_domains: list[str] = Field(default_factory=list)
+
+
+class UpdateTenantEgressSettingsRequest(BaseModel):
+    internal_connectors_enabled: bool | None = None
+    allowed_destination_domains: list[str] | None = None

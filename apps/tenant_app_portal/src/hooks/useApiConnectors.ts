@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 
 import { useAuth } from '@/hooks/useAuth'
 import { invalidateAgentAttachmentPickerQueries } from '@/lib/agentAttachmentPicker'
+import { getApiErrorMessage } from '@/lib/api'
 import {
   callApiOperation,
   createApiConnector,
@@ -25,9 +26,6 @@ import {
   type ApiOperationStats,
   type ApiOperationUpdateRequest,
 } from '@/lib/apiConnectorApi'
-
-const getErrorMessage = (err: any, fallback: string) =>
-  err.response?.data?.message || err.response?.data?.detail || fallback
 
 /**
  * List/load failures set `error` for page Alert.
@@ -71,7 +69,7 @@ export function useApiConnectors() {
         setConnectorsTotalPages(result.total_pages)
         return result
       } catch (err: any) {
-        setError(getErrorMessage(err, 'Failed to fetch API connectors'))
+        setError(getApiErrorMessage(err, 'Failed to fetch API connectors'))
         throw err
       } finally {
         setLoading(false)
@@ -160,7 +158,7 @@ export function useApiConnectors() {
         setOperationsTotalPages(result.total_pages)
         return result
       } catch (err: any) {
-        setError(getErrorMessage(err, 'Failed to fetch operations'))
+        setError(getApiErrorMessage(err, 'Failed to fetch operations'))
         throw err
       } finally {
         setLoading(false)
@@ -177,7 +175,7 @@ export function useApiConnectors() {
       setOperationStats(stats)
       return stats
     } catch (err: any) {
-      setError(getErrorMessage(err, 'Failed to fetch operation stats'))
+      setError(getApiErrorMessage(err, 'Failed to fetch operation stats'))
       throw err
     } finally {
       setLoading(false)

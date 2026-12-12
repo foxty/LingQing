@@ -132,6 +132,7 @@ export function getSettingsNavItems(
   options: {
     includeAppearance?: boolean
     includeDocumentSources?: boolean
+    includeEgress?: boolean
     includeSystemJobs?: boolean
     includeAuditLogs?: boolean
     /** Show Users nav when caller can list users (settings read or user admin). */
@@ -164,6 +165,14 @@ export function getSettingsNavItems(
       to: '/settings/document-sources',
       label: t('settings.documentSources'),
       matchPrefixes: ['/settings/document-sources'],
+    })
+  }
+
+  if (options.includeEgress) {
+    items.push({
+      to: '/settings/egress',
+      label: t('settings.egress'),
+      matchPrefixes: ['/settings/egress'],
     })
   }
 

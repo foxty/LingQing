@@ -167,6 +167,7 @@ class ApiConnectorCreateRequest(BaseModel):
     name: str
     description: str | None = None
     base_url: str
+    allow_internal_traffic: bool = False
     credential_mode: CredentialModeStr = CREDENTIAL_MODE_SHARED
     auth_type: AuthType = AUTH_TYPE_NONE
     # Use discriminated union with 'auth_method' field for proper validation and serialization
@@ -181,6 +182,7 @@ class ApiConnectorUpdateRequest(BaseModel):
     name: str | None = None
     description: str | None = None
     base_url: str | None = None
+    allow_internal_traffic: bool | None = None
     credential_mode: CredentialModeStr | None = None
     auth_type: AuthType | None = None
     # Use discriminated union with 'auth_method' field for proper validation and serialization
@@ -201,6 +203,7 @@ class ApiConnectorResponse(MaskedFieldsMixin):
     name: str
     description: str | None
     base_url: str
+    allow_internal_traffic: bool = False
     auth_type: AuthType
     auth_config: dict[str, Any]
     rate_policy: ApiRatePolicySchema

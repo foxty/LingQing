@@ -114,6 +114,7 @@ static/charts/*.html
 # Nx
 .nx
 node_modules
+*.tsbuildinfo
 
 # Node.js
 npm-debug.log*

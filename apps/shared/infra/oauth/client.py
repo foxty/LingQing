@@ -1,4 +1,7 @@
-"""OAuth 2.0 token endpoint adapter."""
+"""OAuth 2.0 token endpoint adapter.
+
+Outbound: OAuth token HTTP — not yet routed through ``infra.egress.transport``.
+"""
 
 from __future__ import annotations
 

@@ -217,7 +217,7 @@ API errors: **`getApiErrorMessage` only** — no ad-hoc `response.data.detail`. 
 | `Button` | §4 CTAs; compact rows §6.1 | One `default` per view/surface; pre-confirm destructive = outline (§6.1) |
 | `Input` / `Select` / `Textarea` / `Checkbox` | forms | label + control + help; invalid = `errorMsg` or rhf message |
 | `useNotification` | §5 transient | success/error/info/warning; + `getApiErrorMessage` before error toast |
-| `Alert` | §5 persistent | `destructive` errors; neutral inline success (e.g. test ok) |
+| `Alert` / `InlineErrorAlert` | §5 persistent | `destructive` page load + form submit errors (`InlineErrorAlert` = icon + copy); neutral inline success via `Alert` |
 | `Table` | §4 Table | sticky header; overflow row actions |
 | `Card` | forms, metrics tiles | not every table row |
 | `SettingsSection` / `SettingsPageShell` | §4 Settings | section chrome; `space-y-6` shell |
@@ -228,7 +228,10 @@ API errors: **`getApiErrorMessage` only** — no ad-hoc `response.data.detail`. 
 | `ContainerRowActions` | list index rows | Share/Tags/Edit/Delete |
 | `Badge` | tags, counts, soft labels | Neutral `secondary` / `outline` — not row/sync **status** (use `StatusChip`) |
 | `StatusChip` | §6.1 operational status | Locked sizes + variant map; state logic in `lib/*` (e.g. `driveSyncDisplay`) |
-| `Switch` / `Tabs` / `Dropdown` | toggles, peers, overflow | Settings table status = `Switch` (§4); destructive ops in menu → `ConfirmationDialog` |
+| `FieldLabel` | inline label + optional hint tooltip | Shared by `LabeledSwitch` / `LabeledChoice` |
+| `LabeledSwitch` | labeled boolean toggles | `label`, optional `hint` (tooltip), `labelPosition` `left` \| `right`; default packs label + switch together (`w-fit`); `spread` for full-width `justify-between` |
+| `LabeledChoice` | inline label + choice control | `variant` `segmented` — each option is a bordered pill; selected = `primary` fill; unselected = outline affordance. `select` for long lists |
+| `Switch` / `Tabs` / `Dropdown` | toggles, peers, overflow | Raw `Switch` for table cells; prefer `LabeledSwitch` in forms; destructive ops in menu → `ConfirmationDialog` |
 | `uiControlPatterns` | §6.1 class recipes | Tailwind strings in `src/lib/uiControlPatterns.ts` — mirror this doc |
 
 **Button variants:** full matrix in §6.1. Shorthand: `default` = accent; `outline`/`secondary` = bordered; `ghost` = quiet (overflow, chip triggers); `destructive` **fill** only as confirm-dialog primary; link = underline. Hover: OKLch L ±0.08; never fade label to muted on hover.

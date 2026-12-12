@@ -110,6 +110,9 @@ class EnvConfig:
     # Sandbox runner API base URL (injected into runner containers for platform API calls)
     SANDBOX_RUNNER_API_BASE_URL: str = os.getenv("SANDBOX_RUNNER_API_BASE_URL", "http://localhost:8000")
 
+    # Tenant portal egress allowlist size (internal API connectors).
+    TENANT_EGRESS_MAX_DOMAINS: int = int(os.getenv("TENANT_EGRESS_MAX_DOMAINS", "50"))
+
     # Tenant app portal origin (used for SSO callback redirects back to the portal)
     PORTAL_ORIGIN: str = os.getenv("PORTAL_ORIGIN", "http://localhost:5173")
 

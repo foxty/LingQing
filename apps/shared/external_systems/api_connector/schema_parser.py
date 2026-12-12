@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
 
-import aiohttp
 import yaml
 
 from apps.shared.common.exceptions import ValidationError
@@ -20,11 +19,10 @@ from apps.shared.external_systems.api_connector.constants import (
     SCHEMA_SOURCE_TYPE_OPENAPI_URL,
 )
 from apps.shared.external_systems.api_connector.domain import AuthRequirement, SchemaSourceType
-from apps.shared.external_systems.api_connector.outbound_url_policy import (
-    outbound_connector_for_target,
-    validate_outbound_http_url,
-)
+from apps.shared.external_systems.api_connector.outbound_url_policy import outbound_profile_for_connector
 from apps.shared.external_systems.api_connector.source_url_adapter import OpenApiSourceUrlAdapter
+from apps.shared.infra.egress.transport import outbound_http_request
+from apps.shared.tenant.egress_policy import TenantEgressConfig, tenant_egress_from_config
 
 _ALLOWED_METHODS = ALLOWED_HTTP_METHODS_LOWER
 
@@ -53,6 +51,8 @@ class SchemaSourceResolver:
         source_type: SchemaSourceType,
         source_url: str | None = None,
         file_content: str | None = None,
+        allow_internal_traffic: bool = False,
+        tenant_egress: TenantEgressConfig | None = None,
     ) -> dict[str, Any] | None:
         if source_type == SCHEMA_SOURCE_TYPE_MANUAL:
             return None
@@ -61,21 +61,29 @@ class SchemaSourceResolver:
             if not source_url:
                 raise ValidationError("schema_source_url is required for openapi_url")
             adapted = OpenApiSourceUrlAdapter.adapt(source_url)
-            target = await validate_outbound_http_url(adapted.url)
-            connector = outbound_connector_for_target(target)
-            timeout = aiohttp.ClientTimeout(total=15)
-            try:
-                async with aiohttp.ClientSession(timeout=timeout, connector=connector) as session:
-                    async with session.request("GET", target.url, allow_redirects=False) as response:
-                        if response.status >= 400:
-                            raise ValidationError(
-                                f"Failed to fetch schema from URL (HTTP {response.status}). "
-                                "Please verify the URL is publicly accessible and points to a raw OpenAPI file."
-                            )
-                        content_type = (response.headers.get("Content-Type") or "").lower()
-                        payload_text = await response.text()
-            finally:
-                await connector.close()
+            egress = tenant_egress if tenant_egress is not None else tenant_egress_from_config(None)
+            profile = outbound_profile_for_connector(
+                allow_internal_traffic=allow_internal_traffic,
+                tenant_egress=egress,
+            )
+            status_code, response_headers, payload = await outbound_http_request(
+                profile=profile,
+                method="GET",
+                url=adapted.url,
+                headers={},
+                query={},
+                body=None,
+                timeout_ms=15_000,
+            )
+            if status_code >= 400:
+                raise ValidationError(
+                    f"Failed to fetch schema from URL (HTTP {status_code}). "
+                    "Please verify the URL is reachable and points to a raw OpenAPI file."
+                )
+            content_type = (response_headers.get("Content-Type") or "").lower()
+            if isinstance(payload, dict):
+                return payload
+            payload_text = payload if isinstance(payload, str) else str(payload)
             _raise_if_html_payload(
                 payload_text, source_url=source_url, adapted_url=adapted.url, content_type=content_type
             )
