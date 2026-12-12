@@ -153,20 +153,21 @@ export function ApiConnectorFormDialog({
 
           <InlineErrorAlert message={form.submitError} ref={submitErrorRef} />
 
-          <div className="space-y-4">
+          <div>
             {showPackUpdate && connector ? (
-              <PackUpdateAvailableAlert
-                connector={connector}
-                syncingPack={packUpdate.syncingPack}
-                disabled={submitting}
-                onApplyClick={() => packUpdate.openConfirm(connector)}
-              />
+              <div className="pb-4">
+                <PackUpdateAvailableAlert
+                  connector={connector}
+                  syncingPack={packUpdate.syncingPack}
+                  disabled={submitting}
+                  onApplyClick={() => packUpdate.openConfirm(connector)}
+                />
+              </div>
             ) : null}
-            <div className="divide-y divide-border">
+            <div className="space-y-8">
               <IdentitySection
                 submitting={submitting}
                 packLocked={form.packLocked}
-                credentialModeLocked={form.credentialModeLocked}
                 showInternalTrafficControl={showInternalTrafficControl}
                 internalTrafficEditable={canSetInternalTraffic}
                 egressAllowlist={egressSettings?.allowed_destination_domains ?? []}
@@ -174,18 +175,18 @@ export function ApiConnectorFormDialog({
                 baseUrl={form.baseUrl}
                 description={form.description}
                 allowInternalTraffic={form.allowInternalTraffic}
-                credentialMode={form.credentialMode}
                 fieldErrors={form.fieldErrors}
                 onNameChange={form.setName}
                 onBaseUrlChange={form.setBaseUrl}
                 onDescriptionChange={form.setDescription}
                 onAllowInternalTrafficChange={form.setAllowInternalTraffic}
-                onCredentialModeChange={form.setCredentialMode}
                 clearFieldError={form.clearFieldError}
               />
               <AuthSection
                 submitting={submitting}
                 packLocked={form.packLocked}
+                credentialModeLocked={form.credentialModeLocked}
+                credentialMode={form.credentialMode}
                 isAuthConfigured={form.isAuthConfigured}
                 authType={form.authType}
                 maskedAuth={form.maskedAuth}
@@ -200,6 +201,7 @@ export function ApiConnectorFormDialog({
                 basicPasswordSecret={form.basicPasswordSecret}
                 oauthClientSecret={form.oauthClientSecret}
                 onAuthTypeChange={form.setAuthType}
+                onCredentialModeChange={form.setCredentialMode}
                 onApiKeyConfigChange={form.setApiKeyConfig}
                 onBasicConfigChange={form.setBasicConfig}
                 onCustomAuthConfigChange={form.setCustomAuthConfig}

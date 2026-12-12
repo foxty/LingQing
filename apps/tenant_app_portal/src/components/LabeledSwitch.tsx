@@ -4,6 +4,7 @@ import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 
 export type LabeledSwitchLabelPosition = 'left' | 'right'
+export type LabeledControlLayout = 'inline' | 'stacked'
 
 type SwitchControlProps = ComponentPropsWithoutRef<typeof Switch>
 
@@ -12,6 +13,7 @@ export type LabeledSwitchProps = {
   label: string
   hint?: string
   labelPosition?: LabeledSwitchLabelPosition
+  layout?: LabeledControlLayout
   spread?: boolean
   className?: string
   readOnlyDisplay?: string
@@ -22,6 +24,7 @@ export function LabeledSwitch({
   label,
   hint,
   labelPosition = 'left',
+  layout = 'inline',
   spread = false,
   className,
   readOnlyDisplay,
@@ -43,6 +46,15 @@ export function LabeledSwitch({
       <Switch id={id} disabled={disabled} {...switchProps} />
     )
 
+  if (layout === 'stacked') {
+    return (
+      <div className={cn('w-full space-y-1.5', className)} data-layout="stacked">
+        {labelBlock}
+        <div className="flex min-h-9 items-center">{control}</div>
+      </div>
+    )
+  }
+
   return (
     <div
       className={cn(
@@ -51,6 +63,7 @@ export function LabeledSwitch({
         className
       )}
       data-label-position={labelPosition}
+      data-layout="inline"
     >
       {labelPosition === 'left' ? (
         <>

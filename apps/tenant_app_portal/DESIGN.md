@@ -154,6 +154,8 @@ Record operations. Two layouts only — **list index** and **list detail**.
 
 Label above field; 13px help under field. Group related fields; compact numerics; no full-bleed 40px inputs. Secrets masked in control with reveal/replace. Save primary; Test outline with in-form result (§5).
 
+**Multi-section forms:** **Settings pages** — one **`SettingsSection` card** per block (§ Settings stack). **Dialogs / drawers** — stack **`FormSection`** blocks with `space-y-8` between sections and `space-y-3` from header to body. Keep headers flush, unboxed, and divider-free: use a **`text-base` semibold** title and optional muted description. Inset the body at the start edge (`ps-3 sm:ps-4`) and use `space-y-4` between fields. **`FormField`** labels stay `text-sm`; place field-specific help under the field it applies to. Use `layout="stacked"` for choices in the field stack. A standalone switch may use a compact inline row, with any conditional details directly below.
+
 **Validation and errors:** state domain rules (password policy, format limits, etc.) in **12–13px muted help** under the relevant fields where the user needs them — keep product copy in i18n, not in this file. **Client:** validate before submit; surface field problems **inline** (destructive border + optional warning icon + message under the control, e.g. `Input` `errorMsg`) — not a toast for the same mistake (§5). **Server:** map FastAPI `detail` / field errors back to controls when possible; use **destructive `Alert`** at the **top of the form or dialog** for errors that are not tied to a single field. One channel per outcome (§5).
 
 ### Settings stack
@@ -228,9 +230,11 @@ API errors: **`getApiErrorMessage` only** — no ad-hoc `response.data.detail`. 
 | `ContainerRowActions` | list index rows | Share/Tags/Edit/Delete |
 | `Badge` | tags, counts, soft labels | Neutral `secondary` / `outline` — not row/sync **status** (use `StatusChip`) |
 | `StatusChip` | §6.1 operational status | Locked sizes + variant map; state logic in `lib/*` (e.g. `driveSyncDisplay`) |
-| `FieldLabel` | inline label + optional hint tooltip | Shared by `LabeledSwitch` / `LabeledChoice` |
-| `LabeledSwitch` | labeled boolean toggles | `label`, optional `hint` (tooltip), `labelPosition` `left` \| `right`; default packs label + switch together (`w-fit`); `spread` for full-width `justify-between` |
-| `LabeledChoice` | inline label + choice control | `variant` `segmented` — each option is a bordered pill; selected = `primary` fill; unselected = outline affordance. `select` for long lists |
+| `FormSection` / `FormSectionHeader` | §4 multi-section dialog/drawer | Stack with `space-y-8`; not for `/settings/*` (use `SettingsSection`) |
+| `FormField` | §4 field stack | `FieldLabel` → control → optional `text-xs` help |
+| `FieldLabel` | label + optional hint tooltip | Shared by `FormField`, `LabeledSwitch`, `LabeledChoice` |
+| `LabeledSwitch` | labeled boolean toggles | `layout` `inline` (default, settings rows) \| `stacked` (dialogs); `labelPosition` `left` \| `right`; `spread` for inline full-width |
+| `LabeledChoice` | labeled choice control | `layout` as `LabeledSwitch`; `variant` `segmented` \| `select` |
 | `Switch` / `Tabs` / `Dropdown` | toggles, peers, overflow | Raw `Switch` for table cells; prefer `LabeledSwitch` in forms; destructive ops in menu → `ConfirmationDialog` |
 | `uiControlPatterns` | §6.1 class recipes | Tailwind strings in `src/lib/uiControlPatterns.ts` — mirror this doc |
 

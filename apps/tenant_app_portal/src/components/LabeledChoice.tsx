@@ -16,12 +16,14 @@ export type LabeledChoiceOption<T extends string = string> = {
 }
 
 export type LabeledChoiceLabelPosition = 'left' | 'right'
+export type LabeledChoiceLayout = 'inline' | 'stacked'
 
 type LabeledChoiceLayoutProps = {
   id: string
   label: string
   hint?: string
   labelPosition?: LabeledChoiceLabelPosition
+  layout?: LabeledChoiceLayout
   spread?: boolean
   className?: string
   description?: ReactNode
@@ -147,28 +149,26 @@ export function LabeledChoice<T extends string = string>(props: LabeledChoicePro
     label,
     hint,
     labelPosition = 'left',
+    layout = 'inline',
     spread = false,
     className,
     description,
     readOnlyDisplay,
     disabled,
     options,
-    variant = 'segmented',
   } = props
 
   const control =
     readOnlyDisplay !== undefined ? (
       <p className="shrink-0 text-sm text-muted-foreground">{readOnlyDisplay}</p>
-    ) : variant === 'select' ? (
+    ) : props.variant === 'select' ? (
       <SelectChoice
         id={id}
         options={options}
-        value={props.value as T}
-        onValueChange={props.onValueChange as (value: T) => void}
+        value={props.value}
+        onValueChange={props.onValueChange}
         disabled={disabled}
-        selectTriggerClassName={
-          'selectTriggerClassName' in props ? props.selectTriggerClassName : undefined
-        }
+        selectTriggerClassName={props.selectTriggerClassName}
       />
     ) : (
       <SegmentedChoice
@@ -189,8 +189,20 @@ export function LabeledChoice<T extends string = string>(props: LabeledChoicePro
     />
   )
 
+  if (layout === 'stacked') {
+    return (
+      <div className={cn('w-full space-y-1.5', className)} data-layout="stacked">
+        <span id={`${id}-label`}>{labelBlock}</span>
+        <div className="min-w-0 w-full">{control}</div>
+        {description ? (
+          <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
+        ) : null}
+      </div>
+    )
+  }
+
   return (
-    <div className={cn('space-y-1', className)}>
+    <div className={cn('space-y-1', className)} data-layout="inline">
       <div
         className={cn(
           'flex flex-wrap items-center gap-2',
@@ -210,7 +222,9 @@ export function LabeledChoice<T extends string = string>(props: LabeledChoicePro
           </>
         )}
       </div>
-      {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
+      {description ? (
+        <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
+      ) : null}
     </div>
   )
 }

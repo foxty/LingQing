@@ -6,7 +6,9 @@ import {
   CustomAuthConfig,
   OAuth2AuthConfig,
 } from '@/components/auth-configs'
-import { Label } from '@/components/ui/label'
+import { FormField, ReadOnlyFieldValue } from '@/components/FormField'
+import { FormSection } from '@/components/FormSection'
+import { LabeledChoice } from '@/components/LabeledChoice'
 import {
   Select,
   SelectContent,
@@ -27,6 +29,8 @@ import type {
 interface AuthSectionProps {
   submitting: boolean
   packLocked: boolean
+  credentialModeLocked: boolean
+  credentialMode: 'shared' | 'user'
   isAuthConfigured: boolean
   authType: ApiConnectorAuthType
   maskedAuth: Record<string, unknown>
@@ -41,6 +45,7 @@ interface AuthSectionProps {
   basicPasswordSecret: SecretCredentialFieldHandle
   oauthClientSecret: SecretCredentialFieldHandle
   onAuthTypeChange: (value: ApiConnectorAuthType) => void
+  onCredentialModeChange: (value: 'shared' | 'user') => void
   onApiKeyConfigChange: (updater: (prev: ApiKeyConfig) => ApiKeyConfig) => void
   onBasicConfigChange: (updater: (prev: BasicConfig) => BasicConfig) => void
   onCustomAuthConfigChange: (next: CustomAuthFormConfig) => void
@@ -51,6 +56,8 @@ interface AuthSectionProps {
 export function AuthSection({
   submitting,
   packLocked,
+  credentialModeLocked,
+  credentialMode,
   isAuthConfigured,
   authType,
   maskedAuth,
@@ -65,6 +72,7 @@ export function AuthSection({
   basicPasswordSecret,
   oauthClientSecret,
   onAuthTypeChange,
+  onCredentialModeChange,
   onApiKeyConfigChange,
   onBasicConfigChange,
   onCustomAuthConfigChange,
@@ -73,30 +81,33 @@ export function AuthSection({
 }: AuthSectionProps) {
   const { t } = useTranslation()
 
+  const configuredBadge = isAuthConfigured ? (
+    <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success ring-1 ring-inset ring-success/20">
+      ✓ {t('components.addApiConnectorDialog.configured')}
+    </span>
+  ) : null
+  const sharedCredentialLabel = t('components.addApiConnectorDialog.credentialModeShared')
+  const userCredentialLabel = t('components.addApiConnectorDialog.credentialModeUser')
+
   return (
-    <section className="space-y-3 py-4">
-      <div className="flex items-center gap-2">
-        <h3 className="text-sm font-semibold tracking-tight">
-          {t('components.addApiConnectorDialog.authConfig')}
-        </h3>
-        {isAuthConfigured ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success ring-1 ring-inset ring-success/20">
-            ✓ {t('components.addApiConnectorDialog.configured')}
-          </span>
-        ) : null}
-      </div>
-      <div className="space-y-3 border-l-2 border-border pl-3">
-        <div className="space-y-1">
-          <Label>{t('components.addApiConnectorDialog.authType')}</Label>
+    <FormSection
+      title={t('components.addApiConnectorDialog.authConfig')}
+      headerAddon={configuredBadge}
+    >
+      <div className="grid gap-4 md:grid-cols-2">
+        <FormField
+          id={packLocked ? undefined : 'add-connector-auth-type'}
+          label={t('components.addApiConnectorDialog.authType')}
+        >
           {packLocked ? (
-            <p className="text-sm text-muted-foreground">{authType}</p>
+            <ReadOnlyFieldValue mono>{authType}</ReadOnlyFieldValue>
           ) : (
             <Select
               value={authType}
               onValueChange={(value) => onAuthTypeChange(value as ApiConnectorAuthType)}
               disabled={submitting}
             >
-              <SelectTrigger>
+              <SelectTrigger id="add-connector-auth-type">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -109,144 +120,173 @@ export function AuthSection({
               </SelectContent>
             </Select>
           )}
-        </div>
+        </FormField>
 
-        {authType === 'api_key' ? (
-          <ApiKeyAuthConfig
-            keyName={apiKeyConfig.keyName}
-            keyValueSecret={apiKeyValueSecret}
-            maskedPreview={
-              typeof maskedAuth.key_value === 'string'
-                ? maskedAuth.key_value
-                : typeof maskedAuth.api_key === 'string'
-                  ? maskedAuth.api_key
-                  : null
+        {credentialModeLocked ? (
+          <FormField
+            label={t('components.addApiConnectorDialog.credentialMode')}
+            description={
+              authType === 'oauth2'
+                ? t('components.addApiConnectorDialog.credentialModeOauthLocked')
+                : t('components.addApiConnectorDialog.packLockedHint')
             }
-            submitting={submitting}
-            keyValueError={fieldErrors.apiKeyValue}
-            onKeyNameChange={(value) =>
-              onApiKeyConfigChange((prev) => ({ ...prev, keyName: value }))
-            }
-            onKeyValueDraftChange={(value) => {
-              apiKeyValueSecret.setDraft(value)
-              clearFieldError('apiKeyValue')
+          >
+            <ReadOnlyFieldValue>
+              {credentialMode === 'user' ? userCredentialLabel : sharedCredentialLabel}
+            </ReadOnlyFieldValue>
+          </FormField>
+        ) : (
+          <LabeledChoice
+            id="add-connector-credential-mode"
+            layout="stacked"
+            label={t('components.addApiConnectorDialog.credentialMode')}
+            variant="segmented"
+            value={credentialMode}
+            onValueChange={(value) => {
+              if (!Array.isArray(value)) onCredentialModeChange(value)
             }}
+            disabled={submitting}
+            options={[
+              { value: 'shared', label: sharedCredentialLabel },
+              { value: 'user', label: userCredentialLabel },
+            ]}
           />
-        ) : null}
-
-        {authType === 'bearer' ? (
-          <BearerAuthConfig
-            secret={bearerSecret}
-            maskedPreview={typeof maskedAuth.token === 'string' ? maskedAuth.token : null}
-            submitting={submitting}
-            tokenError={fieldErrors.bearerToken}
-            onDraftChange={(value) => {
-              bearerSecret.setDraft(value)
-              clearFieldError('bearerToken')
-            }}
-          />
-        ) : null}
-
-        {authType === 'basic' ? (
-          <BasicAuthConfig
-            username={basicConfig.username}
-            passwordSecret={basicPasswordSecret}
-            maskedPreview={typeof maskedAuth.password === 'string' ? maskedAuth.password : null}
-            submitting={submitting}
-            usernameError={fieldErrors.basicUsername}
-            passwordError={fieldErrors.basicPassword}
-            onUsernameChange={(value) => {
-              clearFieldError('basicUsername')
-              onBasicConfigChange((prev) => ({ ...prev, username: value }))
-            }}
-            onPasswordDraftChange={(value) => {
-              basicPasswordSecret.setDraft(value)
-              clearFieldError('basicPassword')
-            }}
-          />
-        ) : null}
-
-        {authType === 'oauth2' ? (
-          <OAuth2AuthConfig
-            clientId={oauth2Config.clientId}
-            redirectUri={oauth2Config.redirectUri}
-            clientSecret={oauthClientSecret}
-            maskedClientSecret={
-              typeof maskedAuth.client_secret === 'string' ? maskedAuth.client_secret : null
-            }
-            authorizeUrl={oauth2Config.authorizeUrl}
-            tokenUrl={oauth2Config.tokenUrl}
-            scopes={oauth2Config.scopes}
-            scopeSuggestions={oauthScopeSuggestions}
-            scopeParam={oauth2Config.scopeParam}
-            tokenAuthMethod={oauth2Config.tokenAuthMethod}
-            tokenResponsePath={oauth2Config.tokenResponsePath}
-            endpointsLocked={packLocked}
-            submitting={submitting}
-            clientIdError={fieldErrors.oauthClientId}
-            authorizeUrlError={fieldErrors.oauthAuthorizeUrl}
-            tokenUrlError={fieldErrors.oauthTokenUrl}
-            clientSecretError={fieldErrors.oauthClientSecret}
-            onClientIdChange={(value) => {
-              clearFieldError('oauthClientId')
-              onOauth2ConfigChange((prev) => ({ ...prev, clientId: value }))
-            }}
-            onRedirectUriChange={(value) =>
-              onOauth2ConfigChange((prev) => ({ ...prev, redirectUri: value }))
-            }
-            onClientSecretDraftChange={(value) => {
-              oauthClientSecret.setDraft(value)
-              clearFieldError('oauthClientSecret')
-            }}
-            onAuthorizeUrlChange={(value) => {
-              clearFieldError('oauthAuthorizeUrl')
-              onOauth2ConfigChange((prev) => ({ ...prev, authorizeUrl: value }))
-            }}
-            onTokenUrlChange={(value) => {
-              clearFieldError('oauthTokenUrl')
-              onOauth2ConfigChange((prev) => ({ ...prev, tokenUrl: value }))
-            }}
-            onScopesChange={(nextScopes) =>
-              onOauth2ConfigChange((prev) => ({ ...prev, scopes: nextScopes }))
-            }
-            onScopeParamChange={(value) =>
-              onOauth2ConfigChange((prev) => ({ ...prev, scopeParam: value }))
-            }
-            onTokenAuthMethodChange={(value) =>
-              onOauth2ConfigChange((prev) => ({ ...prev, tokenAuthMethod: value }))
-            }
-            onTokenResponsePathChange={(value) =>
-              onOauth2ConfigChange((prev) => ({ ...prev, tokenResponsePath: value }))
-            }
-          />
-        ) : null}
-
-        {authType === 'custom' ? (
-          <CustomAuthConfig
-            config={customAuthConfig}
-            submitting={submitting}
-            fieldErrors={{
-              loginEndpoint: fieldErrors.loginEndpoint,
-              loginPayloadTemplate: fieldErrors.loginPayloadTemplate,
-              tokenExtraction: fieldErrors.tokenExtraction,
-              requestHeaders: fieldErrors.requestHeaders,
-              extraConfig: fieldErrors.extraConfig,
-            }}
-            onChange={(next) => {
-              onCustomAuthConfigChange(next)
-              ;(
-                [
-                  'loginEndpoint',
-                  'loginPayloadTemplate',
-                  'tokenExtraction',
-                  'requestHeaders',
-                  'extraConfig',
-                ] as const
-              ).forEach((key) => clearFieldError(key))
-            }}
-          />
-        ) : null}
+        )}
       </div>
-    </section>
+
+      {authType === 'api_key' ? (
+        <ApiKeyAuthConfig
+          keyName={apiKeyConfig.keyName}
+          keyValueSecret={apiKeyValueSecret}
+          maskedPreview={
+            typeof maskedAuth.key_value === 'string'
+              ? maskedAuth.key_value
+              : typeof maskedAuth.api_key === 'string'
+                ? maskedAuth.api_key
+                : null
+          }
+          submitting={submitting}
+          keyValueError={fieldErrors.apiKeyValue}
+          onKeyNameChange={(value) => onApiKeyConfigChange((prev) => ({ ...prev, keyName: value }))}
+          onKeyValueDraftChange={(value) => {
+            apiKeyValueSecret.setDraft(value)
+            clearFieldError('apiKeyValue')
+          }}
+        />
+      ) : null}
+
+      {authType === 'bearer' ? (
+        <BearerAuthConfig
+          secret={bearerSecret}
+          maskedPreview={typeof maskedAuth.token === 'string' ? maskedAuth.token : null}
+          submitting={submitting}
+          tokenError={fieldErrors.bearerToken}
+          onDraftChange={(value) => {
+            bearerSecret.setDraft(value)
+            clearFieldError('bearerToken')
+          }}
+        />
+      ) : null}
+
+      {authType === 'basic' ? (
+        <BasicAuthConfig
+          username={basicConfig.username}
+          passwordSecret={basicPasswordSecret}
+          maskedPreview={typeof maskedAuth.password === 'string' ? maskedAuth.password : null}
+          submitting={submitting}
+          usernameError={fieldErrors.basicUsername}
+          passwordError={fieldErrors.basicPassword}
+          onUsernameChange={(value) => {
+            clearFieldError('basicUsername')
+            onBasicConfigChange((prev) => ({ ...prev, username: value }))
+          }}
+          onPasswordDraftChange={(value) => {
+            basicPasswordSecret.setDraft(value)
+            clearFieldError('basicPassword')
+          }}
+        />
+      ) : null}
+
+      {authType === 'oauth2' ? (
+        <OAuth2AuthConfig
+          clientId={oauth2Config.clientId}
+          redirectUri={oauth2Config.redirectUri}
+          clientSecret={oauthClientSecret}
+          maskedClientSecret={
+            typeof maskedAuth.client_secret === 'string' ? maskedAuth.client_secret : null
+          }
+          authorizeUrl={oauth2Config.authorizeUrl}
+          tokenUrl={oauth2Config.tokenUrl}
+          scopes={oauth2Config.scopes}
+          scopeSuggestions={oauthScopeSuggestions}
+          scopeParam={oauth2Config.scopeParam}
+          tokenAuthMethod={oauth2Config.tokenAuthMethod}
+          tokenResponsePath={oauth2Config.tokenResponsePath}
+          endpointsLocked={packLocked}
+          submitting={submitting}
+          clientIdError={fieldErrors.oauthClientId}
+          authorizeUrlError={fieldErrors.oauthAuthorizeUrl}
+          tokenUrlError={fieldErrors.oauthTokenUrl}
+          clientSecretError={fieldErrors.oauthClientSecret}
+          onClientIdChange={(value) => {
+            clearFieldError('oauthClientId')
+            onOauth2ConfigChange((prev) => ({ ...prev, clientId: value }))
+          }}
+          onRedirectUriChange={(value) =>
+            onOauth2ConfigChange((prev) => ({ ...prev, redirectUri: value }))
+          }
+          onClientSecretDraftChange={(value) => {
+            oauthClientSecret.setDraft(value)
+            clearFieldError('oauthClientSecret')
+          }}
+          onAuthorizeUrlChange={(value) => {
+            clearFieldError('oauthAuthorizeUrl')
+            onOauth2ConfigChange((prev) => ({ ...prev, authorizeUrl: value }))
+          }}
+          onTokenUrlChange={(value) => {
+            clearFieldError('oauthTokenUrl')
+            onOauth2ConfigChange((prev) => ({ ...prev, tokenUrl: value }))
+          }}
+          onScopesChange={(nextScopes) =>
+            onOauth2ConfigChange((prev) => ({ ...prev, scopes: nextScopes }))
+          }
+          onScopeParamChange={(value) =>
+            onOauth2ConfigChange((prev) => ({ ...prev, scopeParam: value }))
+          }
+          onTokenAuthMethodChange={(value) =>
+            onOauth2ConfigChange((prev) => ({ ...prev, tokenAuthMethod: value }))
+          }
+          onTokenResponsePathChange={(value) =>
+            onOauth2ConfigChange((prev) => ({ ...prev, tokenResponsePath: value }))
+          }
+        />
+      ) : null}
+
+      {authType === 'custom' ? (
+        <CustomAuthConfig
+          config={customAuthConfig}
+          submitting={submitting}
+          fieldErrors={{
+            loginEndpoint: fieldErrors.loginEndpoint,
+            loginPayloadTemplate: fieldErrors.loginPayloadTemplate,
+            tokenExtraction: fieldErrors.tokenExtraction,
+            requestHeaders: fieldErrors.requestHeaders,
+            extraConfig: fieldErrors.extraConfig,
+          }}
+          onChange={(next) => {
+            onCustomAuthConfigChange(next)
+            ;(
+              [
+                'loginEndpoint',
+                'loginPayloadTemplate',
+                'tokenExtraction',
+                'requestHeaders',
+                'extraConfig',
+              ] as const
+            ).forEach((key) => clearFieldError(key))
+          }}
+        />
+      ) : null}
+    </FormSection>
   )
 }
