@@ -274,7 +274,10 @@ class EnvConfig:
 
         app_public_url = (os.getenv("APP_PUBLIC_URL") or "").strip()
         if app_public_url.lower().startswith("https://") and not cls.AUTH_COOKIE_SECURE:
-            errors.append("AUTH_COOKIE_SECURE must be true when APP_PUBLIC_URL uses https")
+            errors.append(
+                "AUTH_COOKIE_SECURE must be true when APP_PUBLIC_URL uses https "
+                "(add AUTH_COOKIE_SECURE=true to .env — see docs/deploy/guide.md#upgrades)"
+            )
 
         if errors:
             logger.error(f"Configuration warnings: {', '.join(errors)}")
