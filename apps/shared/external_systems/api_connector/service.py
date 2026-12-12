@@ -742,6 +742,7 @@ class ApiConnectorService:
             "token_auth_method": manifest_oauth.token_auth_method,
             "token_response_path": manifest_oauth.token_response_path,
             "extra_authorize_params": dict(manifest_oauth.extra_authorize_params),
+            **manifest_oauth.protocol_auth_config_fields(),
         }
         for key, new_value in template.items():
             if decrypted.get(key) != new_value:
@@ -1237,6 +1238,26 @@ class ApiConnectorService:
                 tenant_egress=tenant_egress,
                 field="schema_source_url",
             )
+        if auth_type == AUTH_TYPE_OAUTH2:
+            from apps.shared.infra.http.oauth import validate_oauth_authorize_url_config
+
+            authorize_url = auth_config.get("authorize_url")
+            if authorize_url:
+                validate_oauth_authorize_url_config(str(authorize_url))
+                await assert_connector_outbound_url_allowed(
+                    str(authorize_url),
+                    allow_internal_traffic=False,
+                    tenant_egress=tenant_egress,
+                    field="authorize_url",
+                )
+            token_url = auth_config.get("token_url")
+            if token_url:
+                await assert_connector_outbound_url_allowed(
+                    str(token_url),
+                    allow_internal_traffic=False,
+                    tenant_egress=tenant_egress,
+                    field="token_url",
+                )
         if auth_type == AUTH_TYPE_CUSTOM:
             login_endpoint = auth_config.get("login_endpoint")
             if login_endpoint:

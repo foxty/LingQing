@@ -28,6 +28,21 @@ def _reset_object_store_cache_between_unit_tests():
 
 
 @pytest.fixture(autouse=True)
+def _stub_example_test_dns_for_outbound_policy(monkeypatch):
+    """Resolve *.test hostnames to a public IP so OAuth URL policy unit tests do not need live DNS."""
+    from apps.shared.infra.egress import ssrf_policy as egress_ssrf_policy
+
+    original_resolve = egress_ssrf_policy._resolve_host_ips
+
+    async def _resolve(host: str, port: int, ip_policy_tier=None):
+        if host.lower().rstrip(".").endswith(".test"):
+            return ("8.8.8.8",)
+        return await original_resolve(host, port, ip_policy_tier=ip_policy_tier)
+
+    monkeypatch.setattr(egress_ssrf_policy, "_resolve_host_ips", _resolve)
+
+
+@pytest.fixture(autouse=True)
 def _block_unit_test_network_clients(monkeypatch):
     """Fail fast if a unit test constructs a live Chroma HTTP client.
 

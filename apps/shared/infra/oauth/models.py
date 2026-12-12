@@ -57,6 +57,8 @@ class OAuthTokenClientConfig:
     client_secret: str | None = None
     token_auth_method: str = TOKEN_AUTH_METHOD_CLIENT_SECRET_POST
     token_response_path: str | None = None
+    token_minimal_body_hosts: tuple[str, ...] = ()
+    token_minimal_body_path: str | None = None
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> OAuthTokenClientConfig:
@@ -71,10 +73,20 @@ class OAuthTokenClientConfig:
             method = TOKEN_AUTH_METHOD_CLIENT_SECRET_POST
         raw_path = raw.get("token_response_path")
         response_path = str(raw_path).strip() if isinstance(raw_path, str) and raw_path.strip() else None
+        raw_min_hosts = raw.get("token_minimal_body_hosts")
+        minimal_hosts = tuple(
+            str(item).strip().lower().rstrip(".")
+            for item in (raw_min_hosts or ())
+            if isinstance(item, str) and item.strip()
+        )
+        raw_min_path = raw.get("token_minimal_body_path")
+        minimal_path = str(raw_min_path).strip() if isinstance(raw_min_path, str) and raw_min_path.strip() else None
         return cls(
             token_url=token_url,
             client_id=client_id,
             client_secret=client_secret,
             token_auth_method=method,
             token_response_path=response_path,
+            token_minimal_body_hosts=minimal_hosts,
+            token_minimal_body_path=minimal_path,
         )

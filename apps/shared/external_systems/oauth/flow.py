@@ -76,6 +76,10 @@ class OAuthAuthorizationSpec:
     token_auth_method: str = TOKEN_AUTH_METHOD_CLIENT_SECRET_POST
     token_response_path: str | None = None
     extra_authorize_params: Mapping[str, str] | None = None
+    pkce_exempt_hosts: tuple[str, ...] = ()
+    pkce_exempt_path: str | None = None
+    token_minimal_body_hosts: tuple[str, ...] = ()
+    token_minimal_body_path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -213,6 +217,10 @@ class ApiConnectorOAuthTarget:
             token_auth_method=config.token_auth_method,
             token_response_path=config.token_response_path,
             extra_authorize_params=extra,
+            pkce_exempt_hosts=tuple(config.pkce_exempt_hosts or ()),
+            pkce_exempt_path=config.pkce_exempt_path,
+            token_minimal_body_hosts=tuple(config.token_minimal_body_hosts or ()),
+            token_minimal_body_path=config.token_minimal_body_path,
         )
 
     async def save_tokens(
@@ -300,6 +308,8 @@ class IntegrationOAuthFlow:
             scopes=spec.scopes,
             scope_param=spec.scope_param,
             extra_params=spec.extra_authorize_params,
+            pkce_exempt_hosts=spec.pkce_exempt_hosts,
+            pkce_exempt_path=spec.pkce_exempt_path,
         )
 
     async def complete(
