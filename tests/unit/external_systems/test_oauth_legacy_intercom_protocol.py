@@ -71,6 +71,27 @@ async def test_legacy_auth_config_token_exchange_body_matches_main_branch(monkey
     }
 
 
+def test_evilintercom_authorize_url_does_not_inherit_intercom_pkce_exempt():
+    config = OAuth2AuthConfig(
+        authorize_url="https://evilintercom.com/oauth",
+        token_url=_INTERCOM_TOKEN,
+        client_id="cid",
+        client_secret="sec",
+    )
+    spec = ApiConnectorOAuthTarget.spec_from_connector_config(config, pack_ref=None)
+    url = build_authorize_url(
+        spec.authorize_url,
+        client_id=spec.client_id,
+        redirect_uri=_REDIRECT,
+        state="st",
+        code_challenge="challenge",
+        pkce_exempt_hosts=spec.pkce_exempt_hosts,
+        pkce_exempt_path=spec.pkce_exempt_path,
+    )
+    assert "code_challenge=" in url
+    assert "response_type=code" in url
+
+
 def test_legacy_pack_installed_connector_uses_manifest_without_stored_fields():
     config = _legacy_intercom_auth_config()
     spec = ApiConnectorOAuthTarget.spec_from_connector_config(config, pack_ref="intercom@1")
