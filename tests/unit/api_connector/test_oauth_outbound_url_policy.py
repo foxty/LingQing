@@ -11,10 +11,9 @@ from apps.shared.common.exceptions import ValidationError
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
 from apps.shared.infra.egress.errors import OutboundPolicyError, OutboundPolicyErrorCode
 from apps.shared.infra.egress.ssrf_policy import validate_outbound_http_url_config
-from apps.shared.infra.http.oauth import (
-    assert_oauth_pinned_outbound_url_allowed,
-    validate_oauth_authorize_url_config,
-)
+from apps.shared.external_systems.api_connector.outbound_policy import assert_connector_outbound_url_allowed
+from apps.shared.infra.http.oauth import validate_oauth_authorize_url_config
+from apps.shared.tenant.egress_policy import TenantEgressConfig
 
 _VALID_AUTHORIZE = "https://8.8.8.8/oauth"
 _VALID_TOKEN = "https://8.8.8.8/token"
@@ -60,7 +59,12 @@ def test_validate_oauth_authorize_url_config_rejects_non_https_public():
 @pytest.mark.asyncio
 async def test_oauth_pinned_outbound_url_rejects_nip_io_loopback():
     with pytest.raises(OutboundPolicyError) as exc_info:
-        await assert_oauth_pinned_outbound_url_allowed("http://127.0.0.1.nip.io:19999/token", field="token_url")
+        await assert_connector_outbound_url_allowed(
+            "http://127.0.0.1.nip.io:19999/token",
+            allow_internal_traffic=False,
+            tenant_egress=TenantEgressConfig(),
+            field="token_url",
+        )
     assert exc_info.value.code in (
         OutboundPolicyErrorCode.PRIVATE_NETWORK_BLOCKED,
         OutboundPolicyErrorCode.PRIVATE_NETWORK_REQUIRES_INTERNAL_CONNECTOR,

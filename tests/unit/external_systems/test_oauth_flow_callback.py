@@ -38,7 +38,11 @@ async def test_complete_from_callback_uses_state_actor(monkeypatch):
         client_secret="synthetic-secret",
     )
     target = ApiConnectorOAuthTarget(SimpleNamespace(), cipher=cipher)
-    monkeypatch.setattr(target, "load_oauth_config", AsyncMock(return_value=config))
+    monkeypatch.setattr(
+        target,
+        "load_oauth_spec",
+        AsyncMock(return_value=ApiConnectorOAuthTarget.spec_from_connector_config(config)),
+    )
 
     exchange = AsyncMock(
         return_value=OAuthTokenSet(
