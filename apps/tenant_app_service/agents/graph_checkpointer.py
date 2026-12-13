@@ -10,7 +10,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from apps.config import EnvConfig
 from apps.shared.infra.db.pg_distributed_lock import pg_distributed_lock
-from apps.shared.infra.db.session import build_tenant_app_psycopg_conninfo
+from apps.shared.infra.db.session import open_tenant_app_psycopg_pool
 from apps.shared.infra.logging import get_logger
 
 logger = get_logger(__name__)
@@ -53,16 +53,7 @@ async def init_langgraph_checkpointer() -> Any:
         logger.info("LangGraph checkpointer: in-memory MemorySaver")
         return _checkpointer
 
-    conn_string = build_tenant_app_psycopg_conninfo()
-    pool = AsyncConnectionPool(
-        conninfo=conn_string,
-        min_size=1,
-        max_size=10,
-        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
-        check=AsyncConnectionPool.check_connection,
-        reconnect_timeout=120.0,
-    )
-    await pool.open()
+    pool = await open_tenant_app_psycopg_pool(min_size=1, max_size=10)
     _checkpointer_pool = pool
     _checkpointer = AsyncPostgresSaver(pool)
     await _setup_checkpoint_schema(pool, _checkpointer)

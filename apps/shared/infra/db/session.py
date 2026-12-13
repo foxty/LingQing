@@ -16,6 +16,8 @@ from contextlib import asynccontextmanager
 from functools import lru_cache
 from typing import AsyncGenerator
 
+from psycopg.rows import dict_row
+from psycopg_pool import AsyncConnectionPool
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from apps.config import EnvConfig
@@ -52,6 +54,41 @@ def build_tenant_app_psycopg_conninfo() -> str:
         db_name=EnvConfig.TENANT_APP_DB_NAME,
         ssl_mode=EnvConfig.TENANT_APP_DB_SSL_MODE or None,
     )
+
+
+# Connection kwargs shared by LangGraph checkpointer and other psycopg_pool users on tenant app DB.
+TENANT_APP_PSYCOPG_POOL_CONN_KWARGS: dict = {
+    "autocommit": True,
+    "prepare_threshold": 0,
+    "row_factory": dict_row,
+}
+
+
+async def open_tenant_app_psycopg_pool(
+    *,
+    conninfo: str | None = None,
+    min_size: int = 1,
+    max_size: int = 10,
+    reconnect_timeout: float = 120.0,
+    connection_kwargs: dict | None = None,
+) -> AsyncConnectionPool:
+    """Open an ``AsyncConnectionPool`` for the tenant app DB (psycopg3, not SQLAlchemy).
+
+    Callers own pool lifecycle (``close()`` on shutdown). Uses ``open=False`` at construction
+    per psycopg_pool deprecation guidance, then ``await pool.open()``.
+    """
+    conn_kwargs = {**TENANT_APP_PSYCOPG_POOL_CONN_KWARGS, **(connection_kwargs or {})}
+    pool = AsyncConnectionPool(
+        conninfo=conninfo or build_tenant_app_psycopg_conninfo(),
+        min_size=min_size,
+        max_size=max_size,
+        kwargs=conn_kwargs,
+        check=AsyncConnectionPool.check_connection,
+        reconnect_timeout=reconnect_timeout,
+        open=False,
+    )
+    await pool.open()
+    return pool
 
 
 # ========== App Database Setup ==========
