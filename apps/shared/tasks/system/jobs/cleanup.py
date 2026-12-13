@@ -3,17 +3,21 @@
 This module provides scheduled tasks for cleaning up:
 - Expired temporary tables in Analytics DB
 - Orphaned temp table metadata
+- Retired user memory records
 """
 
-from sqlalchemy import select
+from datetime import UTC, datetime
 
+from sqlalchemy import delete, null, or_, select, update
+
+from apps.shared.common.domain.memory import EVICTED_MEMORY_RETENTION, MemoryStatus
 from apps.shared.external_systems.data_source import (
     AssetMetadataRepository,
     DataSourceRepository,
     DataSourceService,
     TempTableRepository,
 )
-from apps.shared.infra.db.models import TempTableMetadata
+from apps.shared.infra.db.models import TempTableMetadata, UserMemoryItem
 from apps.shared.infra.db.session import app_db_session
 from apps.shared.infra.logging import get_logger
 from apps.shared.tasks.domain import TaskExecutionContext
@@ -25,6 +29,35 @@ from apps.shared.tasks.system.handler_result import (
 )
 
 logger = get_logger(__name__)
+
+
+async def cleanup_user_memories(task_context: TaskExecutionContext) -> SystemTaskHandlerResult:
+    """Hard-delete stale capacity evictions; scrub retired payloads but keep deletion hashes."""
+    tenant_id = task_context["tenant_id"]
+    cutoff = datetime.now(UTC) - EVICTED_MEMORY_RETENTION
+    async with app_db_session() as db:
+        purged = await db.execute(
+            delete(UserMemoryItem).where(
+                UserMemoryItem.tenant_id == tenant_id,
+                UserMemoryItem.status == MemoryStatus.EVICTED,
+                UserMemoryItem.updated_at <= cutoff,
+            )
+        )
+        # Older writers kept the payload on retirement. Preserve the original eviction time.
+        cleared = await db.execute(
+            update(UserMemoryItem)
+            .where(
+                UserMemoryItem.tenant_id == tenant_id,
+                UserMemoryItem.status.in_([MemoryStatus.DELETED, MemoryStatus.EVICTED]),
+                or_(
+                    UserMemoryItem.content != "",
+                    UserMemoryItem.structured.is_not(None),
+                    UserMemoryItem.source.is_not(None),
+                ),
+            )
+            .values(content="", structured=null(), source=null(), updated_at=UserMemoryItem.updated_at)
+        )
+    return system_task_success(purged=purged.rowcount, cleared=cleared.rowcount)
 
 
 async def cleanup_expired_temp_tables(

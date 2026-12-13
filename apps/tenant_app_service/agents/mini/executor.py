@@ -8,7 +8,9 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.infra.llm.llm_model_resolver import create_chat_model
+from apps.shared.infra.llm.token_counter import estimate_prompt_tokens
 from apps.shared.infra.logging import get_logger
+from apps.shared.llm_providers.context_window import context_window_tokens
 from apps.shared.llm_providers.service import LLMProviderConfigService
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext
 from apps.tenant_app_service.agents.metrics.agent_metrics_instrumentation import llm_call_tracker
@@ -30,6 +32,11 @@ class MiniAgentExecutor:
 
         service = LLMProviderConfigService(context.tenant.tenant_id, self.db)
         resolved = await service.resolve_default_llm_profile(mini=True)
+        input_tokens = estimate_prompt_tokens(config.system_prompt, user_prompt, config.response_format)
+        output_tokens = (resolved.params or {}).get("max_tokens") or config.max_tokens or 0
+        if input_tokens + output_tokens > context_window_tokens(resolved.params):
+            raise ValueError(f"{config.agent_name} prompt and output reserve exceed the model context window")
+
         model_key = resolved.profile_name
         configured_model_id = resolved.model_id
         model = create_chat_model(resolved)
@@ -42,11 +49,11 @@ class MiniAgentExecutor:
         max_retries = 3
         base_delay = 1.0
 
+        if config.response_format:
+            model = model.with_structured_output(config.response_format)
+
         for attempt in range(max_retries):
             try:
-                if config.response_format:
-                    model = model.with_structured_output(config.response_format)
-
                 async with llm_call_tracker(
                     model_key,
                     context,
@@ -54,7 +61,7 @@ class MiniAgentExecutor:
                 ) as tracker:
                     response = await model.ainvoke(messages, config={"tags": ["mini-agent"]})
                     tracker.record_response(response)
-                    logger.debug(f"MiniAgent LLM response: {response}")
+                    logger.debug("MiniAgent %s completed", config.agent_name)
 
                     if config.response_format:
                         return MiniAgentResult(
@@ -67,10 +74,10 @@ class MiniAgentExecutor:
             except Exception as exc:
                 if not self._is_transient_error(exc) or attempt == max_retries - 1:
                     logger.error(
-                        "MiniAgent LLM call failed after %s attempts: %s",
+                        "MiniAgent %s failed after %s attempts (%s)",
+                        config.agent_name,
                         attempt + 1,
-                        exc,
-                        exc_info=True,
+                        type(exc).__name__,
                     )
                     raise
                 delay = base_delay * (2**attempt)
@@ -79,7 +86,7 @@ class MiniAgentExecutor:
                     attempt + 1,
                     max_retries,
                     delay,
-                    exc,
+                    type(exc).__name__,
                 )
                 import asyncio
 

@@ -1,8 +1,8 @@
-"""Format per-user learned memory as markdown for LLM prompts (not UI)."""
+"""Render learned user memory for the chat prompt."""
 
 from __future__ import annotations
 
-from apps.tenant_app_service.user_memory.domain import MemoryKind
+from apps.shared.common.domain.memory import MemoryKind
 
 _KIND_SECTION: dict[MemoryKind, str] = {
     MemoryKind.GUARDRAIL: "## Guardrails",

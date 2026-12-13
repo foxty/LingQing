@@ -1,6 +1,7 @@
 """Unit tests for MiniAgentExecutor core functionality."""
 
 from contextlib import contextmanager
+from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -8,6 +9,8 @@ from langchain_core.messages import AIMessage
 from pydantic import BaseModel
 
 from apps.shared.llm_providers.domain import ModelProfileCategory, ResolvedModelConfig
+from apps.tenant_app_service.agents.context.derive.extraction_dtos import MemoryExtractionResult
+from apps.tenant_app_service.agents.context.derive.memory_budget import MEMORY_EXTRACTION_MAX_INPUT_TOKENS
 from apps.tenant_app_service.agents.domain import (
     AgentRuntimeContext,
     AgentTenantContext,
@@ -15,6 +18,7 @@ from apps.tenant_app_service.agents.domain import (
 )
 from apps.tenant_app_service.agents.mini.domain import MiniAgentConfig
 from apps.tenant_app_service.agents.mini.executor import MiniAgentExecutor
+from apps.tenant_app_service.agents.mini_agent import MiniAgentService
 
 
 def _make_runtime_context() -> AgentRuntimeContext:
@@ -65,9 +69,9 @@ def _make_mock_model(return_value, side_effect=None):
 
 
 @contextmanager
-def _registry_patches(mock_model):
+def _registry_patches(mock_model, resolved=None):
     service = MagicMock()
-    service.resolve_default_llm_profile = AsyncMock(return_value=_resolved_config())
+    service.resolve_default_llm_profile = AsyncMock(return_value=resolved or _resolved_config())
     with (
         patch(
             "apps.tenant_app_service.agents.mini.executor.LLMProviderConfigService",
@@ -83,6 +87,73 @@ def _registry_patches(mock_model):
 
 @pytest.mark.asyncio
 class TestMiniAgentExecutor:
+    @pytest.mark.parametrize("oversized", [False, True])
+    async def test_extractor_accepts_only_visible_ids_and_adds_only_with_complete_context(self, oversized):
+        base = {
+            "evidence_turn": 1,
+            "evidence_scope": "explicit_durable",
+            "confidence": 1,
+        }
+        output = MemoryExtractionResult.model_validate(
+            {
+                "thread": {"goals": ["Review"]},
+                "user_memory_changes": [
+                    {**base, "action": "add", "kind": "preference", "content": "Use narrow charts"},
+                    {**base, "action": "invalidate", "target_id": 357},
+                    {**base, "action": "invalidate", "target_id": 681},
+                    {**base, "action": "invalidate", "target_id": 1},
+                ],
+            }
+        )
+        model = _make_mock_model(output)
+        service = MiniAgentService.create(MagicMock(), tenant_id=1)
+        service._create_system_runtime_context = AsyncMock(return_value=_make_runtime_context())
+        with _registry_patches(model):
+            result = await service.extract_thread_memory(
+                thread_id="test-thread",
+                previous_summary=None,
+                previous_playbook=None,
+                new_summary="Review",
+                aged_out_turns=["User: Use narrow charts"],
+                active_user_memories=[
+                    {"id": 357, "kind": "fact", "content": "x" * 80_000 if oversized else "UTC", "protected": False},
+                    {"id": 681, "kind": "preference", "content": "Use wide charts", "protected": False},
+                ],
+            )
+        prompt = model.ainvoke.await_args.args[0][1].content
+        assert '"id":681' in prompt
+        assert result.thread.goals == ["Review"]
+        changes = result.user_memory_changes
+        if oversized:
+            assert '"omitted":1' in prompt and '"id":357' not in prompt
+            assert [change.target_id for change in changes] == [681]
+        else:
+            assert '"omitted":0' in prompt and '"id":357' in prompt
+            assert changes[0].action == "add"
+            assert [change.target_id for change in changes[1:]] == [357, 681]
+
+    async def test_extraction_skips_oversized_rollup_instead_of_truncating_user_evidence(self):
+        service = MiniAgentService.create(MagicMock(), tenant_id=1)
+        service.executor.execute = AsyncMock()
+        result = await service.extract_thread_memory(
+            thread_id="test-thread",
+            previous_summary=None,
+            previous_playbook=None,
+            new_summary="Review",
+            aged_out_turns=["User: " + "data" * MEMORY_EXTRACTION_MAX_INPUT_TOKENS],
+            active_user_memories=[],
+        )
+        assert result is None
+        service.executor.execute.assert_not_awaited()
+
+    async def test_executor_reserves_output_on_smaller_models(self):
+        config = MiniAgentConfig(agent_id=1, agent_name="Test", system_prompt="Short task", max_tokens=512)
+        model = _make_mock_model(None)
+        with _registry_patches(model, replace(_resolved_config(), params={"context_window": 1024})):
+            with pytest.raises(ValueError, match="context window"):
+                await MiniAgentExecutor(AsyncMock()).execute(config, _make_runtime_context(), "data" * 600)
+        model.ainvoke.assert_not_awaited()
+
     async def test_execute_simple_text_response(self):
         mock_model = _make_mock_model(
             return_value=AIMessage(

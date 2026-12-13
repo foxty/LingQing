@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from apps.tenant_app_service.agents.token_counter import count_tokens
-from apps.tenant_app_service.user_memory.domain import MemoryKind
+from apps.shared.common.domain.memory import MemoryKind
+from apps.shared.infra.llm.token_counter import count_tokens
 from apps.tenant_app_service.user_memory.prompt_format import format_user_learned_memory_for_prompt
 from apps.tenant_app_service.user_memory.services import UserMemoryService
 

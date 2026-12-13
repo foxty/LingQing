@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from apps.tenant_app_service.agents.token_counter import count_tokens
+from apps.shared.common.token_estimate import estimate_text_tokens
 from apps.tenant_app_service.chat.domain.thread.playbook import ThreadOperationalPlaybook
 
 
@@ -24,7 +24,7 @@ def format_thread_playbook_for_prompt(playbook: ThreadOperationalPlaybook, *, ma
             if not item.strip():
                 continue
             candidate = f"{text or '# Thread playbook'}{section_header}\n- {item}"
-            if count_tokens([], system_prompt=candidate) <= max_tokens:
+            if estimate_text_tokens(candidate) <= max_tokens:
                 text = candidate
                 section_header = ""
     return text

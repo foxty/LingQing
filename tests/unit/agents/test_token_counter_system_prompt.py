@@ -2,7 +2,7 @@
 
 from langchain_core.messages import AIMessage, HumanMessage
 
-from apps.tenant_app_service.agents.token_counter import count_tokens
+from apps.shared.infra.llm.token_counter import count_tokens
 
 
 class TestSystemPromptTokenCounting:

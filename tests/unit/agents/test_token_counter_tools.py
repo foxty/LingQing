@@ -4,7 +4,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
-from apps.tenant_app_service.agents.token_counter import count_tokens, estimate_tool_chars
+from apps.shared.infra.llm.token_counter import count_tokens, estimate_tool_chars
 
 
 class SimpleToolArgs(BaseModel):

@@ -3,17 +3,40 @@
 from apps.shared.artifact.domain import ArtifactDomain
 from apps.shared.infra.db.models import Artifact, ChatMessage, ChatThread, ThreadSummary
 from apps.tenant_app_service.agents.context.derive.extraction_dtos import (
-    PlaybookAssertionExtraction,
+    InvalidateMemoryExtraction,
+    MemoryChangeExtraction,
+    MemoryPromptItem,
+    PlaybookEntryExtraction,
+    SupersedeMemoryExtraction,
     ThreadOperationalPlaybookExtraction,
 )
 from apps.tenant_app_service.chat.domain import MessageDomain, ThreadDomain, ThreadSummaryDomain
 from apps.tenant_app_service.chat.domain.thread.playbook import (
-    PlaybookAssertion,
-    PlaybookAssertionKind,
+    PlaybookEntry,
     ThreadOperationalPlaybook,
 )
 from apps.tenant_app_service.chat.schemas import ConversationHistoryResponse, Message
 from apps.tenant_app_service.hitl.utils import has_hitl_payload
+from apps.tenant_app_service.user_memory.domain import (
+    AddMemory,
+    InvalidateMemory,
+    SupersedeMemory,
+    UserMemory,
+    UserMemoryChange,
+)
+
+
+def user_memory_to_prompt(item: UserMemory) -> MemoryPromptItem:
+    return MemoryPromptItem(id=item.id, kind=item.kind, content=item.content, protected=item.protected)
+
+
+def user_memory_change_from_extraction(change: MemoryChangeExtraction) -> UserMemoryChange:
+    fields = change.model_dump(exclude={"action"})
+    if isinstance(change, InvalidateMemoryExtraction):
+        return InvalidateMemory(**fields)
+    if isinstance(change, SupersedeMemoryExtraction):
+        return SupersedeMemory(**fields)
+    return AddMemory(**fields)
 
 
 def chat_message_to_domain(db_msg: ChatMessage) -> MessageDomain:
@@ -179,9 +202,9 @@ def domain_thread_to_api(thread: ThreadDomain) -> dict:
     }
 
 
-def _playbook_assertions_from_extraction(items: list[PlaybookAssertionExtraction]) -> list[PlaybookAssertion]:
+def _playbook_entries_from_extraction(items: list[PlaybookEntryExtraction]) -> list[PlaybookEntry]:
     return [
-        PlaybookAssertion(kind=PlaybookAssertionKind(item.kind), content=content, confidence=item.confidence)
+        PlaybookEntry(kind=item.kind, content=content, confidence=item.confidence)
         for item in items
         if (content := item.content.strip())
     ]
@@ -192,9 +215,9 @@ def thread_playbook_from_extraction(dto: ThreadOperationalPlaybookExtraction) ->
     return ThreadOperationalPlaybook(
         goals=list(dto.goals),
         verified=list(dto.verified),
-        working_patterns=_playbook_assertions_from_extraction(dto.working_patterns),
-        anti_patterns=_playbook_assertions_from_extraction(dto.anti_patterns),
-        constraints=_playbook_assertions_from_extraction(dto.constraints),
+        working_patterns=_playbook_entries_from_extraction(dto.working_patterns),
+        anti_patterns=_playbook_entries_from_extraction(dto.anti_patterns),
+        constraints=_playbook_entries_from_extraction(dto.constraints),
         open_items=list(dto.open_items),
         artifact_refs=list(dto.artifact_refs),
     )

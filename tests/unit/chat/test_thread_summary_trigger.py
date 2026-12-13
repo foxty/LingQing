@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from apps.shared.common.domain.memory import MemoryEvidenceScope, MemoryKind
 from apps.tenant_app_service.agents.context.derive.extraction_dtos import MemoryExtractionResult
 from apps.tenant_app_service.agents.context.derive.memory_budget import THREAD_SUMMARY_MIN_AGED_PAIRS
 from apps.tenant_app_service.chat.domain import (
@@ -17,6 +18,7 @@ from apps.tenant_app_service.chat.thread_summary_manager import (
     ThreadSummaryManager,
     should_write_thread_summary_delta,
 )
+from apps.tenant_app_service.user_memory.domain import AddMemory, MemorySource
 
 
 def _human(message_id: str, row_id: int) -> ThreadMainMessageDomain:
@@ -124,8 +126,10 @@ def test_context_keeps_unsummarized_pairs_between_watermark_and_tail():
 
 def _manager() -> ThreadSummaryManager:
     db = AsyncMock()
-    db.get.return_value = MagicMock(summary_count=0, user_id=10)
+    db.scalar.return_value = MagicMock(summary_count=0, user_id=10)
     manager = ThreadSummaryManager(db, tenant_id=1)
+    manager.user_memory = AsyncMock()
+    manager.user_memory.snapshot_for_extraction.return_value = {}
     manager.main_repo = AsyncMock()
     manager.repo = AsyncMock()
     manager.repo.get_recent_summaries.return_value = []
@@ -180,7 +184,7 @@ async def test_manager_saves_narrative_when_extraction_returns_no_playbook(extra
 
 
 @pytest.mark.asyncio
-async def test_rollup_stores_thread_playbook_and_promotes_only_user_candidates(monkeypatch):
+async def test_rollup_stores_thread_playbook_and_anchors_evidence_to_numbered_turns():
     manager = _manager()
     manager.main_repo.list_for_thread.return_value = _pairs(6)
     extraction = MemoryExtractionResult.model_validate(
@@ -192,14 +196,19 @@ async def test_rollup_stores_thread_playbook_and_promotes_only_user_candidates(m
                     {"kind": "guardrail", "content": " ", "confidence": 0.8},
                 ],
             },
-            "user_candidates": [{"kind": "preference", "content": "Use compact charts", "confidence": 0.9}],
+            "user_memory_changes": [
+                {
+                    "action": "add",
+                    "kind": "preference",
+                    "content": "Use compact charts",
+                    "confidence": 0.9,
+                    "evidence_turn": 1,
+                    "evidence_scope": "explicit_durable",
+                }
+            ],
         }
     )
     manager._extract_thread_memory.return_value = extraction
-    promote = AsyncMock()
-    monkeypatch.setattr(
-        "apps.tenant_app_service.chat.thread_summary_manager.UserMemoryService.promote_candidates", promote
-    )
 
     created = await manager.check_and_create_if_needed("thread-1")
 
@@ -208,17 +217,30 @@ async def test_rollup_stores_thread_playbook_and_promotes_only_user_candidates(m
     assert created.operational_playbook["constraints"] == [
         {"kind": "guardrail", "content": "Use sample data", "confidence": 0.9},
     ]
-    promote.assert_awaited_once_with(
-        user_id=10,
-        candidates=extraction.user_candidates,
-        source={
-            "thread_id": "thread-1",
-            "thread_summary_version": 1,
-            "run_id": None,
-            "trigger_message_id": "h1",
-            "extractor_version": 1,
-        },
-    )
+    manager.user_memory.snapshot_for_extraction.assert_awaited_once_with(10)
+    manager.user_memory.apply_memory_changes.assert_awaited_once()
+    args = manager.user_memory.apply_memory_changes.await_args.kwargs
+    assert args["user_id"] == 10
+    assert args["snapshot"] is manager.user_memory.snapshot_for_extraction.return_value
+    assert args["changes"] == [
+        AddMemory(
+            kind=MemoryKind.PREFERENCE,
+            content="Use compact charts",
+            confidence=0.9,
+            evidence_turn=1,
+            evidence_scope=MemoryEvidenceScope.EXPLICIT_DURABLE,
+        )
+    ]
+    assert args["sources_by_turn"] == {
+        index: MemorySource(
+            thread_id="thread-1",
+            thread_summary_version=1,
+            extractor_version=3,
+            trigger_message_id=message_id,
+            evidence_at=datetime(2024, 1, 1, tzinfo=timezone.utc),
+        )
+        for index, message_id in enumerate(["h0", "h1"], 1)
+    }
 
 
 def test_should_write_batches_at_min_aged_pairs():

@@ -105,4 +105,7 @@ async def test_profile_memory_edit_is_scoped_and_changes_the_prompt(pg_async_db_
         assert original not in markdown
 
         assert (await client.delete(path)).status_code == 204
+        await db.refresh(memory)
+        assert memory.status == "deleted" and memory.content_hash == content_hash(corrected)
+        assert memory.content == "" and memory.structured is None and memory.source is None
         assert (await client.patch(path, json={"content": original})).status_code == 404

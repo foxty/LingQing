@@ -94,6 +94,12 @@ SYSTEM_TASK_DEFINITIONS: list[SystemTaskDefinition] = [
         default_input_params={},
     ),
     SystemTaskDefinition(
+        stable_key="system.cleanup.user_memories",
+        name="User Memory Cleanup",
+        handler_ref="apps.shared.tasks.system.jobs.cleanup:cleanup_user_memories",
+        schedule_spec={"cron": "30 2 * * *", "timezone": "UTC"},
+    ),
+    SystemTaskDefinition(
         stable_key="system.document_sync",
         name="Document Drive Sync",
         handler_ref="apps.shared.tasks.system.jobs.document_sync:run_document_sync_jobs",

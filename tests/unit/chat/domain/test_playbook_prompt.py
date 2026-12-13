@@ -1,9 +1,9 @@
 """Unit tests for thread playbook prompt rendering."""
 
-from apps.tenant_app_service.agents.token_counter import count_tokens
+from apps.shared.common.domain.memory import MemoryKind
+from apps.shared.infra.llm.token_counter import count_tokens
 from apps.tenant_app_service.chat.domain.thread.playbook import (
-    PlaybookAssertion,
-    PlaybookAssertionKind,
+    PlaybookEntry,
     ThreadOperationalPlaybook,
 )
 from apps.tenant_app_service.chat.domain.thread.playbook_prompt import format_thread_playbook_for_prompt
@@ -13,8 +13,8 @@ def test_format_thread_playbook_includes_goals_and_avoid():
     playbook = ThreadOperationalPlaybook(
         goals=["Ship memory framework"],
         anti_patterns=[
-            PlaybookAssertion(
-                kind=PlaybookAssertionKind.ANTI_PATTERN,
+            PlaybookEntry(
+                kind=MemoryKind.ANTI_PATTERN,
                 content="Do not skip tenant filter",
                 confidence=0.9,
             )

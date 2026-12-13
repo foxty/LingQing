@@ -1,27 +1,13 @@
-"""API and promotion contracts for per-user memory."""
+"""Profile API contracts for per-user memory."""
 
 from __future__ import annotations
 
 from datetime import datetime
 from typing import Annotated, Any
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, StringConstraints
 
-from apps.tenant_app_service.user_memory.domain import MemoryKind
-
-
-class MemoryStructuredHints(BaseModel):
-    domain: str | None = None
-    tools: list[str] = Field(default_factory=list)
-    entities: list[str] = Field(default_factory=list)
-
-
-class UserMemoryCandidate(BaseModel):
-    kind: MemoryKind
-    content: str
-    structured: MemoryStructuredHints | None = None
-    confidence: float = Field(ge=0.0, le=1.0)
-    promote: bool = True
+from apps.shared.common.domain.memory import MemoryKind
 
 
 class UserMemoryItemDTO(BaseModel):

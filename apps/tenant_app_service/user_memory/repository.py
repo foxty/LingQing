@@ -4,18 +4,27 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import case, func, select, text, update
+from sqlalchemy import Update, func, null, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.shared.common.domain.memory import MemoryKind, MemoryStatus
 from apps.shared.infra.db.models import UserMemoryItem
-from apps.tenant_app_service.user_memory.domain import PRIORITY_BY_KIND, MemoryStatus
+from apps.tenant_app_service.user_memory.domain import MemorySource, UserMemory
 
 
-def _kind_priority_expr():
-    return case(
-        *[(UserMemoryItem.kind == kind.value, priority) for kind, priority in PRIORITY_BY_KIND.items()],
-        else_=0.0,
+def _to_domain(row: UserMemoryItem) -> UserMemory:
+    return UserMemory(
+        id=row.id,
+        kind=MemoryKind(row.kind),
+        content=row.content,
+        structured=row.structured,
+        confidence=row.confidence,
+        status=MemoryStatus(row.status),
+        content_hash=row.content_hash,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+        source=MemorySource.from_storage(row.source),
     )
 
 
@@ -38,35 +47,28 @@ class UserMemoryRepository:
         result = await self.db.execute(stmt)
         return int(result.scalar_one())
 
-    async def get_active_by_hash(self, user_id: int, content_hash: str) -> UserMemoryItem | None:
+    async def has_active_hash(self, user_id: int, content_hash: str) -> bool:
         stmt = (
-            select(UserMemoryItem)
+            select(UserMemoryItem.id)
             .where(UserMemoryItem.tenant_id == self.tenant_id)
             .where(UserMemoryItem.user_id == user_id)
             .where(UserMemoryItem.content_hash == content_hash)
             .where(UserMemoryItem.status == MemoryStatus.ACTIVE.value)
             .limit(1)
         )
-        result = await self.db.execute(stmt)
-        return result.scalar_one_or_none()
+        return await self.db.scalar(stmt) is not None
 
-    async def blocks_auto_promotion(self, user_id: int, content_hash: str) -> bool:
-        """Check active duplicates and text explicitly removed or replaced by the user."""
+    async def list_by_hash(self, user_id: int, content_hash: str) -> list[UserMemory]:
         stmt = (
-            select(UserMemoryItem.id)
+            select(UserMemoryItem)
             .where(UserMemoryItem.tenant_id == self.tenant_id)
             .where(UserMemoryItem.user_id == user_id)
             .where(UserMemoryItem.content_hash == content_hash)
-            .where(
-                UserMemoryItem.status.in_(
-                    [MemoryStatus.ACTIVE.value, MemoryStatus.DELETED.value, MemoryStatus.SUPERSEDED.value]
-                )
-            )
-            .limit(1)
+            .where(UserMemoryItem.status != MemoryStatus.EVICTED)
         )
-        return (await self.db.execute(stmt)).scalar_one_or_none() is not None
+        return [_to_domain(row) for row in await self.db.scalars(stmt.execution_options(populate_existing=True))]
 
-    async def list_active_for_user(self, user_id: int) -> list[UserMemoryItem]:
+    async def list_active_for_user(self, user_id: int) -> list[UserMemory]:
         stmt = (
             select(UserMemoryItem)
             .where(UserMemoryItem.tenant_id == self.tenant_id)
@@ -74,10 +76,9 @@ class UserMemoryRepository:
             .where(UserMemoryItem.status == MemoryStatus.ACTIVE.value)
             .order_by(UserMemoryItem.updated_at.desc(), UserMemoryItem.id.desc())
         )
-        result = await self.db.execute(stmt)
-        return list(result.scalars().all())
+        return [_to_domain(row) for row in await self.db.scalars(stmt.execution_options(populate_existing=True))]
 
-    async def get_by_id(self, user_id: int, item_id: int, *, for_update: bool = False) -> UserMemoryItem | None:
+    async def get_by_id(self, user_id: int, item_id: int, *, for_update: bool = False) -> UserMemory | None:
         stmt = (
             select(UserMemoryItem)
             .where(UserMemoryItem.tenant_id == self.tenant_id)
@@ -85,30 +86,60 @@ class UserMemoryRepository:
             .where(UserMemoryItem.id == item_id)
         )
         if for_update:
-            stmt = stmt.with_for_update()
-        result = await self.db.execute(stmt)
-        return result.scalar_one_or_none()
+            # A pre-extraction snapshot may still be in this session's identity map.
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
+        row = await self.db.scalar(stmt)
+        return _to_domain(row) if row is not None else None
 
-    async def update_content(self, row: UserMemoryItem, *, content: str, digest: str, source: dict) -> None:
+    def _update_active(self, user_id: int, item_id: int) -> Update:
+        return (
+            update(UserMemoryItem)
+            .where(UserMemoryItem.tenant_id == self.tenant_id)
+            .where(UserMemoryItem.user_id == user_id)
+            .where(UserMemoryItem.id == item_id)
+            .where(UserMemoryItem.status == MemoryStatus.ACTIVE.value)
+            .values(updated_at=datetime.now(UTC))
+        )
+
+    async def update_content(
+        self,
+        user_id: int,
+        row: UserMemory,
+        *,
+        content: str,
+        digest: str,
+        source: MemorySource,
+        confidence: float,
+    ) -> UserMemory:
         if digest != row.content_hash:
-            # Only the old digest is needed to prevent re-learning the replaced text.
+            retirement = row.retirement_source(source)
             self.db.add(
                 UserMemoryItem(
                     tenant_id=self.tenant_id,
-                    user_id=row.user_id,
+                    user_id=user_id,
                     kind=row.kind,
                     content="",
                     content_hash=row.content_hash,
                     confidence=0.0,
                     status=MemoryStatus.SUPERSEDED.value,
+                    source=retirement.to_storage() if retirement else None,
                 )
             )
-        row.content = content
-        row.content_hash = digest
-        row.structured = None
-        row.source = source
-        row.updated_at = datetime.now(UTC)
+        stmt = (
+            self._update_active(user_id, row.id)
+            .values(
+                content=content,
+                content_hash=digest,
+                structured=null(),
+                confidence=confidence,
+                source=source.to_storage(),
+            )
+            .returning(UserMemoryItem)
+            .execution_options(populate_existing=True)
+        )
+        updated = (await self.db.execute(stmt)).scalar_one()
         await self.db.flush()
+        return _to_domain(updated)
 
     async def insert_if_absent(
         self,
@@ -117,9 +148,8 @@ class UserMemoryRepository:
         kind: str,
         content: str,
         content_hash: str,
-        structured: dict | None,
         confidence: float,
-        source: dict,
+        source: MemorySource,
     ) -> bool:
         """Skip an active duplicate without aborting the surrounding summary transaction."""
         stmt = (
@@ -130,9 +160,8 @@ class UserMemoryRepository:
                 kind=kind,
                 content=content,
                 content_hash=content_hash,
-                structured=structured,
                 confidence=confidence,
-                source=source,
+                source=source.to_storage(),
                 status=MemoryStatus.ACTIVE.value,
             )
             .on_conflict_do_nothing(
@@ -143,25 +172,12 @@ class UserMemoryRepository:
         )
         return (await self.db.execute(stmt)).scalar_one_or_none() is not None
 
-    async def set_inactive(self, user_id: int, item_id: int, *, status: MemoryStatus) -> None:
+    async def set_inactive(
+        self, user_id: int, item_id: int, *, status: MemoryStatus, source: MemorySource | None = None
+    ) -> None:
+        """Erase memory text, keeping the hash and any retirement provenance required for policy."""
         await self.db.execute(
-            update(UserMemoryItem)
-            .where(UserMemoryItem.tenant_id == self.tenant_id)
-            .where(UserMemoryItem.user_id == user_id)
-            .where(UserMemoryItem.id == item_id)
-            .where(UserMemoryItem.status == MemoryStatus.ACTIVE.value)
-            .values(status=status.value, updated_at=datetime.now(UTC))
+            self._update_active(user_id, item_id).values(
+                status=status.value, content="", structured=null(), source=source.to_storage() if source else null()
+            )
         )
-
-    async def lowest_priority_evictable(self, user_id: int, limit: int) -> list[UserMemoryItem]:
-        stmt = (
-            select(UserMemoryItem)
-            .where(UserMemoryItem.tenant_id == self.tenant_id)
-            .where(UserMemoryItem.user_id == user_id)
-            .where(UserMemoryItem.status == MemoryStatus.ACTIVE.value)
-            .where(UserMemoryItem.kind.notin_(["guardrail", "anti_pattern"]))
-            .order_by(_kind_priority_expr().asc(), UserMemoryItem.updated_at.asc(), UserMemoryItem.id.asc())
-            .limit(limit)
-        )
-        result = await self.db.execute(stmt)
-        return list(result.scalars().all())

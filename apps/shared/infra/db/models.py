@@ -992,7 +992,7 @@ class ThreadSummary(Base):
 
 
 class UserMemoryItem(Base):
-    """Per-user durable memory promoted from thread learnings (one row per assertion)."""
+    """Per-user durable memory promoted from thread learnings (one row per memory item)."""
 
     __tablename__ = "user_memories"
     __table_args__ = (

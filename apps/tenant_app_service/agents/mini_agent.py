@@ -11,7 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.core import TenantAwareService
 from apps.shared.infra.logging import get_logger
-from apps.tenant_app_service.agents.context.derive.extraction_dtos import MemoryExtractionResult
+from apps.tenant_app_service.agents.context.derive.extraction_dtos import MemoryExtractionResult, MemoryPromptItem
+from apps.tenant_app_service.agents.context.derive.extraction_prompt import build_extraction_prompt
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext, AgentUserContext
 from apps.tenant_app_service.agents.mini import MiniAgentConfig, MiniAgentExecutor
 from apps.tenant_app_service.agents.system_agent_config import get_config_loader
@@ -150,33 +151,32 @@ Do not paste tool transcripts.
         previous_playbook: str | None,
         new_summary: str,
         aged_out_turns: list[str],
+        active_user_memories: list[MemoryPromptItem],
     ) -> MemoryExtractionResult | None:
-        """Extract thread operational payload and user memory candidates."""
-        turns = "\n\n".join(f"Turn {index}:\n{block}" for index, block in enumerate(aged_out_turns, 1))
-        user_prompt = f"""Extract structured memory from this thread rollup.
-
-Previous thread summary:
-{previous_summary or "(none)"}
-
-Previous thread playbook (thread context only):
-{previous_playbook or "(none)"}
-
-New cumulative thread summary:
-{new_summary}
-
-Turns merged in this rollup:
-{turns}
-"""
+        """Extract a complete thread playbook and proposed user memory changes."""
         loader = get_config_loader()
         mini_config = loader.create_mini_agent_config(agent_name="MemoryExtractor")
+        prompt = build_extraction_prompt(
+            system_prompt=mini_config.system_prompt,
+            response_format=mini_config.response_format,
+            previous_summary=previous_summary,
+            previous_playbook=previous_playbook,
+            new_summary=new_summary,
+            aged_out_turns=aged_out_turns,
+            active_user_memories=active_user_memories,
+        )
+        if prompt is None:
+            return None
         runtime_context = await self._create_system_runtime_context(
             config=mini_config,
             thread_id=thread_id,
         )
-        result = await self.executor.execute(config=mini_config, context=runtime_context, user_prompt=user_prompt)
+        result = await self.executor.execute(config=mini_config, context=runtime_context, user_prompt=prompt.text)
         if result.structured_data is None:
             return None
-        return MemoryExtractionResult.model_validate(result.structured_data)
+        extraction = MemoryExtractionResult.model_validate(result.structured_data)
+        extraction.user_memory_changes = [change for change in extraction.user_memory_changes if prompt.allows(change)]
+        return extraction
 
     async def generate_in_run_summary(
         self,
