@@ -39,6 +39,9 @@ from apps.shared.external_systems.credentials.dtos import (
 )
 from apps.shared.external_systems.credentials.service import UserIntegrationCredentialService
 from apps.shared.external_systems.oauth import IntegrationOAuthFlow
+from apps.shared.external_systems.oauth.protocol_fields import (
+    strip_client_supplied_protocol_fields,
+)
 from apps.shared.external_systems.packs.loader import ApiConnectorPackCatalog
 from apps.shared.infra.db.session import get_db
 from apps.shared.infra.logging import get_logger
@@ -103,7 +106,7 @@ async def create_connector(
         base_url=payload.base_url,
         allow_internal_traffic=payload.allow_internal_traffic,
         auth_type=payload.auth_type,
-        auth_config=auth_config_to_dict(payload.auth_config),
+        auth_config=strip_client_supplied_protocol_fields(auth_config_to_dict(payload.auth_config)),
         rate_policy=payload.rate_policy.to_domain(),
         schema_source_type=payload.schema_source_type,
         schema_source_url=payload.schema_source_url,
@@ -342,6 +345,8 @@ async def update_connector(
         await _assert_internal_egress_manage_permission(db, current_user)
     service = await _service(db, current_user.tenant_id)
     update_fields = payload.model_dump(exclude_unset=True, exclude={"rate_policy"})
+    if update_fields.get("auth_config"):
+        update_fields["auth_config"] = strip_client_supplied_protocol_fields(dict(update_fields["auth_config"]))
     if payload.rate_policy is not None:
         update_fields["rate_policy"] = payload.rate_policy.to_domain()
     if payload.execution_rules is not None:
