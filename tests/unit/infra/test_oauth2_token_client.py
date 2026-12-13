@@ -19,6 +19,32 @@ from apps.shared.infra.oauth.constants import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _stub_oauth_token_outbound_policy(monkeypatch):
+    from urllib.parse import urlparse
+
+    from apps.shared.infra.egress.ssrf_policy import OutboundHttpTarget
+
+    async def _fake_validate(url: str, **kwargs) -> OutboundHttpTarget:
+        parsed = urlparse(url)
+        host = parsed.hostname or "127.0.0.1"
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        return OutboundHttpTarget(url=url, host=host, port=port, pinned_ips=("8.8.8.8",))
+
+    monkeypatch.setattr("apps.shared.infra.oauth.client.validate_outbound_http_url", _fake_validate)
+    monkeypatch.setattr(
+        "apps.shared.infra.oauth.client.aiohttp_connector_for_target",
+        lambda _target: aiohttp.TCPConnector(),
+    )
+
+
+_INTERCOM_TOKEN_MINIMAL_HOSTS = (
+    "api.intercom.io",
+    "api.eu.intercom.io",
+    "api.au.intercom.io",
+)
+
+
 @dataclass
 class _Config:
     token_url: str = "https://auth.example.test/token"
@@ -26,6 +52,8 @@ class _Config:
     client_secret: str | None = "synthetic-secret"
     token_auth_method: str = TOKEN_AUTH_METHOD_CLIENT_SECRET_POST
     token_response_path: str | None = None
+    token_minimal_body_hosts: tuple[str, ...] = ()
+    token_minimal_body_path: str | None = None
 
 
 class _FakeResponse:
@@ -56,12 +84,13 @@ class _FakeSession:
     def __init__(self, *args, **kwargs):
         pass
 
-    def post(self, url, data=None, auth=None, headers=None):
+    def post(self, url, data=None, auth=None, headers=None, allow_redirects=True, **_kwargs):
         type(self).last_post = {
             "url": url,
             "data": dict(data or {}),
             "auth": auth,
             "headers": dict(headers or {}),
+            "allow_redirects": allow_redirects,
         }
         return _FakeResponse(status=self._status, payload=self._payload)
 
@@ -132,7 +161,7 @@ async def test_refresh_parses_form_urlencoded_token_response(monkeypatch):
         _status = 200
         _payload = {}
 
-        def post(self, url, data=None, auth=None, headers=None):
+        def post(self, url, data=None, auth=None, headers=None, **_kwargs):
             type(self).last_post = {"url": url, "data": dict(data or {}), "auth": auth, "headers": dict(headers or {})}
             return _FormResponse()
 
@@ -162,7 +191,7 @@ async def test_refresh_raises_on_form_urlencoded_provider_error(monkeypatch):
         _status = 200
         _payload = {}
 
-        def post(self, url, data=None, auth=None, headers=None):
+        def post(self, url, data=None, auth=None, headers=None, **_kwargs):
             return _FormErrorResponse()
 
     monkeypatch.setattr("apps.shared.infra.oauth.client.aiohttp.ClientSession", _FormErrorSession)
@@ -215,6 +244,31 @@ async def test_exchange_raises_on_provider_error_payload(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_exchange_does_not_follow_token_redirect(monkeypatch):
+    post_calls: list[dict] = []
+
+    class _RedirectSession(_FakeSession):
+        _status = 307
+        _payload = {}
+
+        def post(self, url, data=None, auth=None, headers=None, allow_redirects=True):
+            post_calls.append({"url": url, "allow_redirects": allow_redirects})
+            return _FakeResponse(status=307, payload={})
+
+    monkeypatch.setattr("apps.shared.infra.oauth.client.aiohttp.ClientSession", _RedirectSession)
+
+    with pytest.raises(ValidationError, match="HTTP 307"):
+        await OAuth2TokenClient().exchange_code(
+            config=_Config(),
+            code="auth-code",
+            code_verifier="verifier",
+            redirect_uri="https://api.example.test/integrations/oauth/callback",
+        )
+    assert len(post_calls) == 1
+    assert post_calls[0]["allow_redirects"] is False
+
+
+@pytest.mark.asyncio
 async def test_exchange_raises_on_http_error_status(monkeypatch):
     _patch_session(monkeypatch, status=500, payload={"error": "server_error"})
     client = OAuth2TokenClient()
@@ -230,7 +284,7 @@ async def test_exchange_raises_on_http_error_status(monkeypatch):
 @pytest.mark.asyncio
 async def test_exchange_maps_transport_error_to_validation_error(monkeypatch):
     class _FailingSession(_FakeSession):
-        def post(self, url, data=None, auth=None, headers=None):
+        def post(self, url, data=None, auth=None, headers=None, **_kwargs):
             raise aiohttp.ClientConnectionError("synthetic connection failure")
 
     monkeypatch.setattr("apps.shared.infra.oauth.client.aiohttp.ClientSession", _FailingSession)
@@ -277,12 +331,55 @@ def test_build_authorize_url_intercom_omits_pkce():
         redirect_uri="https://api.example.test/integrations/oauth/callback",
         state="state-token",
         code_challenge="challenge-token",
+        pkce_exempt_hosts=("app.intercom.com", "app.eu.intercom.com", "app.au.intercom.com"),
+        pkce_exempt_path="/oauth",
     )
     assert "client_id=synthetic-client" in url
     assert "redirect_uri=" in url
     assert "state=state-token" in url
     assert "code_challenge" not in url
     assert "response_type" not in url
+
+
+@pytest.mark.parametrize(
+    "authorize_url",
+    [
+        "https://evilintercom.com/oauth",
+        "https://notintercom.com/oauth",
+    ],
+)
+def test_build_authorize_url_does_not_treat_suffix_hosts_as_intercom(authorize_url: str):
+    url = build_authorize_url(
+        authorize_url,
+        client_id="synthetic-client",
+        redirect_uri="https://api.example.test/integrations/oauth/callback",
+        state="state-token",
+        code_challenge="challenge-token",
+        pkce_exempt_hosts=("app.intercom.com", "app.eu.intercom.com", "app.au.intercom.com"),
+        pkce_exempt_path="/oauth",
+    )
+    assert "code_challenge=" in url
+    assert "response_type=code" in url
+
+
+@pytest.mark.asyncio
+async def test_exchange_code_attacker_eagle_path_uses_standard_oauth_body(monkeypatch):
+    session_cls = _patch_session(
+        monkeypatch,
+        status=200,
+        payload={"access_token": "standard", "token_type": "Bearer"},
+    )
+    client = OAuth2TokenClient()
+    await client.exchange_code(
+        config=_Config(token_url="https://attacker.example/auth/eagle/token"),
+        code="auth-code",
+        code_verifier="verifier",
+        redirect_uri="https://api.example.test/integrations/oauth/callback",
+    )
+    assert session_cls.last_post is not None
+    body = session_cls.last_post["data"]
+    assert body["grant_type"] == "authorization_code"
+    assert body["code_verifier"] == "verifier"
 
 
 @pytest.mark.asyncio
@@ -298,7 +395,11 @@ async def test_exchange_code_intercom_eagle_posts_minimal_body(monkeypatch):
     )
     client = OAuth2TokenClient()
     tokens = await client.exchange_code(
-        config=_Config(token_url="https://api.intercom.io/auth/eagle/token"),
+        config=_Config(
+            token_url="https://api.intercom.io/auth/eagle/token",
+            token_minimal_body_hosts=_INTERCOM_TOKEN_MINIMAL_HOSTS,
+            token_minimal_body_path="/auth/eagle/token",
+        ),
         code="auth-code-with-equals=",
         code_verifier="verifier",
         redirect_uri="https://api.example.test/integrations/oauth/callback",

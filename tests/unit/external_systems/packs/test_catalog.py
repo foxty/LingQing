@@ -151,6 +151,12 @@ def test_builtin_intercom_pack_uses_eagle_oauth_and_read_operations():
     assert manifest.connector.base_url_overridable is True
     assert manifest.oauth.authorize_url == "https://app.intercom.com/oauth"
     assert manifest.oauth.token_url == "https://api.intercom.io/auth/eagle/token"
+    assert manifest.oauth.authorize is not None
+    assert manifest.oauth.authorize.pkce_exempt_path == "/oauth"
+    assert "app.intercom.com" in manifest.oauth.authorize.pkce_exempt_hosts
+    assert manifest.oauth.token is not None
+    assert manifest.oauth.token.minimal_body_path == "/auth/eagle/token"
+    assert "api.intercom.io" in manifest.oauth.token.minimal_body_hosts
     assert manifest.oauth.scopes == []
     assert {operation.method for operation in manifest.operations} <= {"GET", "POST"}
     assert {operation.operation_id for operation in manifest.operations} == {

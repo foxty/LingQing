@@ -1,30 +1,35 @@
-"""OAuth 2.0 token endpoint adapter.
-
-Outbound: OAuth token HTTP — not yet routed through ``infra.egress.transport``.
-"""
+"""OAuth 2.0 token endpoint adapter."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs
 
 import aiohttp
 
 from apps.shared.common.exceptions import ValidationError
+from apps.shared.infra.egress.http_client import aiohttp_connector_for_target
+from apps.shared.infra.egress.profile import IpPolicyTier
+from apps.shared.infra.egress.ssrf_policy import validate_outbound_http_url
 from apps.shared.infra.oauth.constants import TOKEN_AUTH_METHOD_CLIENT_SECRET_BASIC
 from apps.shared.infra.oauth.models import OAuthTokenEndpointConfig, OAuthTokenSet
+from apps.shared.infra.oauth.url_policy import http_url_matches_allowed_host_and_path
 
 # monday.com oauth_ms token responses ship a single CSP header ~11.3 KiB (measured 2025-12); aiohttp default is 8190.
 _OAUTH_TOKEN_HTTP_MAX_HEADER_BYTES = 16_384
-_INTERCOM_EAGLE_TOKEN_PATH = "/auth/eagle/token"
 
 
-def _is_intercom_eagle_token_url(token_url: str) -> bool:
-    parts = urlsplit(token_url) if "://" in token_url else None
-    if parts is None:
+def _uses_minimal_token_exchange_body(config: OAuthTokenEndpointConfig) -> bool:
+    hosts = getattr(config, "token_minimal_body_hosts", None) or ()
+    path = getattr(config, "token_minimal_body_path", None)
+    if not hosts or not path:
         return False
-    return parts.path.rstrip("/") == _INTERCOM_EAGLE_TOKEN_PATH
+    return http_url_matches_allowed_host_and_path(
+        config.token_url,
+        allowed_hosts=hosts,
+        allowed_path=path,
+    )
 
 
 def _clip_oauth_error_text(value: str, *, max_len: int = 240) -> str:
@@ -75,8 +80,7 @@ class OAuth2TokenClient:
         code_verifier: str,
         redirect_uri: str,
     ) -> OAuthTokenSet:
-        if _is_intercom_eagle_token_url(config.token_url):
-            # https://developers.intercom.com/docs/.../setting-up-oauth — code + client credentials only.
+        if _uses_minimal_token_exchange_body(config):
             data = {"code": code}
         else:
             data = {
@@ -116,17 +120,22 @@ class OAuth2TokenClient:
                 request_data["client_secret"] = config.client_secret
 
         timeout = aiohttp.ClientTimeout(total=30)
+        connector: aiohttp.TCPConnector | None = None
         try:
+            target = await validate_outbound_http_url(config.token_url, ip_policy_tier=IpPolicyTier.PUBLIC)
+            connector = aiohttp_connector_for_target(target)
             async with aiohttp.ClientSession(
+                connector=connector,
                 timeout=timeout,
                 max_line_size=_OAUTH_TOKEN_HTTP_MAX_HEADER_BYTES,
                 max_field_size=_OAUTH_TOKEN_HTTP_MAX_HEADER_BYTES,
             ) as session:
                 async with session.post(
-                    config.token_url,
+                    target.url,
                     data=request_data,
                     auth=auth,
                     headers={"Accept": "application/json"},
+                    allow_redirects=False,
                 ) as response:
                     payload = await self._response_payload(response)
                     if response.status < 200 or response.status >= 300:
@@ -151,6 +160,9 @@ class OAuth2TokenClient:
                 message=f"OAuth token endpoint request failed ({cause})",
                 failure_kind="transport",
             ) from exc
+        finally:
+            if connector is not None:
+                await connector.close()
 
         token_payload = self._nested_payload(payload, config.token_response_path)
         error = token_payload.get("error") or payload.get("error")

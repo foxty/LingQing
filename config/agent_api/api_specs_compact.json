@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-12-10T07:24:35.587912+00:00",
+  "generated_at": "2026-12-13T08:08:20.643645+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -7341,6 +7341,42 @@
             },
             "type": "object",
             "title": "Extra Authorize Params"
+          },
+          "pkce_exempt_hosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pkce Exempt Hosts"
+          },
+          "pkce_exempt_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pkce Exempt Path"
+          },
+          "token_minimal_body_hosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Token Minimal Body Hosts"
+          },
+          "token_minimal_body_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Minimal Body Path"
           }
         },
         "additionalProperties": false,

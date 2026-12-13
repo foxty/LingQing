@@ -30,6 +30,24 @@ class PackConnectorSchema(BaseModel):
     auth_type: AuthType = AUTH_TYPE_OAUTH2
 
 
+class PackOAuthAuthorizeBehaviorSchema(BaseModel):
+    """Non-RFC authorize URL behavior declared by the integration pack (vendor-specific data)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    pkce_exempt_hosts: list[str] = Field(default_factory=list)
+    pkce_exempt_path: str = "/oauth"
+
+
+class PackOAuthTokenBehaviorSchema(BaseModel):
+    """Non-RFC token exchange behavior declared by the integration pack."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    minimal_body_hosts: list[str] = Field(default_factory=list)
+    minimal_body_path: str | None = None
+
+
 class PackOAuthSchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -40,6 +58,20 @@ class PackOAuthSchema(BaseModel):
     token_auth_method: TokenAuthMethod = TOKEN_AUTH_METHOD_CLIENT_SECRET_POST
     token_response_path: str | None = None
     extra_authorize_params: dict[str, str] = Field(default_factory=dict)
+    authorize: PackOAuthAuthorizeBehaviorSchema | None = None
+    token: PackOAuthTokenBehaviorSchema | None = None
+
+    def protocol_auth_config_fields(self) -> dict[str, Any]:
+        """OAuth protocol variant fields stored on connector ``auth_config`` (from pack, not infra)."""
+        fields: dict[str, Any] = {}
+        if self.authorize is not None:
+            fields["pkce_exempt_hosts"] = list(self.authorize.pkce_exempt_hosts)
+            fields["pkce_exempt_path"] = self.authorize.pkce_exempt_path
+        if self.token is not None:
+            fields["token_minimal_body_hosts"] = list(self.token.minimal_body_hosts)
+            if self.token.minimal_body_path is not None:
+                fields["token_minimal_body_path"] = self.token.minimal_body_path
+        return fields
 
 
 class PackApiKeyAuthSchema(BaseModel):

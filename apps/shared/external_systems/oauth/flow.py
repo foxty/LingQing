@@ -76,6 +76,10 @@ class OAuthAuthorizationSpec:
     token_auth_method: str = TOKEN_AUTH_METHOD_CLIENT_SECRET_POST
     token_response_path: str | None = None
     extra_authorize_params: Mapping[str, str] | None = None
+    pkce_exempt_hosts: tuple[str, ...] = ()
+    pkce_exempt_path: str | None = None
+    token_minimal_body_hosts: tuple[str, ...] = ()
+    token_minimal_body_path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -190,16 +194,34 @@ class ApiConnectorOAuthTarget:
         return domain.auth_config
 
     async def load_oauth_spec(self, *, actor: ActorContext, resource_id: int) -> OAuthAuthorizationSpec:
-        config = await self.load_oauth_config(actor=actor, connector_id=resource_id)
-        return self.spec_from_connector_config(config)
+        connector = await self._repo.get_by_id_and_tenant(resource_id, actor.tenant_id)
+        if connector is None:
+            raise ResourceNotFoundError(f"ApiConnector not found: {resource_id}")
+        if connector.auth_type != "oauth2" or connector.credential_mode != CREDENTIAL_MODE_USER:
+            raise ValidationError("API connector is not configured for user OAuth2")
+        from apps.shared.external_systems.api_connector.adapters import connector_entity_to_domain
+
+        domain = connector_entity_to_domain(connector, cipher=self._cipher)
+        if not isinstance(domain.auth_config, OAuth2AuthConfig):
+            raise ValidationError("Invalid OAuth2 connector configuration")
+        return self.spec_from_connector_config(domain.auth_config, pack_ref=domain.pack_ref)
 
     @staticmethod
-    def spec_from_connector_config(config: OAuth2AuthConfig) -> OAuthAuthorizationSpec:
+    def spec_from_connector_config(
+        config: OAuth2AuthConfig,
+        *,
+        pack_ref: str | None = None,
+    ) -> OAuthAuthorizationSpec:
+        from apps.shared.external_systems.oauth.protocol_fields import resolve_oauth_protocol_fields
         from apps.shared.infra.oauth.authorize_extras import resolve_extra_authorize_params
 
         extra = resolve_extra_authorize_params(
             config.authorize_url,
             config.extra_authorize_params or None,
+        )
+        pkce_hosts, pkce_path, token_hosts, token_path = resolve_oauth_protocol_fields(
+            config,
+            pack_ref=pack_ref,
         )
         return OAuthAuthorizationSpec(
             authorize_url=config.authorize_url,
@@ -213,6 +235,10 @@ class ApiConnectorOAuthTarget:
             token_auth_method=config.token_auth_method,
             token_response_path=config.token_response_path,
             extra_authorize_params=extra,
+            pkce_exempt_hosts=pkce_hosts,
+            pkce_exempt_path=pkce_path,
+            token_minimal_body_hosts=token_hosts,
+            token_minimal_body_path=token_path,
         )
 
     async def save_tokens(
@@ -300,6 +326,8 @@ class IntegrationOAuthFlow:
             scopes=spec.scopes,
             scope_param=spec.scope_param,
             extra_params=spec.extra_authorize_params,
+            pkce_exempt_hosts=spec.pkce_exempt_hosts,
+            pkce_exempt_path=spec.pkce_exempt_path,
         )
 
     async def complete(
