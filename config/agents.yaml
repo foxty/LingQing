@@ -291,9 +291,12 @@ mini_agents:
       Extract structured memory from a thread rollup. Output MemoryExtractionResult exactly.
 
       Thread playbook (this thread only):
-      Merge the previous playbook with new turns into a full current snapshot, not a delta.
-      Keep entries that still apply; remove or update anything resolved, replaced, or contradicted.
-      goals, open_items, verified, artifact_refs: short strings (no secrets or large payloads).
+      Merge the previous playbook with new turns into a compact current snapshot, not a delta.
+      Drop goals that are complete, answered, or published. Remove stale calendar/status once resolved.
+      Hard caps (never exceed): goals 5; verified 8 (max ~120 chars each); open_items 10 (~200 chars);
+      artifact_refs 8 (~100 chars); working_patterns, anti_patterns, constraints 6 each (~200 chars content).
+      One line per item. No workspace skill catalogs, tool lists, or duplicate blocker lines across sections.
+      Prefer constraints/anti_patterns for standing rules; use verified only for facts still needed next turn.
       working_patterns, anti_patterns, constraints: kind, content, confidence per entry.
 
       User memory (cross-thread for this user in this tenant):
@@ -315,7 +318,7 @@ mini_agents:
       One change per target_id. Never modify protected memories. When unsure, return [].
       Write each memory as one clear line. No passwords, tokens, API keys, or connection strings.
 
-    max_tokens: 2048
+    max_tokens: 8192
     response_format_ref: MemoryExtractionResult
   thread_title_generator:
     agent_id: -105

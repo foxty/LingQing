@@ -4,6 +4,8 @@ Uses LangChain directly for model-agnostic execution without state management.
 Metrics collection via agent_metrics_instrumentation for consistency.
 """
 
+from dataclasses import replace
+
 from langchain_core.messages import HumanMessage, SystemMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,7 +35,14 @@ class MiniAgentExecutor:
         service = LLMProviderConfigService(context.tenant.tenant_id, self.db)
         resolved = await service.resolve_default_llm_profile(mini=True)
         input_tokens = estimate_prompt_tokens(config.system_prompt, user_prompt, config.response_format)
-        output_tokens = (resolved.params or {}).get("max_tokens") or config.max_tokens or 0
+        profile_params = dict(resolved.params or {})
+        profile_max = profile_params.get("max_tokens")
+        output_tokens = config.max_tokens if config.max_tokens is not None else profile_max
+        if output_tokens is None:
+            output_tokens = 4096
+        if config.max_tokens is not None:
+            profile_params["max_tokens"] = config.max_tokens
+            resolved = replace(resolved, params=profile_params)
         if input_tokens + output_tokens > context_window_tokens(resolved.params):
             raise ValueError(f"{config.agent_name} prompt and output reserve exceed the model context window")
 
