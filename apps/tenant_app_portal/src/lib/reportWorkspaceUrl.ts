@@ -6,20 +6,15 @@ export function isWorkspaceReport(metadata?: Record<string, unknown> | null): bo
   return metadata?.storage === REPORT_STORAGE_WORKSPACE
 }
 
-/** Workspace asset path relative to published base_path (for /reports/{id}/workspace/...). */
+/** Workspace-relative path for the published HTML entry (iframe /reports/{id}/workspace/...). */
 export function workspaceEntryAssetPath(metadata?: Record<string, unknown> | null): string {
+  const entry = typeof metadata?.entry_path === 'string' ? metadata.entry_path.trim() : ''
+  if (entry) {
+    return entry.replace(/^\//, '')
+  }
   const explicit = metadata?.entry_asset_path
   if (typeof explicit === 'string' && explicit.trim()) {
     return explicit.replace(/^\//, '')
-  }
-  const entry = typeof metadata?.entry_path === 'string' ? metadata.entry_path : ''
-  const base = typeof metadata?.base_path === 'string' ? metadata.base_path : ''
-  if (entry && base && entry.startsWith(`${base}/`)) {
-    return entry.slice(base.length + 1)
-  }
-  if (entry) {
-    const parts = entry.split('/')
-    return parts[parts.length - 1] || 'index.html'
   }
   return 'index.html'
 }

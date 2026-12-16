@@ -61,6 +61,67 @@ async def test_publish_workspace_report_creates_pointer(async_db_session, tmp_pa
     )
     assert b"Deck" in payload
     assert result.report.report_metadata.get("entry_asset_path") == "index.html"
+    published = result.report.report_metadata.get("published_assets")
+    assert isinstance(published, list)
+    assert "presentations/deck/index.html" in published
+
+
+@pytest.mark.asyncio
+async def test_publish_workspace_report_serves_parent_static_assets(
+    async_db_session, tmp_path: Path, monkeypatch
+):
+    data_root = str(tmp_path / "data_parent_assets")
+    monkeypatch.setattr(EnvConfig, "DATA_ROOT_PATH", data_root)
+
+    tenant = Tenant(name="tenant_ws_parent", slug="tenant_ws_parent", config=None)
+    async_db_session.add(tenant)
+    await async_db_session.flush()
+
+    owner = User(
+        username="ws_parent_owner",
+        email=None,
+        hashed_password="hashed",
+        role="member",
+        tenant_id=tenant.id,
+    )
+    async_db_session.add(owner)
+    await async_db_session.flush()
+
+    workspace = (
+        Path(data_root) / "tenants" / f"tenant_{tenant.id}" / "workspace" / f"user_{owner.id}"
+    )
+    (workspace / "assets").mkdir(parents=True)
+    (workspace / "threads" / "deck").mkdir(parents=True)
+    (workspace / "assets" / "runtime.js").write_text("window.__deck = true;", encoding="utf-8")
+    (workspace / "threads" / "deck" / "index.html").write_text(
+        '<html><body><script src="../../assets/runtime.js"></script></body></html>',
+        encoding="utf-8",
+    )
+
+    service = ReportService.create(tenant_id=tenant.id, db_session=async_db_session)
+    actor = ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role=owner.role)
+
+    result = await service.publish_workspace_for_actor(
+        actor=actor,
+        title="Parent asset deck",
+        entry_path="threads/deck/index.html",
+    )
+    published = result.report.report_metadata.get("published_assets")
+    assert "assets/runtime.js" in published
+
+    runtime_payload, _ = await service.read_workspace_asset_for_actor(
+        report_id=result.report.id,
+        asset_path="assets/runtime.js",
+        actor=actor,
+    )
+    assert b"__deck" in runtime_payload
+
+    entry_payload, _ = await service.read_workspace_asset_for_actor(
+        report_id=result.report.id,
+        asset_path="threads/deck/index.html",
+        actor=actor,
+    )
+    assert b"runtime.js" in entry_payload
 
 
 @pytest.mark.asyncio

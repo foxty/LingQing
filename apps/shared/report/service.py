@@ -23,10 +23,13 @@ from apps.shared.report.domain import (
 from apps.shared.report.repository import ReportRepository
 from apps.shared.report.schemas import ReportCreateWithArtifactResult, ReportDTO
 from apps.shared.report.workspace import (
+    REPORT_METADATA_PUBLISHED_ASSETS,
     build_workspace_report_metadata,
-    parse_workspace_report_metadata,
     require_workspace_html_entry_path,
-    resolve_path_under_base,
+)
+from apps.shared.report.workspace_asset_closure import (
+    authorize_workspace_report_asset,
+    compute_published_workspace_assets,
 )
 from apps.shared.user_workspace.domain import normalize_workspace_relative_path
 from apps.shared.user_workspace.service import UserWorkspaceService
@@ -267,7 +270,12 @@ class ReportService:
             chart_ids=chart_ids,
         )
 
+        published_assets = compute_published_workspace_assets(
+            entry_path=normalized_entry,
+            read_file_bytes=workspace.read_file_bytes,
+        )
         ws_meta = build_workspace_report_metadata(entry_path=normalized_entry, summary=summary)
+        ws_meta[REPORT_METADATA_PUBLISHED_ASSETS] = published_assets
         meta = merge_embedded_chart_ids_metadata(entry_content, ws_meta, format="html")
         body = (summary or "").strip()
 
@@ -336,13 +344,18 @@ class ReportService:
                 details={"code": "REPORT_NOT_WORKSPACE"},
             )
 
-        _entry_path, base_path = parse_workspace_report_metadata(report.report_metadata)
-        full_path = resolve_path_under_base(base_path=base_path, requested_path=asset_path)
-
         workspace = UserWorkspaceService.for_owner(tenant_id=self.tenant_id, owner_id=report.owner_id)
         try:
+            full_path = authorize_workspace_report_asset(
+                report_metadata=report.report_metadata,
+                asset_path=asset_path,
+                read_file_bytes=workspace.read_file_bytes,
+            )
             payload = workspace.read_file_bytes(full_path)
         except ValidationError as e:
+            code = e.details.get("code") if isinstance(e.details, dict) else None
+            if code == "REPORT_WORKSPACE_ASSET_FORBIDDEN":
+                raise ResourceNotFoundError(f"Report asset not found: {asset_path}") from e
             raise ResourceNotFoundError(f"Report asset not found: {asset_path}") from e
         return payload, full_path
 
