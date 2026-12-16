@@ -14,6 +14,7 @@ from apps.shared.report.domain import (
 from apps.shared.user_workspace.domain import normalize_workspace_relative_path
 
 REPORT_METADATA_ENTRY_ASSET_PATH = "entry_asset_path"
+REPORT_METADATA_PUBLISHED_ASSETS = "published_assets"
 
 
 def _normalize_workspace_relative_path(path: str) -> str:

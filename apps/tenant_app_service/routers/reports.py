@@ -128,7 +128,7 @@ async def get_report_workspace_asset(
     current_user: UserDTO = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Serve a file for a workspace-backed report (paths relative to published base_path)."""
+    """Serve a workspace file allowed for a published workspace-backed report."""
     service = ReportService.create(tenant_id=current_user.tenant_id, db_session=db)
     try:
         payload, full_path = await service.read_workspace_asset_for_actor(
