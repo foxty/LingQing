@@ -39,7 +39,7 @@ def test_assemble_with_product_notes_includes_deploy_footer(tmp_path: Path) -> N
         notes.unlink(missing_ok=True)
 
 
-def test_strict_fails_when_notes_missing(tmp_path: Path) -> None:
+def test_strict_allows_missing_notes_with_deploy_footer(tmp_path: Path) -> None:
     version = "v0.0.0-missing"
     out = tmp_path / "body.md"
     result = subprocess.run(
@@ -56,8 +56,10 @@ def test_strict_fails_when_notes_missing(tmp_path: Path) -> None:
         text=True,
         env={**os.environ, "STRICT_RELEASE_NOTES": "1"},
     )
-    assert result.returncode != 0
-    assert "requires" in result.stderr.lower() or "missing" in result.stderr.lower()
+    assert result.returncode == 0
+    body = out.read_text(encoding="utf-8")
+    assert "## Deploy on your VM" in body
+    assert "deploy footer only" in result.stderr.lower()
 
 
 def test_strict_fails_when_version_not_in_notes_header(tmp_path: Path) -> None:

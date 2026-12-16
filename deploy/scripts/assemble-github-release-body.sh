@@ -7,8 +7,10 @@
 # Product notes: docs/release-notes/<VERSION>.md
 #
 # STRICT_RELEASE_NOTES=1 (set in CI):
-#   - File must exist (path must match tag, e.g. v0.2.0.md for tag v0.2.0).
-#   - Tag string must appear in the first 40 lines (catches wrong draft merged).
+#   - When docs/release-notes/<VERSION>.md exists: tag string must appear in the first
+#     40 lines (catches wrong draft merged).
+#   - When the file is absent: emit deploy/images footer only (patch/minor ships without
+#     a curated notes doc).
 
 set -euo pipefail
 
@@ -84,10 +86,10 @@ if [[ -f "$NOTES_FILE" ]]; then
         echo ""
         cat "$DEPLOY_FOOTER"
     } >>"$OUTPUT_FILE"
-elif [[ "$STRICT_RELEASE_NOTES" == "1" ]]; then
-    echo "STRICT_RELEASE_NOTES=1 requires ${NOTES_FILE}" >&2
-    exit 1
 else
+    if [[ "$STRICT_RELEASE_NOTES" == "1" ]]; then
+        echo "No product release notes at ${NOTES_FILE}; publishing deploy footer only." >&2
+    fi
     cat "$DEPLOY_FOOTER" >"$OUTPUT_FILE"
 fi
 rm -f "$DEPLOY_FOOTER"
