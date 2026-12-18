@@ -1,4 +1,4 @@
-"""Thread operational_playbook and user_memories for agent memory phase 2.
+"""Thread playbook, user-learning watermark, and user_memories (memory phase 2).
 
 Revision ID: 092_user_memory_framework
 Revises: 091_allow_internal_traffic
@@ -23,6 +23,15 @@ def upgrade() -> None:
             sa.JSON(),
             nullable=True,
             comment="Structured thread operational playbook for agent guidance",
+        ),
+    )
+    op.add_column(
+        "thread_summaries",
+        sa.Column(
+            "user_learning_through_trigger_message_id",
+            sa.String(length=255),
+            nullable=True,
+            comment="Newest human trigger whose evidence has been processed for user memory promotion",
         ),
     )
     op.create_table(
@@ -71,8 +80,56 @@ def upgrade() -> None:
         postgresql_where=sa.text("status = 'active'"),
     )
 
+    # Playbook-centric thread memory: backfill narrative from legacy summary_content, then drop the column.
+    op.execute(
+        sa.text(
+            """
+            UPDATE thread_summaries
+            SET operational_playbook = (
+                COALESCE(operational_playbook::jsonb, '{}'::jsonb)
+                || jsonb_build_object(
+                    'schema_version', 2,
+                    'narrative',
+                    left(
+                        COALESCE(operational_playbook::jsonb->>'narrative', summary_content),
+                        800
+                    )
+                )
+            )
+            WHERE summary_content IS NOT NULL
+              AND btrim(summary_content) <> ''
+              AND (
+                operational_playbook IS NULL
+                OR operational_playbook::jsonb->>'narrative' IS NULL
+                OR btrim(operational_playbook::jsonb->>'narrative') = ''
+              )
+            """
+        )
+    )
+    op.drop_column("thread_summaries", "summary_content")
+
 
 def downgrade() -> None:
+    op.add_column(
+        "thread_summaries",
+        sa.Column(
+            "summary_content",
+            sa.Text(),
+            nullable=True,
+            comment="Thread summary text (legacy; playbook narrative is canonical)",
+        ),
+    )
+    op.execute(
+        sa.text(
+            """
+            UPDATE thread_summaries
+            SET summary_content = left(COALESCE(operational_playbook::jsonb->>'narrative', ''), 10000)
+            WHERE summary_content IS NULL
+            """
+        )
+    )
+    op.alter_column("thread_summaries", "summary_content", nullable=False)
+
     op.drop_index(
         "uq_user_memories_active_hash",
         table_name="user_memories",
@@ -81,4 +138,5 @@ def downgrade() -> None:
     op.drop_index("idx_user_memories_tenant_user_hash", table_name="user_memories")
     op.drop_index("idx_user_memories_tenant_user_status", table_name="user_memories")
     op.drop_table("user_memories")
+    op.drop_column("thread_summaries", "user_learning_through_trigger_message_id")
     op.drop_column("thread_summaries", "operational_playbook")

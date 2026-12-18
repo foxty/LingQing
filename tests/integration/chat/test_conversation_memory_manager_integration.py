@@ -306,13 +306,17 @@ async def _insert_thread_summary(
     thread_id: str,
     tenant_id: int,
     version: int = 1,
-    summary_content: str,
+    narrative: str,
+    operational_playbook: dict | None = None,
 ) -> ThreadSummary:
+    playbook = dict(operational_playbook or {})
+    playbook.setdefault("narrative", narrative)
+    playbook.setdefault("schema_version", 2)
     ts = ThreadSummary(
         thread_id=thread_id,
         tenant_id=tenant_id,
         version=version,
-        summary_content=summary_content,
+        operational_playbook=playbook,
         session_range={"from_session_id": "s1", "to_session_id": "s1", "session_count": 1},
         message_range={"from_time": "2024-01-01", "to_time": "2024-01-01", "count": 5},
         session_count=1,
@@ -1438,7 +1442,7 @@ class TestSummaryLoading:
         thread, tenant_id, _ = sample_tenant_user_thread
 
         await _insert_thread_summary(
-            pg_async_db_session, thread_id=thread.id, tenant_id=tenant_id, summary_content="Historical context"
+            pg_async_db_session, thread_id=thread.id, tenant_id=tenant_id, narrative="Historical context"
         )
         await _insert_main_paired_turn(
             pg_async_db_session,
@@ -1455,6 +1459,6 @@ class TestSummaryLoading:
         )
 
         assert isinstance(loaded[0], SystemMessage)
-        assert loaded[0].additional_kwargs.get("summary_type") == "thread_summary"
+        assert loaded[0].additional_kwargs.get("summary_type") == "thread_memory"
         assert "Historical context" in loaded[0].content
         assert loaded[-1].content == "Recent A"

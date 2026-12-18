@@ -8,20 +8,36 @@ from apps.tenant_app_service.agents.context.derive.extraction_dtos import Memory
 from apps.tenant_app_service.agents.system_agent_config import AgentConfigLoader
 
 
-def test_registered_extractor_schema_keeps_playbook_kinds_and_optional_changes():
-    config = AgentConfigLoader().create_mini_agent_config(agent_name="MemoryExtractor")
-    assert config.system_prompt
-    schema = config.response_format
-    assert schema is MemoryExtractionResult
+def test_thread_extraction_has_content_ignores_blank_fields():
+    empty = MemoryExtractionResult.model_validate({"thread": {"narrative": "  ", "goals": [" "]}})
+    assert empty.thread.has_content() is False
+    filled = MemoryExtractionResult.model_validate(
+        {"thread": {"constraints": [{"kind": "guardrail", "content": "Use samples", "confidence": 0.8}]}}
+    )
+    assert filled.thread.has_content() is True
+
+
+def test_registered_rollup_memory_extractor_schema():
+    loader = AgentConfigLoader()
+    rollup_config = loader.create_mini_agent_config(agent_name="RollupMemoryExtractor")
+    assert rollup_config.system_prompt
+    assert rollup_config.response_format is MemoryExtractionResult
+    assert rollup_config.max_tokens == 8192
 
     kinds = [kind.value for kind in MemoryKind]
-    result = schema.model_validate(
-        {"thread": {"working_patterns": [{"kind": kind, "content": "Example", "confidence": 0.8} for kind in kinds]}}
+    rollup = rollup_config.response_format.model_validate(
+        {
+            "thread": {
+                "narrative": "Status",
+                "working_patterns": [{"kind": kind, "content": "Example", "confidence": 0.8} for kind in kinds],
+            },
+            "user_memory_changes": [],
+        }
     )
-
-    assert all(item.kind is kind for item, kind in zip(result.thread.working_patterns, MemoryKind, strict=True))
-    assert result.user_memory_changes == []
-    definitions = schema.model_json_schema()["$defs"]
+    assert all(
+        item.kind is kind for item, kind in zip(rollup.thread.working_patterns, MemoryKind, strict=True)
+    )
+    definitions = MemoryExtractionResult.model_json_schema()["$defs"]
     assert "structured" not in definitions["AddMemoryExtraction"]["properties"]
     assert "structured" not in definitions["SupersedeMemoryExtraction"]["properties"]
 
@@ -69,5 +85,11 @@ def test_bad_change_list_does_not_discard_thread():
 def test_extractor_schema_rejects_invalid_playbook_assertions(kind, confidence):
     with pytest.raises(ValidationError):
         MemoryExtractionResult.model_validate(
-            {"thread": {"constraints": [{"kind": kind, "content": "Example", "confidence": confidence}]}}
+            {
+                "thread": {
+                    "narrative": "Status",
+                    "constraints": [{"kind": kind, "content": "Example", "confidence": confidence}],
+                },
+                "user_memory_changes": [],
+            }
         )

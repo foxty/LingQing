@@ -141,6 +141,25 @@ class UserMemoryRepository:
         await self.db.flush()
         return _to_domain(updated)
 
+    async def reinforce_active(
+        self,
+        user_id: int,
+        row: UserMemory,
+        *,
+        structured: dict,
+        confidence: float,
+        source: MemorySource,
+    ) -> UserMemory:
+        stmt = (
+            self._update_active(user_id, row.id)
+            .values(structured=structured, confidence=confidence, source=source.to_storage())
+            .returning(UserMemoryItem)
+            .execution_options(populate_existing=True)
+        )
+        updated = (await self.db.execute(stmt)).scalar_one()
+        await self.db.flush()
+        return _to_domain(updated)
+
     async def insert_if_absent(
         self,
         *,
@@ -150,6 +169,7 @@ class UserMemoryRepository:
         content_hash: str,
         confidence: float,
         source: MemorySource,
+        structured: dict | None = None,
     ) -> bool:
         """Skip an active duplicate without aborting the surrounding summary transaction."""
         stmt = (
@@ -162,6 +182,7 @@ class UserMemoryRepository:
                 content_hash=content_hash,
                 confidence=confidence,
                 source=source.to_storage(),
+                structured=structured,
                 status=MemoryStatus.ACTIVE.value,
             )
             .on_conflict_do_nothing(

@@ -15,7 +15,7 @@ from apps.tenant_app_service.user_memory.services import UserMemoryService
 
 
 async def _add(service, kind, content, confidence, scope=MemoryEvidenceScope.EXPLICIT_DURABLE):
-    return await service.apply_memory_changes(
+    stats = await service.apply_memory_changes(
         user_id=10,
         changes=[
             AddMemory(
@@ -31,6 +31,7 @@ async def _add(service, kind, content, confidence, scope=MemoryEvidenceScope.EXP
             1: MemorySource(trigger_message_id="test_msg", evidence_at=datetime.now(UTC), thread_id="test_thread")
         },
     )
+    return stats.applied
 
 
 @pytest.mark.asyncio
@@ -39,8 +40,8 @@ async def test_promote_skips_low_confidence(kind, confidence):
     service = UserMemoryService(MagicMock(), tenant_id=1)
     service._repo = AsyncMock()
 
-    inserted = await _add(service, kind, "Prefer terse answers", confidence)
-    assert inserted == 0
+    applied = await _add(service, kind, "Prefer terse answers", confidence)
+    assert applied == 0
     service._repo.insert_if_absent.assert_not_awaited()
 
 

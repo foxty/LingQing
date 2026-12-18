@@ -8,7 +8,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.chat.adapters import db_artifact_to_domain
-from apps.tenant_app_service.chat.thread_summary_manager import ThreadSummaryManager
+from apps.tenant_app_service.chat.thread_memory_rollup_manager import ThreadMemoryRollupManager
 
 
 class ChatTurnSessionMixin:
@@ -58,8 +58,8 @@ class ChatTurnSessionMixin:
                         return
                 # Cumulative thread summary. The manager commits on success.
                 # Pairs still inside the reserved main-line tail are not folded in.
-                thread_summary_manager = ThreadSummaryManager(db, self.tenant_id)
-                thread_summary = await thread_summary_manager.check_and_create_if_needed(thread_id)
+                rollup_manager = ThreadMemoryRollupManager(db, self.tenant_id)
+                thread_summary = await rollup_manager.check_and_create_if_needed(thread_id)
 
                 if thread_summary:
                     self.logger.info(f"Created thread summary v{thread_summary.version} for thread {thread_id}")

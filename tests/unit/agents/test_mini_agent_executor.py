@@ -17,7 +17,10 @@ from apps.tenant_app_service.agents.domain import (
     AgentUserContext,
 )
 from apps.tenant_app_service.agents.mini.domain import MiniAgentConfig
+from apps.tenant_app_service.agents.mini.domain import MiniAgentResult
 from apps.tenant_app_service.agents.mini.executor import MiniAgentExecutor
+from apps.tenant_app_service.agents.mini.retry_predicates import is_transient_llm_error
+from apps.tenant_app_service.agents.context.derive.rollup_memory_prompt import RollupMemoryPromptFit
 from apps.tenant_app_service.agents.mini_agent import MiniAgentService
 
 
@@ -96,7 +99,7 @@ class TestMiniAgentExecutor:
         }
         output = MemoryExtractionResult.model_validate(
             {
-                "thread": {"goals": ["Review"]},
+                "thread": {"narrative": "Review"},
                 "user_memory_changes": [
                     {**base, "action": "add", "kind": "preference", "content": "Use narrow charts"},
                     {**base, "action": "invalidate", "target_id": 357},
@@ -105,46 +108,96 @@ class TestMiniAgentExecutor:
                 ],
             }
         )
-        model = _make_mock_model(output)
         service = MiniAgentService.create(MagicMock(), tenant_id=1)
         service._create_system_runtime_context = AsyncMock(return_value=_make_runtime_context())
-        with _registry_patches(model):
-            result = await service.extract_thread_memory(
+        service.executor.execute = AsyncMock(return_value=MiniAgentResult(structured_data=output.model_dump()))
+        included = frozenset({681} if oversized else {357, 681})
+        mock_fit = RollupMemoryPromptFit(
+            text="prompt",
+            turns_included=1,
+            included_memory_ids=included,
+            omitted=1 if oversized else 0,
+        )
+        with patch(
+            "apps.tenant_app_service.agents.mini_agent.fit_rollup_memory_prompt",
+            return_value=mock_fit,
+        ):
+            extraction, turns_included = await service.extract_rollup_memory(
                 thread_id="test-thread",
-                previous_summary=None,
-                previous_playbook=None,
-                new_summary="Review",
+                previous_playbook_json=None,
                 aged_out_turns=["User: Use narrow charts"],
                 active_user_memories=[
                     {"id": 357, "kind": "fact", "content": "x" * 80_000 if oversized else "UTC", "protected": False},
                     {"id": 681, "kind": "preference", "content": "Use wide charts", "protected": False},
                 ],
+                recompress=False,
             )
-        prompt = model.ainvoke.await_args.args[0][1].content
-        assert '"id":681' in prompt
-        assert result.thread.goals == ["Review"]
-        changes = result.user_memory_changes
+        prompt = service.executor.execute.await_args.kwargs["user_prompt"]
+        assert prompt == "prompt"
+        assert extraction is not None and turns_included == 1
+        changes = extraction.user_memory_changes
         if oversized:
-            assert '"omitted":1' in prompt and '"id":357' not in prompt
             assert [change.target_id for change in changes] == [681]
         else:
-            assert '"omitted":0' in prompt and '"id":357' in prompt
             assert changes[0].action == "add"
             assert [change.target_id for change in changes[1:]] == [357, 681]
 
-    async def test_extraction_skips_oversized_rollup_instead_of_truncating_user_evidence(self):
+    async def test_extraction_truncates_oversized_turn_evidence_instead_of_skipping(self):
         service = MiniAgentService.create(MagicMock(), tenant_id=1)
-        service.executor.execute = AsyncMock()
-        result = await service.extract_thread_memory(
+        service._create_system_runtime_context = AsyncMock(return_value=_make_runtime_context())
+        service.executor.execute = AsyncMock(
+            return_value=MiniAgentResult(
+                structured_data={"thread": {"narrative": "Review"}, "user_memory_changes": []},
+            ),
+        )
+        extraction, turns_included = await service.extract_rollup_memory(
             thread_id="test-thread",
-            previous_summary=None,
-            previous_playbook=None,
-            new_summary="Review",
+            previous_playbook_json=None,
             aged_out_turns=["User: " + "data" * MEMORY_EXTRACTION_MAX_INPUT_TOKENS],
             active_user_memories=[],
+            recompress=False,
         )
-        assert result is None
-        service.executor.execute.assert_not_awaited()
+        assert extraction is not None and turns_included == 1
+        service.executor.execute.assert_awaited_once()
+        user_prompt = service.executor.execute.await_args.kwargs["user_prompt"]
+        assert "truncated for extraction budget" in user_prompt
+
+    async def test_executor_merges_yaml_max_tokens_into_resolved_profile(self):
+        mock_model = _make_mock_model(
+            AIMessage(
+                content="ok",
+                usage_metadata={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+            )
+        )
+        captured: dict = {}
+
+        def capture_chat_model(resolved):
+            captured["params"] = dict(resolved.params)
+            return mock_model
+
+        config = MiniAgentConfig(
+            agent_id=1,
+            agent_name="RollupMemoryExtractor",
+            system_prompt="Short task",
+            max_tokens=8192,
+        )
+        with (
+            patch(
+                "apps.tenant_app_service.agents.mini.executor.LLMProviderConfigService",
+                return_value=MagicMock(
+                    resolve_default_llm_profile=AsyncMock(
+                        return_value=replace(_resolved_config(), params={"max_tokens": 4000, "context_window": 128_000})
+                    )
+                ),
+            ),
+            patch(
+                "apps.tenant_app_service.agents.mini.executor.create_chat_model",
+                side_effect=capture_chat_model,
+            ),
+        ):
+            await MiniAgentExecutor(AsyncMock()).execute(config, _make_runtime_context(), "rollup prompt")
+
+        assert captured["params"]["max_tokens"] == 8192
 
     async def test_executor_reserves_output_on_smaller_models(self):
         config = MiniAgentConfig(agent_id=1, agent_name="Test", system_prompt="Short task", max_tokens=512)
@@ -275,13 +328,12 @@ class TestMiniAgentExecutor:
         assert "Invalid API key" in str(excinfo.value)
         assert mock_model.ainvoke.call_count == 1
 
-    async def test_is_transient_error(self):
-        executor = MiniAgentExecutor(AsyncMock())
-        assert executor._is_transient_error(Exception("429 Too many requests"))
-        assert executor._is_transient_error(Exception("503 Service unavailable"))
-        assert executor._is_transient_error(Exception("504 Gateway timeout"))
-        assert executor._is_transient_error(Exception("timeout"))
-        assert executor._is_transient_error(Exception("rate limit exceeded"))
-        assert not executor._is_transient_error(ValueError("Invalid input"))
-        assert not executor._is_transient_error(Exception("API key not found"))
-        assert not executor._is_transient_error(Exception("Permission denied"))
+    async def test_is_transient_llm_error_predicate(self):
+        assert is_transient_llm_error(Exception("429 Too many requests"))
+        assert is_transient_llm_error(Exception("503 Service unavailable"))
+        assert is_transient_llm_error(Exception("504 Gateway timeout"))
+        assert is_transient_llm_error(Exception("timeout"))
+        assert is_transient_llm_error(Exception("rate limit exceeded"))
+        assert not is_transient_llm_error(ValueError("Invalid input"))
+        assert not is_transient_llm_error(Exception("API key not found"))
+        assert not is_transient_llm_error(Exception("Permission denied"))

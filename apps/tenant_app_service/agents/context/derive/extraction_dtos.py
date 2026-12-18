@@ -1,4 +1,4 @@
-"""Structured response contract for the MemoryExtractor mini-agent."""
+"""Structured response contracts for rollup memory extraction."""
 
 from typing import Annotated, Literal, TypedDict
 
@@ -43,8 +43,15 @@ class InvalidateMemoryExtraction(_MemoryChange):
     target_id: TargetId
 
 
+class ReinforceMemoryExtraction(_MemoryChange):
+    action: Literal["reinforce"]
+    target_id: TargetId
+
+
 # Keep nested anyOf for providers that don't support discriminated oneOf.
-MemoryChangeExtraction = AddMemoryExtraction | SupersedeMemoryExtraction | InvalidateMemoryExtraction
+MemoryChangeExtraction = (
+    AddMemoryExtraction | SupersedeMemoryExtraction | InvalidateMemoryExtraction | ReinforceMemoryExtraction
+)
 
 
 class PlaybookEntryExtraction(BaseModel):
@@ -54,6 +61,7 @@ class PlaybookEntryExtraction(BaseModel):
 
 
 class ThreadOperationalPlaybookExtraction(BaseModel):
+    narrative: str = ""
     goals: list[str] = Field(default_factory=list)
     verified: list[str] = Field(default_factory=list)
     working_patterns: list[PlaybookEntryExtraction] = Field(default_factory=list)
@@ -62,10 +70,23 @@ class ThreadOperationalPlaybookExtraction(BaseModel):
     open_items: list[str] = Field(default_factory=list)
     artifact_refs: list[str] = Field(default_factory=list)
 
+    def has_content(self) -> bool:
+        """True when compacting this payload would keep narrative or a list item."""
+        if self.narrative.strip():
+            return True
+        if any(item.strip() for item in (*self.goals, *self.verified, *self.open_items, *self.artifact_refs)):
+            return True
+        return any(
+            item.content.strip()
+            for items in (self.working_patterns, self.anti_patterns, self.constraints)
+            for item in items
+        )
+
 
 class MemoryExtractionResult(BaseModel):
+    """Rollup extractor: thread playbook snapshot + proposed user memory changes."""
+
     thread: ThreadOperationalPlaybookExtraction
-    # Validate independently at the provider boundary, before the executor calls model_dump().
     user_memory_changes: list[OnErrorOmit[MemoryChangeExtraction]] = Field(default_factory=list)
 
     @field_validator("user_memory_changes", mode="before")

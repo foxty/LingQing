@@ -949,9 +949,6 @@ class ThreadSummary(Base):
         Integer, nullable=False, comment="Summary version, incremented for each new summary"
     )
 
-    # Summary content
-    summary_content: Mapped[str] = mapped_column(Text, nullable=False, comment="Thread summary text")
-
     # Range metadata
     session_range: Mapped[dict] = mapped_column(
         JSON,
@@ -972,6 +969,11 @@ class ThreadSummary(Base):
         String(255),
         nullable=True,
         comment="Newest main-line human trigger included in this cumulative summary",
+    )
+    user_learning_through_trigger_message_id: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Newest human trigger whose evidence was promoted to user memory",
     )
     operational_playbook: Mapped[dict | None] = mapped_column(
         JSON,

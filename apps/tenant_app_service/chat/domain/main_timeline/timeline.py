@@ -4,7 +4,31 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+from apps.tenant_app_service.chat.domain.agent_run.status import TERMINAL_AGENT_RUN_STATUSES
 from apps.tenant_app_service.chat.domain.main_timeline.message import ThreadMainMessageDomain
+
+
+def is_human_turn_closed(*, run_statuses: list[str]) -> bool:
+    """A turn is closed when every run for its human trigger is terminal (or there are no runs)."""
+    if not run_statuses:
+        return True
+    return all(status in TERMINAL_AGENT_RUN_STATUSES for status in run_statuses)
+
+
+def filter_closed_turns(
+    turns: list[list[ThreadMainMessageDomain]],
+    *,
+    statuses_by_trigger: dict[str, list[str]],
+) -> list[list[ThreadMainMessageDomain]]:
+    closed: list[list[ThreadMainMessageDomain]] = []
+    for turn in turns:
+        human = next((row for row in turn if row.type == "human"), None)
+        if human is None:
+            continue
+        statuses = statuses_by_trigger.get(human.message_id, [])
+        if is_human_turn_closed(run_statuses=statuses):
+            closed.append(turn)
+    return closed
 
 
 def sort_timeline_trigger_anchored(rows: list[ThreadMainMessageDomain]) -> list[ThreadMainMessageDomain]:
@@ -122,6 +146,27 @@ def select_main_timeline_pairs_for_context(
     )
 
 
+def iter_thread_human_turns(
+    rows: list[ThreadMainMessageDomain],
+) -> Iterator[list[ThreadMainMessageDomain]]:
+    """Yield one closed turn per human: ``[human]`` or ``[human, ...ai]`` (AI optional)."""
+    i = 0
+    n = len(rows)
+    while i < n:
+        row = rows[i]
+        if row.type != "human":
+            i += 1
+            continue
+        human = row
+        i += 1
+        ais: list[ThreadMainMessageDomain] = []
+        while i < n and rows[i].type != "human":
+            if rows[i].type == "ai":
+                ais.append(rows[i])
+            i += 1
+        yield [human, *ais]
+
+
 def iter_thread_pair_turns(
     rows: list[ThreadMainMessageDomain],
 ) -> Iterator[list[ThreadMainMessageDomain]]:
@@ -189,25 +234,75 @@ def context_pair_turns(
     return kept
 
 
+def _turn_index_for_trigger(
+    turns: list[list[ThreadMainMessageDomain]],
+    through_trigger_message_id: str | None,
+) -> int | None:
+    if not through_trigger_message_id:
+        return None
+    for index, turn in enumerate(turns):
+        if turn and turn[0].type == "human" and turn[0].message_id == through_trigger_message_id:
+            return index
+    return None
+
+
+def human_trigger_is_strictly_after(
+    rows: list[ThreadMainMessageDomain],
+    *,
+    candidate_trigger_message_id: str,
+    baseline_trigger_message_id: str | None,
+) -> bool:
+    """Whether ``candidate`` is a later main-line human than ``baseline`` (sorted timeline)."""
+    if not baseline_trigger_message_id:
+        return True
+    human_turns = list(iter_thread_human_turns(rows))
+    candidate_idx = _turn_index_for_trigger(human_turns, candidate_trigger_message_id)
+    baseline_idx = _turn_index_for_trigger(human_turns, baseline_trigger_message_id)
+    if candidate_idx is None:
+        return False
+    if baseline_idx is None:
+        return True
+    return candidate_idx > baseline_idx
+
+
+def human_turns_between_watermarks(
+    rows: list[ThreadMainMessageDomain],
+    *,
+    reserve_tail: int,
+    start_trigger_message_id: str | None,
+    end_trigger_message_id: str,
+) -> list[list[ThreadMainMessageDomain]]:
+    """Human turns after start watermark through end watermark, excluding the verbatim tail."""
+    human_turns = list(iter_thread_human_turns(rows))
+    end_idx = _turn_index_for_trigger(human_turns, end_trigger_message_id)
+    if end_idx is None:
+        return []
+    start_idx = _turn_index_for_trigger(human_turns, start_trigger_message_id)
+    start = 0 if start_idx is None else start_idx + 1
+    tail_start = len(human_turns) if reserve_tail <= 0 else max(0, len(human_turns) - reserve_tail)
+    if start >= tail_start:
+        return []
+    end = min(end_idx, tail_start - 1)
+    if start > end:
+        return []
+    return human_turns[start : end + 1]
+
+
 def aged_out_uncovered_turns(
     rows: list[ThreadMainMessageDomain],
     *,
     reserve_tail: int,
     through_trigger_message_id: str | None,
 ) -> list[list[ThreadMainMessageDomain]]:
-    """Completed pairs outside the reserved tail and strictly after the watermark.
-
-    The pair that just finished stays in the tail, so it is not included.
-    A watermark that already sits on the last aged-out pair yields an empty delta.
-    """
-    pair_turns = list(iter_thread_pair_turns(rows))
-    total = len(pair_turns)
+    """Human turns outside the reserved tail and strictly after the watermark (AI optional)."""
+    human_turns = list(iter_thread_human_turns(rows))
+    total = len(human_turns)
     tail_start = total if reserve_tail <= 0 else max(0, total - reserve_tail)
-    watermark_idx = _pair_index_for_trigger(pair_turns, through_trigger_message_id)
+    watermark_idx = _turn_index_for_trigger(human_turns, through_trigger_message_id)
     start = 0 if watermark_idx is None else watermark_idx + 1
     if start >= tail_start:
         return []
-    return pair_turns[start:tail_start]
+    return human_turns[start:tail_start]
 
 
 def select_main_pairs_with_watermark(

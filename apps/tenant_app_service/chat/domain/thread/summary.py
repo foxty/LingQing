@@ -14,7 +14,6 @@ class ThreadSummaryDomain(BaseDomainModel):
     thread_id: str
     tenant_id: int
     version: int
-    summary_content: str
     session_range: dict
     message_range: dict
     session_count: int
@@ -22,6 +21,7 @@ class ThreadSummaryDomain(BaseDomainModel):
     token_count_after: int
     created_at: datetime | None = None
     through_trigger_message_id: str | None = None
+    user_learning_through_trigger_message_id: str | None = None
     operational_playbook: ThreadOperationalPlaybook | None = None
 
     @classmethod
@@ -32,7 +32,7 @@ class ThreadSummaryDomain(BaseDomainModel):
         tenant_id: int,
         version: int,
         through_trigger_message_id: str,
-        summary_content: str,
+        user_learning_through_trigger_message_id: str | None = None,
         session_range: dict,
         message_range: dict,
         session_count: int,
@@ -44,13 +44,13 @@ class ThreadSummaryDomain(BaseDomainModel):
             thread_id=thread_id,
             tenant_id=tenant_id,
             version=version,
-            summary_content=summary_content,
             session_range=session_range,
             message_range=message_range,
             session_count=session_count,
             token_count_before=token_count_before,
             token_count_after=token_count_after,
             through_trigger_message_id=through_trigger_message_id,
+            user_learning_through_trigger_message_id=user_learning_through_trigger_message_id,
             operational_playbook=operational_playbook,
         )
 

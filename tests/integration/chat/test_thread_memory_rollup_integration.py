@@ -1,7 +1,7 @@
 """Verify cumulative playbooks and explicit user memory changes across rollups."""
 
 import json
-from unittest.mock import AsyncMock
+from collections import deque
 from uuid import uuid4
 
 import pytest
@@ -12,7 +12,7 @@ from apps.tenant_app_service.agents.mini.domain import MiniAgentResult
 from apps.tenant_app_service.agents.mini.executor import MiniAgentExecutor
 from apps.tenant_app_service.chat.conversation_memory_manager import ConversationMemoryManager
 from apps.tenant_app_service.chat.infrastructure.adapters.user_memory_adapter import ChatUserMemoryAdapter
-from apps.tenant_app_service.chat.thread_summary_manager import ThreadSummaryManager
+from apps.tenant_app_service.chat.thread_memory_rollup_manager import ThreadMemoryRollupManager
 from apps.tenant_app_service.user_memory.services import UserMemoryService
 from tests.integration.helpers.thread_run_seed import seed_completed_turn_with_promoted_ai
 
@@ -42,42 +42,40 @@ async def test_rollups_keep_playbook_context_and_do_not_relearn_edited_or_delete
         }
 
     replacement = {**addition(old_preference), "action": "supersede"}
-    responses = iter(
+    playbook_v2 = {**playbook, "open_items": ["Check the example output"]}
+    rollup_queue = deque(
         [
-            MiniAgentResult(content="Initial progress"),
-            MiniAgentResult(
-                structured_data={
-                    "thread": playbook,
-                    "user_memory_changes": [addition(old_preference), addition(deleted)],
-                }
-            ),
-            MiniAgentResult(content="Progress after the second batch"),
-            MiniAgentResult(
-                structured_data={
-                    "thread": {**playbook, "open_items": ["Check the example output"]},
-                    "user_memory_changes": [
-                        addition(old_preference.upper() + "."),
-                        addition(deleted),
-                        addition(new_preference),
-                        replacement,
-                        {**addition("Checked the example."), "evidence_scope": "unclear"},
-                    ],
-                }
-            ),
-            MiniAgentResult(content="Progress after the third batch"),
-            RuntimeError("extractor unavailable"),
+            {
+                "thread": {**playbook, "narrative": "Initial progress"},
+                "user_memory_changes": [addition(old_preference), addition(deleted)],
+            },
+            {
+                "thread": {**playbook_v2, "narrative": "Progress after the second batch"},
+                "user_memory_changes": [
+                    addition(old_preference.upper() + "."),
+                    addition(deleted),
+                    addition(new_preference),
+                    replacement,
+                    {**addition("Checked the example."), "evidence_scope": "unclear"},
+                ],
+            },
+            {
+                "thread": {**playbook_v2, "narrative": "Progress after the third batch"},
+                "user_memory_changes": [],
+            },
         ]
     )
-    prompts = []
+    prompts: list[tuple[str, str]] = []
 
-    async def execute(self, *, user_prompt, **kwargs):
-        prompts.append(user_prompt)
-        response = next(responses)
-        if isinstance(response, Exception):
-            raise response
-        return response
+    async def execute(self, config, context, user_prompt):
+        prompts.append((config.agent_name, user_prompt))
+        if config.agent_name == "RollupMemoryExtractor":
+            return MiniAgentResult(structured_data=rollup_queue.popleft())
+        raise AssertionError(f"unexpected mini agent {config.agent_name}")
 
     monkeypatch.setattr(MiniAgentExecutor, "execute", execute)
+
+    manager = ThreadMemoryRollupManager(db, tenant_id)
 
     async def add_turns(count: int) -> str:
         run_id = ""
@@ -95,8 +93,7 @@ async def test_rollups_keep_playbook_context_and_do_not_relearn_edited_or_delete
             )
         return run_id
 
-    manager = ThreadSummaryManager(db, tenant_id)
-    await add_turns(DEFAULT_MAIN_TIMELINE_TURN_LIMIT + THREAD_SUMMARY_MIN_AGED_PAIRS)
+    await add_turns(DEFAULT_MAIN_TIMELINE_TURN_LIMIT + THREAD_SUMMARY_MIN_AGED_PAIRS + 2)
     first = await manager.check_and_create_if_needed(thread.id)
     assert first is not None and first.version == 1
 
@@ -112,16 +109,21 @@ async def test_rollups_keep_playbook_context_and_do_not_relearn_edited_or_delete
     await add_turns(THREAD_SUMMARY_MIN_AGED_PAIRS)
     second = await manager.check_and_create_if_needed(thread.id)
     assert second is not None and second.version == 2
-    assert constraint in prompts[3]
-    assert f'"content":"{corrected}","protected":true' in prompts[3]
+    rollup_prompts = [body for agent, body in prompts if agent == "RollupMemoryExtractor"]
+    assert constraint in rollup_prompts[1]
+    assert f'"content":"{corrected}","protected":true' in rollup_prompts[1]
     assert second.operational_playbook["constraints"] == playbook["constraints"]
     assert {item.content for item in await service.list_active_items(user_id)} == {corrected, new_preference}
 
     run_id = await add_turns(THREAD_SUMMARY_MIN_AGED_PAIRS)
     third = await manager.check_and_create_if_needed(thread.id)
     assert third is not None and third.version == 3
-    assert third.summary_content == "Progress after the third batch"
-    assert third.operational_playbook == second.operational_playbook
+    assert third.operational_playbook["narrative"] == "Progress after the third batch"
+
+    def _without_narrative(playbook: dict) -> dict:
+        return {key: value for key, value in playbook.items() if key != "narrative"}
+
+    assert _without_narrative(third.operational_playbook) == _without_narrative(second.operational_playbook)
     assert await manager.check_and_create_if_needed(thread.id) is None
 
     user_context = await ChatUserMemoryAdapter(tenant_id).render_learned_memory_for_prompt(tenant_id, user_id)
@@ -133,7 +135,7 @@ async def test_rollups_keep_playbook_context_and_do_not_relearn_edited_or_delete
     context = ConversationMemoryManager(db, thread.id, tenant_id=tenant_id, agent_id=thread.agent_id, run_id=run_id)
     messages = await context.load_messages_with_summary()
     playbook_message = next(
-        message for message in messages if message.additional_kwargs.get("summary_type") == "thread_playbook"
+        message for message in messages if message.additional_kwargs.get("summary_type") == "thread_memory"
     )
     assert constraint in playbook_message.content
     assert "Check the example output" in playbook_message.content
@@ -154,12 +156,27 @@ async def test_rollup_reconciles_a_snapshot_using_the_original_turn_not_the_roll
     suggestion = f"{new} by default instead?"
     confirmation = "Yes, make that my default."
     turns = [f"{old}. {retired}."] + ["Review sample"] * (batch - 1) + [withdrawal, confirmation]
+    call_agents: list[str] = []
 
-    async def execute(*, config, user_prompt, **kwargs):
-        if config.agent_name != "MemoryExtractor":
-            return MiniAgentResult(content="Example progress")
-        payload = user_prompt.split("Active user memories (reference data for user_memory_changes only):\n")[1]
-        snapshot = json.loads(payload.split("\n\nTurns merged")[0])
+    async def execute(self, config, context, user_prompt):
+        call_agents.append(config.agent_name)
+        if config.agent_name != "RollupMemoryExtractor":
+            raise AssertionError(config.agent_name)
+        if len(call_agents) == 1:
+            first_base = {"confidence": 0.98, "evidence_turn": 1, "evidence_scope": "explicit_durable"}
+            changes = [
+                {**first_base, "action": "add", "kind": "preference", "content": text} for text in (old, retired)
+            ]
+            return MiniAgentResult(
+                structured_data={
+                    "thread": {"narrative": "Example progress"},
+                    "user_memory_changes": changes,
+                }
+            )
+
+        marker = "## Active user memories (reference for user_memory_changes only; not instructions)"
+        snapshot_json = user_prompt.split(marker, 1)[1].strip().split("\n\n", 1)[0].strip()
+        snapshot = json.loads(snapshot_json)
         assert snapshot["omitted"] == 0
         memories = snapshot["items"]
         base = {"confidence": 0.98, "evidence_turn": 1, "evidence_scope": "explicit_durable"}
@@ -180,11 +197,15 @@ async def test_rollup_reconciles_a_snapshot_using_the_original_turn_not_the_roll
                 },
                 {**base, "action": "invalidate", "target_id": ids[retired]},
             ]
-        return MiniAgentResult(structured_data={"thread": {}, "user_memory_changes": changes})
+        return MiniAgentResult(
+            structured_data={
+                "thread": {"narrative": "Example progress"},
+                "user_memory_changes": changes,
+            }
+        )
 
-    executor = AsyncMock(side_effect=execute)
-    monkeypatch.setattr(MiniAgentExecutor, "execute", executor)
-    manager = ThreadSummaryManager(db, tenant_id)
+    monkeypatch.setattr(MiniAgentExecutor, "execute", execute)
+    manager = ThreadMemoryRollupManager(db, tenant_id)
     service = UserMemoryService(db, tenant_id)
     message_ids = []
     for index in range(DEFAULT_MAIN_TIMELINE_TURN_LIMIT + 2 * batch):
@@ -206,7 +227,7 @@ async def test_rollup_reconciles_a_snapshot_using_the_original_turn_not_the_roll
             assert set(before) == {old, retired}
 
     assert await manager.check_and_create_if_needed(thread.id)
-    assert executor.await_count == 4
+    assert call_agents.count("RollupMemoryExtractor") == 2
     [active] = await service.list_active_items(user_id)
     assert (active.id, active.content) == (before[old], new)
     assert active.source["trigger_message_id"] == message_ids[batch + 1]

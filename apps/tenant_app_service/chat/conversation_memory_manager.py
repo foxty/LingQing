@@ -426,29 +426,23 @@ class ConversationMemoryManager:
             return [], None
 
         latest = thread_summaries[0]
-        messages = [
+        stored_playbook = getattr(latest, "operational_playbook", None)
+        if not isinstance(stored_playbook, dict) or not stored_playbook:
+            return [], _cumulative_watermark(latest)
+
+        memory_text = self._format_thread_playbook_for_prompt(stored_playbook)
+        if not memory_text:
+            return [], _cumulative_watermark(latest)
+
+        return [
             SystemMessage(
-                content=latest.summary_content,
+                content=memory_text,
                 additional_kwargs={
-                    "summary_type": "thread_summary",
+                    "summary_type": "thread_memory",
                     "summary_version": latest.version,
                 },
             )
-        ]
-        stored_playbook = getattr(latest, "operational_playbook", None)
-        if isinstance(stored_playbook, dict) and stored_playbook:
-            playbook_text = self._format_thread_playbook_for_prompt(stored_playbook)
-            if playbook_text:
-                messages.append(
-                    SystemMessage(
-                        content=playbook_text,
-                        additional_kwargs={
-                            "summary_type": "thread_playbook",
-                            "summary_version": latest.version,
-                        },
-                    )
-                )
-        return messages, _cumulative_watermark(latest)
+        ], _cumulative_watermark(latest)
 
     def _format_thread_playbook_for_prompt(self, stored: dict) -> str | None:
         from apps.tenant_app_service.agents.context.assemble.defaults import DEFAULT_THREAD_PLAYBOOK_MAX_TOKENS

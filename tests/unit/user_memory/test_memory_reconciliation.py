@@ -43,13 +43,13 @@ async def test_rejects_unknown_targets_unsupported_evidence_and_conflicting_chan
         evidence_turn=turn,
         evidence_scope=MemoryEvidenceScope(scope),
     )
-    count = await service.apply_memory_changes(
+    stats = await service.apply_memory_changes(
         user_id=10,
         changes=[change] * copies,
         snapshot=snapshot,
         sources_by_turn={1: MemorySource(trigger_message_id="test_msg", evidence_at=datetime.now(UTC))},
     )
-    assert count == 0
+    assert stats.applied == 0
     service._repo.get_by_id.assert_not_awaited()
 
 

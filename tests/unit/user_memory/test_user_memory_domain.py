@@ -63,7 +63,7 @@ def test_eviction_ranks_incoming_kind_then_age_and_excludes_protected_items():
         (MemoryKind.PREFERENCE, MemoryKind.PREFERENCE, 0.89, False, False),
         (MemoryKind.PREFERENCE, MemoryKind.FACT, 1, False, False),
         (MemoryKind.GUARDRAIL, None, 1, False, False),
-        (MemoryKind.ANTI_PATTERN, MemoryKind.ANTI_PATTERN, 1, False, False),
+        (MemoryKind.ANTI_PATTERN, MemoryKind.ANTI_PATTERN, 1, False, True),
         (MemoryKind.FACT, None, 1, True, False),
         (MemoryKind.FACT, MemoryKind.FACT, 1, True, False),
     ],

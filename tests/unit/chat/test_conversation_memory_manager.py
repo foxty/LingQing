@@ -71,7 +71,7 @@ def _db_msg(
 def _thread_summary(version: int, content: str, *, through_trigger_message_id: str | None = None) -> MagicMock:
     ts = MagicMock()
     ts.version = version
-    ts.summary_content = content
+    ts.operational_playbook = {"narrative": content, "schema_version": 2, "goals": []}
     ts.session_range = {}
     ts.message_range = {}
     ts.through_trigger_message_id = through_trigger_message_id
@@ -216,7 +216,7 @@ class TestAssemblyLogic:
 
         assert len(loaded) == 3
         assert isinstance(loaded[0], SystemMessage)
-        assert loaded[0].additional_kwargs["summary_type"] == "thread_summary"
+        assert loaded[0].additional_kwargs["summary_type"] == "thread_memory"
         assert "Thread context" in loaded[0].content
         assert not any(
             isinstance(m, SystemMessage) and m.additional_kwargs.get("summary_type") == "session_summary"
@@ -306,10 +306,10 @@ class TestAssemblyLogic:
         thread_sys = [
             m
             for m in loaded
-            if isinstance(m, SystemMessage) and m.additional_kwargs.get("summary_type") == "thread_summary"
+            if isinstance(m, SystemMessage) and m.additional_kwargs.get("summary_type") == "thread_memory"
         ]
         assert len(thread_sys) == 1
-        assert thread_sys[0].content == "v2"
+        assert "v2" in thread_sys[0].content
         assert thread_sys[0].additional_kwargs["summary_version"] == 2
 
     async def test_no_sources_returns_empty_list(self):
@@ -369,7 +369,7 @@ class TestAssemblyLogic:
             main_timeline_turn_limit=1,
         )
 
-        assert loaded[0].content == "Status so far"
+        assert "Status so far" in loaded[0].content
         conv = [m.content for m in loaded if not isinstance(m, SystemMessage)]
         assert conv == ["Middle ask", "Middle answer", "Tail ask", "Tail answer", "Current line"]
         assert "Covered ask" not in conv

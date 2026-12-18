@@ -7,8 +7,12 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from apps.shared.common.domain.memory import MemoryEvidenceScope, MemoryKind, MemoryStatus
+
+if TYPE_CHECKING:
+    from apps.tenant_app_service.user_memory.structured import UserMemoryStructured
 
 _WHITESPACE_RE = re.compile(r"\s+")
 MAX_ACTIVE_ITEMS = 150
@@ -56,7 +60,12 @@ class InvalidateMemory(_MemoryChange):
     target_id: int
 
 
-UserMemoryChange = AddMemory | SupersedeMemory | InvalidateMemory
+@dataclass(frozen=True, kw_only=True)
+class ReinforceMemory(_MemoryChange):
+    target_id: int
+
+
+UserMemoryChange = AddMemory | SupersedeMemory | InvalidateMemory | ReinforceMemory
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -120,7 +129,12 @@ class UserMemory:
 
     @property
     def protected(self) -> bool:
-        return self.kind in SAFEGUARD_KINDS or self.source.user_corrected
+        return self.kind == MemoryKind.GUARDRAIL or self.source.user_corrected
+
+    def structured_payload(self) -> UserMemoryStructured:
+        from apps.tenant_app_service.user_memory.structured import UserMemoryStructured
+
+        return UserMemoryStructured.from_storage(self.structured)
 
     def retirement_source(self, replacement: MemorySource) -> MemorySource | None:
         """Manual edits permanently block relearning; only automatic replacements can be reversed."""

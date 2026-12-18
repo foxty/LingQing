@@ -65,7 +65,7 @@ async def test_concurrent_rollups_respect_the_last_protected_slot(committed_chat
     async def promote(content: str) -> int:
         async with sessions.begin() as db:
             service = UserMemoryService(db, tenant_id)
-            return await service.apply_memory_changes(
+            stats = await service.apply_memory_changes(
                 user_id=user_id,
                 changes=[
                     AddMemory(
@@ -79,6 +79,7 @@ async def test_concurrent_rollups_respect_the_last_protected_slot(committed_chat
                 snapshot=await service.snapshot_for_extraction(user_id),
                 sources_by_turn={1: MemorySource(trigger_message_id="test_turn", evidence_at=datetime.now(UTC))},
             )
+            return stats.applied
 
     first = "Confirm the display units"
     second = first.upper() if same_content else "Check the date range"
@@ -131,17 +132,15 @@ async def test_stale_extractor_cannot_overwrite_a_concurrent_change(committed_ch
                     evidence_turn=1,
                     evidence_scope=MemoryEvidenceScope.EXPLICIT_DURABLE,
                 )
-                assert (
-                    await other.apply_memory_changes(
-                        user_id=user_id,
-                        changes=[replacement],
-                        snapshot=snapshot,
-                        sources_by_turn={
-                            1: MemorySource(trigger_message_id="second", evidence_at=stamp + timedelta(seconds=2))
-                        },
-                    )
-                    == 1
+                stats = await other.apply_memory_changes(
+                    user_id=user_id,
+                    changes=[replacement],
+                    snapshot=snapshot,
+                    sources_by_turn={
+                        1: MemorySource(trigger_message_id="second", evidence_at=stamp + timedelta(seconds=2))
+                    },
                 )
+                assert stats.applied == 1
         assert cached.content == original
         proposal = InvalidateMemory(
             target_id=item_id,
@@ -149,35 +148,31 @@ async def test_stale_extractor_cannot_overwrite_a_concurrent_change(committed_ch
             confidence=1,
             evidence_scope=MemoryEvidenceScope.EXPLICIT_DURABLE,
         )
-        assert (
-            await service.apply_memory_changes(
-                user_id=user_id,
-                changes=[proposal],
-                snapshot=snapshot,
-                sources_by_turn={1: MemorySource(trigger_message_id="third", evidence_at=stamp + timedelta(seconds=3))},
-            )
-            == 0
+        stale_stats = await service.apply_memory_changes(
+            user_id=user_id,
+            changes=[proposal],
+            snapshot=snapshot,
+            sources_by_turn={1: MemorySource(trigger_message_id="third", evidence_at=stamp + timedelta(seconds=3))},
         )
+        assert stale_stats.applied == 0
         if mutation == "supersede":
             # Even with a fresh snapshot, older evidence from another thread cannot win.
-            assert (
-                await service.apply_memory_changes(
-                    user_id=user_id,
-                    changes=[proposal],
-                    snapshot=await service.snapshot_for_extraction(user_id),
-                    sources_by_turn={
-                        1: MemorySource(trigger_message_id="first", evidence_at=stamp + timedelta(seconds=1))
-                    },
-                )
-                == 0
+            older_stats = await service.apply_memory_changes(
+                user_id=user_id,
+                changes=[proposal],
+                snapshot=await service.snapshot_for_extraction(user_id),
+                sources_by_turn={
+                    1: MemorySource(trigger_message_id="first", evidence_at=stamp + timedelta(seconds=1))
+                },
             )
+            assert older_stats.applied == 0
     async with sessions() as db:
         active = await UserMemoryService(db, tenant_id).list_active_items(user_id)
         assert [item.content for item in active] == ([] if mutation == "delete" else [revised])
 
 
-async def _apply(service, user_id, change, stamp, snapshot=None):
-    return await service.apply_memory_changes(
+async def _apply(service, user_id, change, stamp, snapshot=None) -> int:
+    stats = await service.apply_memory_changes(
         user_id=user_id,
         changes=[change],
         snapshot=snapshot if snapshot is not None else await service.snapshot_for_extraction(user_id),
@@ -187,6 +182,7 @@ async def _apply(service, user_id, change, stamp, snapshot=None):
             )
         },
     )
+    return stats.applied
 
 
 def _proposal(content, *, target=None, scope=MemoryEvidenceScope.EXPLICIT_DURABLE):

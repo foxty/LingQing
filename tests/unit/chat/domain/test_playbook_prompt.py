@@ -27,7 +27,7 @@ def test_format_thread_playbook_includes_goals_and_avoid():
 
 def test_format_thread_playbook_skips_large_entries_without_clipping_smaller_ones():
     goal = "Check sample figures\nUse the second fixture"
-    expected = f"# Thread playbook\n\n## Goals\n- {goal}"
+    expected = f"# Thread memory\n\n## Goals\n- {goal}"
     playbook = ThreadOperationalPlaybook(goals=[f"Large first goal\n{'Detail ' * 100}", goal])
 
     text = format_thread_playbook_for_prompt(playbook, max_tokens=count_tokens([], system_prompt=expected))
