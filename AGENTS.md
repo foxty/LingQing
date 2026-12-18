@@ -50,11 +50,19 @@ Presentation (routers, ingress)  →  Application  →  Domain  ←  Infrastruct
 | **Domain** | Aggregates/entities, value objects, **domain services**, invariants, **repository and external ports** (interfaces) | Frameworks, ORM, HTTP, LangGraph |
 | **Infrastructure** | Repository implementations, ORM mapping, LangGraph/Slack/agent adapters, message buses | Business rules, `commit`/`rollback` in repos |
 
-There is **no separate “service layer”** below Application. Classes in **`services.py`** or **`*_service.py`** (e.g. `ThreadRunService`, `ChatTurnService`) are **Application layer** code: session-scoped use-case steps on a supplied `AsyncSession`. The **`application/`** package holds **orchestrating** use cases (multi-step, multi-session, or explicit entry points for routers/ingress). Both belong to Application; the split is **organization**, not a different tier.
+There is **no separate “service layer”** below Application. Classes in **`services.py`** or **`*_service.py`** (e.g. `ThreadRunService`, `ChatTurnService`) are **Application layer** code: session-scoped use cases on a supplied `AsyncSession`. The **`application/`** package is optional folder layout for orchestrators that need more than a single session-scoped service method. Both belong to Application; the split is **organization**, not a different tier.
+
+**Use-case placement (default → `services.py`):**
+
+- Put use cases in **`services.py` / `*_service.py` by default** — one bounded-context concern, one `AsyncSession` per call, coordinate domain + repos/ports; invariants stay in domain.
+- Add **`<module>/application/`** only when a use case must own **multiple transaction boundaries** (separate `app_db_session()` steps or explicit commits between steps), **long-running I/O** without holding a request DB session, or a **multi-context workflow** that should not become a god-object service.
+- **One transaction** calling multiple services or repos **does not** require `application/` — use a service method, a module-level helper in `services.py`, or the **owning workflow’s** orchestrator in another module (e.g. a chat manager calling `UserMemoryService`).
+- **Cross-context** work goes through orchestration or **ports**, not cross-repo table access ([Contexts](#layers-and-models-ddd)).
+- Avoid pass-through `*_flow` wrappers that only forward to a single service.
 
 **Dependency direction:** **Presentation → Application → Domain**. Application depends on Domain (and port interfaces). Infrastructure depends on Domain and is wired at the edges (handlers construct repos/adapters with `db`).
 
-- **Application:** `application/` = multi-step orchestrators; `services.py` / `*_service.py` = one `AsyncSession` per call; coordinate domain + ports; invariants stay in domain.
+- **Application:** see **Use-case placement** above; `application/` = rare orchestrators; `services.py` = default session-scoped use cases.
 - **Domain:** aggregates, domain services, port interfaces — no framework types.
 - **Infrastructure:** repo adapters (`flush()` only), ORM at boundary, external adapters without business rules.
 - **Contexts:** name by capability; cross-context via orchestration or ports, not cross-repo table access.
@@ -113,13 +121,13 @@ Engines and leaf keys: `apps/shared/common/secrets/` (`engines.py`, `integration
 
 **Backend Module Structure (per service module):**
 
-Prefer a flat, file-per-layer layout; add `application/` when orchestration spans sessions, modules, or long I/O; promote a file to a package only when unwieldy (>~1000 LOC or several cohesive concerns).
+Prefer a flat, file-per-layer layout; default use cases to `services.py`; add `application/` only per [Use-case placement](#layers-and-models-ddd); promote a file to a package only when unwieldy (>~1000 LOC or several cohesive concerns).
 
 <module>/
 ├── **init**.py
-├── router.py # Presentation: DTO mapping; calls application/ and/or services.py
-├── application/ # Application: orchestrating use cases (multi-step / multi-session)
-├── services.py # Application: session-scoped use cases (one transaction per call)
+├── router.py # Presentation: DTO mapping; calls services.py and/or application/ orchestrators
+├── application/ # Application (optional): multi-session / long-I/O orchestrators
+├── services.py # Application (default): session-scoped use cases (one transaction per call)
 ├── domain.py # Domain: entities, aggregates, domain services, port interfaces
 ├── repository.py # Infrastructure: persistence adapters (+ ORM models at boundary)
 └── dtos.py # Presentation/application API contracts (Pydantic)
@@ -134,7 +142,7 @@ Prefer a flat, file-per-layer layout; add `application/` when orchestration span
 
 ## Testing & CI
 
-**Normative:** [docs/testing-guide.md](docs/testing-guide.md) (pyramid, layer → test type, commands, CI). **Agent summary:** domain → unit; `application/*_flow` → integration + DB; session `*_service.py` → unit + mocked ports; routers/hooks → HTTP/transport boundary. Local: `npm run test:unit`; full backend/integration per guide.
+**Normative:** [docs/testing-guide.md](docs/testing-guide.md) (pyramid, layer → test type, commands, CI). **Agent summary:** domain → unit; multi-session `application/` orchestrators → integration + DB; `services.py` / `*_service.py` → unit + mocked ports (integration when persistence behavior matters); routers/hooks → HTTP/transport boundary. Local: `npm run test:unit`; full backend/integration per guide.
 
 ### Test data (all agents)
 

@@ -949,9 +949,6 @@ class ThreadSummary(Base):
         Integer, nullable=False, comment="Summary version, incremented for each new summary"
     )
 
-    # Summary content
-    summary_content: Mapped[str] = mapped_column(Text, nullable=False, comment="Thread summary text")
-
     # Range metadata
     session_range: Mapped[dict] = mapped_column(
         JSON,
@@ -973,6 +970,16 @@ class ThreadSummary(Base):
         nullable=True,
         comment="Newest main-line human trigger included in this cumulative summary",
     )
+    user_learning_through_trigger_message_id: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Newest human trigger whose evidence was promoted to user memory",
+    )
+    operational_playbook: Mapped[dict | None] = mapped_column(
+        JSON,
+        nullable=True,
+        comment="Structured thread operational playbook for agent guidance",
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -984,6 +991,56 @@ class ThreadSummary(Base):
     # Relationships
     thread: Mapped["ChatThread"] = relationship("ChatThread", back_populates="thread_summaries")
     tenant: Mapped["Tenant"] = relationship("Tenant", lazy="noload")
+
+
+class UserMemoryItem(Base):
+    """Per-user durable memory promoted from thread learnings (one row per memory item)."""
+
+    __tablename__ = "user_memories"
+    __table_args__ = (
+        Index("idx_user_memories_tenant_user_status", "tenant_id", "user_id", "status"),
+        Index("idx_user_memories_tenant_user_hash", "tenant_id", "user_id", "content_hash"),
+        Index(
+            "uq_user_memories_active_hash",
+            "tenant_id",
+            "user_id",
+            "content_hash",
+            unique=True,
+            postgresql_where=text("status = 'active'"),
+            sqlite_where=text("status = 'active'"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    structured: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    confidence: Mapped[float] = mapped_column(nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active", server_default="active")
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    source: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
+        server_default=text("CURRENT_TIMESTAMP"),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+        server_default=text("CURRENT_TIMESTAMP"),
+    )
+
+    tenant: Mapped["Tenant"] = relationship("Tenant", lazy="noload")
+    user: Mapped["User"] = relationship("User", lazy="noload")
 
 
 class DocumentCollection(Base):

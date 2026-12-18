@@ -1,9 +1,9 @@
-"""Tests for ``agents.prompt.system_context`` section builders."""
+"""Tests for ``agents.context.assemble.system_context`` section builders."""
 
 from datetime import UTC, datetime
 
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext, AgentTenantContext, AgentUserContext
-from apps.tenant_app_service.agents.prompt.system_context import (
+from apps.tenant_app_service.agents.context.assemble.system_context import (
     build_environment_system_message,
     build_user_system_message,
     resolve_effective_timezone,

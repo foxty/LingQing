@@ -23,6 +23,7 @@ from langchain_core.tools import BaseTool
 
 import apps.tenant_app_service.agents.tools as tools_package
 from apps.shared.infra.logging import get_logger
+from apps.tenant_app_service.agents.context.derive.extraction_dtos import MemoryExtractionResult
 from apps.tenant_app_service.agents.domain import AgentLoadedConfig
 from apps.tenant_app_service.agents.mini.domain import (
     Classification,
@@ -138,6 +139,7 @@ TOOL_REGISTRY = _discover_tool_registry()
 RESPONSE_FORMAT_REGISTRY = {
     "TableMetadata": TableMetadata,
     "Classification": Classification,
+    "MemoryExtractionResult": MemoryExtractionResult,
 }
 
 

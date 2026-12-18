@@ -12,10 +12,11 @@ Prompt layers (where content comes from)
 1. ``agent_core`` — platform baseline + agent YAML
 2. ``skills_catalog`` — assignable skills (optional)
 3. ``user_profile`` — tenant user identity + bio + instructions
-4. ``runtime_environment`` — wall clock frozen at first LLM call in the run
-5. ``loaded_skills`` — active skill instructions (optional; **last** system block — set may change mid-run)
+4. ``user_learned_memory`` — durable per-user memories (optional)
+5. ``runtime_environment`` — wall clock frozen at first LLM call in the run
+6. ``loaded_skills`` — active skill instructions (optional; **last** system block — set may change mid-run)
 
-**Conversation body** (in ``state["messages"]``; shaped by :class:`~apps.tenant_app_service.agents.memory.prompt_context.PromptContextBuilder`):
+**Conversation body** (in ``state["messages"]``; shaped by :class:`~apps.tenant_app_service.agents.context.assemble.turn.PromptContextBuilder`):
 
 - **Pinned (Layer A)** — thread summary, main-line turns, trigger human; not trimmed away
 - **Run transcript (Layer B)** — this run's AI/tool rows; trim, compress, in-run summary
@@ -33,6 +34,7 @@ Cache keys (``system_prompt_cache``)
 | ``skills_catalog`` | Never within a run |
 | ``loaded_skills:{sorted names}`` | Skill load/unload changes the set (stale keys pruned each build) |
 | ``user`` | Never within a run (profile loaded at turn start) |
+| ``user_learned_memory`` | Never within a run |
 | ``environment`` | Never within a run (anchored at first ``llm_call``) |
 | ``run_started_at`` | ISO timestamp used for environment (metadata) |
 """
@@ -40,23 +42,28 @@ Cache keys (``system_prompt_cache``)
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from langchain_core.messages import SystemMessage
 
-from apps.tenant_app_service.agents.agent_config import AgentConfig
-from apps.tenant_app_service.agents.domain import AgentRuntimeContext
-from apps.tenant_app_service.agents.prompt.system_context import (
+from apps.tenant_app_service.agents.context.assemble.system_context import (
     build_agent_core_system_message,
     build_environment_system_message,
     build_loaded_skills_system_message,
     build_skills_catalog_system_message,
+    build_user_learned_memory_system_message,
     build_user_system_message,
 )
+from apps.tenant_app_service.agents.domain import AgentRuntimeContext
+
+if TYPE_CHECKING:
+    from apps.tenant_app_service.agents.agent_config import AgentConfig
+    from apps.tenant_app_service.agents.ports.user_memory_port import UserMemoryPort
 
 CACHE_AGENT_CORE = "agent_core"
 CACHE_SKILLS_CATALOG = "skills_catalog"
 CACHE_USER = "user"
+_CACHE_USER_LEARNED_MEMORY = "user_learned_memory"
 CACHE_ENVIRONMENT = "environment"
 CACHE_RUN_STARTED_AT = "run_started_at"
 
@@ -117,12 +124,13 @@ def _cache_section(
     return _message_from_cached_content(message.content, context_type=str(context_type))
 
 
-def build_ephemeral_system_messages(
+async def build_ephemeral_system_messages(
     *,
     state: dict[str, Any],
     agent_config: AgentConfig,
     runtime: AgentRuntimeContext,
     loaded_skills: list[str],
+    user_memory_port: UserMemoryPort | None = None,
 ) -> list[SystemMessage]:
     """Build ordered ephemeral system messages for one ``llm_call`` (with per-run cache)."""
     cache = _ensure_cache(state)
@@ -137,8 +145,19 @@ def build_ephemeral_system_messages(
         if section is not None:
             messages.append(section)
 
-    if CACHE_ENVIRONMENT not in cache:
-        anchor = datetime.now(UTC)
+    anchor = datetime.now(UTC) if CACHE_ENVIRONMENT not in cache else None
+    if user_memory_port is not None:
+        if _CACHE_USER_LEARNED_MEMORY not in cache:
+            memory = await build_user_learned_memory_system_message(
+                tenant_id=runtime.tenant.tenant_id,
+                user_id=runtime.user.user_id,
+                user_memory_port=user_memory_port,
+            )
+            cache[_CACHE_USER_LEARNED_MEMORY] = memory.content if memory is not None else ""
+        if memory_content := cache[_CACHE_USER_LEARNED_MEMORY]:
+            messages.append(_message_from_cached_content(memory_content, context_type="user_learned_memory"))
+
+    if anchor is not None:
         cache[CACHE_RUN_STARTED_AT] = anchor.isoformat()
         cache[CACHE_ENVIRONMENT] = build_environment_system_message(runtime, now=anchor).content
 

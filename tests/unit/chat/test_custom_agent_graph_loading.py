@@ -50,7 +50,7 @@ async def test_get_agent_graph_custom_agent_builds_loaded_config(monkeypatch):
         captured["cache_revision"] = cache_revision
         return MagicMock(name="compiled_graph")
 
-    service.agent_pool.get_or_create_agent = AsyncMock(side_effect=fake_get_or_create)
+    monkeypatch.setattr(service.agent_pool, "get_or_create_agent", AsyncMock(side_effect=fake_get_or_create))
 
     monkeypatch.setattr(
         "apps.shared.authz.ta_rbac.role_has_permission",

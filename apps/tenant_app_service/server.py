@@ -64,6 +64,7 @@ from apps.tenant_app_service.routers import (
     users,
 )
 from apps.tenant_app_service.sso.router import router as sso_router
+from apps.tenant_app_service.user_memory.router import router as user_memory_router
 
 # Initialize logger
 logger = get_logger(__name__)
@@ -140,6 +141,7 @@ app.mount("/static", StaticFiles(directory=get_static_path()), name="static")
 # Register routers - order matters for middleware execution
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(user_memory_router)
 app.include_router(public_branding.router)
 app.include_router(tenants.router)
 app.include_router(documents.router)

@@ -47,8 +47,8 @@ class ToolSkipCode(StrEnum):
 def build_persisted_tool_skip_kwargs(skip_code: ToolSkipCode, **extra: Any) -> dict[str, Any]:
     """Build ``additional_kwargs`` for a synthetic skipped tool message."""
     return {
-        TOOL_RESULT_STATUS_KEY: ToolResultStatus.SKIPPED,
-        SKIP_CODE_KEY: skip_code,
+        TOOL_RESULT_STATUS_KEY: ToolResultStatus.SKIPPED.value,
+        SKIP_CODE_KEY: skip_code.value if isinstance(skip_code, ToolSkipCode) else str(skip_code),
         **extra,
     }
 
@@ -84,7 +84,7 @@ class ToolError:
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
-            "code": self.code,
+            "code": str(self.code),
             "message": self.message,
             "retryable": self.retryable,
             "hint": self.hint,
@@ -191,7 +191,7 @@ class ToolResult:
         return cls(
             content=message_text,
             status=ToolResultStatus.SKIPPED,
-            metadata={**(metadata or {}), SKIP_CODE_KEY: skip_code},
+            metadata={**(metadata or {}), SKIP_CODE_KEY: skip_code.value},
         )
 
     def __str__(self) -> str:

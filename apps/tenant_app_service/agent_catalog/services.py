@@ -588,7 +588,7 @@ class AgentCatalogService(TenantAwareService):
 
         tool_names = extract_default_tool_names(yaml_config.get("default_tools"))
         from apps.tenant_app_service.agent_catalog.dtos import AgentMemoryConfigDTO, AgentPlatformDefaultsDTO
-        from apps.tenant_app_service.agents.memory.in_run_budget import DEFAULT_INPUT_BUDGET_RATIO
+        from apps.tenant_app_service.agents.context.compact.in_run_budget import DEFAULT_INPUT_BUDGET_RATIO
 
         memory_raw = yaml_config.get("memory")
         memory_dto = AgentMemoryConfigDTO.model_validate(memory_raw) if isinstance(memory_raw, dict) else None

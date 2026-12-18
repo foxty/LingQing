@@ -8,7 +8,6 @@ def _thread_summary(*, before: int, after: int) -> ThreadSummaryDomain:
         thread_id="t1",
         tenant_id=1,
         version=1,
-        summary_content="Summary",
         session_range={"from_session_id": "s1", "to_session_id": "s1", "session_count": 1},
         message_range={"from_time": None, "to_time": None, "count": 1},
         session_count=1,

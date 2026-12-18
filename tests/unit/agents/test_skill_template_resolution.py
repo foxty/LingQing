@@ -68,7 +68,7 @@ class TestSkillTemplateResolution:
         assert "dashboard-builder" in names
 
     def test_loaded_skills_section_comes_from_skill_file(self, config_manager, mock_runtime):
-        from apps.tenant_app_service.agents.prompt.system_context import build_loaded_skills_system_message
+        from apps.tenant_app_service.agents.context.assemble.system_context import build_loaded_skills_system_message
 
         loaded = build_loaded_skills_system_message(config_manager, mock_runtime, ["data-analyst"])
         assert loaded is not None

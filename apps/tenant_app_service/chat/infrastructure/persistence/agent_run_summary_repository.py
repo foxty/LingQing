@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.infra.db.models import AgentRunSummary
 from apps.shared.infra.logging import get_logger
-from apps.tenant_app_service.agents.memory.in_run_compact_meta import (
+from apps.tenant_app_service.agents.context.compact.in_run_compact_meta import (
     InRunCompactEvent,
     InRunCompactManifest,
     merge_compact_meta,

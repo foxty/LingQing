@@ -1,12 +1,12 @@
 """In-run compact threshold from context window ratio and profile output reserve."""
 
-from apps.tenant_app_service.agents.memory.in_run_budget import (
+from apps.tenant_app_service.agents.context.compact.in_run_budget import (
     DEFAULT_INPUT_BUDGET_RATIO,
     InRunSummaryBudget,
     parse_in_run_summary_budget,
     resolve_in_run_compact_threshold,
 )
-from apps.tenant_app_service.agents.memory.transcript_split import effective_in_run_compact_threshold
+from apps.tenant_app_service.agents.context.assemble.transcript_split import effective_in_run_compact_threshold
 from apps.shared.llm_providers.context_window import ContextLimits, resolve_context_limits
 
 

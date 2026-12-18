@@ -9,10 +9,17 @@ Can be called from:
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.shared.common.async_retry import retry_async_with_attempts
 from apps.shared.core import TenantAwareService
 from apps.shared.infra.logging import get_logger
+from apps.tenant_app_service.agents.context.derive.extraction_dtos import (
+    MemoryExtractionResult,
+    MemoryPromptItem,
+)
+from apps.tenant_app_service.agents.context.derive.rollup_memory_prompt import fit_rollup_memory_prompt
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext, AgentUserContext
-from apps.tenant_app_service.agents.mini import MiniAgentConfig, MiniAgentExecutor
+from apps.tenant_app_service.agents.mini import MiniAgentConfig, MiniAgentExecutor, MiniAgentResult
+from apps.tenant_app_service.agents.mini.retry_predicates import is_length_limit_error
 from apps.tenant_app_service.agents.system_agent_config import get_config_loader
 from apps.tenant_app_service.tenant.domain import TenantDomain
 from apps.tenant_app_service.tenant.repository import TenantRepository
@@ -106,40 +113,85 @@ class MiniAgentService(TenantAwareService):
         result = await self.executor.execute(config=mini_config, context=runtime_context, user_prompt=user_prompt)
         return result.content
 
-    async def summarize_thread_status(
+    async def extract_rollup_memory(
         self,
         *,
         thread_id: str,
-        previous_summary: str | None,
+        previous_playbook_json: str | None,
         aged_out_turns: list[str],
+        active_user_memories: list[MemoryPromptItem],
         recompress: bool,
-    ) -> str | None:
-        """Merge the previous thread status with turns that left the verbatim tail."""
-        turns = "\n\n".join(f"Turn {index}:\n{block}" for index, block in enumerate(aged_out_turns, 1))
-        recompress_line = ""
-        if recompress:
-            recompress_line = "The previous status is too long. Recompress it while merging these turns.\n"
-        user_prompt = f"""Update the thread status.
+    ) -> tuple[MemoryExtractionResult | None, int]:
+        """Thread playbook snapshot + user memory changes from one aged-out turn batch.
 
-Previous status:
-{previous_summary or "(none)"}
-
-Turns that aged out of the recent verbatim window:
-{turns}
-
-Write a concise status covering the goal, decisions, open items, and failures.
-A failed answer is an outcome, not the new goal.
-Do not paste tool transcripts.
-{recompress_line}"""
+        Returns ``(result, turns_included)`` where ``turns_included`` counts a leading prefix of
+        ``aged_out_turns`` packed into the prompt (0 when ``aged_out_turns`` was empty).
+        """
+        if not aged_out_turns:
+            return None, 0
         loader = get_config_loader()
-        mini_config = loader.create_mini_agent_config(agent_name="ThreadSummarizer")
-        runtime_context = await self._create_system_runtime_context(
-            config=mini_config,
-            thread_id=thread_id,
+        mini_config = loader.create_mini_agent_config(agent_name="RollupMemoryExtractor")
+        runtime_context = await self._create_system_runtime_context(config=mini_config, thread_id=thread_id)
+
+        turn_prefix = list(aged_out_turns)
+        compress = recompress
+
+        def _shrink_after_length_limit(_attempt: int) -> None:
+            nonlocal turn_prefix, compress
+            turn_prefix = turn_prefix[: max(1, len(turn_prefix) // 2)]
+            compress = True
+            logger.warning(
+                "Rollup memory extraction length limit for %s; retry with %s turn(s), recompress=%s",
+                thread_id,
+                len(turn_prefix),
+                compress,
+            )
+
+        async def _run_attempt(_attempt: int) -> tuple[MiniAgentResult, int, object]:
+            fit = fit_rollup_memory_prompt(
+                system_prompt=mini_config.system_prompt,
+                response_format=mini_config.response_format,
+                previous_playbook_json=previous_playbook_json,
+                aged_out_turns=turn_prefix,
+                active_user_memories=active_user_memories,
+                recompress=compress,
+            )
+            if fit is None:
+                raise RuntimeError("rollup memory prompt fit missing for non-empty aged_out_turns")
+            result = await self.executor.execute(
+                config=mini_config,
+                context=runtime_context,
+                user_prompt=fit.text,
+            )
+            return result, fit.turns_included, fit
+
+        outcome = await retry_async_with_attempts(
+            _run_attempt,
+            max_attempts=4,
+            is_retryable=lambda exc, _attempt: is_length_limit_error(exc),
+            before_retry=lambda _exc, attempt: _shrink_after_length_limit(attempt),
+            raise_on_exhausted=False,
+            exhausted_log=f"Rollup memory extraction thread_id={thread_id} exhausted length-limit retries",
         )
-        result = await self.executor.execute(config=mini_config, context=runtime_context, user_prompt=user_prompt)
-        content = (result.content or "").strip()
-        return content or None
+        if outcome is None:
+            return None, 0
+        result, turns_included, fit = outcome
+        if result.structured_data is None:
+            logger.warning("Rollup memory extraction returned no structured output for %s", thread_id)
+            return None, 0
+        parsed = MemoryExtractionResult.model_validate(result.structured_data)
+        if not parsed.thread.has_content():
+            return None, 0
+        before_filter = len(parsed.user_memory_changes)
+        parsed.user_memory_changes = [change for change in parsed.user_memory_changes if fit.allows(change)]
+        dropped = before_filter - len(parsed.user_memory_changes)
+        if dropped:
+            logger.info(
+                "Rollup memory extraction dropped %s user changes for thread %s (snapshot limits)",
+                dropped,
+                thread_id,
+            )
+        return parsed, turns_included
 
     async def generate_in_run_summary(
         self,

@@ -168,12 +168,12 @@ Chat owns orchestration and persistence; the agent harness owns the graph loop a
 | `run_id`, `db_session`, `runtime`, `thread_id` | — | — | Identity and DB session |
 | `skip_load_history` | — | — | Checkpoint/HITL resume (skip load; persist still uses port) |
 
-Port definitions and the contract summary live in `apps/tenant_app_service/agents/ports/__init__.py`. `AgentRunScope` is run identity (keys) passed into port methods. Checkpoints stay in LangGraph compile/checkpointer — not on `AgentRunPort`. In-run summarization logic stays under `agents/memory/` and uses the same port for summary I/O.
+Port definitions and the contract summary live in `apps/tenant_app_service/agents/ports/__init__.py`. `AgentRunScope` is run identity (keys) passed into port methods. Checkpoints stay in LangGraph compile/checkpointer — not on `AgentRunPort`. In-run summarization logic stays under `agents/context/compact/` and uses the same port for summary I/O.
 
 ### 5. LLM Integration Layer
 
 - **Model Binding Manager** (`ModelBindingManager`): Manages LLM model connections
-- **Message preparer / memory budget** (`MessagePreparer`, `memory_budget`, `agent_run_summary_service`): Prompt shaping and in-run compact (via port)
+- **Message preparer / context assembly** (`MessagePreparer`, `context.assemble.turn`, `context.compact`, `context.derive.memory_budget`): Prompt shaping and in-run compact (via port)
 
 ### 6. Tool System
 

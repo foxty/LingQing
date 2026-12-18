@@ -1,6 +1,6 @@
 """Unit tests for in-run compact_meta merge."""
 
-from apps.tenant_app_service.agents.memory.in_run_compact_meta import build_compact_event, merge_compact_meta
+from apps.tenant_app_service.agents.context.compact.in_run_compact_meta import build_compact_event, merge_compact_meta
 
 
 def test_build_compact_event_computes_saved_tokens():

@@ -1,5 +1,6 @@
 """Thread, message, and summary domain models."""
 
+from apps.tenant_app_service.chat.domain.thread.playbook import ThreadOperationalPlaybook
 from apps.tenant_app_service.chat.domain.thread.summary import ThreadSummaryDomain
 from apps.tenant_app_service.chat.domain.thread.thread import (
     MESSAGE_TYPE_AI,
@@ -23,6 +24,7 @@ __all__ = [
     "MessageDomain",
     "ThreadDomain",
     "ThreadSummaryDomain",
+    "ThreadOperationalPlaybook",
     "thread_needs_auto_title",
     "extract_tool_call_ids",
     "is_tool_chain_resolved",

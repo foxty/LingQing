@@ -5,19 +5,19 @@ from typing import Any, Dict, List
 from langchain_core.tools import BaseTool
 
 from apps.shared.infra.logging import get_logger
+from apps.tenant_app_service.agents.context.assemble.defaults import (
+    DEFAULT_MAIN_TIMELINE_TURN_LIMIT,
+    DEFAULT_PROMPT_RUN_TAIL_MESSAGE_GROUPS,
+)
+from apps.tenant_app_service.agents.context.compact.in_run_budget import (
+    InRunSummaryBudget,
+    parse_in_run_summary_budget,
+)
 from apps.tenant_app_service.agents.domain import (
     AgentLoadedConfig,
     AgentRuntimeContext,
     SkillConfig,
     ToolConfig,
-)
-from apps.tenant_app_service.agents.memory.in_run_budget import (
-    InRunSummaryBudget,
-    parse_in_run_summary_budget,
-)
-from apps.tenant_app_service.agents.memory.prompt_defaults import (
-    DEFAULT_MAIN_TIMELINE_TURN_LIMIT,
-    DEFAULT_PROMPT_RUN_TAIL_MESSAGE_GROUPS,
 )
 from apps.tenant_app_service.agents.skills.tool_resolver import resolve_effective_skill_tools
 

@@ -4,6 +4,15 @@ import json
 
 from langchain_core.messages import BaseMessage
 from langchain_core.tools import BaseTool
+from pydantic import BaseModel
+
+from apps.shared.common.token_estimate import CHARS_PER_TOKEN, estimate_text_tokens
+
+
+def estimate_prompt_tokens(system_prompt: str, user_prompt: str, response_format: type[BaseModel] | None) -> int:
+    """Estimate a stateless request, including the provider's structured output schema."""
+    schema = json.dumps(response_format.model_json_schema()) if response_format else ""
+    return estimate_text_tokens(system_prompt + user_prompt + schema)
 
 
 def estimate_tool_chars(tools: list[BaseTool]) -> int:
@@ -105,4 +114,4 @@ def count_tokens(
         if hasattr(msg, "tool_call_id") and msg.tool_call_id:
             total_chars += len(msg.tool_call_id)
 
-    return total_chars // 4
+    return total_chars // CHARS_PER_TOKEN

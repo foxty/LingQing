@@ -244,8 +244,7 @@ async def llm_call_tracker(
             logger.warning("No response recorded in LLM call tracker")
 
     except Exception as e:
-        logger.exception("Exception in LLM call tracking context manager")
-        # Calculate end time for error case
+        # Record failure metrics only; callers (executor, mini-agent retries) own handling.
         end_timestamp = time.time()
         end_dt = _naive_utc_from_ts(end_timestamp)
         duration_ms = (end_timestamp - start_timestamp) * 1000

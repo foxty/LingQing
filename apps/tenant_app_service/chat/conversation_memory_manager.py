@@ -426,16 +426,35 @@ class ConversationMemoryManager:
             return [], None
 
         latest = thread_summaries[0]
-        messages = [
+        stored_playbook = getattr(latest, "operational_playbook", None)
+        if not isinstance(stored_playbook, dict) or not stored_playbook:
+            return [], _cumulative_watermark(latest)
+
+        memory_text = self._format_thread_playbook_for_prompt(stored_playbook)
+        if not memory_text:
+            return [], _cumulative_watermark(latest)
+
+        return [
             SystemMessage(
-                content=latest.summary_content,
+                content=memory_text,
                 additional_kwargs={
-                    "summary_type": "thread_summary",
+                    "summary_type": "thread_memory",
                     "summary_version": latest.version,
                 },
             )
-        ]
-        return messages, _cumulative_watermark(latest)
+        ], _cumulative_watermark(latest)
+
+    def _format_thread_playbook_for_prompt(self, stored: dict) -> str | None:
+        from apps.tenant_app_service.agents.context.assemble.defaults import DEFAULT_THREAD_PLAYBOOK_MAX_TOKENS
+        from apps.tenant_app_service.chat.domain.thread.playbook_prompt import render_prompt_markdown_from_storage
+
+        text = render_prompt_markdown_from_storage(
+            stored,
+            max_tokens=DEFAULT_THREAD_PLAYBOOK_MAX_TOKENS,
+        )
+        if text is None:
+            self.logger.warning("Invalid operational_playbook on thread summary; skipping playbook")
+        return text
 
     async def _load_current_trigger_human_message(
         self,
@@ -455,7 +474,7 @@ class ConversationMemoryManager:
         exclude_trigger_message_id: str | None,
         through_trigger_message_id: str | None = None,
     ) -> list[BaseMessage]:
-        from apps.tenant_app_service.agents.memory.prompt_defaults import DEFAULT_MAIN_TIMELINE_TURN_LIMIT
+        from apps.tenant_app_service.agents.context.assemble.defaults import DEFAULT_MAIN_TIMELINE_TURN_LIMIT
         from apps.tenant_app_service.chat.domain import (
             exclude_trigger_human_from_main_rows,
             select_main_pairs_with_watermark,
