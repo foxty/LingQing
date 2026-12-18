@@ -16,8 +16,6 @@ from collections import defaultdict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from apps.shared.infra.db.pg_distributed_lock import pg_distributed_lock
 from apps.shared.infra.db.session import build_tenant_app_psycopg_conninfo
 
@@ -43,7 +41,6 @@ async def thread_memory_rollup_lock(thread_id: str) -> AsyncIterator[None]:
 
 @asynccontextmanager
 async def guard_thread_memory_rollup(
-    _db: AsyncSession,
     *,
     tenant_id: int,
     thread_id: str,

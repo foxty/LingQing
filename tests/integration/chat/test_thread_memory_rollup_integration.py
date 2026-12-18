@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 
 from apps.tenant_app_service.agents.context.assemble.defaults import DEFAULT_MAIN_TIMELINE_TURN_LIMIT
-from apps.tenant_app_service.agents.context.derive.memory_budget import THREAD_SUMMARY_MIN_AGED_PAIRS
+from apps.tenant_app_service.agents.context.derive.memory_budget import THREAD_SUMMARY_MIN_AGED_TURNS
 from apps.tenant_app_service.agents.mini.domain import MiniAgentResult
 from apps.tenant_app_service.agents.mini.executor import MiniAgentExecutor
 from apps.tenant_app_service.chat.conversation_memory_manager import ConversationMemoryManager
@@ -93,7 +93,7 @@ async def test_rollups_keep_playbook_context_and_do_not_relearn_edited_or_delete
             )
         return run_id
 
-    await add_turns(DEFAULT_MAIN_TIMELINE_TURN_LIMIT + THREAD_SUMMARY_MIN_AGED_PAIRS + 2)
+    await add_turns(DEFAULT_MAIN_TIMELINE_TURN_LIMIT + THREAD_SUMMARY_MIN_AGED_TURNS + 2)
     first = await manager.check_and_create_if_needed(thread.id)
     assert first is not None and first.version == 1
 
@@ -106,7 +106,7 @@ async def test_rollups_keep_playbook_context_and_do_not_relearn_edited_or_delete
     assert await service.delete_item(user_id, items[deleted].id)
     await db.commit()
 
-    await add_turns(THREAD_SUMMARY_MIN_AGED_PAIRS)
+    await add_turns(THREAD_SUMMARY_MIN_AGED_TURNS)
     second = await manager.check_and_create_if_needed(thread.id)
     assert second is not None and second.version == 2
     rollup_prompts = [body for agent, body in prompts if agent == "RollupMemoryExtractor"]
@@ -115,7 +115,7 @@ async def test_rollups_keep_playbook_context_and_do_not_relearn_edited_or_delete
     assert second.operational_playbook["constraints"] == playbook["constraints"]
     assert {item.content for item in await service.list_active_items(user_id)} == {corrected, new_preference}
 
-    run_id = await add_turns(THREAD_SUMMARY_MIN_AGED_PAIRS)
+    run_id = await add_turns(THREAD_SUMMARY_MIN_AGED_TURNS)
     third = await manager.check_and_create_if_needed(thread.id)
     assert third is not None and third.version == 3
     assert third.operational_playbook["narrative"] == "Progress after the third batch"
@@ -152,7 +152,7 @@ async def test_rollup_reconciles_a_snapshot_using_the_original_turn_not_the_roll
     new = "Use narrow charts"
     retired = "Use dashed labels"
     withdrawal = "Stop using dashed labels"
-    batch = THREAD_SUMMARY_MIN_AGED_PAIRS
+    batch = THREAD_SUMMARY_MIN_AGED_TURNS
     suggestion = f"{new} by default instead?"
     confirmation = "Yes, make that my default."
     turns = [f"{old}. {retired}."] + ["Review sample"] * (batch - 1) + [withdrawal, confirmation]

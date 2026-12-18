@@ -135,8 +135,6 @@ class MiniAgentService(TenantAwareService):
 
         turn_prefix = list(aged_out_turns)
         compress = recompress
-        prior_playbook = previous_playbook_json
-        memories = list(active_user_memories)
 
         def _shrink_after_length_limit(_attempt: int) -> None:
             nonlocal turn_prefix, compress
@@ -153,9 +151,9 @@ class MiniAgentService(TenantAwareService):
             fit = fit_rollup_memory_prompt(
                 system_prompt=mini_config.system_prompt,
                 response_format=mini_config.response_format,
-                previous_playbook_json=prior_playbook,
+                previous_playbook_json=previous_playbook_json,
                 aged_out_turns=turn_prefix,
-                active_user_memories=memories,
+                active_user_memories=active_user_memories,
                 recompress=compress,
             )
             if fit is None:

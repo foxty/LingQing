@@ -130,7 +130,7 @@ class ThreadMemoryRollupManager:
         self._mini_agent_service = None
 
     async def check_and_create_if_needed(self, thread_id: str) -> ThreadSummary | None:
-        async with guard_thread_memory_rollup(self.db, tenant_id=self.tenant_id, thread_id=thread_id):
+        async with guard_thread_memory_rollup(tenant_id=self.tenant_id, thread_id=thread_id):
             return await self._check_and_create_if_needed_locked(thread_id)
 
     async def _check_and_create_if_needed_locked(self, thread_id: str) -> ThreadSummary | None:
@@ -278,9 +278,7 @@ class ThreadMemoryRollupManager:
             thread_id=thread_id,
             thread=thread,
             row=row,
-            previous=previous,
             applied=applied,
-            prior=prior,
             summary_version=new_version,
         )
         await self.db.commit()
@@ -425,9 +423,7 @@ class ThreadMemoryRollupManager:
         thread_id: str,
         thread: ChatThread,
         row: ThreadSummary,
-        previous: ThreadSummary | None,
         applied: _AppliedRollupMemory,
-        prior: _RollupPriorState,
         summary_version: int,
     ) -> None:
         if thread.user_id is None:
