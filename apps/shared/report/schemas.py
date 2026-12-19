@@ -80,6 +80,20 @@ class WorkspacePublishStatusResponse(BaseModel):
     title: str | None = None
 
 
+class RefreshWorkspaceReportRequest(BaseModel):
+    """Recompute published static asset closure for an existing workspace-backed report."""
+
+    entry_path: str = Field(..., min_length=1, description="Workspace HTML entry path (must match published report)")
+
+
+class RefreshWorkspaceReportResponse(BaseModel):
+    """Result after refreshing workspace report metadata."""
+
+    report: ReportResponse
+    report_url: str
+    published_assets_count: int
+
+
 class ReportListSummary(BaseModel):
     """Compact report row for agent list tools (no content body)."""
 

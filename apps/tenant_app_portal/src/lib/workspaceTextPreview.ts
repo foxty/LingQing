@@ -1,4 +1,5 @@
 import { userWorkspacePreviewUrl } from '@/lib/reportWorkspaceUrl'
+import { workspaceFileAuthHeaders } from '@/lib/workspaceFileHttp'
 
 /** In-panel text preview cap (stream stops early; full file is not kept in memory). */
 export const WORKSPACE_TEXT_PREVIEW_MAX_BYTES = 1_048_576
@@ -31,15 +32,6 @@ export function formatWorkspacePreviewBytes(bytes: number): string {
     return `${kib} KB`
   }
   return `${bytes} B`
-}
-
-function previewAuthHeaders(): HeadersInit {
-  const headers: HeadersInit = {}
-  const token = localStorage.getItem('token')
-  if (token) {
-    headers.Authorization = `Bearer ${token}`
-  }
-  return headers
 }
 
 /** Decode UTF-8 chunks until `maxBytes` total; returns leftover byte length in last chunk if capped. */
@@ -129,7 +121,7 @@ export async function fetchWorkspaceTextPreview(
   const url = userWorkspacePreviewUrl(relativePath)
   const response = await fetch(url, {
     credentials: 'include',
-    headers: previewAuthHeaders(),
+    headers: workspaceFileAuthHeaders(),
   })
 
   if (!response.ok) {

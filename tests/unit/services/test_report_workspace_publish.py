@@ -125,6 +125,72 @@ async def test_publish_workspace_report_serves_parent_static_assets(
 
 
 @pytest.mark.asyncio
+async def test_refresh_workspace_report_recomputes_published_assets(
+    async_db_session, tmp_path: Path, monkeypatch
+):
+    data_root = str(tmp_path / "data_refresh")
+    monkeypatch.setattr(EnvConfig, "DATA_ROOT_PATH", data_root)
+
+    tenant = Tenant(name="tenant_ws_refresh", slug="tenant_ws_refresh", config=None)
+    async_db_session.add(tenant)
+    await async_db_session.flush()
+
+    owner = User(
+        username="ws_refresh_owner",
+        email=None,
+        hashed_password="hashed",
+        role="member",
+        tenant_id=tenant.id,
+    )
+    async_db_session.add(owner)
+    await async_db_session.flush()
+
+    thread_dir = (
+        Path(data_root)
+        / "tenants"
+        / f"tenant_{tenant.id}"
+        / "workspace"
+        / f"user_{owner.id}"
+        / "threads"
+        / "deck"
+    )
+    thread_dir.mkdir(parents=True)
+    (thread_dir / "index.html").write_text("<html><body>v1</body></html>", encoding="utf-8")
+
+    service = ReportService.create(tenant_id=tenant.id, db_session=async_db_session)
+    actor = ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role=owner.role)
+
+    created = await service.publish_workspace_for_actor(
+        actor=actor,
+        title="Deck",
+        entry_path="threads/deck/index.html",
+    )
+    published_before = created.report.report_metadata.get("published_assets")
+    assert published_before == ["threads/deck/index.html"]
+
+    (thread_dir / "vendor").mkdir()
+    (thread_dir / "vendor" / "theme.css").write_text("body{color:red}", encoding="utf-8")
+    (thread_dir / "index.html").write_text(
+        '<html><link rel="stylesheet" href="vendor/theme.css"></html>',
+        encoding="utf-8",
+    )
+
+    refreshed = await service.refresh_workspace_report_for_actor(
+        actor=actor,
+        entry_path="threads/deck/index.html",
+    )
+    published_after = refreshed.report_metadata.get("published_assets")
+    assert "threads/deck/vendor/theme.css" in published_after
+
+    theme_payload, _ = await service.read_workspace_asset_for_actor(
+        report_id=created.report.id,
+        asset_path="threads/deck/vendor/theme.css",
+        actor=actor,
+    )
+    assert b"color:red" in theme_payload
+
+
+@pytest.mark.asyncio
 async def test_publish_workspace_rejects_duplicate_entry(async_db_session, tmp_path: Path, monkeypatch):
     data_root = str(tmp_path / "data_dup")
     monkeypatch.setattr(EnvConfig, "DATA_ROOT_PATH", data_root)

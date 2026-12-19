@@ -2,9 +2,13 @@ import { useNotification } from '@/hooks/useNotification'
 import { useAuth } from '@/hooks/useAuth'
 import { getApiErrorMessage } from '@/lib/api'
 import { actionRules } from '@/lib/permissionRules'
-import { getWorkspacePublishStatus, publishWorkspaceReport } from '@/lib/reportsApi'
+import {
+  getWorkspacePublishStatus,
+  publishWorkspaceReport,
+  refreshWorkspaceReport,
+} from '@/lib/reportsApi'
 import { userWorkspacePreviewUrl } from '@/lib/reportWorkspaceUrl'
-import { listUserWorkspaceFiles } from '@/lib/userWorkspaceApi'
+import { downloadUserWorkspaceFile, listUserWorkspaceFiles } from '@/lib/userWorkspaceApi'
 import {
   canPreviewWorkspaceFile,
   defaultWorkspaceReportTitle,
@@ -84,6 +88,31 @@ export function useWorkspaceExplorer(threadId?: string | null, onPublished?: () 
     },
   })
 
+  const downloadFile = async (path: string) => {
+    try {
+      await downloadUserWorkspaceFile(path)
+    } catch {
+      showError(t('workspacePanel.downloadFailed'))
+    }
+  }
+
+  const refreshMutation = useMutation({
+    mutationFn: () => {
+      if (!selectedPath) {
+        throw new Error('No entry file selected')
+      }
+      return refreshWorkspaceReport(selectedPath)
+    },
+    onSuccess: (result) => {
+      showSuccess(t('workspacePanel.refreshSuccess', { count: result.published_assets_count }))
+      void queryClient.invalidateQueries({ queryKey: ['reports'] })
+      void queryClient.invalidateQueries({ queryKey: ['workspace-publish-status', selectedPath] })
+    },
+    onError: (err) => {
+      showError(getApiErrorMessage(err, t('workspacePanel.refreshFailed')))
+    },
+  })
+
   const resolveFullPath = (relativeName: string) =>
     isSearchMode ? relativeName : joinWorkspacePath(currentPrefix, relativeName)
 
@@ -119,6 +148,8 @@ export function useWorkspaceExplorer(threadId?: string | null, onPublished?: () 
     canPreview,
     publishStatusQuery,
     publishMutation,
+    refreshMutation,
+    downloadFile,
     selectFile,
     openFolder,
     goToRoot,

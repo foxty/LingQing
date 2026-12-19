@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-12-19T09:51:06.515574+00:00",
+  "generated_at": "2026-12-19T11:07:53.494136+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -7846,6 +7846,45 @@
         "title": "PublishWorkspaceReportResponse",
         "description": "Response after publishing a workspace-backed report."
       },
+      "RefreshWorkspaceReportRequest": {
+        "properties": {
+          "entry_path": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Entry Path",
+            "description": "Workspace HTML entry path (must match published report)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_path"
+        ],
+        "title": "RefreshWorkspaceReportRequest",
+        "description": "Recompute published static asset closure for an existing workspace-backed report."
+      },
+      "RefreshWorkspaceReportResponse": {
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/ReportResponse"
+          },
+          "report_url": {
+            "type": "string",
+            "title": "Report Url"
+          },
+          "published_assets_count": {
+            "type": "integer",
+            "title": "Published Assets Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report",
+          "report_url",
+          "published_assets_count"
+        ],
+        "title": "RefreshWorkspaceReportResponse",
+        "description": "Result after refreshing workspace report metadata."
+      },
       "ReportFormat": {
         "type": "string",
         "enum": [
@@ -10608,6 +10647,7 @@
     "GET_/skills/{name}": "get_skill_skills__name__get",
     "GET_/skills/{scope}/{name}/env-vars": "list_env_vars_skills__scope___name__env_vars_get",
     "GET_/threads/{thread_id}/feedback": "get_thread_feedback_threads__thread_id__feedback_get",
+    "GET_/user-workspace/download/{asset_path}": "download_user_workspace_file_user_workspace_download__asset_path__get",
     "GET_/user-workspace/files": "list_user_workspace_files_user_workspace_files_get",
     "GET_/user-workspace/preview/{asset_path}": "preview_user_workspace_file_user_workspace_preview__asset_path__get",
     "PATCH_/admin/system-tasks/{task_id}/pause": "pause_system_task_admin_system_tasks__task_id__pause_patch",
@@ -10679,6 +10719,7 @@
     "POST_/llm-config/registry/providers": "create_registry_provider_llm_config_registry_providers_post",
     "POST_/llm-config/registry/providers/{provider_id}/test": "test_registry_provider_connection_llm_config_registry_providers__provider_id__test_post",
     "POST_/reports/publish-workspace": "publish_workspace_report_reports_publish_workspace_post",
+    "POST_/reports/refresh-workspace": "refresh_workspace_report_reports_refresh_workspace_post",
     "POST_/skills": "create_skill_skills_post",
     "POST_/skills/import": "import_skill_skills_import_post",
     "PUT_/agents/{agent_id}": "update_agent_agents__agent_id__put",
@@ -12306,6 +12347,36 @@
             "schema": {
               "type": "integer",
               "title": "Agent Id"
+            },
+            "description": ""
+          }
+        ]
+      },
+      "response": {
+        "success_status": "200",
+        "error_statuses": [
+          "422"
+        ]
+      },
+      "constraints": {
+        "side_effect": false,
+        "idempotent": true
+      }
+    },
+    "download_user_workspace_file_user_workspace_download__asset_path__get": {
+      "operation_key": "GET_/user-workspace/download/{asset_path}",
+      "method": "GET",
+      "path": "/user-workspace/download/{asset_path}",
+      "summary": "Download User Workspace File",
+      "description": "Download one workspace file as an attachment (owner only).",
+      "request": {
+        "path_params": [
+          {
+            "name": "asset_path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Path"
             },
             "description": ""
           }
@@ -17384,6 +17455,38 @@
         "success_status": "200",
         "success_schema": {
           "$ref": "#/components/schemas/DocumentInfo"
+        },
+        "error_statuses": [
+          "422"
+        ]
+      },
+      "constraints": {
+        "side_effect": true,
+        "idempotent": false
+      }
+    },
+    "refresh_workspace_report_reports_refresh_workspace_post": {
+      "operation_key": "POST_/reports/refresh-workspace",
+      "method": "POST",
+      "path": "/reports/refresh-workspace",
+      "summary": "Refresh Workspace Report",
+      "description": "",
+      "request": {
+        "body_schema": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshWorkspaceReportRequest"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "response": {
+        "success_status": "200",
+        "success_schema": {
+          "$ref": "#/components/schemas/RefreshWorkspaceReportResponse"
         },
         "error_statuses": [
           "422"

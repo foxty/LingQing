@@ -8,7 +8,6 @@ import { useWorkspaceExplorer } from '@/hooks/useWorkspaceExplorer'
 import { prefixUpToSegment } from '@/lib/workspaceExplorer'
 import { Folder, FolderOpen, RefreshCw, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
 
 type WorkspacePanelProps = {
   width: number
@@ -26,7 +25,6 @@ export default function WorkspacePanel({
   onPublished,
 }: WorkspacePanelProps) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
 
   const explorer = useWorkspaceExplorer(threadId, onPublished)
 
@@ -138,6 +136,7 @@ export default function WorkspacePanel({
                     isSearchMode={explorer.isSearchMode}
                     canPublish={explorer.canPublish}
                     publishPending={explorer.publishMutation.isPending}
+                    refreshPending={explorer.refreshMutation.isPending}
                     publishStatus={explorer.publishStatusQuery.data}
                     publishStatusLoading={explorer.publishStatusQuery.isLoading}
                     onSelect={() => explorer.selectFile(name)}
@@ -147,7 +146,16 @@ export default function WorkspacePanel({
                       }
                       explorer.publishMutation.mutate()
                     }}
-                    onOpenReport={(id) => navigate(`/reports/${id}`)}
+                    onRefresh={() => {
+                      if (explorer.selectedPath !== fullPath) {
+                        explorer.selectFile(name)
+                      }
+                      explorer.refreshMutation.mutate()
+                    }}
+                    onDownload={(path) => void explorer.downloadFile(path)}
+                    onOpenReport={(id) => {
+                      window.open(`/reports/${id}`, '_blank', 'noopener,noreferrer')
+                    }}
                   />
                 )
               })}
