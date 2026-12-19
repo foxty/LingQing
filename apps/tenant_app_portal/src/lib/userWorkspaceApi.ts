@@ -1,5 +1,5 @@
 import api from './api'
-import { userWorkspaceAssetUrl, workspaceFileAuthHeaders } from '@/lib/workspaceFileHttp'
+import { userWorkspaceAssetUrl } from '@/lib/workspaceFileHttp'
 
 export type UserWorkspaceListMode = 'browse' | 'search' | 'flat'
 
@@ -28,14 +28,11 @@ export async function listUserWorkspaceFiles(params?: {
   return response.data
 }
 
-/** Download a workspace file with the same auth as other API calls (Bearer + cookies). */
+/** Download a workspace file (session cookie on allowlisted GET route). */
 export async function downloadUserWorkspaceFile(relativePath: string): Promise<void> {
   const url = userWorkspaceAssetUrl('download', relativePath)
   const path = relativePath.replace(/^\//, '')
-  const response = await fetch(url, {
-    credentials: 'include',
-    headers: workspaceFileAuthHeaders(),
-  })
+  const response = await fetch(url, { credentials: 'include' })
   if (!response.ok) {
     throw new Error('workspace_download_failed')
   }

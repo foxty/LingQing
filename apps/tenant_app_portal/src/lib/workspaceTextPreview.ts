@@ -1,5 +1,4 @@
 import { userWorkspacePreviewUrl } from '@/lib/reportWorkspaceUrl'
-import { workspaceFileAuthHeaders } from '@/lib/workspaceFileHttp'
 
 /** In-panel text preview cap (stream stops early; full file is not kept in memory). */
 export const WORKSPACE_TEXT_PREVIEW_MAX_BYTES = 1_048_576
@@ -119,10 +118,7 @@ export async function fetchWorkspaceTextPreview(
   maxBytes: number = WORKSPACE_TEXT_PREVIEW_MAX_BYTES
 ): Promise<WorkspaceTextPreviewResult> {
   const url = userWorkspacePreviewUrl(relativePath)
-  const response = await fetch(url, {
-    credentials: 'include',
-    headers: workspaceFileAuthHeaders(),
-  })
+  const response = await fetch(url, { credentials: 'include' })
 
   if (!response.ok) {
     const bodyText = await response.text().catch(() => '')
