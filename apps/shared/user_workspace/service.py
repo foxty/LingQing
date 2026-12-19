@@ -17,6 +17,7 @@ from apps.shared.user_workspace.domain import (
     DEFAULT_LIST_MAX_FILES,
     DEFAULT_READ_MAX_BYTES,
     DEFAULT_SERVE_MAX_BYTES,
+    DEFAULT_WORKSPACE_DOWNLOAD_MAX_BYTES,
     DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS,
     DEFAULT_WRITE_MAX_BYTES,
     normalize_workspace_path_prefix,
@@ -158,7 +159,7 @@ class UserWorkspaceService:
             self.tenant_id,
             self.user_id,
             relative_path,
-            max_bytes=DEFAULT_SERVE_MAX_BYTES,
+            max_bytes=DEFAULT_WORKSPACE_DOWNLOAD_MAX_BYTES,
             allowed_suffixes=None,
         )
 

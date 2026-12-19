@@ -92,7 +92,9 @@ ALLOWED_WORKSPACE_PREVIEW_SUFFIXES: frozenset[str] = _WORKSPACE_WEB_RENDER_SUFFI
 WORKSPACE_ENUM_SCAN_MAX_KEYS = 50_000
 
 DEFAULT_READ_MAX_BYTES = 512_000
-DEFAULT_SERVE_MAX_BYTES = 5_242_880  # 5 MiB — preview, serve, and owner download
+DEFAULT_SERVE_MAX_BYTES = 5_242_880  # 5 MiB — preview and published report asset serve
+# Owner download: match binary write cap (connector spool / exports can exceed preview limit).
+DEFAULT_WORKSPACE_DOWNLOAD_MAX_BYTES = DEFAULT_BINARY_WORKSPACE_WRITE_MAX_BYTES
 DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS = 2.0
 
 

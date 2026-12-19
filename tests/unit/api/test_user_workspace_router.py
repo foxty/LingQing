@@ -91,3 +91,18 @@ def test_download_allows_suffix_outside_write_allowlist(client, app, tmp_path: P
     response = client.get("/user-workspace/download/misc/legacy.bin")
     assert response.status_code == 200
     assert response.content == b"\x00\x01\x02"
+
+
+def test_download_allows_files_larger_than_preview_serve_cap(client, app, tmp_path: Path) -> None:
+    """Owner download cap matches binary write (15 MiB), not 5 MiB preview/serve."""
+    from apps.shared.user_workspace.domain import DEFAULT_SERVE_MAX_BYTES
+
+    data_root = str(tmp_path / "data")
+    owner_root = Path(data_root) / "tenants" / "tenant_1" / "workspace" / "user_5" / "exports"
+    owner_root.mkdir(parents=True, exist_ok=True)
+    payload = b"x" * (DEFAULT_SERVE_MAX_BYTES + 1)
+    (owner_root / "large.xlsx").write_bytes(payload)
+
+    response = client.get("/user-workspace/download/exports/large.xlsx")
+    assert response.status_code == 200
+    assert response.content == payload
