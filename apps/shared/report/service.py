@@ -78,6 +78,40 @@ class ReportService:
             entry_path=normalized,
         )
 
+    async def _snapshot_workspace_html_report_metadata(
+        self,
+        *,
+        actor: ActorContext,
+        workspace: UserWorkspaceService,
+        normalized_entry: str,
+        base_metadata: dict | None = None,
+        summary: str | None = None,
+    ) -> dict:
+        """Read workspace HTML entry and build metadata (asset closure + chart embed ids)."""
+        try:
+            entry_content = workspace.read_file(normalized_entry)
+        except ValidationError as e:
+            raise ResourceNotFoundError(f"Workspace entry not found: {normalized_entry}") from e
+
+        chart_ids = embedded_chart_ids_from_content(entry_content, format="html")
+        await validate_embedded_chart_ids(
+            db=self.db,
+            tenant_id=self.tenant_id,
+            actor=actor,
+            chart_ids=chart_ids,
+        )
+
+        published_assets = compute_published_workspace_assets(
+            entry_path=normalized_entry,
+            read_file_bytes=workspace.read_file_bytes,
+        )
+        if base_metadata is None:
+            meta = build_workspace_report_metadata(entry_path=normalized_entry, summary=summary)
+        else:
+            meta = dict(base_metadata)
+        meta[REPORT_METADATA_PUBLISHED_ASSETS] = published_assets
+        return merge_embedded_chart_ids_metadata(entry_content, meta, format="html")
+
     async def _assert_thread_owned_by(self, thread_id: str | None, owner_id: int) -> None:
         if not thread_id:
             return
@@ -257,26 +291,12 @@ class ReportService:
             )
 
         workspace = UserWorkspaceService.for_actor(tenant_id=self.tenant_id, user_id=owner_id)
-        try:
-            entry_content = workspace.read_file(normalized_entry)
-        except ValidationError as e:
-            raise ResourceNotFoundError(f"Workspace entry not found: {normalized_entry}") from e
-
-        chart_ids = embedded_chart_ids_from_content(entry_content, format="html")
-        await validate_embedded_chart_ids(
-            db=self.db,
-            tenant_id=self.tenant_id,
+        meta = await self._snapshot_workspace_html_report_metadata(
             actor=actor,
-            chart_ids=chart_ids,
+            workspace=workspace,
+            normalized_entry=normalized_entry,
+            summary=summary,
         )
-
-        published_assets = compute_published_workspace_assets(
-            entry_path=normalized_entry,
-            read_file_bytes=workspace.read_file_bytes,
-        )
-        ws_meta = build_workspace_report_metadata(entry_path=normalized_entry, summary=summary)
-        ws_meta[REPORT_METADATA_PUBLISHED_ASSETS] = published_assets
-        meta = merge_embedded_chart_ids_metadata(entry_content, ws_meta, format="html")
         body = (summary or "").strip()
 
         report = await self.report_repo.create_report(
@@ -324,6 +344,47 @@ class ReportService:
             "report_url": f"/reports/{existing.id}",
             "title": existing.title,
         }
+
+    @transaction
+    async def refresh_workspace_report_for_actor(
+        self,
+        *,
+        actor: ActorContext,
+        entry_path: str,
+    ) -> ReportDTO:
+        """Recompute ``published_assets`` from the current workspace HTML entry tree."""
+        normalized_entry = require_workspace_html_entry_path(entry_path)
+        existing = await self._workspace_report_for_entry(
+            owner_id=actor.user_id,
+            entry_path=normalized_entry,
+        )
+        if not existing:
+            raise ResourceNotFoundError(f"No workspace-backed report published for entry: {normalized_entry}")
+
+        report_id = existing.id
+        await self.require_owner_access(report_id=report_id, actor=actor)
+        report = await self._get_report(report_id)
+        if not is_workspace_report(report.report_metadata):
+            raise ValidationError(
+                "Report is not workspace-backed.",
+                details={"code": "REPORT_NOT_WORKSPACE"},
+            )
+
+        workspace = UserWorkspaceService.for_owner(tenant_id=self.tenant_id, owner_id=report.owner_id)
+        meta = await self._snapshot_workspace_html_report_metadata(
+            actor=actor,
+            workspace=workspace,
+            normalized_entry=normalized_entry,
+            base_metadata=report.report_metadata,
+        )
+
+        updated = await self.report_repo.update_report(
+            report_id,
+            report_metadata=meta,
+        )
+        if not updated:
+            raise ResourceNotFoundError(f"Report {report_id} not found")
+        return domain_report_to_dto(updated)
 
     async def read_workspace_asset_for_actor(
         self,

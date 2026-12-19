@@ -72,3 +72,18 @@ export async function getWorkspacePublishStatus(
   })
   return response.data
 }
+
+export interface RefreshWorkspaceReportResult {
+  report: Report
+  report_url: string
+  published_assets_count: number
+}
+
+export async function refreshWorkspaceReport(
+  entryPath: string
+): Promise<RefreshWorkspaceReportResult> {
+  const response = await api.post<RefreshWorkspaceReportResult>('/reports/refresh-workspace', {
+    entry_path: entryPath,
+  })
+  return response.data
+}

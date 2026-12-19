@@ -1,4 +1,5 @@
 import config from '@/lib/config'
+import { userWorkspaceAssetUrl } from '@/lib/workspaceFileHttp'
 
 export const REPORT_STORAGE_WORKSPACE = 'workspace'
 
@@ -33,7 +34,5 @@ export function reportWorkspaceEntryUrl(
 }
 
 export function userWorkspacePreviewUrl(relativePath: string): string {
-  const base = config.backendUrl.replace(/\/$/, '')
-  const path = relativePath.replace(/^\//, '')
-  return `${base}/user-workspace/preview/${path}`
+  return userWorkspaceAssetUrl('preview', relativePath)
 }

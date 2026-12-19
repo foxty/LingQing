@@ -144,6 +144,8 @@ def test_get_current_user_rejects_deactivated_membership(monkeypatch):
     [
         "/api/user-workspace/preview/decks/demo/index.html",
         "/user-workspace/preview/decks/demo/index.html",
+        "/api/user-workspace/download/threads/demo/README.md",
+        "/user-workspace/download/exports/summary.xlsx",
         "/api/reports/42/workspace/assets/chart.png",
         "/reports/99/workspace/index.html",
         "/api/charts/7/image.svg",

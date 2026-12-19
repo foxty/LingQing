@@ -15,7 +15,7 @@ from apps.shared.infra.user_workspace.fs import (
     write_workspace_file,
 )
 from apps.shared.user_workspace.domain import (
-    ALLOWED_USER_WORKSPACE_SUFFIXES,
+    ALLOWED_WORKSPACE_WRITE_SUFFIXES,
     DEFAULT_READ_MAX_BYTES,
     DEFAULT_WRITE_MAX_BYTES,
     normalize_workspace_relative_path,
@@ -24,7 +24,7 @@ from apps.shared.user_workspace.domain import (
 _DATA_ROOT_KEY = "data_root"
 _AGENT_IO = {
     "max_bytes": DEFAULT_WRITE_MAX_BYTES,
-    "allowed_suffixes": ALLOWED_USER_WORKSPACE_SUFFIXES,
+    "allowed_suffixes": ALLOWED_WORKSPACE_WRITE_SUFFIXES,
 }
 
 
@@ -53,7 +53,7 @@ def test_same_prefix_sibling_user_workspace_escape_rejected(tmp_path: Path) -> N
             5,
             "../user_50/secret.md",
             max_bytes=DEFAULT_READ_MAX_BYTES,
-            allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+            allowed_suffixes=ALLOWED_WORKSPACE_WRITE_SUFFIXES,
         )
     with pytest.raises(ValueError, match="outside user workspace"):
         write_workspace_file(data_root, 1, 5, "../user_50/evil.md", "pwned by user 5", **_AGENT_IO)
@@ -64,7 +64,7 @@ def test_same_prefix_sibling_user_workspace_escape_rejected(tmp_path: Path) -> N
             5,
             "../user_512/secret.md",
             max_bytes=DEFAULT_READ_MAX_BYTES,
-            allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+            allowed_suffixes=ALLOWED_WORKSPACE_WRITE_SUFFIXES,
         )
 
 
@@ -72,7 +72,7 @@ def test_write_rejects_invalid_suffix(tmp_path: Path) -> None:
     data_root = _data_root(tmp_path)
     with pytest.raises(ValidationError, match="not allowed"):
         write_workspace_file(data_root, 1, 10, "notes.asp", "bad", **_AGENT_IO)
-    assert ".asp" not in ALLOWED_USER_WORKSPACE_SUFFIXES
+    assert ".asp" not in ALLOWED_WORKSPACE_WRITE_SUFFIXES
 
 
 def test_write_rejects_oversized_content(tmp_path: Path) -> None:
@@ -85,7 +85,7 @@ def test_write_rejects_oversized_content(tmp_path: Path) -> None:
             "big.txt",
             "x" * 20,
             max_bytes=10,
-            allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+            allowed_suffixes=ALLOWED_WORKSPACE_WRITE_SUFFIXES,
         )
     assert exc.value.details.get("size", 0) > 10
 
@@ -116,7 +116,7 @@ def test_user_workspace_paths_are_isolated(tmp_path: Path) -> None:
             101,
             "secret.txt",
             max_bytes=DEFAULT_READ_MAX_BYTES,
-            allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+            allowed_suffixes=ALLOWED_WORKSPACE_WRITE_SUFFIXES,
         )
 
 
@@ -132,7 +132,7 @@ def test_patch_text_not_found_raises_code(tmp_path: Path) -> None:
             "missing",
             "x",
             max_bytes=DEFAULT_READ_MAX_BYTES,
-            allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+            allowed_suffixes=ALLOWED_WORKSPACE_WRITE_SUFFIXES,
         )
     assert exc.value.details.get("code") == "USER_WORKSPACE_PATCH_TEXT_NOT_FOUND"
 
@@ -149,7 +149,7 @@ def test_patch_not_unique_raises_code(tmp_path: Path) -> None:
             "aa",
             "bb",
             max_bytes=DEFAULT_READ_MAX_BYTES,
-            allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+            allowed_suffixes=ALLOWED_WORKSPACE_WRITE_SUFFIXES,
         )
     assert exc.value.details.get("code") == "USER_WORKSPACE_PATCH_NOT_UNIQUE"
 
@@ -178,7 +178,7 @@ def test_patch_roundtrip(tmp_path: Path) -> None:
         "AFTER",
         "done",
         max_bytes=DEFAULT_READ_MAX_BYTES,
-        allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+        allowed_suffixes=ALLOWED_WORKSPACE_WRITE_SUFFIXES,
     )
     assert out.get("patched") is True
     assert (
@@ -188,7 +188,7 @@ def test_patch_roundtrip(tmp_path: Path) -> None:
             30,
             "edit.md",
             max_bytes=DEFAULT_READ_MAX_BYTES,
-            allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+            allowed_suffixes=ALLOWED_WORKSPACE_WRITE_SUFFIXES,
         )
         == "before done after\n"
     )

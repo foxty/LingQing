@@ -49,8 +49,9 @@ def set_access_token_cookie(response, token: str) -> None:
 _COOKIE_AUTH_GET_PATHS: tuple[re.Pattern[str], ...] = (
     # Live app entry, embed, and static assets under /apps/{id}/{env}/...
     re.compile(r"^(/api)?/apps/\d+/[A-Za-z0-9_-]+/(entry|embed|.+\.[A-Za-z0-9]+)$"),
-    # Workbench workspace explorer iframe preview (owner).
+    # Workbench workspace explorer iframe preview and file download (owner).
     re.compile(r"^(/api)?/user-workspace/preview/.+$"),
+    re.compile(r"^(/api)?/user-workspace/download/.+$"),
     # Published workspace-backed report assets (ACL in handler).
     re.compile(r"^(/api)?/reports/\d+/workspace/.+$"),
     # Chart and document images referenced from markdown or HTML.

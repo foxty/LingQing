@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import PurePosixPath
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from apps.shared.common.exceptions import ValidationError
@@ -56,4 +58,26 @@ async def preview_user_workspace_file(
         content=payload,
         media_type=guess_media_type(asset_path),
         headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.get("/download/{asset_path:path}")
+async def download_user_workspace_file(
+    asset_path: str,
+    current_user: UserDTO = Depends(get_current_user),
+):
+    """Download one workspace file as an attachment (owner only)."""
+    service = _workspace_service(current_user)
+    try:
+        payload = service.read_file_as_binary(asset_path)
+    except ValidationError as e:
+        raise HTTPException(status_code=404, detail=e.message) from e
+    filename = PurePosixPath(asset_path).name.replace('"', "")
+    return Response(
+        content=payload,
+        media_type=guess_media_type(asset_path),
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": f'attachment; filename="{filename}"',
+        },
     )

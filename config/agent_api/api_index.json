@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-12-06T13:57:45.737792+00:00",
+  "generated_at": "2026-12-19T11:07:53.494136+00:00",
   "operations": [
     {
       "operation_key": "DELETE_/acl-shares/{resource_type}/{resource_id}/shares/tenant",
@@ -568,6 +568,11 @@
       "risk_level": "read"
     },
     {
+      "operation_key": "GET_/user-workspace/download/{asset_path}",
+      "summary": "Download User Workspace File",
+      "risk_level": "read"
+    },
+    {
       "operation_key": "GET_/user-workspace/files",
       "summary": "List User Workspace Files",
       "risk_level": "read"
@@ -920,6 +925,11 @@
     {
       "operation_key": "POST_/reports/publish-workspace",
       "summary": "Publish Workspace Report",
+      "risk_level": "write"
+    },
+    {
+      "operation_key": "POST_/reports/refresh-workspace",
+      "summary": "Refresh Workspace Report",
       "risk_level": "write"
     },
     {

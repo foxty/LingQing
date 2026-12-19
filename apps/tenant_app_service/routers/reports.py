@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.authz.ta_rbac import role_has_permission
 from apps.shared.common.domain.actor import ActorContext
-from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError, ValidationError
 from apps.shared.common.mime import guess_media_type
 from apps.shared.core.auth import get_current_user
 from apps.shared.infra.db.session import get_db
@@ -21,6 +20,8 @@ from apps.shared.report.adapters import report_dto_to_response
 from apps.shared.report.schemas import (
     PublishWorkspaceReportRequest,
     PublishWorkspaceReportResponse,
+    RefreshWorkspaceReportRequest,
+    RefreshWorkspaceReportResponse,
     ReportResponse,
     WorkspacePublishStatusResponse,
 )
@@ -36,6 +37,17 @@ def _actor_ctx(current_user: UserDTO) -> ActorContext:
         user_id=current_user.id,
         user_role=current_user.role,
     )
+
+
+async def _require_reports_write(*, db: AsyncSession, current_user: UserDTO) -> None:
+    allowed = await role_has_permission(
+        db=db,
+        tenant_id=current_user.tenant_id,
+        role_key=current_user.role,
+        permission=TenantAppPermissions.REPORTS_WRITE,
+    )
+    if not allowed:
+        raise HTTPException(status_code=403, detail="You do not have permission to manage reports")
 
 
 @router.get("", response_model=list[ReportResponse])
@@ -62,10 +74,7 @@ async def workspace_publish_status(
 ):
     service = ReportService.create(tenant_id=current_user.tenant_id, db_session=db)
     actor = _actor_ctx(current_user)
-    try:
-        return await service.workspace_publish_status_for_actor(actor=actor, entry_path=entry_path)
-    except ValidationError as e:
-        raise HTTPException(status_code=400, detail=e.message) from e
+    return await service.workspace_publish_status_for_actor(actor=actor, entry_path=entry_path)
 
 
 @router.post("/publish-workspace", response_model=PublishWorkspaceReportResponse, status_code=status.HTTP_201_CREATED)
@@ -74,31 +83,17 @@ async def publish_workspace_report(
     current_user: UserDTO = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    allowed = await role_has_permission(
-        db=db,
-        tenant_id=current_user.tenant_id,
-        role_key=current_user.role,
-        permission=TenantAppPermissions.REPORTS_WRITE,
-    )
-    if not allowed:
-        raise HTTPException(status_code=403, detail="You do not have permission to publish reports")
+    await _require_reports_write(db=db, current_user=current_user)
 
     service = ReportService.create(tenant_id=current_user.tenant_id, db_session=db)
     actor = _actor_ctx(current_user)
-    try:
-        result = await service.publish_workspace_for_actor(
-            actor=actor,
-            title=payload.title,
-            entry_path=payload.entry_path,
-            thread_id=payload.thread_id,
-            summary=payload.summary,
-        )
-    except AuthorizationError as e:
-        raise HTTPException(status_code=403, detail=str(e)) from e
-    except ResourceNotFoundError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
-    except ValidationError as e:
-        raise HTTPException(status_code=400, detail=e.message) from e
+    result = await service.publish_workspace_for_actor(
+        actor=actor,
+        title=payload.title,
+        entry_path=payload.entry_path,
+        thread_id=payload.thread_id,
+        summary=payload.summary,
+    )
 
     await db.commit()
     response = report_dto_to_response(result.report)
@@ -107,6 +102,32 @@ async def publish_workspace_report(
         report=response,
         report_url=f"/reports/{response.id}",
         artifact_id=artifact_id,
+    )
+
+
+@router.post("/refresh-workspace", response_model=RefreshWorkspaceReportResponse)
+async def refresh_workspace_report(
+    payload: RefreshWorkspaceReportRequest,
+    current_user: UserDTO = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await _require_reports_write(db=db, current_user=current_user)
+
+    service = ReportService.create(tenant_id=current_user.tenant_id, db_session=db)
+    actor = _actor_ctx(current_user)
+    report = await service.refresh_workspace_report_for_actor(
+        actor=actor,
+        entry_path=payload.entry_path,
+    )
+
+    await db.commit()
+    response = report_dto_to_response(report)
+    published = report.report_metadata.get("published_assets")
+    asset_count = len(published) if isinstance(published, list) else 0
+    return RefreshWorkspaceReportResponse(
+        report=response,
+        report_url=f"/reports/{response.id}",
+        published_assets_count=asset_count,
     )
 
 
@@ -130,18 +151,11 @@ async def get_report_workspace_asset(
 ):
     """Serve a workspace file allowed for a published workspace-backed report."""
     service = ReportService.create(tenant_id=current_user.tenant_id, db_session=db)
-    try:
-        payload, full_path = await service.read_workspace_asset_for_actor(
-            report_id=report_id,
-            asset_path=asset_path,
-            actor=_actor_ctx(current_user),
-        )
-    except AuthorizationError as e:
-        raise HTTPException(status_code=403, detail=str(e)) from e
-    except ResourceNotFoundError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
-    except ValidationError as e:
-        raise HTTPException(status_code=400, detail=e.message) from e
+    payload, full_path = await service.read_workspace_asset_for_actor(
+        report_id=report_id,
+        asset_path=asset_path,
+        actor=_actor_ctx(current_user),
+    )
 
     return Response(
         content=payload,
