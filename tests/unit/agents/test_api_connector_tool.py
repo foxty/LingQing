@@ -5,8 +5,9 @@ import json
 import pytest
 
 from apps.tenant_app_service.agents.tools.api_connector import (
+    RESPONSE_BODY_HARD_MAX_CHARS,
     RESPONSE_BODY_MAX_CHARS,
-    _compact_api_body_for_agent,
+    _prepare_api_body_for_agent,
     call_external_api,
     get_api_connector_info,
     get_api_operation_detail,
@@ -184,27 +185,35 @@ async def test_call_external_api(monkeypatch, runnable_config):
     assert isinstance(payload["body"], dict)
 
 
-def test_compact_api_body_keeps_valid_json_for_large_lists():
-    raw = _slack_like_search_body(match_count=20, text_chars=900)
-    compacted, meta = _compact_api_body_for_agent(raw)
+def test_prepare_api_body_passes_through_long_text_without_per_field_cap():
+    text = "a" * 3_700
+    body, meta = _prepare_api_body_for_agent(text)
+    assert body == text
+    assert meta["body_truncated"] is False
+    assert meta["body_total_chars"] == 3_700
+
+
+def test_prepare_api_body_keeps_valid_json_when_over_hard_max():
+    raw = _slack_like_search_body(match_count=80, text_chars=2_000)
+    compacted, meta = _prepare_api_body_for_agent(raw)
 
     assert isinstance(compacted, dict)
     assert not isinstance(compacted, list)
     assert meta["body_truncated"] is True
     assert "truncation_hint" in meta
-    assert meta["body_returned_chars"] <= RESPONSE_BODY_MAX_CHARS
+    assert meta["body_returned_chars"] <= RESPONSE_BODY_HARD_MAX_CHARS
     # Re-serializing the tool envelope must stay parseable.
     envelope = json.loads(json.dumps({"body": compacted, **meta}, ensure_ascii=False, default=str))
     assert isinstance(envelope["body"], dict)
     matches = envelope["body"]["messages"]["matches"]
     assert isinstance(matches, list)
-    assert 0 < len(matches) < 20
+    assert 0 < len(matches) < 80
     assert "text" in matches[0]
 
 
-def test_compact_api_body_small_payload_not_truncated():
+def test_prepare_api_body_small_payload_not_truncated():
     raw = _slack_like_search_body(match_count=2, text_chars=40)
-    compacted, meta = _compact_api_body_for_agent(raw)
+    compacted, meta = _prepare_api_body_for_agent(raw)
 
     assert meta["body_truncated"] is False
     assert "truncation_hint" not in meta
@@ -224,7 +233,7 @@ async def test_call_external_api_large_body_returns_partial(monkeypatch, runnabl
     class _FakeResult:
         status_code = 200
         headers = {}
-        body = _slack_like_search_body(match_count=20, text_chars=900)
+        body = _slack_like_search_body(match_count=80, text_chars=2_000)
         elapsed_ms = 9.0
         error = None
 
@@ -256,5 +265,61 @@ async def test_call_external_api_large_body_returns_partial(monkeypatch, runnabl
     assert "truncation_hint" in payload
     matches = payload["body"]["messages"]["matches"]
     assert isinstance(matches, list)
-    assert len(matches) < 20
+    assert len(matches) < 80
     assert "text" in matches[0]
+
+
+@pytest.mark.asyncio
+async def test_call_external_api_spools_binary_when_output_path_set(monkeypatch, runnable_config, tmp_path):
+    from apps.shared.external_systems.api_connector.http_body import BinaryHttpBody
+
+    class _FakeSessionContext:
+        async def __aenter__(self):
+            return object()
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    class _FakeResult:
+        status_code = 200
+        headers = {}
+        body = BinaryHttpBody(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", data=b"PK")
+        elapsed_ms = 1.0
+        error = None
+
+    class _FakeExecService:
+        def __init__(self, tenant_id, db_session):
+            pass
+
+        async def execute_operation_by_id_for_actor(self, **kwargs):
+            return _FakeResult()
+
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agents.tools.api_connector.app_db_session",
+        lambda: _FakeSessionContext(),
+    )
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agents.tools.api_connector.api_connector_execution_service",
+        lambda tenant_id, db_session: _FakeExecService(tenant_id, db_session),
+    )
+    spool_calls: list[dict] = []
+
+    def _fake_spool(body, *, actor, workspace_path):
+        spool_calls.append({"path": workspace_path})
+        return {"path": workspace_path, "sandbox_path": f"/workspace/{workspace_path}", "byte_length": 2}
+
+    monkeypatch.setattr(
+        "apps.tenant_app_service.agents.tools.api_connector.spool_binary_to_user_workspace",
+        _fake_spool,
+    )
+
+    result = await call_external_api.ainvoke(
+        {
+            "operation_id": 99,
+            "output_workspace_path": "threads/thread_test_123/export.docx",
+        },
+        config=runnable_config,
+    )
+    payload = json.loads(result.content)
+    assert result.status == ToolResultStatus.SUCCESS
+    assert payload["body"]["path"] == "threads/thread_test_123/export.docx"

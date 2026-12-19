@@ -11,6 +11,7 @@ from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.mime import guess_media_type
 from apps.shared.core.auth import get_current_user, require_permission
+from apps.shared.external_systems.api_connector.response_body import body_for_json_api
 from apps.shared.external_systems.api_connector.schemas import (
     ApiOperationCallRequest,
     ApiOperationCallResponse,
@@ -354,7 +355,7 @@ async def call_api_connector_v1(
     )
     return ApiOperationCallResponse(
         status_code=result.status_code,
-        body=result.body,
+        body=body_for_json_api(result.body),
         headers=result.headers,
         elapsed_ms=result.elapsed_ms,
         error=result.error,

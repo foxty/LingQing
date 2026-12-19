@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from apps.config import EnvConfig
 from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.user_workspace import fs as workspace_fs
+from apps.shared.infra.user_workspace.fs import user_workspace_write_lock
+from apps.shared.user_workspace.blob_store import UserWorkspaceBlobStore
 from apps.shared.user_workspace.domain import (
+    ALLOWED_BINARY_WORKSPACE_SUFFIXES,
     ALLOWED_USER_WORKSPACE_SUFFIXES,
     ALLOWED_WORKSPACE_PREVIEW_SUFFIXES,
     ALLOWED_WORKSPACE_SERVE_SUFFIXES,
+    DEFAULT_BINARY_WORKSPACE_WRITE_MAX_BYTES,
     DEFAULT_LIST_MAX_FILES,
     DEFAULT_READ_MAX_BYTES,
     DEFAULT_SERVE_MAX_BYTES,
@@ -144,6 +150,35 @@ class UserWorkspaceService:
             max_bytes=DEFAULT_SERVE_MAX_BYTES,
             allowed_suffixes=ALLOWED_WORKSPACE_PREVIEW_SUFFIXES,
         )
+
+    def write_binary_file(
+        self,
+        path: str,
+        data: bytes,
+        *,
+        max_bytes: int = DEFAULT_BINARY_WORKSPACE_WRITE_MAX_BYTES,
+    ) -> dict[str, str | int]:
+        """Write binary bytes to a workspace-relative path (suffix and size policy only)."""
+        relative_path = _resolve_relative_path(path)
+        suffix = Path(relative_path).suffix.lower()
+        if suffix not in ALLOWED_BINARY_WORKSPACE_SUFFIXES:
+            raise ValidationError(
+                f"File suffix {suffix!r} is not allowed for binary workspace writes.",
+                details={"code": "USER_WORKSPACE_INVALID_SUFFIX", "suffix": suffix},
+            )
+        if len(data) > max_bytes:
+            raise ValidationError(
+                f"Content exceeds max size ({max_bytes} bytes).",
+                details={"path": relative_path, "size": len(data)},
+            )
+        store = UserWorkspaceBlobStore.for_user(
+            tenant_id=self.tenant_id,
+            user_id=self.user_id,
+            data_root=self.data_root,
+        )
+        with user_workspace_write_lock(self.tenant_id, self.user_id):
+            store.write_bytes(relative_path, data)
+        return {"path": relative_path, "byte_length": len(data), "sandbox_path": f"/workspace/{relative_path}"}
 
     def write_file(self, path: str, content: str) -> dict[str, str]:
         relative_path = _resolve_relative_path(path)

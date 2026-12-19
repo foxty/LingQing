@@ -102,10 +102,14 @@ def test_builtin_github_pack_is_read_only_and_curated_for_user_oauth():
 def test_builtin_google_drive_pack_uses_google_oauth_and_read_paths():
     manifest = ApiConnectorPackCatalog().get("google-drive-user")
 
+    assert manifest.version == "1.2.1"
     assert manifest.oauth.authorize_url == "https://accounts.google.com/o/oauth2/v2/auth"
     assert manifest.oauth.scopes == ["https://www.googleapis.com/auth/drive.readonly"]
+    assert manifest.execution_rules.follow_redirects is True
     assert {operation.method for operation in manifest.operations} == {"GET"}
-    assert "google_drive_list_files" in {op.operation_id for op in manifest.operations}
+    ids = {op.operation_id for op in manifest.operations}
+    assert "google_drive_list_files" in ids
+    assert "google_drive_download_file" in ids
 
 
 def test_builtin_gmail_pack_is_read_only_get_operations():

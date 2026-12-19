@@ -42,6 +42,7 @@ from apps.shared.external_systems.api_connector.constants import (
     REQUEST_ENCODING_JSON,
 )
 from apps.shared.external_systems.api_connector.domain import ApiConnectorDomain, RequestEncoding
+from apps.shared.external_systems.api_connector.http_body import BinaryHttpBody
 from apps.shared.external_systems.api_connector.outbound_errors import user_message_for_outbound_validation
 from apps.shared.external_systems.api_connector.outbound_url_policy import (
     assert_connector_relative_path,
@@ -50,6 +51,7 @@ from apps.shared.external_systems.api_connector.outbound_url_policy import (
     outbound_profile_for_connector,
 )
 from apps.shared.external_systems.api_connector.repository import ApiConnectorRepository, ApiOperationIndexRepository
+from apps.shared.external_systems.api_connector.response_body import parse_operation_response_contract
 from apps.shared.external_systems.api_connector.runtime import load_api_connector_execution_context
 from apps.shared.external_systems.api_connector.schemas import ApiOperationCallParameters
 from apps.shared.external_systems.domain.ports import UserIntegrationAuthPort
@@ -60,6 +62,8 @@ from apps.shared.tenant.egress_policy import TenantEgressConfig, tenant_egress_f
 from apps.shared.tenant.repository import TenantRepository
 
 logger = get_logger(__name__)
+
+API_CONNECTOR_MAX_BINARY_BYTES = 15_000_000
 
 
 @dataclass
@@ -194,6 +198,7 @@ class ApiConnectorExecutionService:
         concurrency_guard: asyncio.Semaphore | None = None
         try:
             runtime_parameters = parameters or ApiOperationCallParameters()
+            response_contract = parse_operation_response_contract(operation_domain.response_schema)
             path = self._render_path(operation_domain.path_template, runtime_parameters.path)
             full_url = build_connector_absolute_url(connector_domain.base_url, path)
             headers = await self._build_headers(
@@ -202,13 +207,15 @@ class ApiConnectorExecutionService:
                 actor=actor,
             )
             request_encoding = self._request_encoding(operation_domain, connector_domain)
-            query = runtime_parameters.query
+            query = self._coerce_http_query_params(runtime_parameters.query)
             body = runtime_parameters.body
             if body and request_encoding == REQUEST_ENCODING_FORM:
                 headers.setdefault("Content-Type", "application/x-www-form-urlencoded")
             concurrency_guard = await self._acquire_concurrency_guard(connector_domain)
             await self._apply_rate_limit(connector_domain)
 
+            binary_media_download = response_contract.expects_binary_body()
+            follow_redirects = connector_domain.execution_rules.follow_redirects
             status_code, response_headers, payload = await self._send_with_retry(
                 connector=connector_domain,
                 tenant_egress=tenant_egress,
@@ -217,6 +224,8 @@ class ApiConnectorExecutionService:
                 headers=headers,
                 query=query,
                 body=body,
+                follow_redirects=follow_redirects,
+                binary_media_download=binary_media_download,
             )
             execution_error = self._execution_error(connector_domain, status_code, payload)
             return ApiExecutionResult(
@@ -265,6 +274,8 @@ class ApiConnectorExecutionService:
         headers: dict[str, str],
         query: dict[str, Any],
         body: Any,
+        follow_redirects: bool = False,
+        binary_media_download: bool = False,
     ) -> tuple[int, dict[str, str], Any]:
         policy = connector.rate_policy
         max_retries = policy.max_retries
@@ -283,6 +294,8 @@ class ApiConnectorExecutionService:
                     query=query,
                     body=body,
                     timeout_ms=timeout_ms,
+                    follow_redirects=follow_redirects,
+                    binary_media_download=binary_media_download,
                 )
                 if attempt < max_retries and status_code in retry_on_status:
                     await asyncio.sleep(self._retry_delay_seconds(retry_backoff_ms, attempt))
@@ -428,6 +441,18 @@ class ApiConnectorExecutionService:
         )
         return tokens
 
+    @classmethod
+    def _binary_body_from_bytes(cls, raw: bytes, content_type: str) -> BinaryHttpBody:
+        if len(raw) > API_CONNECTOR_MAX_BINARY_BYTES:
+            raise ValidationError(
+                f"Binary response exceeds limit ({API_CONNECTOR_MAX_BINARY_BYTES} bytes).",
+                details={"byte_length": len(raw)},
+            )
+        return BinaryHttpBody(
+            content_type=content_type or "application/octet-stream",
+            data=raw,
+        )
+
     async def _send_http_request(
         self,
         *,
@@ -439,12 +464,15 @@ class ApiConnectorExecutionService:
         query: dict[str, Any],
         body: Any,
         timeout_ms: int = 10_000,
+        follow_redirects: bool = False,
+        binary_media_download: bool = False,
     ) -> tuple[int, dict[str, str], Any]:
         profile = outbound_profile_for_connector(
             allow_internal_traffic=connector.allow_internal_traffic,
             tenant_egress=tenant_egress,
         )
-        return await outbound_http_request(
+        binary_read_mode = "force" if binary_media_download else "auto"
+        status_code, response_headers, payload = await outbound_http_request(
             profile=profile,
             method=method,
             url=url,
@@ -452,7 +480,13 @@ class ApiConnectorExecutionService:
             query=query,
             body=body,
             timeout_ms=timeout_ms,
+            follow_redirects=follow_redirects,
+            binary_read_mode=binary_read_mode,
         )
+        if isinstance(payload, bytes):
+            content_type = response_headers.get("Content-Type", "")
+            payload = self._binary_body_from_bytes(payload, content_type)
+        return status_code, response_headers, payload
 
     @staticmethod
     def _request_encoding(operation, connector: ApiConnectorDomain) -> RequestEncoding:
@@ -528,6 +562,23 @@ class ApiConnectorExecutionService:
             return headers
 
         return connector.build_headers(extra_headers)
+
+    @staticmethod
+    def _coerce_http_query_params(query: dict[str, Any] | None) -> dict[str, Any]:
+        """Aiohttp query values must be str, int, or float (not bool)."""
+        if not query:
+            return {}
+        coerced: dict[str, Any] = {}
+        for key, value in query.items():
+            if value is None:
+                continue
+            if isinstance(value, bool):
+                coerced[key] = "true" if value else "false"
+            elif isinstance(value, (int, float, str)):
+                coerced[key] = value
+            else:
+                coerced[key] = str(value)
+        return coerced
 
     @staticmethod
     def _render_path(path_template: str, path_params: dict[str, Any]) -> str:

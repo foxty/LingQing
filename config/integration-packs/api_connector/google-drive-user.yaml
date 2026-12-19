@@ -1,16 +1,24 @@
 pack_id: google-drive-user
-version: 1.0.0
+version: 1.2.1
 
 agent_instructions: |
   Use this connector to find and read Google Drive files the connected user can access.
   Start with files.list using a focused ``q`` filter (name, mime type, parent folder, or
-  ``modifiedTime``), then call files.get or files.export only for relevant items. Prefer
-  ``fields`` to limit payload size. Use pageSize around 20–50 and at most a few pageToken
-  pages unless the user asks for exhaustive listing. For Google Docs/Sheets/Slides, export
-  to a sensible format (e.g. text/plain or PDF) instead of downloading native mime types
-  unless export is not needed. Do not create, move, trash, or share files; bundled operations
-  are read-only. On 403/404, explain that access follows the user's Drive permissions; on
-  missing or expired credentials, ask the user to connect or reconnect this connector.
+  ``modifiedTime``), then fetch only relevant items. Prefer ``fields`` to limit payload size.
+  Use pageSize around 20–50 and at most a few pageToken pages unless the user asks for exhaustive
+  listing.
+
+  **Native Google files vs uploaded binaries**
+  - ``application/vnd.google-apps.document|spreadsheet|presentation`` → ``google_drive_export_file``
+    with an appropriate ``mimeType`` (e.g. Sheets → ``text/csv`` or
+    ``application/vnd.openxmlformats-officedocument.spreadsheetml.sheet``).
+  - Uploaded Office/PDF/binary files (e.g. ``.xlsx``, ``.docx``, ``.pdf``) →
+    ``google_drive_download_file`` with ``supportsAllDrives: true``. Export returns 403 on these.
+  - Call ``google_drive_get_file`` without ``alt=media`` for metadata only (mimeType, name, size).
+
+  Do not create, move, trash, or share files; bundled operations are read-only. On 403/404, explain
+  that access follows the user's Drive permissions; on missing or expired credentials, ask the user
+  to connect or reconnect this connector.
 
 connector:
   name: Google Drive
@@ -31,6 +39,7 @@ oauth:
 
 execution_rules:
   default_request_encoding: json
+  follow_redirects: true
 
 operations:
   - method: GET
@@ -72,7 +81,7 @@ operations:
   - method: GET
     path: /files/{fileId}
     operation_id: google_drive_get_file
-    summary: Get metadata for one Drive file by ID.
+    summary: Get metadata for one Drive file by ID (omit alt=media).
     request_schema:
       type: object
       required: [path]
@@ -89,6 +98,29 @@ operations:
             supportsAllDrives: { type: boolean }
     response_schema:
       type: object
+
+  - method: GET
+    path: /files/{fileId}
+    operation_id: google_drive_download_file
+    summary: Download file bytes (uploaded binaries, PDFs, Office files). Not for native Google Docs.
+    request_schema:
+      type: object
+      required: [path, query]
+      properties:
+        path:
+          type: object
+          required: [fileId]
+          properties:
+            fileId: { type: string }
+        query:
+          type: object
+          required: [alt]
+          properties:
+            alt: { type: string, enum: [media] }
+            supportsAllDrives: { type: boolean }
+    response_schema:
+      type: string
+      format: binary
 
   - method: GET
     path: /files/{fileId}/export
@@ -108,5 +140,28 @@ operations:
           required: [mimeType]
           properties:
             mimeType: { type: string }
+            supportsAllDrives: { type: boolean }
     response_schema:
-      type: string
+      content:
+        text/csv:
+          schema:
+            type: string
+        text/plain:
+          schema:
+            type: string
+        application/pdf:
+          schema:
+            type: string
+            format: binary
+        application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+          schema:
+            type: string
+            format: binary
+        application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+          schema:
+            type: string
+            format: binary
+        application/vnd.openxmlformats-officedocument.presentationml.presentation:
+          schema:
+            type: string
+            format: binary

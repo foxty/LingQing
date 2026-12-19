@@ -12,6 +12,7 @@ from apps.shared.common.domain.types import RESOURCE_TYPE_API_CONNECTOR
 from apps.shared.core.auth import require_permission
 from apps.shared.external_systems.api_connector.adapters import auth_config_to_dict, operation_domain_to_response
 from apps.shared.external_systems.api_connector.domain import OperationStatus
+from apps.shared.external_systems.api_connector.response_body import body_for_json_api
 from apps.shared.external_systems.api_connector.schemas import (
     ApiConnectorCreateRequest,
     ApiConnectorListResponse,
@@ -585,7 +586,7 @@ async def call_operation(
     )
     return ApiOperationCallResponse(
         status_code=result.status_code,
-        body=result.body,
+        body=body_for_json_api(result.body),
         headers=result.headers,
         elapsed_ms=result.elapsed_ms,
         error=result.error,

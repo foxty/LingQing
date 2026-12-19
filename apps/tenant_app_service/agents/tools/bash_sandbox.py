@@ -8,17 +8,20 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import Literal
 
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field, field_validator
 
+from apps.config import EnvConfig
 from apps.shared.common.data_paths import live_app_env_mount_subpath
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.common.live_app_environment import normalize_live_app_environment
 from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.live_app_sdk import bootstrap_python_sdk
 from apps.shared.infra.logging import get_logger
 from apps.shared.infra.sandbox.client import (
     SandboxClient,
@@ -318,9 +321,10 @@ async def run_bash_script(
     """Run one bash command in an ephemeral Docker sandbox (new container per call).
 
     Runner (`python:3.11-slim`): `bash`, coreutils, `python3`, `git`, `node`, `npm`; Python
-    includes `httpx` and `pydantic`. Optional extra Python deps may appear under `/skill-packages*`
-    when a mounted skill directory has `requirements.txt`. Do not assume `curl`, `jq`, `rg`, or
-    `pandas`/`numpy` are installed.
+    includes `httpx` and `pydantic`. With ``with_context.app_context``, ``/app_root`` may include a
+    copied Python SDK for live-app job scripts. Optional extra Python deps may appear
+    under `/skill-packages*` when a mounted skill directory has `requirements.txt`. Do not assume
+    `curl`, `jq`, `rg`, or `pandas`/`numpy` are installed.
 
     Limits: read-only root FS; only `/workspace` persists. `/tmp` is 64MB `tmpfs` with `noexec`.
     HTTP(S) egress uses an allowlist proxy (registries, GitHub, Google, tenant-listed hosts).
@@ -385,6 +389,12 @@ async def run_bash_script(
         extra_env_vars = dict(auto_env_vars)
         if parsed_context and parsed_context.extra_env_vars:
             extra_env_vars.update(parsed_context.extra_env_vars)
+        if parsed_context and parsed_context.app_context:
+            try:
+                app_path = Path(EnvConfig.DATA_ROOT_PATH) / app_root_subpath  # type: ignore[arg-type]
+                bootstrap_python_sdk(app_path)
+            except Exception:
+                logger.debug("Live app SDK bootstrap skipped", exc_info=True)
         extra_env_vars = extra_env_vars or None
 
         # Execute via shared client

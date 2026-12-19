@@ -87,11 +87,12 @@ class ConnectorExecutionLoad:
     credential_subject: ApiConnectorCredentialSubject
 
 
-class ExecutionRulesDict(TypedDict):
+class ExecutionRulesDict(TypedDict, total=False):
     default_request_encoding: RequestEncoding
     success_json_path: str | None
     success_value: Any
     error_json_path: str | None
+    follow_redirects: bool
 
 
 # Auth config value objects (pure domain dataclasses)
@@ -226,6 +227,7 @@ class ExecutionRulesDomain(BaseDomainModel):
     success_json_path: str | None = None
     success_value: Any = True
     error_json_path: str | None = None
+    follow_redirects: bool = False
 
     @classmethod
     def from_raw(cls, raw: Mapping[str, Any] | None) -> ExecutionRulesDomain:
@@ -238,15 +240,19 @@ class ExecutionRulesDomain(BaseDomainModel):
             success_json_path=data.get("success_json_path"),
             success_value=data.get("success_value", True),
             error_json_path=data.get("error_json_path"),
+            follow_redirects=bool(data.get("follow_redirects")),
         )
 
     def to_dict(self) -> ExecutionRulesDict:
-        return {
+        result: ExecutionRulesDict = {
             "default_request_encoding": self.default_request_encoding,
             "success_json_path": self.success_json_path,
             "success_value": self.success_value,
             "error_json_path": self.error_json_path,
         }
+        if self.follow_redirects:
+            result["follow_redirects"] = True
+        return result
 
 
 @dataclass

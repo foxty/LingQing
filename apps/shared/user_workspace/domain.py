@@ -11,6 +11,27 @@ from apps.shared.common.path_scope import (  # noqa: F401 — domain re-exports
     normalize_relative_path_prefix,
 )
 
+# Suffix allowlist for binary workspace writes (connector spool, exports, etc.).
+ALLOWED_BINARY_WORKSPACE_SUFFIXES: frozenset[str] = frozenset(
+    {
+        ".xlsx",
+        ".xls",
+        ".csv",
+        ".pdf",
+        ".docx",
+        ".doc",
+        ".pptx",
+        ".ppt",
+        ".zip",
+        ".json",
+        ".txt",
+        ".md",
+        ".html",
+    }
+)
+
+DEFAULT_BINARY_WORKSPACE_WRITE_MAX_BYTES = 15_000_000
+
 ALLOWED_USER_WORKSPACE_SUFFIXES: frozenset[str] = frozenset(
     {
         ".html",

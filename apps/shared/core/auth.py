@@ -110,6 +110,10 @@ async def _resolve_current_user(
         tenant_id = payload.get("tenant_id")
         tenant_name = payload.get("tenant_name")
 
+        if payload.get("purpose") is not None:
+            logger.warning("Special-purpose token rejected on general API")
+            raise credentials_exception
+
         if (
             not isinstance(user_id, int)
             or not isinstance(username, str)
