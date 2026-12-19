@@ -157,6 +157,7 @@ class ApiExecutionRulesSchema(BaseModel):
     success_json_path: str | None = Field(default=None, max_length=255)
     success_value: Any = True
     error_json_path: str | None = Field(default=None, max_length=255)
+    follow_redirects: bool = False
 
     def to_domain(self) -> ExecutionRulesDomain:
         return ExecutionRulesDomain.from_raw(self.model_dump())

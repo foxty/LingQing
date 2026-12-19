@@ -208,9 +208,9 @@ def build_skill_pythonpath_preamble() -> str:
     done
   done
 done
-# Add Python SDK from workspace (lingqing_sdk package)
+# Add Python SDK from workspace (import lingqing_sdk → /workspace/lingqing_sdk/__init__.py)
 if [ -d "/workspace/lingqing_sdk" ]; then
-  export PYTHONPATH="/workspace/lingqing_sdk${PYTHONPATH:+:${PYTHONPATH}}"
+  export PYTHONPATH="/workspace${PYTHONPATH:+:${PYTHONPATH}}"
 fi
 unset __root __sd __sn __pkg_root
 """

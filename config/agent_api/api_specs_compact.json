@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-12-16T00:42:06.170817+00:00",
+  "generated_at": "2026-12-19T09:51:06.515574+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -1372,6 +1372,11 @@
               }
             ],
             "title": "Error Json Path"
+          },
+          "follow_redirects": {
+            "type": "boolean",
+            "title": "Follow Redirects",
+            "default": false
           }
         },
         "additionalProperties": false,

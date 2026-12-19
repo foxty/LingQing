@@ -10,62 +10,32 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
 from apps.shared.common.domain.actor import ActorContext
-from apps.shared.common.exceptions import IntegrationNotConnectedError
+from apps.shared.common.exceptions import IntegrationNotConnectedError, ValidationError
 from apps.shared.external_systems.api_connector.agent_hints import call_external_api_client_error_hint
+from apps.shared.external_systems.api_connector.http_body import BinaryHttpBody
+from apps.shared.external_systems.api_connector.response_body import body_for_json_api
 from apps.shared.external_systems.api_connector.schemas import ApiOperationCallParameters
 from apps.shared.external_systems.application.wiring import api_connector_execution_service
 from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.logging import get_logger
+from apps.shared.user_workspace.binary_delivery import spool_binary_to_user_workspace
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.tools.integration_tool_errors import tool_result_from_integration_not_connected
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult
 
-# Cap serialized tool body size; shrink by structure (not byte slicing) when over budget.
-RESPONSE_BODY_MAX_CHARS = 6000
+logger = get_logger(__name__)
 
-# Shape once: cap list length and string size. Budget fitting is list-halving afterward.
-RESPONSE_SHAPE_MAX_ITEMS = 20
-RESPONSE_SHAPE_MAX_STRING_CHARS = 1000
+# Soft threshold: log only (full body returned). Hard cap: emergency struct halving for oversized JSON.
+RESPONSE_BODY_WARN_CHARS = 32_000
+RESPONSE_BODY_HARD_MAX_CHARS = 128_000
+# Backward-compatible name for tests / metrics.
+RESPONSE_BODY_MAX_CHARS = RESPONSE_BODY_HARD_MAX_CHARS
 
 _TRUNCATION_HINT = (
-    "Response truncated structurally while keeping valid JSON. "
-    "Retry with a smaller count/limit/pageSize or a narrower query; do not repeat the same page size."
+    "Response exceeded the tool hard size limit; body was reduced structurally. "
+    "Use a smaller page/limit, narrow the query, or call again with output_workspace_path "
+    "for large/binary payloads."
 )
-
-_SHAPE_OPTIONS = {
-    "max_items": RESPONSE_SHAPE_MAX_ITEMS,
-    "max_string_chars": RESPONSE_SHAPE_MAX_STRING_CHARS,
-}
-
-
-def _truncate_string(value: str, max_chars: int) -> str:
-    if len(value) <= max_chars:
-        return value
-    truncated_chars = len(value) - max_chars
-    return f"{value[:max_chars]}... [truncated {truncated_chars} chars]"
-
-
-def _shape_response_value(
-    value,
-    *,
-    max_items: int,
-    max_string_chars: int,
-):
-    if isinstance(value, str):
-        return _truncate_string(value, max_string_chars)
-
-    if isinstance(value, list):
-        return [
-            _shape_response_value(item, max_items=max_items, max_string_chars=max_string_chars)
-            for item in value[:max_items]
-        ]
-
-    if isinstance(value, dict):
-        return {
-            key: _shape_response_value(item, max_items=max_items, max_string_chars=max_string_chars)
-            for key, item in value.items()
-        }
-
-    return value
 
 
 def _to_response_text(body) -> str:
@@ -81,7 +51,6 @@ def _halve_largest_list(value: Any) -> tuple[Any, bool]:
     """Cut the longest list in half (keep the prefix). Returns (value, changed)."""
     if isinstance(value, list):
         if len(value) <= 1:
-            # Recurse into the single item if present; otherwise nothing to cut here.
             if not value:
                 return value, False
             item, changed = _halve_largest_list(value[0])
@@ -90,7 +59,6 @@ def _halve_largest_list(value: Any) -> tuple[Any, bool]:
         return value[:keep], True
 
     if isinstance(value, dict):
-        # Prefer shrinking the longest nested list; fall back to first successful child.
         list_keys = [(key, child) for key, child in value.items() if isinstance(child, list) and len(child) > 1]
         if list_keys:
             key, child = max(list_keys, key=lambda pair: len(pair[1]))
@@ -105,36 +73,40 @@ def _halve_largest_list(value: Any) -> tuple[Any, bool]:
     return value, False
 
 
-def _compact_api_body_for_agent(
+def _prepare_api_body_for_agent(
     body: Any,
     *,
-    max_chars: int = RESPONSE_BODY_MAX_CHARS,
+    hard_max_chars: int = RESPONSE_BODY_HARD_MAX_CHARS,
 ) -> tuple[Any, dict[str, Any]]:
-    """Shape once, then shrink lists until serialized size fits ``max_chars``.
-
-    Always returns a JSON-serializable object (never mid-string chunks).
-    """
+    """Pass through full connector bodies unless above hard_max; warn when large."""
     original_chars = len(_to_response_text(body))
-    compacted = _shape_response_value(body, **_SHAPE_OPTIONS)
-    truncated = False
+    if original_chars >= RESPONSE_BODY_WARN_CHARS:
+        logger.warning(
+            "call_external_api large response body",
+            extra={"body_chars": original_chars, "warn_threshold": RESPONSE_BODY_WARN_CHARS},
+        )
 
-    while len(_to_response_text(compacted)) > max_chars:
-        compacted, changed = _halve_largest_list(compacted)
+    outgoing = body
+    truncated = False
+    while len(_to_response_text(outgoing)) > hard_max_chars:
+        outgoing, changed = _halve_largest_list(outgoing)
         truncated = True
         if not changed:
             break
 
-    size = len(_to_response_text(compacted))
+    size = len(_to_response_text(outgoing))
     meta: dict[str, Any] = {
-        "body_shaped": True,
-        "body_shape_options": dict(_SHAPE_OPTIONS),
         "body_total_chars": original_chars,
         "body_returned_chars": size,
         "body_truncated": truncated,
     }
     if truncated:
         meta["truncation_hint"] = _TRUNCATION_HINT
-    return compacted, meta
+    return outgoing, meta
+
+
+# Deprecated alias (tests).
+_compact_api_body_for_agent = _prepare_api_body_for_agent
 
 
 def _runtime_actor(config: RunnableConfig):
@@ -161,6 +133,10 @@ class CallExternalApiInput(BaseModel):
     parameters: ApiOperationCallParameters = Field(
         default_factory=ApiOperationCallParameters,
         description="Path/query/header/body parameters for the operation call",
+    )
+    output_workspace_path: str | None = Field(
+        default=None,
+        description="When set, binary response bodies are written under threads/… in the user workspace.",
     )
 
 
@@ -246,15 +222,13 @@ async def call_external_api(
     operation_id: int,
     config: RunnableConfig,
     parameters: ApiOperationCallParameters | None = None,
+    output_workspace_path: str | None = None,
 ) -> ToolResult:
     """Execute one external API operation with runtime parameters.
 
-    Prefer upstream filtering/pagination in ``parameters.query`` such as ``fields``,
-    ``count``, ``limit``, ``maxResults``, ``pageSize``, or reduced ``expand`` when supported.
-    Large bodies are shaped into valid JSON under a size budget (status ``partial`` when
-    truncated). If ``body_truncated`` is true, reduce page size instead of retrying the same call.
-    On 4xx failures the tool error includes a short hint to verify schema and connector guidance
-    before retrying.
+    Prefer upstream filtering/pagination in ``parameters.query``. JSON/text responses are returned
+    up to a tool size budget (status ``partial`` when truncated). Binary responses return metadata
+    unless ``output_workspace_path`` is set (e.g. threads/<thread_id>/file.docx).
     """
     try:
         runtime, actor, allowed_ids = _runtime_actor(config)
@@ -270,6 +244,7 @@ async def call_external_api(
                 allowed_ids=allowed_ids,
                 operation_id=operation_id,
                 parameters=parameters,
+                output_workspace_path=output_workspace_path,
             )
     except IntegrationNotConnectedError as exc:
         return tool_result_from_integration_not_connected(exc)
@@ -283,6 +258,7 @@ async def _call_external_api_in_session(
     allowed_ids,
     operation_id: int,
     parameters: ApiOperationCallParameters | None,
+    output_workspace_path: str | None = None,
 ) -> ToolResult:
     if allowed_ids is not None:
         from apps.shared.external_systems.api_connector.service import ApiConnectorService
@@ -312,7 +288,26 @@ async def _call_external_api_in_session(
                 "elapsed_ms": result.elapsed_ms,
             },
         )
-    compacted_body, body_meta = _compact_api_body_for_agent(result.body)
+    if isinstance(result.body, BinaryHttpBody):
+        if output_workspace_path:
+            try:
+                spooled = spool_binary_to_user_workspace(
+                    result.body,
+                    actor=actor,
+                    workspace_path=output_workspace_path,
+                )
+            except ValidationError as exc:
+                return ToolResult.error_result(str(exc), code="API_CONNECTOR_WORKSPACE_SPOOL_FAILED")
+            payload = {
+                "status_code": result.status_code,
+                "body": spooled,
+                "body_total_chars": len(_to_response_text(spooled)),
+                "body_returned_chars": len(_to_response_text(spooled)),
+                "body_truncated": False,
+            }
+            return ToolResult.success(payload, metadata={"elapsed_ms": result.elapsed_ms})
+    body_for_agent = body_for_json_api(result.body)
+    compacted_body, body_meta = _prepare_api_body_for_agent(body_for_agent)
     payload = {
         "status_code": result.status_code,
         "body": compacted_body,

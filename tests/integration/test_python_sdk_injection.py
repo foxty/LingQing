@@ -162,8 +162,8 @@ async def test_sdk_not_overwritten_on_subsequent_access(
 
 
 @pytest.mark.asyncio
-async def test_sandbox_preamble_includes_lingqing_sdk_path(monkeypatch, tmp_path: Path):
-    """Verify PYTHONPATH preamble includes /workspace/lingqing_sdk."""
+async def test_sandbox_preamble_includes_workspace_for_lingqing_sdk(monkeypatch, tmp_path: Path):
+    """Verify PYTHONPATH preamble includes /workspace so ``import lingqing_sdk`` works."""
     # Import sandbox service module
     import importlib
 
@@ -251,9 +251,10 @@ async def test_sandbox_preamble_includes_lingqing_sdk_path(monkeypatch, tmp_path
     docker_cmd = recorded_cmds[0]
     shell_command = docker_cmd[-1]
 
-    assert "/workspace/lingqing_sdk" in shell_command, (
-        f"PYTHONPATH should include /workspace/lingqing_sdk. Command: {shell_command}"
+    assert 'PYTHONPATH="/workspace' in shell_command or "PYTHONPATH=/workspace" in shell_command, (
+        f"PYTHONPATH should include /workspace (parent of lingqing_sdk package). Command: {shell_command}"
     )
+    assert "/workspace/lingqing_sdk" in shell_command
 
 
 @pytest.mark.asyncio

@@ -99,7 +99,6 @@ class EnvConfig:
     AGENT_SANDBOX_CLIENT_TIMEOUT_BUFFER_SECONDS: int = int(
         os.getenv("AGENT_SANDBOX_CLIENT_TIMEOUT_BUFFER_SECONDS", "10")
     )
-
     # ============ Scheduled Task Execution Configuration ============
     # Optional fixed scheduler instance id. When empty, runtime falls back to host-pid.
     SCHEDULER_INSTANCE_ID: str = os.getenv("SCHEDULER_INSTANCE_ID", "")
@@ -107,7 +106,9 @@ class EnvConfig:
     SCHEDULED_TASK_HEARTBEAT_INTERVAL_SECONDS: int = int(os.getenv("SCHEDULED_TASK_HEARTBEAT_INTERVAL_SECONDS", "15"))
     SCHEDULED_TASK_WATCHDOG_LIMIT: int = int(os.getenv("SCHEDULED_TASK_WATCHDOG_LIMIT", "100"))
 
-    # Sandbox runner API base URL (injected into runner containers for platform API calls)
+    # Sandbox runner API base URL (injected into TASK_RUNTIME_CONTEXT for live-app jobs).
+    # Must be reachable from sandbox containers (often via egress proxy): e.g.
+    # http://host.docker.internal:8000 for local npm run dev:ta + lingqing_egress-clients network.
     SANDBOX_RUNNER_API_BASE_URL: str = os.getenv("SANDBOX_RUNNER_API_BASE_URL", "http://localhost:8000")
 
     # Tenant portal egress allowlist size (internal API connectors).

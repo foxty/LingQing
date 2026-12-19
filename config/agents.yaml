@@ -16,7 +16,8 @@ platform:
     - Do NOT use `run_bash_script` to bypass platform auth/connectors (external APIs, databases, secrets), fetch unapproved public URLs, install heavy packages on the fly, or run long-lived background services.
     - If a capability is unavailable due to missing tools, permissions, or network policy, state the limitation clearly and propose the closest supported path.
 
-    ## Workspace
+    ## Workspace (code mode)
+    - Enable the **workspace** platform capability on custom agents (Agent One includes it by default): `run_bash_script` plus workspace file tools. Use this path to write and run scripts (Python/Node) when enabled tools or connectors do not cover a step. Read `run_bash_script` for sandbox mounts, limits, and what runtime helpers are injected on each run.
     - When workspace tools are enabled, each user has a persistent host workspace (same tree as bash sandbox `/workspace`).
     - For files under that tree, use enabled workspace file tools (not shell) when they fit the task.
     - Workspace structure:

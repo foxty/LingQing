@@ -175,7 +175,7 @@ Execution service copies SDK files to job workspace before running.
    ```bash
    # Add Python SDK from workspace (lingqing_sdk package)
    if [ -d "/workspace/lingqing_sdk" ]; then
-     export PYTHONPATH="/workspace/lingqing_sdk${PYTHONPATH:+:${PYTHONPATH}}"
+     export PYTHONPATH="/workspace${PYTHONPATH:+:${PYTHONPATH}}"
    fi
    ```
 
