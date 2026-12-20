@@ -46,7 +46,7 @@ export default function AiTurnMessageFooter({
   })
 
   return (
-    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground/80">
+    <div className="mt-4 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground/80">
       {formattedTimestamp ? (
         <span className="shrink-0 tabular-nums">{formattedTimestamp}</span>
       ) : null}

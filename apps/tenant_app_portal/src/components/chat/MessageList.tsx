@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Message } from '@/types'
 import HumanMessage from './HumanMessage'
 import AiTurnMessage from './AiTurnMessage'
@@ -29,6 +29,19 @@ export default function MessageList({
       .reverse()
       .find((item) => item.type === 'ai-turn' && item.turn.hasPendingApproval)?.key || null
 
+  const lastAiTurnKey = useMemo(() => {
+    if (streamingTurn) {
+      return null
+    }
+    for (let i = renderItems.length - 1; i >= 0; i -= 1) {
+      const item = renderItems[i]
+      if (item.type === 'ai-turn') {
+        return item.key
+      }
+    }
+    return null
+  }, [renderItems, streamingTurn])
+
   const renderItem = (item: MessageRenderItem) => {
     if (item.type === 'human') {
       return (
@@ -44,6 +57,7 @@ export default function MessageList({
             turn={item.turn}
             threadId={threadId}
             defaultProcessOpen={item.key === activeTurnKey}
+            expandFinalMessageByDefault={item.key === lastAiTurnKey}
             wideChatMeasure={wideChatMeasure}
             onHitlApprovedContinue={onHitlApprovedContinue}
             onHitlRejected={onHitlRejected}
@@ -89,6 +103,7 @@ export default function MessageList({
           turn={streamingTurn}
           threadId={threadId}
           defaultProcessOpen
+          expandFinalMessageByDefault
           isStreaming
           wideChatMeasure={wideChatMeasure}
           onHitlApprovedContinue={onHitlApprovedContinue}

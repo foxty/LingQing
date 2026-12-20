@@ -33,6 +33,11 @@ function tableCellClassName(children: ReactNode, extra?: string) {
 }
 
 export const baseMarkdownComponents: Components = {
+  a: ({ children, href, ...props }) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" {...props}>
+      {children}
+    </a>
+  ),
   img: ({ src, alt }) => <MarkdownImage src={src} alt={alt} />,
   // Standalone images are wrapped in <p> by markdown; block image UI must not nest inside <p>.
   p: ({ children, node, ...props }) => {

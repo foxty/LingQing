@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { cn } from '@/lib/utils'
@@ -43,7 +43,7 @@ const TONE_CLASSES: Record<
 > = {
   default: {
     fadeFromClass: 'from-muted',
-    toggleButtonClass: 'text-muted-foreground',
+    toggleButtonClass: 'text-primary',
   },
   onPrimary: {
     fadeFromClass: 'from-primary',
@@ -62,6 +62,8 @@ export interface CollapsibleMessageBodyProps {
   maxHeightClass?: string
   tone?: CollapsibleMessageBodyTone
   isStreaming?: boolean
+  /** When true, long bodies start expanded (e.g. latest assistant reply). */
+  defaultExpanded?: boolean
 }
 
 export default function CollapsibleMessageBody({
@@ -71,6 +73,7 @@ export default function CollapsibleMessageBody({
   maxHeightClass = DEFAULT_MAX_HEIGHT_CLASS,
   tone = 'default',
   isStreaming = false,
+  defaultExpanded = false,
 }: CollapsibleMessageBodyProps) {
   const { t } = useTranslation()
   const toneClasses = TONE_CLASSES[tone]
@@ -80,7 +83,13 @@ export default function CollapsibleMessageBody({
     [contentLength, collapseCharThreshold, isStreaming]
   )
 
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(defaultExpanded)
+
+  useEffect(() => {
+    if (defaultExpanded) {
+      setExpanded(true)
+    }
+  }, [defaultExpanded])
 
   if (!shouldOfferCollapse) {
     return <>{children}</>
