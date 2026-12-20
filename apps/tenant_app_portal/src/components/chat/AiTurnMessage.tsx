@@ -32,6 +32,8 @@ interface AiTurnMessageProps {
   isStreaming?: boolean
   /** Wider message measure when workbench chat column is full width (right pane closed). */
   wideChatMeasure?: boolean
+  /** Expand truncated final message body by default (latest assistant reply). */
+  expandFinalMessageByDefault?: boolean
   onHitlApprovedContinue?: (proposalId: string) => void | Promise<void>
   onHitlRejected?: (proposalId: string) => void | Promise<void>
 }
@@ -42,6 +44,7 @@ export default function AiTurnMessage({
   defaultProcessOpen = false,
   isStreaming = false,
   wideChatMeasure = false,
+  expandFinalMessageByDefault = false,
   onHitlApprovedContinue,
   onHitlRejected,
 }: AiTurnMessageProps) {
@@ -172,6 +175,7 @@ export default function AiTurnMessage({
                     <CollapsibleMessageBody
                       contentLength={turn.finalMessage.content.length}
                       isStreaming={isStreaming}
+                      defaultExpanded={expandFinalMessageByDefault}
                     >
                       <MarkdownDocument content={turn.finalMessage.content} density="default" />
                     </CollapsibleMessageBody>
