@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { isHtmlWorkspaceFile } from '@/lib/workspaceExplorer'
 import type { WorkspacePublishStatus } from '@/lib/reportsApi'
-import { ExternalLink, File, Upload } from 'lucide-react'
+import { Download, ExternalLink, File, RefreshCw, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 type WorkspaceFileRowProps = {
@@ -11,10 +11,13 @@ type WorkspaceFileRowProps = {
   isSearchMode: boolean
   canPublish: boolean
   publishPending: boolean
+  refreshPending: boolean
   publishStatus: WorkspacePublishStatus | undefined
   publishStatusLoading: boolean
   onSelect: () => void
   onPublish: () => void
+  onRefresh: () => void
+  onDownload: (fullPath: string) => void
   onOpenReport: (reportId: number) => void
 }
 
@@ -25,10 +28,13 @@ export function WorkspaceFileRow({
   isSearchMode,
   canPublish,
   publishPending,
+  refreshPending,
   publishStatus,
   publishStatusLoading,
   onSelect,
   onPublish,
+  onRefresh,
+  onDownload,
   onOpenReport,
 }: WorkspaceFileRowProps) {
   const { t } = useTranslation()
@@ -39,6 +45,8 @@ export function WorkspaceFileRow({
     selected && canPublish && rowIsHtml && !publishedForRow && !publishStatusLoading
   const showOpenReportCta =
     selected && canPublish && rowIsHtml && publishedForRow && publishStatus?.report_id
+  const showRefreshCta = showOpenReportCta
+  const showDownloadCta = selected
 
   return (
     <div
@@ -77,12 +85,28 @@ export function WorkspaceFileRow({
           <Upload className="h-3.5 w-3.5" />
         </Button>
       ) : null}
+      {showRefreshCta ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon"
+          className="h-7 w-7 shrink-0"
+          title={t('workspacePanel.refreshReport')}
+          disabled={refreshPending}
+          onClick={(e) => {
+            e.stopPropagation()
+            onRefresh()
+          }}
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+        </Button>
+      ) : null}
       {showOpenReportCta && publishStatus?.report_id ? (
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="mr-2 h-7 w-7 shrink-0"
+          className="h-7 w-7 shrink-0"
           title={t('workspacePanel.openReport')}
           onClick={(e) => {
             e.stopPropagation()
@@ -90,6 +114,21 @@ export function WorkspaceFileRow({
           }}
         >
           <ExternalLink className="h-3.5 w-3.5" />
+        </Button>
+      ) : null}
+      {showDownloadCta ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="mr-2 h-7 w-7 shrink-0"
+          title={t('workspacePanel.download')}
+          onClick={(e) => {
+            e.stopPropagation()
+            onDownload(fullPath)
+          }}
+        >
+          <Download className="h-3.5 w-3.5" />
         </Button>
       ) : null}
     </div>

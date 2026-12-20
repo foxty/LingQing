@@ -33,15 +33,6 @@ export function formatWorkspacePreviewBytes(bytes: number): string {
   return `${bytes} B`
 }
 
-function previewAuthHeaders(): HeadersInit {
-  const headers: HeadersInit = {}
-  const token = localStorage.getItem('token')
-  if (token) {
-    headers.Authorization = `Bearer ${token}`
-  }
-  return headers
-}
-
 /** Decode UTF-8 chunks until `maxBytes` total; returns leftover byte length in last chunk if capped. */
 export function decodeUtf8StreamUpToLimit(
   chunks: Uint8Array[],
@@ -127,10 +118,7 @@ export async function fetchWorkspaceTextPreview(
   maxBytes: number = WORKSPACE_TEXT_PREVIEW_MAX_BYTES
 ): Promise<WorkspaceTextPreviewResult> {
   const url = userWorkspacePreviewUrl(relativePath)
-  const response = await fetch(url, {
-    credentials: 'include',
-    headers: previewAuthHeaders(),
-  })
+  const response = await fetch(url, { credentials: 'include' })
 
   if (!response.ok) {
     const bodyText = await response.text().catch(() => '')

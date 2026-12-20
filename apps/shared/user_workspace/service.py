@@ -10,14 +10,14 @@ from apps.shared.infra.user_workspace import fs as workspace_fs
 from apps.shared.infra.user_workspace.fs import user_workspace_write_lock
 from apps.shared.user_workspace.blob_store import UserWorkspaceBlobStore
 from apps.shared.user_workspace.domain import (
-    ALLOWED_BINARY_WORKSPACE_SUFFIXES,
-    ALLOWED_USER_WORKSPACE_SUFFIXES,
     ALLOWED_WORKSPACE_PREVIEW_SUFFIXES,
     ALLOWED_WORKSPACE_SERVE_SUFFIXES,
+    ALLOWED_WORKSPACE_WRITE_SUFFIXES,
     DEFAULT_BINARY_WORKSPACE_WRITE_MAX_BYTES,
     DEFAULT_LIST_MAX_FILES,
     DEFAULT_READ_MAX_BYTES,
     DEFAULT_SERVE_MAX_BYTES,
+    DEFAULT_WORKSPACE_DOWNLOAD_MAX_BYTES,
     DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS,
     DEFAULT_WRITE_MAX_BYTES,
     normalize_workspace_path_prefix,
@@ -108,7 +108,7 @@ class UserWorkspaceService:
                 self.tenant_id,
                 self.user_id,
                 pattern,
-                allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+                allowed_suffixes=ALLOWED_WORKSPACE_WRITE_SUFFIXES,
                 case_insensitive=case_insensitive,
                 max_matches=max_matches,
             )
@@ -126,7 +126,7 @@ class UserWorkspaceService:
             self.user_id,
             relative_path,
             max_bytes=DEFAULT_READ_MAX_BYTES,
-            allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+            allowed_suffixes=ALLOWED_WORKSPACE_WRITE_SUFFIXES,
         )
 
     def read_file_bytes(self, path: str) -> bytes:
@@ -151,6 +151,18 @@ class UserWorkspaceService:
             allowed_suffixes=ALLOWED_WORKSPACE_PREVIEW_SUFFIXES,
         )
 
+    def read_file_as_binary(self, path: str) -> bytes:
+        """Read workspace file bytes for attachment download (owner-only routes)."""
+        relative_path = _resolve_relative_path(path)
+        return workspace_fs.read_workspace_file_bytes(
+            self.data_root,
+            self.tenant_id,
+            self.user_id,
+            relative_path,
+            max_bytes=DEFAULT_WORKSPACE_DOWNLOAD_MAX_BYTES,
+            allowed_suffixes=None,
+        )
+
     def write_binary_file(
         self,
         path: str,
@@ -161,9 +173,9 @@ class UserWorkspaceService:
         """Write binary bytes to a workspace-relative path (suffix and size policy only)."""
         relative_path = _resolve_relative_path(path)
         suffix = Path(relative_path).suffix.lower()
-        if suffix not in ALLOWED_BINARY_WORKSPACE_SUFFIXES:
+        if suffix not in ALLOWED_WORKSPACE_WRITE_SUFFIXES:
             raise ValidationError(
-                f"File suffix {suffix!r} is not allowed for binary workspace writes.",
+                f"File suffix {suffix!r} is not allowed for workspace writes.",
                 details={"code": "USER_WORKSPACE_INVALID_SUFFIX", "suffix": suffix},
             )
         if len(data) > max_bytes:
@@ -189,7 +201,7 @@ class UserWorkspaceService:
             relative_path,
             content,
             max_bytes=DEFAULT_WRITE_MAX_BYTES,
-            allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+            allowed_suffixes=ALLOWED_WORKSPACE_WRITE_SUFFIXES,
             lock_timeout_seconds=DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS,
         )
 
@@ -202,7 +214,7 @@ class UserWorkspaceService:
             relative_path,
             old_text,
             new_text,
-            max_bytes=DEFAULT_READ_MAX_BYTES,
-            allowed_suffixes=ALLOWED_USER_WORKSPACE_SUFFIXES,
+            max_bytes=DEFAULT_WRITE_MAX_BYTES,
+            allowed_suffixes=ALLOWED_WORKSPACE_WRITE_SUFFIXES,
             lock_timeout_seconds=DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS,
         )

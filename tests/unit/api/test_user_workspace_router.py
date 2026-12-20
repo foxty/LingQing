@@ -12,7 +12,7 @@ from apps.shared.core.auth import get_current_user
 from apps.shared.infra.user_workspace.fs import write_workspace_file
 from apps.shared.schemas.user import UserDTO
 from apps.shared.user_workspace.domain import (
-    ALLOWED_USER_WORKSPACE_SUFFIXES,
+    ALLOWED_WORKSPACE_WRITE_SUFFIXES,
     DEFAULT_WRITE_MAX_BYTES,
 )
 from apps.tenant_app_service.routers import user_workspace
@@ -49,7 +49,7 @@ def client(app):
 
 _AGENT_IO = {
     "max_bytes": DEFAULT_WRITE_MAX_BYTES,
-    "allowed_suffixes": ALLOWED_USER_WORKSPACE_SUFFIXES,
+    "allowed_suffixes": ALLOWED_WORKSPACE_WRITE_SUFFIXES,
 }
 
 
@@ -67,3 +67,42 @@ def test_preview_rejects_traversal_to_sibling_user_workspace(app, client, tmp_pa
         response = client.get(f"/user-workspace/preview/{asset_path}")
         assert response.status_code == 404, asset_path
         assert "TOP SECRET" not in response.text
+
+
+def test_download_serves_attachment(client, app, tmp_path: Path) -> None:
+    data_root = str(tmp_path / "data")
+    owner_root = Path(data_root) / "tenants" / "tenant_1" / "workspace" / "user_5" / "exports"
+    owner_root.mkdir(parents=True, exist_ok=True)
+    (owner_root / "summary.xlsx").write_bytes(b"PK\x03\x04fake-xlsx")
+
+    response = client.get("/user-workspace/download/exports/summary.xlsx")
+    assert response.status_code == 200
+    assert response.content == b"PK\x03\x04fake-xlsx"
+    assert 'attachment; filename="summary.xlsx"' in response.headers.get("content-disposition", "")
+
+
+def test_download_allows_suffix_outside_write_allowlist(client, app, tmp_path: Path) -> None:
+    """Owner download is auth + path + size only (no suffix gate)."""
+    data_root = str(tmp_path / "data")
+    owner_root = Path(data_root) / "tenants" / "tenant_1" / "workspace" / "user_5" / "misc"
+    owner_root.mkdir(parents=True, exist_ok=True)
+    (owner_root / "legacy.bin").write_bytes(b"\x00\x01\x02")
+
+    response = client.get("/user-workspace/download/misc/legacy.bin")
+    assert response.status_code == 200
+    assert response.content == b"\x00\x01\x02"
+
+
+def test_download_allows_files_larger_than_preview_serve_cap(client, app, tmp_path: Path) -> None:
+    """Owner download cap matches binary write (15 MiB), not 5 MiB preview/serve."""
+    from apps.shared.user_workspace.domain import DEFAULT_SERVE_MAX_BYTES
+
+    data_root = str(tmp_path / "data")
+    owner_root = Path(data_root) / "tenants" / "tenant_1" / "workspace" / "user_5" / "exports"
+    owner_root.mkdir(parents=True, exist_ok=True)
+    payload = b"x" * (DEFAULT_SERVE_MAX_BYTES + 1)
+    (owner_root / "large.xlsx").write_bytes(payload)
+
+    response = client.get("/user-workspace/download/exports/large.xlsx")
+    assert response.status_code == 200
+    assert response.content == payload

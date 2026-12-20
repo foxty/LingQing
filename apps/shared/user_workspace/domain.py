@@ -11,29 +11,45 @@ from apps.shared.common.path_scope import (  # noqa: F401 — domain re-exports
     normalize_relative_path_prefix,
 )
 
-# Suffix allowlist for binary workspace writes (connector spool, exports, etc.).
-ALLOWED_BINARY_WORKSPACE_SUFFIXES: frozenset[str] = frozenset(
+# --- Policy ---
+#
+# Writes: one suffix allowlist + per-call max_bytes (text tools vs binary spool caps).
+# Reads:  preview + serve keep suffix gates; owner download is auth + path + size only (no suffix).
+# SERVE: byte reads for report publish/refresh closure and /reports/{id}/workspace/* assets.
+
+_WORKSPACE_STATIC_ASSET_SUFFIXES: frozenset[str] = frozenset(
     {
-        ".xlsx",
-        ".xls",
-        ".csv",
-        ".pdf",
-        ".docx",
-        ".doc",
-        ".pptx",
-        ".ppt",
-        ".zip",
-        ".json",
-        ".txt",
-        ".md",
-        ".html",
+        ".svg",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".webp",
+        ".ico",
+        ".mp4",
+        ".webm",
+        ".woff",
+        ".woff2",
+        ".map",
     }
 )
 
-DEFAULT_BINARY_WORKSPACE_WRITE_MAX_BYTES = 15_000_000
-
-ALLOWED_USER_WORKSPACE_SUFFIXES: frozenset[str] = frozenset(
+_WORKSPACE_WEB_RENDER_SUFFIXES: frozenset[str] = frozenset(
     {
+        ".html",
+        ".htm",
+        ".css",
+        ".js",
+        ".mjs",
+        ".json",
+        ".md",
+        ".txt",
+    }
+)
+
+ALLOWED_WORKSPACE_WRITE_SUFFIXES: frozenset[str] = frozenset(
+    {
+        # Text / code (agent tools)
         ".html",
         ".js",
         ".css",
@@ -51,59 +67,34 @@ ALLOWED_USER_WORKSPACE_SUFFIXES: frozenset[str] = frozenset(
         ".ts",
         ".tsx",
         "",
+        # Binary / office (connector spool, exports)
+        ".xlsx",
+        ".xls",
+        ".pdf",
+        ".docx",
+        ".doc",
+        ".pptx",
+        ".ppt",
+        ".zip",
     }
 )
 
-# Broader suffix set for authenticated HTTP serving (images, fonts, media).
-ALLOWED_WORKSPACE_SERVE_SUFFIXES: frozenset[str] = ALLOWED_USER_WORKSPACE_SUFFIXES | frozenset(
-    {
-        ".svg",
-        ".png",
-        ".jpg",
-        ".jpeg",
-        ".gif",
-        ".webp",
-        ".ico",
-        ".mp4",
-        ".webm",
-        ".woff",
-        ".woff2",
-        ".map",
-    }
+DEFAULT_WRITE_MAX_BYTES = 512_000
+DEFAULT_BINARY_WORKSPACE_WRITE_MAX_BYTES = 15_000_000
+
+ALLOWED_WORKSPACE_SERVE_SUFFIXES: frozenset[str] = (
+    ALLOWED_WORKSPACE_WRITE_SUFFIXES | _WORKSPACE_STATIC_ASSET_SUFFIXES | frozenset({".htm", ".mjs"})
 )
 
-# Owner preview in browser — no shell/python/sql; web assets only.
-ALLOWED_WORKSPACE_PREVIEW_SUFFIXES: frozenset[str] = frozenset(
-    {
-        ".html",
-        ".htm",
-        ".css",
-        ".js",
-        ".mjs",
-        ".json",
-        ".md",
-        ".svg",
-        ".png",
-        ".jpg",
-        ".jpeg",
-        ".gif",
-        ".webp",
-        ".ico",
-        ".mp4",
-        ".webm",
-        ".woff",
-        ".woff2",
-        ".map",
-        ".txt",
-    }
-)
+ALLOWED_WORKSPACE_PREVIEW_SUFFIXES: frozenset[str] = _WORKSPACE_WEB_RENDER_SUFFIXES | _WORKSPACE_STATIC_ASSET_SUFFIXES
 
 # Internal cap when scanning object keys for workspace search/grep (before glob filter / result cap).
 WORKSPACE_ENUM_SCAN_MAX_KEYS = 50_000
 
 DEFAULT_READ_MAX_BYTES = 512_000
-DEFAULT_WRITE_MAX_BYTES = 512_000
-DEFAULT_SERVE_MAX_BYTES = 5_242_880  # 5 MiB
+DEFAULT_SERVE_MAX_BYTES = 5_242_880  # 5 MiB — preview and published report asset serve
+# Owner download: match binary write cap (connector spool / exports can exceed preview limit).
+DEFAULT_WORKSPACE_DOWNLOAD_MAX_BYTES = DEFAULT_BINARY_WORKSPACE_WRITE_MAX_BYTES
 DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS = 2.0
 
 

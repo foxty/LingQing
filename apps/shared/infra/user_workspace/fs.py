@@ -161,16 +161,17 @@ def read_workspace_file_bytes(
     relative_path: str,
     *,
     max_bytes: int,
-    allowed_suffixes: frozenset[str],
+    allowed_suffixes: frozenset[str] | None,
 ) -> bytes:
     root = workspace_root(data_root, tenant_id, user_id, create=False)
     file_path = _resolve_relative(root, relative_path)
-    _validate_suffix(
-        file_path,
-        relative_path=relative_path,
-        allowed_suffixes=allowed_suffixes,
-        purpose="HTTP serve",
-    )
+    if allowed_suffixes is not None:
+        _validate_suffix(
+            file_path,
+            relative_path=relative_path,
+            allowed_suffixes=allowed_suffixes,
+            purpose="HTTP serve",
+        )
     store = _workspace_blob_store(data_root, tenant_id, user_id)
     meta = store.head(relative_path)
     if not meta.exists:
