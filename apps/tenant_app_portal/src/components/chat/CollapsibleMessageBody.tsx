@@ -43,7 +43,7 @@ const TONE_CLASSES: Record<
 > = {
   default: {
     fadeFromClass: 'from-muted',
-    toggleButtonClass: 'text-muted-foreground',
+    toggleButtonClass: 'text-primary',
   },
   onPrimary: {
     fadeFromClass: 'from-primary',
