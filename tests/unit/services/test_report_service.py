@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from apps.shared.common.exceptions import AuthorizationError
+from apps.shared.common.exceptions import AuthorizationError, ValidationError
 from apps.shared.infra.db.models import Artifact, ResourceAcl, Tenant, User
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.report.service import ReportService
@@ -182,3 +182,74 @@ async def test_require_owner_access_prefers_artifact_owner_over_created_by(async
         report_id=created.report.id,
         actor=ActorContext(tenant_id=tenant.id, user_id=assigned_owner.id, user_role=assigned_owner.role),
     )
+
+
+@pytest.mark.asyncio
+async def test_update_report_syncs_linked_artifact_title(async_db_session):
+    tenant = Tenant(name="tenant_report_artifact_title", slug="tenant_report_artifact_title", config=None)
+    async_db_session.add(tenant)
+    await async_db_session.flush()
+
+    owner = User(
+        username="report_artifact_owner",
+        email=None,
+        hashed_password="hashed",
+        role="member",
+        tenant_id=tenant.id,
+    )
+    async_db_session.add(owner)
+    await async_db_session.flush()
+
+    service = ReportService.create(tenant_id=tenant.id, db_session=async_db_session)
+    created = await service.create_report(
+        title="Original library title",
+        content="Body",
+        owner_id=owner.id,
+    )
+
+    artifact_stmt = select(Artifact).where(
+        Artifact.tenant_id == tenant.id,
+        Artifact.artifact_type == "report",
+        Artifact.resource_id == created.report.id,
+    )
+    artifact = (await async_db_session.execute(artifact_stmt)).scalar_one()
+    assert artifact.title == "Original library title"
+
+    await service.update_report_for_actor(
+        report_id=created.report.id,
+        actor=ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role=owner.role),
+        title="Renamed in library",
+    )
+
+    await async_db_session.refresh(artifact)
+    assert artifact.title == "Renamed in library"
+
+
+@pytest.mark.asyncio
+async def test_update_report_empty_patch_raises(async_db_session):
+    tenant = Tenant(name="tenant_report_empty_patch", slug="tenant_report_empty_patch", config=None)
+    async_db_session.add(tenant)
+    await async_db_session.flush()
+
+    owner = User(
+        username="report_empty_patch_owner",
+        email=None,
+        hashed_password="hashed",
+        role="member",
+        tenant_id=tenant.id,
+    )
+    async_db_session.add(owner)
+    await async_db_session.flush()
+
+    service = ReportService.create(tenant_id=tenant.id, db_session=async_db_session)
+    created = await service.create_report(
+        title="Report",
+        content="Body",
+        owner_id=owner.id,
+    )
+    actor = ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role=owner.role)
+
+    with pytest.raises(ValidationError) as exc:
+        await service.update_report_for_actor(report_id=created.report.id, actor=actor)
+
+    assert exc.value.details.get("code") == "REPORT_UPDATE_EMPTY"

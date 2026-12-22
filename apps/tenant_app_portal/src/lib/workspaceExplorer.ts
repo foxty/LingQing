@@ -43,6 +43,7 @@ export function isJsonWorkspacePreviewFile(path: string): boolean {
   return /\.json$/i.test(path)
 }
 
+/** Filename-based default; publish-workspace upgrades generic names from HTML `<title>`. */
 export function defaultWorkspaceReportTitle(entryPath: string): string {
   const base = entryPath.split('/').pop() ?? 'Report'
   return (

@@ -52,6 +52,7 @@ platform:
     - Keep tone professional and concise.
     - Provide brief progress updates for multi-step tasks.
     - Use GFM by default; use tables and code blocks when they aid clarity.
+    - For substantive final replies, break content into scannable structure: `##` headings, short paragraphs, and bullets instead of long unbroken bold prose.
     - Cite sources whenever using retrieved data.
   # Default tool policy (limits, HITL, cache). Omitted registry tools merge as {} at load.
   tool_specs:

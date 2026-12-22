@@ -7,7 +7,18 @@ from apps.shared.report.domain import (
     is_workspace_report,
     report_storage_profile,
 )
-from apps.shared.report.schemas import ReportDTO, ReportListSummary, ReportResponse
+from apps.shared.report.schemas import ReportDTO, ReportResponse
+
+
+def _report_display_content(dto: ReportDTO) -> str:
+    """Body text for APIs/tools (workspace summary when row content is empty)."""
+    content = dto.content or ""
+    meta = dto.report_metadata or {}
+    if is_workspace_report(meta) and not content.strip():
+        summary = meta.get("summary")
+        if isinstance(summary, str) and summary.strip():
+            return summary
+    return content
 
 
 def db_report_to_domain(db_report: Report) -> ReportDomain:
@@ -47,36 +58,19 @@ def domain_report_to_dto(report: ReportDomain) -> ReportDTO:
     )
 
 
-def report_dto_to_list_summary(dto: ReportDTO) -> ReportListSummary:
-    """Map a report DTO to a list-tool summary (storage from domain profile, not ad hoc keys)."""
-    fmt = dto.format if isinstance(dto.format, ReportFormat) else ReportFormat(dto.format)
-    return ReportListSummary(
-        report_id=dto.id,
-        title=dto.title,
-        format=fmt,
-        storage=report_storage_profile(dto.report_metadata),
-        report_url=f"/reports/{dto.id}",
-        owner_id=dto.owner_id,
-        updated_at=dto.updated_at.isoformat() if dto.updated_at else None,
-    )
-
-
-def report_dto_to_response(dto: ReportDTO) -> ReportResponse:
-    """Map service DTO to public API response (metadata alias, workspace content trim)."""
-    content = dto.content
-    meta = dto.report_metadata or {}
-    if is_workspace_report(meta) and not content.strip():
-        summary = meta.get("summary")
-        if isinstance(summary, str) and summary.strip():
-            content = summary
+def report_dto_to_response(dto: ReportDTO, *, include_content: bool = True) -> ReportResponse:
+    """Map service DTO to public ``ReportResponse`` (HTTP and agent tools)."""
+    meta = dict(dto.report_metadata or {})
     return ReportResponse(
         id=dto.id,
         owner_id=dto.owner_id,
         title=dto.title,
-        content=content,
+        content=_report_display_content(dto) if include_content else "",
         format=dto.format,
         source_thread_id=dto.source_thread_id,
+        storage=report_storage_profile(meta),
         metadata=meta,
+        report_url=f"/reports/{dto.id}",
         created_at=dto.created_at,
         updated_at=dto.updated_at,
         owner_username=dto.owner_username,

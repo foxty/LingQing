@@ -6,7 +6,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 from apps.shared.artifact.schemas import Artifact
-from apps.shared.report.domain import ReportFormat, ReportStorageProfile
+from apps.shared.report.domain import REPORT_TITLE_MAX_LENGTH, ReportFormat, ReportStorageProfile
 
 
 class ReportDTO(BaseModel):
@@ -39,14 +39,14 @@ class ReportCreateWithArtifactResult:
 class PublishWorkspaceReportRequest(BaseModel):
     """Publish a workspace HTML entry as a durable report."""
 
-    title: str = Field(..., min_length=1, max_length=500)
+    title: str = Field(..., min_length=1, max_length=REPORT_TITLE_MAX_LENGTH)
     entry_path: str = Field(..., min_length=1, description="Relative path to HTML entry under user workspace")
     thread_id: str | None = Field(None, description="Optional thread to link artifact")
     summary: str | None = Field(None, max_length=2000, description="Optional short summary stored on the report row")
 
 
 class ReportResponse(BaseModel):
-    """Report API response."""
+    """Public report contract for HTTP APIs and agent tools (list/get/create/update)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -56,7 +56,9 @@ class ReportResponse(BaseModel):
     content: str
     format: ReportFormat
     source_thread_id: str | None
+    storage: ReportStorageProfile
     metadata: dict = Field(default_factory=dict)
+    report_url: str
     created_at: datetime
     updated_at: datetime
     owner_username: str | None = None
@@ -92,15 +94,3 @@ class RefreshWorkspaceReportResponse(BaseModel):
     report: ReportResponse
     report_url: str
     published_assets_count: int
-
-
-class ReportListSummary(BaseModel):
-    """Compact report row for agent list tools (no content body)."""
-
-    report_id: int
-    title: str
-    format: ReportFormat
-    storage: ReportStorageProfile
-    report_url: str
-    owner_id: int
-    updated_at: str | None = None

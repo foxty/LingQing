@@ -6,7 +6,7 @@ from langchain_core.tools import tool
 from apps.shared.authz.ta_permissions import TenantAppPermissions
 from apps.shared.common.domain.actor import ActorContext
 from apps.shared.infra.logging import get_logger
-from apps.shared.report.adapters import report_dto_to_list_summary
+from apps.shared.report.adapters import report_dto_to_response
 from apps.shared.report.domain import ReportFormat
 from apps.shared.report.service import ReportService
 from apps.tenant_app_service.agents.context import extract_runtime_context
@@ -37,7 +37,8 @@ async def list_reports(
 ) -> ToolResult:
     """List reports the current user can access (owned or shared).
 
-    Returns summary rows only (no full content). Use ``get_report`` for body text.
+    Returns the same shape as the reports HTTP API, with empty ``content`` (metadata included).
+    Use ``get_report`` for full body text.
 
     Args:
         limit: Page size (1–50; smaller than HTTP list to limit tool payload size).
@@ -59,7 +60,7 @@ async def list_reports(
             limit=capped_limit,
             offset=capped_offset,
         )
-        items = [report_dto_to_list_summary(report).model_dump() for report in reports]
+        items = [report_dto_to_response(report, include_content=False).model_dump(mode="json") for report in reports]
         return ToolResult.success(
             {
                 "reports": items,
@@ -132,16 +133,11 @@ async def create_report(
         if result.artifact:
             artifact_payload = result.artifact.model_dump()
 
-        return ToolResult.success(
-            {
-                "report_id": result.report.id,
-                "title": result.report.title,
-                "format": result.report.format,
-                "report_url": f"/reports/{result.report.id}",
-                "message": f"Report '{result.report.title}' created successfully",
-                "artifact": artifact_payload,
-            }
-        )
+        payload = report_dto_to_response(result.report).model_dump(mode="json")
+        payload["message"] = f"Report '{result.report.title}' created successfully"
+        if artifact_payload is not None:
+            payload["artifact"] = artifact_payload
+        return ToolResult.success(payload)
 
 
 @tool
@@ -164,40 +160,30 @@ async def get_report(
     async with agent_tool_db_session(config) as session:
         service = ReportService.create(tenant_id=tenant_id, db_session=session)
         report = await service.get_report_for_actor(report_id, actor=_actor_ctx(config))
-
-        return ToolResult.success(
-            {
-                "report_id": report.id,
-                "title": report.title,
-                "content": report.content,
-                "format": report.format,
-                "source_thread_id": report.source_thread_id,
-                "report_url": f"/reports/{report.id}",
-                "updated_at": report.updated_at.isoformat() if report.updated_at else None,
-            }
-        )
+        return ToolResult.success(report_dto_to_response(report).model_dump(mode="json"))
 
 
 @tool
 async def update_report(
     report_id: int,
-    content: str,
+    content: str | None = None,
     title: str | None = None,
     format: ReportFormat | None = None,
     config: RunnableConfig = None,
 ) -> ToolResult:
     """Update an existing report (owner only).
 
-    This performs a full content update and optional metadata updates.
+    Inline markdown reports require ``content`` for body edits. Workspace-backed HTML reports
+    support ``title`` only (HTML lives under the workspace entry path).
 
     Format Guidelines:
     - markdown: Use for structured documents with headings, lists, tables, and code blocks
 
     Args:
         report_id: Report ID to update
-        content: Full updated report content
-        title: Optional updated title
-        format: Optional content format (markdown)
+        content: Full updated markdown body (inline reports). Omit for workspace title-only updates.
+        title: Optional updated library title
+        format: Optional content format (markdown inline reports only)
         config: Runtime config
 
     Returns:
@@ -214,25 +200,19 @@ async def update_report(
     async with agent_tool_db_session(config) as session:
         service = ReportService.create(tenant_id=tenant_id, db_session=session)
 
+        report_metadata = {"length": len(content)} if content is not None else None
         updated = await service.update_report_for_actor(
             report_id=report_id,
             actor=_actor_ctx(config),
             title=title,
             content=content,
             format=format.value if isinstance(format, ReportFormat) else format,
-            report_metadata={"length": len(content)},
+            report_metadata=report_metadata,
         )
 
-        return ToolResult.success(
-            {
-                "report_id": updated.id,
-                "title": updated.title,
-                "format": updated.format,
-                "report_url": f"/reports/{updated.id}",
-                "updated_at": updated.updated_at.isoformat() if updated.updated_at else None,
-                "message": f"Report '{updated.title}' updated successfully",
-            }
-        )
+        payload = report_dto_to_response(updated).model_dump(mode="json")
+        payload["message"] = f"Report '{updated.title}' updated successfully"
+        return ToolResult.success(payload)
 
 
 @tool
@@ -274,7 +254,8 @@ async def publish_workspace_report(
     The entry path must be a normalized relative `.html` path (e.g. ``decks/q4/index.html``).
 
     Args:
-        title: Report title in the library.
+        title: Report title in the library. Generic names (e.g. from ``index.html``) are replaced
+            with the HTML document ``<title>`` when available.
         entry_path: Workspace HTML entry path.
         summary: Optional short summary stored on the report row.
         config: Runtime config.
@@ -322,16 +303,8 @@ async def publish_workspace_report(
         if result.artifact:
             artifact_payload = result.artifact.model_dump()
 
-        report = result.report
-        return ToolResult.success(
-            {
-                "report_id": report.id,
-                "title": report.title,
-                "format": report.format if isinstance(report.format, str) else report.format.value,
-                "report_url": f"/reports/{report.id}",
-                "storage": "workspace",
-                "entry_path": entry_path,
-                "message": f"Report '{report.title}' published from workspace",
-                "artifact": artifact_payload,
-            }
-        )
+        payload = report_dto_to_response(result.report).model_dump(mode="json")
+        payload["message"] = f"Report '{result.report.title}' published from workspace"
+        if artifact_payload is not None:
+            payload["artifact"] = artifact_payload
+        return ToolResult.success(payload)

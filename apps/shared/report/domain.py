@@ -16,6 +16,9 @@ class ReportFormat(StrEnum):
 
 VALID_REPORT_FORMATS = {ReportFormat.MARKDOWN, ReportFormat.HTML}
 
+# Library / list display cap (DB reports.title column may be wider).
+REPORT_TITLE_MAX_LENGTH = 120
+
 REPORT_STORAGE_INLINE = "inline"
 REPORT_STORAGE_WORKSPACE = "workspace"
 

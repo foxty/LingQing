@@ -250,6 +250,28 @@ class ArtifactRepository:
         await self.db.flush()
         return delete_result.rowcount > 0
 
+    async def update_title_for_resource(
+        self,
+        *,
+        tenant_id: int,
+        artifact_type: str,
+        resource_id: int,
+        title: str,
+    ) -> int:
+        """Update display title on all artifacts for a canonical resource."""
+        stmt = select(Artifact).where(
+            Artifact.tenant_id == tenant_id,
+            Artifact.artifact_type == artifact_type,
+            Artifact.resource_id == resource_id,
+        )
+        result = await self.db.execute(stmt)
+        artifacts = list(result.scalars().all())
+        for artifact in artifacts:
+            artifact.title = title
+        if artifacts:
+            await self.db.flush()
+        return len(artifacts)
+
     async def delete_all_by_resource(
         self,
         artifact_type: str,

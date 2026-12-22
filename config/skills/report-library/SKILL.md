@@ -35,7 +35,7 @@ You manage the **reports library** — not the authoring of report body copy.
 1. If the user has not finalized content, say they should finish authoring first (analysis in chat, markdown draft, or HTML under workspace).
 2. **Markdown:** `create_report` with title + content; share `report_url` from the result.
 3. **Workspace HTML:** confirm `entry_path` (e.g. `decks/q4/index.html`); optional `workspace_publish_status`; then `publish_workspace_report`.
-4. **Edits:** `get_report` before `update_report` (markdown / owner). Workspace-backed reports are not updated via `update_report` for asset files — change workspace draft and republish only when product allows (duplicate entry paths are rejected).
+4. **Edits:** `get_report` first — same fields as the reports API (`id`, `metadata`, `storage`, `content`). Inline markdown (`storage: inline`): `update_report` with full `content`. Workspace HTML (`metadata.storage: workspace`): `update_report` with `title` only — edit HTML in the workspace for slide changes (duplicate entry paths block republish).
 
 ## Constraints
 

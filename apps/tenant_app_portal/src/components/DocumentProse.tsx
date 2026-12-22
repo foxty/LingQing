@@ -1,11 +1,15 @@
 import type { HTMLAttributes } from 'react'
-import { cn } from '@/lib/utils'
+import { buildDocumentProseClassName } from '@/components/documentProseClassName'
 
-export default function DocumentProse({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn('document-prose prose max-w-none dark:prose-invert', className)}
-      {...props}
-    />
-  )
+type DocumentProseProps = HTMLAttributes<HTMLDivElement> & {
+  /** Workbench assistant answers — readable measure and chat spacing. */
+  variant?: 'document' | 'chat'
+}
+
+export default function DocumentProse({
+  className,
+  variant = 'document',
+  ...props
+}: DocumentProseProps) {
+  return <div className={buildDocumentProseClassName(variant, className)} {...props} />
 }
