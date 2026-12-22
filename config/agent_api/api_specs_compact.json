@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-12-19T11:07:53.494136+00:00",
+  "generated_at": "2026-12-22T05:27:25.676966+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -7773,7 +7773,7 @@
         "properties": {
           "title": {
             "type": "string",
-            "maxLength": 500,
+            "maxLength": 120,
             "minLength": 1,
             "title": "Title"
           },
@@ -7926,10 +7926,17 @@
             ],
             "title": "Source Thread Id"
           },
+          "storage": {
+            "$ref": "#/components/schemas/ReportStorageProfile"
+          },
           "metadata": {
             "additionalProperties": true,
             "type": "object",
             "title": "Metadata"
+          },
+          "report_url": {
+            "type": "string",
+            "title": "Report Url"
           },
           "created_at": {
             "type": "string",
@@ -7961,11 +7968,22 @@
           "content",
           "format",
           "source_thread_id",
+          "storage",
+          "report_url",
           "created_at",
           "updated_at"
         ],
         "title": "ReportResponse",
-        "description": "Report API response."
+        "description": "Public report contract for HTTP APIs and agent tools (list/get/create/update)."
+      },
+      "ReportStorageProfile": {
+        "type": "string",
+        "enum": [
+          "inline",
+          "workspace"
+        ],
+        "title": "ReportStorageProfile",
+        "description": "How report body/assets are stored (metadata ``storage`` profile)."
       },
       "SavedConnectionTestRequest": {
         "properties": {

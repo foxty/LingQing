@@ -169,15 +169,25 @@ export default function AiTurnMessage({
             ) : null}
 
             {showAnswerSection ? (
-              <div className={cn(hasProcessArea && (hasRealFinalContent || isStreaming) && 'mt-4')}>
+              <div
+                className={cn(
+                  hasProcessArea &&
+                    (hasRealFinalContent || isStreaming) &&
+                    'mt-4 border-t border-border/70 pt-4'
+                )}
+              >
                 {hasRealFinalContent ? (
-                  <div className="min-w-0 text-base text-foreground">
+                  <div className="min-w-0 text-foreground">
                     <CollapsibleMessageBody
                       contentLength={turn.finalMessage.content.length}
                       isStreaming={isStreaming}
                       defaultExpanded={expandFinalMessageByDefault}
                     >
-                      <MarkdownDocument content={turn.finalMessage.content} density="default" />
+                      <MarkdownDocument
+                        content={turn.finalMessage.content}
+                        density="default"
+                        variant="chat"
+                      />
                     </CollapsibleMessageBody>
                     {showCancelledPartial ? (
                       <p className="mt-2 text-xs italic text-muted-foreground">{cancelledNotice}</p>

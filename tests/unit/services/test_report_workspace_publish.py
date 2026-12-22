@@ -67,6 +67,143 @@ async def test_publish_workspace_report_creates_pointer(async_db_session, tmp_pa
 
 
 @pytest.mark.asyncio
+async def test_publish_workspace_report_uses_html_title_when_generic(async_db_session, tmp_path: Path, monkeypatch):
+    data_root = str(tmp_path / "data_html_title")
+    monkeypatch.setattr(EnvConfig, "DATA_ROOT_PATH", data_root)
+
+    tenant = Tenant(name="tenant_ws_html_title", slug="tenant_ws_html_title", config=None)
+    async_db_session.add(tenant)
+    await async_db_session.flush()
+
+    owner = User(
+        username="ws_html_title_owner",
+        email=None,
+        hashed_password="hashed",
+        role="member",
+        tenant_id=tenant.id,
+    )
+    async_db_session.add(owner)
+    await async_db_session.flush()
+
+    workspace = (
+        Path(data_root) / "tenants" / f"tenant_{tenant.id}" / "workspace" / f"user_{owner.id}"
+    )
+    deck_dir = workspace / "threads" / "nextgen"
+    deck_dir.mkdir(parents=True, exist_ok=True)
+    (deck_dir / "index.html").write_text(
+        "<html><head><title>Next-Gen E-Commerce · HLSD</title></head><body></body></html>",
+        encoding="utf-8",
+    )
+
+    service = ReportService.create(tenant_id=tenant.id, db_session=async_db_session)
+    actor = ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role=owner.role)
+
+    result = await service.publish_workspace_for_actor(
+        actor=actor,
+        title="index",
+        entry_path="threads/nextgen/index.html",
+    )
+
+    assert result.report.title == "Next-Gen E-Commerce · HLSD"
+
+
+@pytest.mark.asyncio
+async def test_update_workspace_report_title_only(async_db_session, tmp_path: Path, monkeypatch):
+    data_root = str(tmp_path / "data_ws_update")
+    monkeypatch.setattr(EnvConfig, "DATA_ROOT_PATH", data_root)
+
+    tenant = Tenant(name="tenant_ws_update", slug="tenant_ws_update", config=None)
+    async_db_session.add(tenant)
+    await async_db_session.flush()
+
+    owner = User(
+        username="ws_update_owner",
+        email=None,
+        hashed_password="hashed",
+        role="member",
+        tenant_id=tenant.id,
+    )
+    async_db_session.add(owner)
+    await async_db_session.flush()
+
+    workspace = (
+        Path(data_root) / "tenants" / f"tenant_{tenant.id}" / "workspace" / f"user_{owner.id}"
+    )
+    entry = workspace / "decks" / "x"
+    entry.mkdir(parents=True, exist_ok=True)
+    (entry / "index.html").write_text("<html><body>Deck</body></html>", encoding="utf-8")
+
+    service = ReportService.create(tenant_id=tenant.id, db_session=async_db_session)
+    actor = ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role=owner.role)
+
+    published = await service.publish_workspace_for_actor(
+        actor=actor,
+        title="index",
+        entry_path="decks/x/index.html",
+    )
+
+    updated = await service.update_report_for_actor(
+        report_id=published.report.id,
+        actor=actor,
+        title="Renamed deck",
+    )
+
+    assert updated.title == "Renamed deck"
+
+
+@pytest.mark.asyncio
+async def test_update_workspace_report_rejects_content_and_format(async_db_session, tmp_path: Path, monkeypatch):
+    data_root = str(tmp_path / "data_ws_reject")
+    monkeypatch.setattr(EnvConfig, "DATA_ROOT_PATH", data_root)
+
+    tenant = Tenant(name="tenant_ws_reject", slug="tenant_ws_reject", config=None)
+    async_db_session.add(tenant)
+    await async_db_session.flush()
+
+    owner = User(
+        username="ws_reject_owner",
+        email=None,
+        hashed_password="hashed",
+        role="member",
+        tenant_id=tenant.id,
+    )
+    async_db_session.add(owner)
+    await async_db_session.flush()
+
+    workspace = (
+        Path(data_root) / "tenants" / f"tenant_{tenant.id}" / "workspace" / f"user_{owner.id}"
+    )
+    entry = workspace / "decks" / "y"
+    entry.mkdir(parents=True, exist_ok=True)
+    (entry / "index.html").write_text("<html><body>Deck</body></html>", encoding="utf-8")
+
+    service = ReportService.create(tenant_id=tenant.id, db_session=async_db_session)
+    actor = ActorContext(tenant_id=tenant.id, user_id=owner.id, user_role=owner.role)
+
+    published = await service.publish_workspace_for_actor(
+        actor=actor,
+        title="Deck",
+        entry_path="decks/y/index.html",
+    )
+
+    with pytest.raises(ValidationError) as content_exc:
+        await service.update_report_for_actor(
+            report_id=published.report.id,
+            actor=actor,
+            content="not allowed",
+        )
+    assert content_exc.value.details.get("code") == "REPORT_WORKSPACE_CONTENT_IMMUTABLE"
+
+    with pytest.raises(ValidationError) as format_exc:
+        await service.update_report_for_actor(
+            report_id=published.report.id,
+            actor=actor,
+            format="markdown",
+        )
+    assert format_exc.value.details.get("code") == "REPORT_WORKSPACE_FORMAT_IMMUTABLE"
+
+
+@pytest.mark.asyncio
 async def test_publish_workspace_report_serves_parent_static_assets(
     async_db_session, tmp_path: Path, monkeypatch
 ):

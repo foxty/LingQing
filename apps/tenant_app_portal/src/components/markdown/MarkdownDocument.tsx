@@ -10,6 +10,8 @@ type MarkdownDocumentProps = {
   content: string
   /** Compact spacing for intermediate chat steps; final replies use default document typography. */
   density?: 'default' | 'compact'
+  /** `chat` = workbench assistant final answer (readable measure, link + code styling). */
+  variant?: 'document' | 'chat'
   className?: string
   components?: Partial<Components>
 }
@@ -17,6 +19,7 @@ type MarkdownDocumentProps = {
 export default function MarkdownDocument({
   content,
   density = 'default',
+  variant = 'document',
   className,
   components,
 }: MarkdownDocumentProps) {
@@ -24,9 +27,10 @@ export default function MarkdownDocument({
 
   return (
     <DocumentProse
+      variant={variant}
       className={cn(
         density === 'compact' && 'prose-sm prose-p:my-1 prose-pre:my-1',
-        density === 'default' && 'prose-p:my-2 prose-pre:my-2',
+        density === 'default' && variant !== 'chat' && 'prose-p:my-2 prose-pre:my-2',
         className
       )}
     >

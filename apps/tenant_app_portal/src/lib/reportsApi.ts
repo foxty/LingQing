@@ -7,7 +7,9 @@ export interface Report {
   content: string
   format: 'markdown' | 'plaintext' | 'html'
   source_thread_id?: string | null
+  storage?: 'inline' | 'workspace'
   metadata?: Record<string, unknown>
+  report_url?: string
   /** @deprecated prefer metadata — kept for backward-compatible responses */
   report_metadata?: Record<string, unknown>
   created_at: string

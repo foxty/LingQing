@@ -22,6 +22,7 @@ from apps.shared.report.domain import (
 )
 from apps.shared.report.repository import ReportRepository
 from apps.shared.report.schemas import ReportCreateWithArtifactResult, ReportDTO
+from apps.shared.report.title import resolve_workspace_report_title, sanitize_report_title
 from apps.shared.report.workspace import (
     REPORT_METADATA_PUBLISHED_ASSETS,
     build_workspace_report_metadata,
@@ -194,7 +195,7 @@ class ReportService:
         actor: ActorContext,
         title: str | None = None,
         content: str | None = None,
-        format: str | None = "markdown",
+        format: str | None = None,
         report_metadata: dict | None = None,
     ) -> ReportDTO:
         await self.require_owner_access(report_id=report_id, actor=actor)
@@ -203,8 +204,30 @@ class ReportService:
         if not has_manage and report.owner_id != actor.user_id:
             raise AuthorizationError("You do not have permission to update this report")
 
+        workspace_backed = is_workspace_report(report.report_metadata)
+        if title is None and content is None and format is None and report_metadata is None:
+            raise ValidationError(
+                "At least one field must be updated.",
+                details={"code": "REPORT_UPDATE_EMPTY"},
+            )
+
+        content_to_save = content
         merged_metadata = report_metadata
-        if content is not None:
+        format_to_save = format
+
+        if workspace_backed:
+            if format is not None and format != report_format_str(report.format):
+                raise ValidationError(
+                    "Format cannot be changed on workspace-backed reports.",
+                    details={"code": "REPORT_WORKSPACE_FORMAT_IMMUTABLE"},
+                )
+            if content is not None:
+                raise ValidationError(
+                    "Workspace-backed reports store HTML in the workspace, not report content. "
+                    "Update the library title only, or edit the workspace HTML entry.",
+                    details={"code": "REPORT_WORKSPACE_CONTENT_IMMUTABLE"},
+                )
+        elif content is not None:
             content_format = report_format_str(format if format is not None else report.format)
             chart_ids = embedded_chart_ids_from_content(content, format=content_format)
             await validate_embedded_chart_ids(
@@ -219,15 +242,25 @@ class ReportService:
                 base_meta,
                 format=content_format,
             )
+        elif format is not None:
+            format_to_save = format
 
-        updated = await self.report_repo.update_report(
+        if title is not None:
+            title = sanitize_report_title(title)
+
+        updated_domain = await self.report_repo.update_report(
             report_id,
             title=title,
-            content=content,
-            format=format,
+            content=content_to_save,
+            format=format_to_save,
             report_metadata=merged_metadata,
         )
-        return domain_report_to_dto(updated)
+        if not updated_domain:
+            raise ResourceNotFoundError(f"Report {report_id} not found")
+        updated = domain_report_to_dto(updated_domain)
+        if title is not None:
+            await self.artifacts.update_title_for_resource(resource_id=report_id, title=updated.title)
+        return updated
 
     @transaction
     async def create_report(
@@ -243,7 +276,7 @@ class ReportService:
         report = await self.report_repo.create_report(
             tenant_id=self.tenant_id,
             owner_id=owner_id,
-            title=title,
+            title=sanitize_report_title(title),
             content=content,
             format=format,
             source_thread_id=thread_id,
@@ -291,6 +324,14 @@ class ReportService:
             )
 
         workspace = UserWorkspaceService.for_actor(tenant_id=self.tenant_id, user_id=owner_id)
+        try:
+            entry_content = workspace.read_file(normalized_entry)
+        except ValidationError as e:
+            raise ResourceNotFoundError(f"Workspace entry not found: {normalized_entry}") from e
+        resolved_title = resolve_workspace_report_title(
+            requested_title=title,
+            html_content=entry_content,
+        )
         meta = await self._snapshot_workspace_html_report_metadata(
             actor=actor,
             workspace=workspace,
@@ -302,7 +343,7 @@ class ReportService:
         report = await self.report_repo.create_report(
             tenant_id=self.tenant_id,
             owner_id=owner_id,
-            title=title,
+            title=resolved_title,
             content=body,
             format="html",
             source_thread_id=thread_id,

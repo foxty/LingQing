@@ -157,6 +157,81 @@
   font-family: var(--font-mono);
 }
 
+.document-prose :where(:not(pre) > code) {
+  font-size: 0.875em;
+  font-weight: 400;
+  padding: 0.15em 0.45em;
+  border-radius: var(--radius-control);
+  background: oklch(var(--muted) / 0.7);
+  border: 1px solid oklch(var(--border) / 0.85);
+}
+
+.document-prose :where(pre) {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-pane);
+  border: 1px solid oklch(var(--border));
+  background: oklch(var(--muted) / 0.4);
+}
+
+/* Workbench assistant final answers — comfortable measure + scan-friendly emphasis */
+.chat-prose {
+  --tw-prose-links: oklch(var(--primary));
+  line-height: 1.65;
+}
+
+.chat-prose :where(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
+  max-width: 72ch;
+}
+
+.chat-prose .markdown-table-scroll {
+  max-width: 100%;
+}
+
+.chat-prose :where(p) {
+  margin-top: 0.9em;
+  margin-bottom: 0.9em;
+}
+
+.chat-prose :where(ul, ol) {
+  margin-top: 0.75em;
+  margin-bottom: 0.75em;
+}
+
+.chat-prose :where(li + li) {
+  margin-top: 0.35em;
+}
+
+.chat-prose :where(strong) {
+  font-weight: 600;
+  color: oklch(var(--foreground));
+}
+
+.chat-prose :where(blockquote) {
+  border-left-width: 3px;
+  border-left-color: oklch(var(--primary) / 0.4);
+  padding-left: 1rem;
+  color: oklch(var(--muted-foreground));
+  font-style: normal;
+}
+
+.chat-prose :where(a) {
+  font-weight: 500;
+  text-underline-offset: 3px;
+  text-decoration-color: oklch(var(--primary) / 0.35);
+}
+
+.chat-prose :where(h2) {
+  margin-top: 1.35em;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid oklch(var(--border) / 0.9);
+}
+
+.chat-prose :where(h3) {
+  margin-top: 1.15em;
+}
+
 .markdown-table-scroll {
   -webkit-overflow-scrolling: touch;
 }
@@ -180,6 +255,7 @@
 }
 
 :lang(zh) .document-prose,
+:lang(zh) .chat-prose,
 :lang(zh) .document-plain,
 :lang(zh) .document-title {
   letter-spacing: 0;

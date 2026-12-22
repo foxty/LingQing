@@ -67,3 +67,11 @@ class ArtifactLifecycle:
             resource_id=resource_id,
             tenant_id=self._tenant_id,
         )
+
+    async def update_title_for_resource(self, *, resource_id: int, title: str) -> int:
+        return await self._artifact_repo.update_title_for_resource(
+            tenant_id=self._tenant_id,
+            artifact_type=self._artifact_type.value,
+            resource_id=resource_id,
+            title=title,
+        )
