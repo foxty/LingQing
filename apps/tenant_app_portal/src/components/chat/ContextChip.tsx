@@ -5,6 +5,7 @@
 
 import { Button } from '@/components/ui/button'
 import type { AttachedArtifact } from '@/types'
+import { HUMAN_MESSAGE_INLINE_CHIP } from './humanMessageStyles'
 import { BarChart3, FileText, Database, Clock, AppWindow, X, FileSpreadsheet } from 'lucide-react'
 
 interface ContextChipProps {
@@ -44,7 +45,7 @@ export default function ContextChip({
 
   const chipClassName =
     variant === 'message'
-      ? 'inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-md border border-primary-foreground/25 bg-primary-foreground/15 text-primary-foreground shrink-0'
+      ? HUMAN_MESSAGE_INLINE_CHIP
       : 'inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-md border border-border bg-secondary text-foreground shrink-0'
 
   return (

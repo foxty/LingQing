@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useChatMediaDownload, useChatMediaObjectUrl } from '@/hooks/useChatMedia'
 import type { MediaContentPart } from '@/types'
+import { cn } from '@/lib/utils'
 import './workbenchChatI18n'
+import { HUMAN_MESSAGE_IMAGE_PLACEHOLDER, HUMAN_MESSAGE_MEDIA_DOWNLOAD } from './humanMessageStyles'
 
 interface ReadyMediaProps {
   threadId: string
@@ -18,7 +20,7 @@ function MediaDownload({ threadId, mediaId, filename }: ReadyMediaProps) {
     <div>
       <button
         type="button"
-        className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-primary-foreground/25 px-2 py-1 text-xs hover:bg-primary-foreground/15 focus-visible:outline focus-visible:outline-primary-foreground"
+        className={HUMAN_MESSAGE_MEDIA_DOWNLOAD}
         aria-label={t('workbench.downloadMedia', { filename })}
         disabled={state === 'loading'}
         onClick={() => void download()}
@@ -40,6 +42,13 @@ function MediaDownload({ threadId, mediaId, filename }: ReadyMediaProps) {
   )
 }
 
+/** Keep inline chat images from stretching the human-message bubble or column. */
+const MESSAGE_IMAGE_FRAME_CLASS = 'mb-1 w-full max-w-[min(100%,20rem)] overflow-hidden rounded-md'
+const MESSAGE_IMAGE_CLASS = cn(
+  'block h-auto w-full max-h-[min(16rem,50vh)] max-w-full rounded-md object-contain',
+  HUMAN_MESSAGE_IMAGE_PLACEHOLDER
+)
+
 function ImagePreview({ threadId, mediaId, filename }: ReadyMediaProps) {
   const { t } = useTranslation()
   const objectUrl = useChatMediaObjectUrl(threadId, mediaId)
@@ -47,12 +56,12 @@ function ImagePreview({ threadId, mediaId, filename }: ReadyMediaProps) {
   const previewFailed =
     objectUrl === null || (objectUrl !== undefined && objectUrl === unreadableUrl)
   return (
-    <div className="mb-1">
+    <div className={MESSAGE_IMAGE_FRAME_CLASS}>
       {objectUrl && objectUrl !== unreadableUrl ? (
         <img
           src={objectUrl}
           alt={filename}
-          className="max-h-64 max-w-full rounded-md object-contain"
+          className={MESSAGE_IMAGE_CLASS}
           onError={() => setUnreadableUrl(objectUrl)}
         />
       ) : (

@@ -13,7 +13,12 @@ import HumanMessageContentParts, { HumanMessageText } from './HumanMessageConten
 import ContextChip from './ContextChip'
 import CopyIconButton, { useCopyToClipboard } from '@/components/CopyIconButton'
 import { cn } from '@/lib/utils'
-import { getChatBubbleMaxWidthClass } from './aiTurnMessageUtils'
+import { getHumanMessageBubbleWidthClass } from './aiTurnMessageUtils'
+import {
+  HUMAN_MESSAGE_AVATAR,
+  HUMAN_MESSAGE_BUBBLE_SHELL,
+  HUMAN_MESSAGE_META,
+} from './humanMessageStyles'
 
 interface HumanMessageProps {
   message: Message
@@ -48,12 +53,17 @@ export default function HumanMessage({
 
   return (
     <div className="flex items-start gap-3 flex-row-reverse">
-      <EntityAvatar variant="user" label={formatUserInitials(user?.username ?? '')} />
+      <EntityAvatar
+        variant="user"
+        className={HUMAN_MESSAGE_AVATAR}
+        label={formatUserInitials(user?.username ?? '')}
+      />
       <div className="flex min-w-0 flex-1 flex-col items-end space-y-1">
         <div
           className={cn(
-            'ml-auto w-fit min-w-[9rem] rounded-lg bg-primary px-4 py-2 text-primary-foreground',
-            getChatBubbleMaxWidthClass(wideChatMeasure)
+            'overflow-hidden rounded-lg px-4 py-2',
+            HUMAN_MESSAGE_BUBBLE_SHELL,
+            getHumanMessageBubbleWidthClass(wideChatMeasure)
           )}
         >
           {!contentParts && contextResources && contextResources.length > 0 && (
@@ -69,7 +79,7 @@ export default function HumanMessage({
             </div>
           )}
           {!contentParts && message.artifact && (
-            <div className="flex items-center gap-1 text-xs mb-2 px-2 py-1 bg-primary-foreground/20 rounded-md w-fit">
+            <div className="mb-2 flex w-fit items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs">
               <Paperclip className="h-3 w-3" />
               <span className="font-medium">{message.artifact.title}</span>
             </div>
@@ -80,11 +90,16 @@ export default function HumanMessage({
             <HumanMessageText text={message.content} />
           )}
           {copyStatus === 'error' ? (
-            <p className="mt-1 text-right text-[11px] text-primary-foreground/90">
+            <p className="mt-1 text-right text-[11px] text-destructive">
               {t('workbench.copyFailed')}
             </p>
           ) : null}
-          <div className="mt-2 flex min-w-0 flex-wrap items-center justify-end gap-2 text-xs text-primary-foreground/70">
+          <div
+            className={cn(
+              'mt-2 flex min-w-0 flex-wrap items-center justify-end gap-2 text-xs',
+              HUMAN_MESSAGE_META
+            )}
+          >
             {formattedTimestamp ? (
               <span className="shrink-0 tabular-nums">{formattedTimestamp}</span>
             ) : null}
@@ -94,7 +109,7 @@ export default function HumanMessage({
                 onCopy={() => void copy()}
                 label={t('workbench.copyHumanMessage')}
                 copiedLabel={t('workbench.copied')}
-                variant="onPrimary"
+                variant="default"
               />
             ) : null}
           </div>

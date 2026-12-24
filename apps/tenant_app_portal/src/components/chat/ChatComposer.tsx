@@ -15,9 +15,6 @@ import {
 } from '@/lib/chatMention'
 import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/workbenchClientSettings'
 import type { AttachedArtifact } from '@/types'
-import EntityAvatar from '@/components/EntityAvatar'
-import { useAuth } from '@/hooks/useAuth'
-import { formatUserInitials } from '@/lib/userDisplay'
 import { Paperclip, Send, Square } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -86,8 +83,6 @@ export default function ChatComposer({
   showStop = false,
 }: ChatComposerProps) {
   const { t } = useTranslation()
-  const { user } = useAuth()
-  const userInitials = formatUserInitials(user?.username ?? '')
   const { draft, update, upload, removeAttachment } = useWorkbenchDraft(draftKey, ensureThread, t, {
     accept: chatMediaAccept,
   })
@@ -253,9 +248,8 @@ export default function ChatComposer({
             onSelect={handleResourceSelect}
             selectedIds={selectedIds}
           />
-          <div className="flex items-end gap-3 px-2 pb-1 pt-2">
-            <EntityAvatar variant="user" label={userInitials} className="mb-0.5" />
-            <div className="min-w-0 flex-1 [&>div]:mb-0">
+          <div className="flex items-end gap-2 px-2 pb-1 pt-2">
+            <div className="min-w-0 flex-1 ps-1 [&>div]:mb-0">
               <Textarea
                 ref={textareaRef}
                 value={input}

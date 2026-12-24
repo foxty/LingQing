@@ -1,11 +1,14 @@
 import { AiTurn, TurnProcessItem } from '@/lib/chatTurns'
 import { SessionMetrics } from '@/types'
 
+/** Shared min measure for human + assistant content in the chat column. */
+export const CHAT_BUBBLE_MIN_WIDTH = 'min-w-[min(92%,18rem)]'
+
 /** Narrow measure when artifact/workspace pane is open (~40% chat column). */
-export const CHAT_BUBBLE_WIDTH_NARROW = 'w-full min-w-[min(92%,18rem)] max-w-[min(92%,42rem)]'
+export const CHAT_BUBBLE_WIDTH_NARROW = `w-full ${CHAT_BUBBLE_MIN_WIDTH} max-w-[min(92%,42rem)]`
 
 /** Wider measure when chat uses full workbench width (right pane closed). */
-export const CHAT_BUBBLE_WIDTH_WIDE = 'w-full min-w-[min(92%,18rem)] max-w-[min(88%,56rem)]'
+export const CHAT_BUBBLE_WIDTH_WIDE = `w-full ${CHAT_BUBBLE_MIN_WIDTH} max-w-[min(88%,56rem)]`
 
 /** @deprecated Use {@link getChatBubbleWidthClass} */
 export const AI_TURN_BUBBLE_WIDTH = CHAT_BUBBLE_WIDTH_NARROW
@@ -15,7 +18,12 @@ export function getChatBubbleMaxWidthClass(wideMeasure: boolean): string {
 }
 
 export function getChatBubbleWidthClass(wideMeasure: boolean): string {
-  return `w-full min-w-[min(92%,18rem)] ${getChatBubbleMaxWidthClass(wideMeasure)}`
+  return `w-full ${CHAT_BUBBLE_MIN_WIDTH} ${getChatBubbleMaxWidthClass(wideMeasure)}`
+}
+
+/** Human bubble: same min/max band as AI, but shrink-wrap width (no full-column empty card). */
+export function getHumanMessageBubbleWidthClass(wideMeasure: boolean): string {
+  return `ml-auto w-fit max-w-full ${CHAT_BUBBLE_MIN_WIDTH} ${getChatBubbleMaxWidthClass(wideMeasure)}`
 }
 
 /** Full-canvas AI turn — no bubble fill; prose sits on workbench background. */

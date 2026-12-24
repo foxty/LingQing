@@ -12,7 +12,7 @@ export function HumanMessageText({ text }: { text: string }) {
       contentLength={text.length}
       collapseCharThreshold={600}
       maxHeightClass="max-h-64"
-      tone="onPrimary"
+      tone="default"
     >
       <p className="whitespace-pre-wrap break-words text-sm">{text}</p>
     </CollapsibleMessageBody>
