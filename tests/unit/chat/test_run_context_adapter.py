@@ -4,9 +4,12 @@ from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from uuid import uuid4
+
 from langchain_core.messages import HumanMessage
 
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
+from apps.shared.media_processing.chat_manifest import MediaManifestEntry
 from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter import ChatAgentRunPort
 
 _MODULE = "apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter"
@@ -106,3 +109,50 @@ async def test_resolve_run_message_db_id_scoped_to_run():
 
         assert await adapter.resolve_run_message_db_id("msg-1", "run-1") == 99
         assert await adapter.resolve_run_message_db_id("msg-1", "other-run") is None
+
+
+@pytest.mark.asyncio
+async def test_load_trigger_ingress_media_parts_reads_human_metadata():
+    db = AsyncMock()
+    adapter = _port()
+    scope = AgentRunScope(tenant_id=1, thread_id="thread-1", run_id="run-1", agent_id=2)
+    media_id = uuid4()
+    domain = type(
+        "Domain",
+        (),
+        {
+            "type": "human",
+            "message_metadata": {
+                "content_parts": [
+                    {
+                        "type": "file",
+                        "media_id": str(media_id),
+                        "filename": "notes.txt",
+                        "mime_type": "text/plain",
+                        "status": "ready",
+                    },
+                    {"type": "file", "filename": "failed.pdf", "mime_type": "application/pdf", "status": "failed"},
+                ]
+            },
+        },
+    )()
+
+    with _patch_app_db(db), patch(
+        "apps.tenant_app_service.chat.infrastructure.persistence.thread_repository.ThreadRepository"
+    ) as thread_repo_cls, patch(f"{_MODULE}.MainMessageRepository") as main_repo_cls:
+        thread_repo = AsyncMock()
+        thread_repo.is_owned_by.return_value = True
+        thread_repo_cls.return_value = thread_repo
+        main_repo = AsyncMock()
+        main_repo.get_by_message_id.return_value = domain
+        main_repo_cls.return_value = main_repo
+
+        parts = await adapter.load_trigger_ingress_media_parts(
+            scope, trigger_message_id="msg-trigger", user_id=9
+        )
+
+    assert parts == [
+        MediaManifestEntry(
+            media_id=media_id, filename="notes.txt", mime_type="text/plain", kind="file"
+        )
+    ]

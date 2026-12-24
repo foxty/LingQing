@@ -5,12 +5,14 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any, TypeVar
+from uuid import UUID
 
 from langchain_core.messages import BaseMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.infra.db.session import app_db_session
+from apps.shared.media_processing.chat_manifest import MediaManifestEntry, ready_media_from_message_metadata
 from apps.tenant_app_service.agents.context.assemble.defaults import (
     DEFAULT_MAIN_TIMELINE_TURN_LIMIT,
     PromptLoadLimits,
@@ -21,6 +23,7 @@ from apps.tenant_app_service.agents.ports.agent_run_context_port import RunSumma
 from apps.tenant_app_service.agents.ports.agent_run_port import AgentRunPort
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
 from apps.tenant_app_service.agents.ports.tool_hitl import ToolHitlDecision
+from apps.tenant_app_service.agents.ports.trigger_media import TriggerMediaReference
 from apps.tenant_app_service.chat.conversation_memory_manager import ConversationMemoryManager
 from apps.tenant_app_service.chat.hitl_tool_gate import ChatHitlToolGate
 from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_lifecycle import ChatAgentRunLifecycle
@@ -30,6 +33,7 @@ from apps.tenant_app_service.chat.infrastructure.persistence.agent_run_message_r
 from apps.tenant_app_service.chat.infrastructure.persistence.agent_run_summary_repository import (
     AgentRunSummaryRepository,
 )
+from apps.tenant_app_service.chat.infrastructure.persistence.main_message_repository import MainMessageRepository
 
 _T = TypeVar("_T")
 
@@ -50,6 +54,55 @@ class ChatAgentRunPort:
         self._tenant_id = tenant_id
         self._agent_id = agent_id
         self._run_id = run_id
+
+    async def load_thread_media_references(self, scope: AgentRunScope, *, user_id: int) -> list[TriggerMediaReference]:
+        if (scope.tenant_id, scope.agent_id, scope.run_id) != (self._tenant_id, self._agent_id, self._run_id):
+            return []
+        from apps.shared.media_processing.repository import MediaAssetRepository
+        from apps.tenant_app_service.chat.infrastructure.persistence.thread_repository import ThreadRepository
+
+        async with self._session() as db:
+            if not await ThreadRepository(db).is_owned_by(scope.thread_id, tenant_id=scope.tenant_id, user_id=user_id):
+                return []
+            assets = await MediaAssetRepository(db).list_pinned_for_user(scope.tenant_id, scope.thread_id, user_id)
+        allowed_kinds = frozenset({"image", "file", "audio"})
+        return [
+            TriggerMediaReference(UUID(str(asset.id)), asset.kind) for asset in assets if asset.kind in allowed_kinds
+        ]
+
+    async def load_trigger_ingress_media_parts(
+        self,
+        scope: AgentRunScope,
+        *,
+        trigger_message_id: str,
+        user_id: int,
+    ) -> list[MediaManifestEntry]:
+        if (scope.tenant_id, scope.agent_id, scope.run_id) != (self._tenant_id, self._agent_id, self._run_id):
+            return []
+        from apps.tenant_app_service.chat.infrastructure.persistence.thread_repository import ThreadRepository
+
+        async with self._session() as db:
+            if not await ThreadRepository(db).is_owned_by(scope.thread_id, tenant_id=scope.tenant_id, user_id=user_id):
+                return []
+            domain = await MainMessageRepository(db).get_by_message_id(scope.thread_id, trigger_message_id)
+            if domain is None or domain.type != "human":
+                return []
+            return ready_media_from_message_metadata(domain.message_metadata)
+
+    async def project_audio_transcript(
+        self, *, tenant_id: int, user_id: int, thread_id: str, message_id: str, media_id: UUID, transcript: str
+    ) -> None:
+        from apps.tenant_app_service.chat.application.chat_attachments import store_audio_transcript
+
+        if tenant_id == self._tenant_id:
+            await store_audio_transcript(
+                tenant_id=tenant_id,
+                user_id=user_id,
+                thread_id=thread_id,
+                message_id=message_id,
+                media_id=media_id,
+                transcript=transcript,
+            )
 
     @asynccontextmanager
     async def _session(self) -> AsyncIterator[AsyncSession]:

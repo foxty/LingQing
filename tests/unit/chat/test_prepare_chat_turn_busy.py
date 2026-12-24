@@ -21,10 +21,10 @@ def chat_service():
         return_value=(
             AsyncMock(get_name=lambda: "Agent"),
             None,
+            None,
         )
     )
     service._convert_to_langchain_messages = lambda messages: messages
-    service._inject_message_attachments = AsyncMock(side_effect=lambda lc_messages, **kwargs: lc_messages)
     service.get_tenant_domain = AsyncMock(
         return_value=MagicMock(config=MagicMock(to_dict=lambda: {})),
     )

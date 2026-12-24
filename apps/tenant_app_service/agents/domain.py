@@ -238,6 +238,7 @@ class AgentRuntimeContext(BaseDomainModel):
     thread_id: str
     session_id: str
     capability_profile: AgentCapabilityProfile | None = None
+    trigger_message_id: str | None = None
 
     @classmethod
     def model_validate(cls, obj: dict[str, Any]) -> "AgentRuntimeContext":
@@ -259,4 +260,5 @@ class AgentRuntimeContext(BaseDomainModel):
             thread_id=obj["thread_id"],
             session_id=obj["session_id"],
             capability_profile=AgentCapabilityProfile.model_validate(profile) if profile else None,
+            trigger_message_id=obj.get("trigger_message_id"),
         )

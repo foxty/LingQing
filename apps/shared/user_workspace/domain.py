@@ -118,9 +118,17 @@ def relative_path_matches_glob(relative_path: str, glob_pattern: str) -> bool:
     return pattern.lower() in relative_path.lower()
 
 
+def _strip_surrounding_quotes(value: str) -> str:
+    """Undo common LLM/JSON over-quoting (e.g. ``"threads/foo.pptx"`` as the path string)."""
+    text = value.strip()
+    while len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'":
+        text = text[1:-1].strip()
+    return text
+
+
 def normalize_workspace_relative_path(path: str) -> str:
     """Normalize agent-supplied paths (strip, forward slashes, no leading ``/``)."""
-    normalized = (path or "").strip().replace("\\", "/").lstrip("/")
+    normalized = _strip_surrounding_quotes(path or "").replace("\\", "/").lstrip("/")
     if not normalized:
         raise ValueError("path must be a non-empty relative path under the user workspace")
     parts = [part for part in normalized.split("/") if part and part != "."]

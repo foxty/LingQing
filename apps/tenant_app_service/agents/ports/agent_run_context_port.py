@@ -10,13 +10,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Protocol
+from uuid import UUID
 
 from langchain_core.messages import BaseMessage
 from langchain_core.runnables import RunnableConfig
 
+from apps.shared.media_processing.chat_manifest import MediaManifestEntry
 from apps.tenant_app_service.agents.context.assemble.defaults import PromptLoadLimits
 from apps.tenant_app_service.agents.context.compact.in_run_compact_meta import InRunCompactEvent
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
+from apps.tenant_app_service.agents.ports.trigger_media import TriggerMediaReference
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +30,23 @@ class RunSummaryRecord:
 
 class AgentRunContextPort(Protocol):
     """Chat-owned: load/persist run transcript and in-run summary rows."""
+
+    async def load_thread_media_references(self, scope: AgentRunScope, *, user_id: int) -> list[TriggerMediaReference]:
+        """Return ready media IDs/kinds for ``user_id`` in the run's thread (pinned sends only)."""
+
+    async def load_trigger_ingress_media_parts(
+        self,
+        scope: AgentRunScope,
+        *,
+        trigger_message_id: str,
+        user_id: int,
+    ) -> list[MediaManifestEntry]:
+        """Media parts stored on the trigger human row (``message_metadata.content_parts``)."""
+
+    async def project_audio_transcript(
+        self, *, tenant_id: int, user_id: int, thread_id: str, message_id: str, media_id: UUID, transcript: str
+    ) -> None:
+        """Project the parsed transcript into the authorized message's history metadata."""
 
     async def load_prompt_context(
         self,

@@ -2,6 +2,11 @@ import api from './api'
 
 export type ModelProfileCategory = 'llm' | 'embedding'
 
+export type InputModality = 'text' | 'image'
+
+export const TEXT_INPUT_MODALITIES: InputModality[] = ['text']
+export const TEXT_AND_IMAGE_INPUT_MODALITIES: InputModality[] = ['text', 'image']
+
 export interface CatalogModel {
   key: string
   name: string

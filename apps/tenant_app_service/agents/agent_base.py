@@ -354,6 +354,7 @@ class AgentBase(ABC):
             ),
         )
         self.logger.info("Prompt context stats: %s", asdict(prompt_context_stats))
+
         model_with_tools = await self._with_graph_db_session(
             config,
             lambda db: self._model_binding_manager.get_or_create(
@@ -365,7 +366,6 @@ class AgentBase(ABC):
                 thinking_effort=thinking_effort,
             ),
         )
-
         configured_model_id = self._model_binding_manager.get_configured_model_id()
         profile_label = self._model_binding_manager.get_profile_label()
         metrics_model = configured_model_id or profile_label or "unknown"

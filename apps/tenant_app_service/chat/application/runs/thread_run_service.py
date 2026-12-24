@@ -316,12 +316,19 @@ class ThreadRunService:
     async def get_run_by_session_id(self, session_id: str) -> AgentRunState | None:
         return await self.run_repo.get_by_session_id(session_id)
 
+    async def get_trigger_human_message(
+        self,
+        thread_id: str,
+        trigger_message_id: str,
+    ) -> ThreadMainMessageDomain | None:
+        return await self.main_repo.get_by_message_id(thread_id, trigger_message_id)
+
     async def load_trigger_human_langchain(
         self,
         thread_id: str,
         trigger_message_id: str,
     ) -> HumanMessage | None:
-        domain = await self.main_repo.get_by_message_id(thread_id, trigger_message_id)
+        domain = await self.get_trigger_human_message(thread_id, trigger_message_id)
         if not domain:
             return None
         return HumanMessage(id=domain.message_id, content=domain.content)

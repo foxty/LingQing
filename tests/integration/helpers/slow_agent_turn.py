@@ -33,7 +33,7 @@ def patch_in_flight_agent_graph(
             }
 
     async def fake_get_agent_graph(self, agent_id, current_user):
-        return _SlowGraph(), None
+        return _SlowGraph(), None, None
 
     monkeypatch.setattr(
         "apps.tenant_app_service.chat.turn_service.ChatTurnService._get_agent_graph",

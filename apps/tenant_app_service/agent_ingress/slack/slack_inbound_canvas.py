@@ -5,10 +5,12 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from apps.shared.infra.logging.logger import get_logger
-from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort
+
+if TYPE_CHECKING:
+    from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort
 
 logger = get_logger(__name__)
 
@@ -64,6 +66,10 @@ def merge_canvas_file_ids(*groups: Sequence[str]) -> tuple[str, ...]:
     return tuple(ordered)
 
 
+def _slack_objects(value: Any) -> list[dict[str, Any]]:
+    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
+
+
 def collect_canvas_file_ids(event: dict[str, Any]) -> list[str]:
     """Collect Slack Canvas file ids referenced on a message event payload."""
     if not isinstance(event, dict):
@@ -83,15 +89,13 @@ def collect_canvas_file_ids(event: dict[str, Any]) -> list[str]:
     if isinstance(text, str):
         _collect_canvas_ids_from_text(text, add)
 
-    for file_obj in event.get("files") or []:
-        if isinstance(file_obj, dict) and slack_file_is_canvas(file_obj):
+    for file_obj in _slack_objects(event.get("files")):
+        if slack_file_is_canvas(file_obj):
             add(file_obj.get("id"))
 
-    for attachment in event.get("attachments") or []:
-        if not isinstance(attachment, dict):
-            continue
-        for file_obj in attachment.get("files") or []:
-            if isinstance(file_obj, dict) and slack_file_is_canvas(file_obj):
+    for attachment in _slack_objects(event.get("attachments")):
+        for file_obj in _slack_objects(attachment.get("files")):
+            if slack_file_is_canvas(file_obj):
                 add(file_obj.get("id"))
         for field in ("text", "fallback", "title"):
             field_text = attachment.get(field)
@@ -104,16 +108,12 @@ def collect_canvas_file_ids(event: dict[str, Any]) -> list[str]:
 
 
 def _collect_from_message_blocks(message_blocks: Any, add) -> None:
-    if not isinstance(message_blocks, list):
-        return
-    for entry in message_blocks:
-        if not isinstance(entry, dict):
-            continue
+    for entry in _slack_objects(message_blocks):
         message = entry.get("message")
         if not isinstance(message, dict):
             continue
-        for file_obj in message.get("files") or []:
-            if isinstance(file_obj, dict) and slack_file_is_canvas(file_obj):
+        for file_obj in _slack_objects(message.get("files")):
+            if slack_file_is_canvas(file_obj):
                 add(file_obj.get("id"))
         plain = message.get("text")
         if isinstance(plain, str):
@@ -122,27 +122,23 @@ def _collect_from_message_blocks(message_blocks: Any, add) -> None:
 
 
 def _collect_from_blocks(blocks: Any, add) -> None:
-    if not isinstance(blocks, list):
-        return
-    for block in blocks:
-        if not isinstance(block, dict):
-            continue
-        if block.get("type") == "file":
+    for block in _slack_objects(blocks):
+        if block.get("type") == "file" and block.get("source") != "remote":
             add(block.get("external_id") or block.get("file_id"))
         if block.get("type") == "rich_text":
-            for element in block.get("elements") or []:
-                if isinstance(element, dict) and element.get("type") == "canvas_unfurl":
+            for element in _slack_objects(block.get("elements")):
+                if element.get("type") == "canvas_unfurl":
                     add(element.get("canvas_id") or element.get("file_id"))
 
 
 def slack_file_is_canvas(file_obj: dict[str, Any]) -> bool:
-    filetype = (file_obj.get("filetype") or "").lower()
+    filetype = str(file_obj.get("filetype") or "").lower()
     if filetype in {"quip", "canvas"}:
         return True
-    pretty = (file_obj.get("pretty_type") or "").lower()
+    pretty = str(file_obj.get("pretty_type") or "").lower()
     if "canvas" in pretty:
         return True
-    mimetype = (file_obj.get("mimetype") or "").lower()
+    mimetype = str(file_obj.get("mimetype") or "").lower()
     if "slack-docs" in mimetype:
         return True
     return False

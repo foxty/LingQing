@@ -5,6 +5,8 @@ import ChatComposerToolbar from './ChatComposerToolbar'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import type { ThreadLoadError } from '@/hooks/useChatHistory'
+import { useWorkbenchDraft } from '@/hooks/useWorkbenchDraft'
+import type { SendWorkbenchMessage } from '@/hooks/useWorkbenchChat'
 import type { ThinkingEffortOption, WorkbenchModelOption } from '@/lib/chatApi'
 import {
   mentionResourceChipId,
@@ -16,7 +18,7 @@ import type { AttachedArtifact } from '@/types'
 import EntityAvatar from '@/components/EntityAvatar'
 import { useAuth } from '@/hooks/useAuth'
 import { formatUserInitials } from '@/lib/userDisplay'
-import { Send, Square } from 'lucide-react'
+import { Paperclip, Send, Square } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -24,6 +26,8 @@ const TEXTAREA_MAX_HEIGHT_PX = 128
 
 interface ChatComposerProps {
   isBusy: boolean
+  draftKey: string
+  ensureThread: () => Promise<string>
   threadId?: string
   isLoadingHistory: boolean
   threadLoadError: ThreadLoadError | null
@@ -34,12 +38,15 @@ interface ChatComposerProps {
   thinkingEffort: ThinkingEffort
   thinkingEffortOptions: ThinkingEffortOption[]
   thinkingEffortControlEnabled: boolean
+  imageWarning?: 'imageToolOnly' | 'imageUnavailable'
+  chatMediaAccept?: string
+  chatMediaUploadEnabled?: boolean
   agentModelId: string
   agentProfileName: string
   modelOptions: WorkbenchModelOption[]
   selectedModelProfileId: number | null
   onModelProfileChange: (profileId: number) => void
-  onSendMessage: (message: string, resources: AttachedArtifact[]) => void
+  onSendMessage: SendWorkbenchMessage
   onSendKeyPreferenceChange: (value: 'enter' | 'ctrl-enter') => void
   onArtifactsAutoOpenChange: (value: ArtifactsAutoOpenPreference) => void
   onThinkingEffortChange: (value: ThinkingEffort) => void
@@ -50,6 +57,8 @@ interface ChatComposerProps {
 
 export default function ChatComposer({
   isBusy,
+  draftKey,
+  ensureThread,
   threadId,
   isLoadingHistory,
   threadLoadError,
@@ -60,6 +69,9 @@ export default function ChatComposer({
   thinkingEffort,
   thinkingEffortOptions,
   thinkingEffortControlEnabled,
+  imageWarning,
+  chatMediaAccept = '',
+  chatMediaUploadEnabled = false,
   agentModelId,
   agentProfileName,
   modelOptions,
@@ -76,11 +88,18 @@ export default function ChatComposer({
   const { t } = useTranslation()
   const { user } = useAuth()
   const userInitials = formatUserInitials(user?.username ?? '')
-  const [input, setInput] = useState('')
-  const [selectedResources, setSelectedResources] = useState<AttachedArtifact[]>([])
+  const { draft, update, upload, removeAttachment } = useWorkbenchDraft(draftKey, ensureThread, t, {
+    accept: chatMediaAccept,
+  })
+  const { input, resources: selectedResources, attachments, submitting } = draft
+  const hasImage = attachments.some(
+    (attachment) => attachment.state === 'ready' && attachment.media.type === 'image'
+  )
   const [pickerOpen, setPickerOpen] = useState(false)
   const resourcePickerRef = useRef<ResourcePickerPopoverHandle>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const submittingKeys = useRef(new Set<string>())
 
   const modelChipTitle = useMemo(() => {
     if (!agentModelId) {
@@ -102,9 +121,14 @@ export default function ChatComposer({
 
   const inputDisabled =
     isBusy ||
+    submitting ||
     Boolean(threadLoadError) ||
     agentAccessRevoked ||
     (isLoadingHistory && Boolean(threadId))
+  const canSend =
+    !inputDisabled &&
+    (Boolean(input.trim()) || selectedResources.length > 0 || attachments.length > 0) &&
+    attachments.every((attachment) => attachment.state === 'ready')
 
   const selectedIds = useMemo(
     () => new Set(selectedResources.map((r) => mentionResourceChipId(r.artifact_id))),
@@ -119,33 +143,67 @@ export default function ChatComposer({
   }, [])
 
   useEffect(() => {
-    setPickerOpen(shouldOpenMentionPicker(input, isBusy))
-  }, [input, isBusy])
+    setPickerOpen(shouldOpenMentionPicker(input, inputDisabled))
+  }, [input, inputDisabled])
 
   useEffect(() => {
     syncTextareaHeight()
   }, [input, syncTextareaHeight])
 
-  const handleResourceSelect = useCallback((resource: AttachedArtifact) => {
-    setSelectedResources((prev) => [...prev, resource])
-    setInput((prev) => stripTrailingMention(prev))
-  }, [])
+  const handleResourceSelect = (resource: AttachedArtifact) => {
+    update((current) => ({
+      ...current,
+      resources: [...current.resources, resource],
+      input: stripTrailingMention(current.input),
+    }))
+  }
 
-  const handleRemoveResource = useCallback((resource: AttachedArtifact) => {
-    setSelectedResources((prev) => prev.filter((r) => r.artifact_id !== resource.artifact_id))
-  }, [])
+  const handleRemoveResource = (resource: AttachedArtifact) => {
+    update((current) => ({
+      ...current,
+      resources: current.resources.filter((r) => r.artifact_id !== resource.artifact_id),
+    }))
+  }
 
-  const handleSend = useCallback(() => {
-    if (!input.trim() || inputDisabled) return
-    onBeforeSend?.()
-    onSendMessage(input, selectedResources)
-    setInput('')
-    setSelectedResources([])
-  }, [input, inputDisabled, onBeforeSend, onSendMessage, selectedResources])
+  const handleSend = useCallback(async () => {
+    if (!canSend || submittingKeys.current.has(draftKey)) return
+    submittingKeys.current.add(draftKey)
+    update((current) => ({ ...current, submitting: true }))
+    try {
+      onBeforeSend?.()
+      await onSendMessage(input, selectedResources, {
+        media: attachments.flatMap((item) => (item.state === 'ready' ? [item.media] : [])),
+        onAdmitted: () => {
+          update((current) =>
+            current.input === input &&
+            current.resources === selectedResources &&
+            current.attachments === attachments
+              ? { ...current, input: '', resources: [], attachments: [] }
+              : current
+          )
+        },
+      })
+    } finally {
+      submittingKeys.current.delete(draftKey)
+      update((current) => ({ ...current, submitting: false }))
+    }
+  }, [
+    attachments,
+    canSend,
+    draftKey,
+    input,
+    onBeforeSend,
+    onSendMessage,
+    selectedResources,
+    update,
+  ])
 
   const handleKeyPress = useCallback(
     (e: React.KeyboardEvent) => {
-      if (pickerOpen && resourcePickerRef.current?.handleKeyDown(e)) {
+      if (
+        e.nativeEvent.isComposing ||
+        (pickerOpen && resourcePickerRef.current?.handleKeyDown(e))
+      ) {
         return
       }
 
@@ -156,7 +214,7 @@ export default function ChatComposer({
 
       if (shouldSend) {
         e.preventDefault()
-        handleSend()
+        void handleSend()
       }
     },
     [sendKeyPreference, handleSend, pickerOpen]
@@ -171,7 +229,19 @@ export default function ChatComposer({
       {showAgentAccessRevokedNotice ? (
         <p className="mb-2 text-xs text-muted-foreground">{t('workbench.agentAccessRevoked')}</p>
       ) : null}
-      <ContextChipsBar resources={selectedResources} onRemove={handleRemoveResource} />
+      <ContextChipsBar
+        resources={selectedResources}
+        onRemove={handleRemoveResource}
+        attachments={attachments}
+        onRemoveAttachment={removeAttachment}
+        onRetryAttachment={(item) => upload(item.file, item.id)}
+        disabled={submitting}
+      />
+      {imageWarning && hasImage ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          {t(`workbench.${imageWarning}`)}
+        </p>
+      ) : null}
 
       <div className="rounded-[var(--radius-pane)] border border-border bg-card">
         <div className="relative z-10">
@@ -189,7 +259,10 @@ export default function ChatComposer({
               <Textarea
                 ref={textareaRef}
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value
+                  update((current) => ({ ...current, input: value }))
+                }}
                 onKeyDown={handleKeyPress}
                 placeholder={placeholder}
                 disabled={inputDisabled}
@@ -197,6 +270,32 @@ export default function ChatComposer({
                 className="max-h-32 min-h-[2.75rem] resize-none overflow-y-auto rounded-md border-0 bg-transparent px-2 py-2 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
               />
             </div>
+            {chatMediaUploadEnabled ? (
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                hidden
+                accept={chatMediaAccept}
+                onChange={(e) => {
+                  if (!inputDisabled)
+                    Array.from(e.currentTarget.files ?? []).forEach((file) => upload(file))
+                  e.currentTarget.value = ''
+                }}
+              />
+            ) : null}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-11 w-11 shrink-0"
+              disabled={inputDisabled || !chatMediaUploadEnabled}
+              title={t('workbench.attachMedia')}
+              aria-label={t('workbench.attachMedia')}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Paperclip className="h-4 w-4" />
+            </Button>
             {showStop && onStopGeneration ? (
               <Button
                 type="button"
@@ -214,8 +313,8 @@ export default function ChatComposer({
                 type="button"
                 size="icon"
                 className="h-11 w-11 shrink-0"
-                onClick={handleSend}
-                disabled={inputDisabled || !input.trim()}
+                onClick={() => void handleSend()}
+                disabled={!canSend}
                 title={t('workbench.send')}
                 aria-label={t('workbench.send')}
               >

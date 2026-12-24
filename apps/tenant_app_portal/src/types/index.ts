@@ -23,10 +23,30 @@ export interface MessageFeedback {
   updated_at?: string
 }
 
+export type ChatMediaType = 'file' | 'image' | 'audio'
+
+export interface MediaContentPart {
+  type: ChatMediaType
+  media_id?: string | null
+  filename: string
+  mime_type: string
+  status?: 'ready' | 'failed' | 'unavailable' | null
+  transcript?: string | null
+}
+
+export type ContentPart =
+  | { type: 'text'; text: string }
+  | ({ type: 'artifact'; inaccessible?: boolean | null } & Pick<AttachedArtifact, 'artifact_id'> &
+      Partial<Omit<AttachedArtifact, 'artifact_id'>>)
+  | MediaContentPart
+
 export interface Message {
   message_id?: string
+  /** Portal-only key to preserve the optimistic row when history arrives. */
+  clientRenderKey?: string
   role: 'human' | 'ai' | 'tool' | 'system' // Aligned with LangChain's standard naming
   content: string
+  content_parts?: ContentPart[] | null
   feedback?: MessageFeedback
   timestamp?: string
   tool_calls?: Array<{
@@ -51,6 +71,7 @@ export interface Message {
     capability_id?: string
     capability_name?: string
     sub_agent_id?: string // ID of the sub-agent that generated this message
+    content_parts?: ContentPart[] | null
     attached_artifacts?: AttachedArtifact[]
     /** @deprecated Legacy key; use attached_artifacts */
     context_resources?: AttachedArtifact[]

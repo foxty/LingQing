@@ -77,7 +77,7 @@ def patch_slack_chat_turn_complete_only(monkeypatch: Any) -> None:
             def get_name(self) -> str:
                 return "TestAgent"
 
-        return _StubGraph(), None
+        return _StubGraph(), None, None
 
     async def fake_thread_title(self, content, thread_id, session_id):
         return None

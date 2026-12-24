@@ -12,12 +12,16 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.config import get_settings
-from apps.shared.common.exceptions import ThreadBusyError
+from apps.shared.common.exceptions import DomainException, ResourceNotFoundError, ThreadBusyError
 from apps.shared.external_identity import BindAction
 from apps.shared.infra.db.models import AgentIngressEndpoint
 from apps.shared.infra.logging import get_logger
 from apps.shared.schemas.user import UserDTO
-from apps.tenant_app_service.agent_ingress.slack.access import is_eligible_slack_identity, user_has_chat_access
+from apps.tenant_app_service.agent_ingress.slack.access import (
+    is_eligible_slack_identity,
+    require_slack_attachment_agent_access,
+    user_has_chat_access,
+)
 from apps.tenant_app_service.agent_ingress.slack.chat_turn_runner import run_slack_chat_turn
 from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort, SlackWebClient
 from apps.tenant_app_service.agent_ingress.slack.domain import (
@@ -51,6 +55,7 @@ from apps.tenant_app_service.agent_ingress.slack.messages import (
 )
 from apps.tenant_app_service.agent_ingress.slack.repository import SlackRepository
 from apps.tenant_app_service.agent_ingress.slack.run_control_blocks import build_thinking_placeholder_blocks
+from apps.tenant_app_service.agent_ingress.slack.slack_attachment_ingest import ingest_slack_attachments
 from apps.tenant_app_service.agent_ingress.slack.slack_inbound_preprocess import preprocess_slack_inbound_for_chat
 from apps.tenant_app_service.agent_ingress.slack.slack_turn_reply_delivery import (
     SlackTurnDelivery,
@@ -64,6 +69,7 @@ from apps.tenant_app_service.agent_ingress.slack.webhook_auth import (
 )
 from apps.tenant_app_service.auth.repository import UserRepository
 from apps.tenant_app_service.auth.token import JwtTokenIssuer
+from apps.tenant_app_service.chat.application.chat_attachments import require_attachment_thread
 from apps.tenant_app_service.chat.schemas import ChatRequest, SimpleMessage
 from apps.tenant_app_service.chat.streaming import PreparedChatStream
 from apps.tenant_app_service.chat.thread_service import ThreadService
@@ -332,6 +338,18 @@ class SlackIngressService:
             await self._post_ephemeral(bot_token, event, slack_user_message(SlackMessageKey.CHAT_PERMISSION_DENIED))
             return
 
+        user_dto, tenant_name = await self._build_user_dto(tenant_id, result.user_id)
+        if user_dto is None:
+            await self._post_ephemeral(bot_token, event, slack_user_message(SlackMessageKey.LINKED_ACCOUNT_NOT_FOUND))
+            return
+
+        if event.media_refs:
+            try:
+                await require_slack_attachment_agent_access(self.db, user=user_dto, agent_id=endpoint.agent_id)
+            except DomainException as exc:
+                await self._post_ephemeral(bot_token, event, slack_chat_error_message(exc))
+                return
+
         resolved = await self._resolve_thread_id(
             tenant_id=tenant_id,
             event=event,
@@ -341,6 +359,14 @@ class SlackIngressService:
         if resolved is None:
             return
         thread_id, agent_id = resolved
+
+        can_upload = bool(event.media_refs)
+        if can_upload:
+            try:
+                await require_attachment_thread(self.db, tenant_id=tenant_id, thread_id=thread_id, user_id=user_dto.id)
+            except ResourceNotFoundError as exc:
+                await self._post_ephemeral(bot_token, event, slack_chat_error_message(exc))
+                return
 
         # prepare/complete chat turns open their own committed sessions; persist the
         # Slack→chat thread mapping first so FK inserts can see chat_threads.
@@ -353,7 +379,26 @@ class SlackIngressService:
         )
         message_text = preprocessed.message_text
 
-        if not message_text.strip():
+        imported = await ingest_slack_attachments(
+            event.media_refs,
+            client=self.client,
+            bot_token=bot_token,
+            channel_id=event.channel_id,
+            tenant_id=tenant_id,
+            thread_id=thread_id,
+            user_id=user_dto.id,
+            can_upload=can_upload,
+        )
+        if imported.incomplete:
+            await self._post_user_notice(
+                bot_token,
+                event,
+                slack_user_message(SlackMessageKey.ATTACHMENT_IMPORT_FAILED),
+            )
+
+        if not message_text.strip() and not imported.has_ready:
+            if imported.incomplete:
+                return
             await self._post_user_notice(
                 bot_token,
                 event,
@@ -381,11 +426,6 @@ class SlackIngressService:
             message_ts=event.ts,
         )
 
-        user_dto, tenant_name = await self._build_user_dto(tenant_id, result.user_id)
-        if user_dto is None:
-            await self._post_ephemeral(bot_token, event, slack_user_message(SlackMessageKey.LINKED_ACCOUNT_NOT_FOUND))
-            return
-
         access_token = self.token_issuer.issue(
             user_id=user_dto.id,
             username=user_dto.username,
@@ -397,7 +437,7 @@ class SlackIngressService:
         chat_request = ChatRequest(
             tenant_id=tenant_id,
             agent_id=agent_id,
-            message=SimpleMessage(role="human", content=message_text),
+            message=SimpleMessage.from_channel_media(message_text, imported.parts),
             thread_id=thread_id,
         )
 

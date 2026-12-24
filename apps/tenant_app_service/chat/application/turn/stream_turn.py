@@ -185,6 +185,7 @@ class StreamTurnUseCase:
         trigger_message_id: str | None = None,
         invoke_index: int = 0,
         ephemeral_graph: bool = False,
+        bound_model_profile_id: int | None = None,
     ) -> AsyncIterator[str]:
         """Execute one streaming turn and yield SSE payload lines."""
         if ephemeral_graph:
@@ -199,12 +200,15 @@ class StreamTurnUseCase:
                 run_id=run_id,
                 trigger_message_id=trigger_message_id,
                 invoke_index=invoke_index,
+                bound_model_profile_id=bound_model_profile_id,
             ):
                 yield line
             return
 
         tenant = await self._host.get_tenant_domain()
-        agent_graph, capability_profile = await self._host._get_agent_graph(agent_id, current_user)
+        agent_graph, capability_profile, resolved_profile = await self._host._get_agent_graph(agent_id, current_user)
+        if bound_model_profile_id is None:
+            bound_model_profile_id = resolved_profile
         config = await self._host._build_runtime_config(
             tenant=tenant,
             current_user=current_user,
@@ -218,6 +222,7 @@ class StreamTurnUseCase:
             run_id=run_id,
             trigger_message_id=trigger_message_id,
             invoke_index=invoke_index,
+            bound_model_profile_id=bound_model_profile_id,
         )
         runtime_context = extract_runtime_context(config)
 
@@ -291,6 +296,7 @@ class StreamTurnUseCase:
         run_id: str | None,
         trigger_message_id: str | None,
         invoke_index: int,
+        bound_model_profile_id: int | None = None,
     ) -> AsyncIterator[str]:
         """Stream turn without holding a DB connection during LangGraph / LLM I/O."""
         from apps.tenant_app_service.chat.turn_db import turn_service_session
@@ -300,7 +306,9 @@ class StreamTurnUseCase:
         runtime_context = None
         async with turn_service_session(self._host.tenant_id) as prep:
             tenant = await prep.get_tenant_domain()
-            agent_graph, capability_profile = await prep._get_agent_graph(agent_id, current_user)
+            agent_graph, capability_profile, resolved_profile = await prep._get_agent_graph(agent_id, current_user)
+            if bound_model_profile_id is None:
+                bound_model_profile_id = resolved_profile
             config = await prep._build_runtime_config(
                 tenant=tenant,
                 current_user=current_user,
@@ -314,6 +322,7 @@ class StreamTurnUseCase:
                 trigger_message_id=trigger_message_id,
                 invoke_index=invoke_index,
                 pin_graph_db_session=False,
+                bound_model_profile_id=bound_model_profile_id,
             )
             runtime_context = extract_runtime_context(config)
             prep_stream = StreamTurnUseCase(prep)
@@ -398,7 +407,9 @@ class StreamTurnUseCase:
         from langgraph.types import Command
 
         tenant = await self._host.get_tenant_domain()
-        agent_graph, capability_profile = await self._host._get_agent_graph(agent_id, current_user)
+        agent_graph, capability_profile, bound_model_profile_id = await self._host._get_agent_graph(
+            agent_id, current_user
+        )
         config = await self._host._build_runtime_config(
             tenant=tenant,
             current_user=current_user,
@@ -414,6 +425,7 @@ class StreamTurnUseCase:
             invoke_index=invoke_index,
             skip_load_history=True,
             hitl_proposal_id=proposal_id,
+            bound_model_profile_id=bound_model_profile_id,
         )
         runtime_context = extract_runtime_context(config)
 
@@ -485,6 +497,7 @@ class StreamTurnUseCase:
                 run_id=prepared.run_id,
                 trigger_message_id=prepared.trigger_message_id,
                 invoke_index=prepared.invoke_index,
+                bound_model_profile_id=prepared.bound_model_profile_id,
             ):
                 await event_queue.put(payload)
         except asyncio.CancelledError:

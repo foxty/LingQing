@@ -99,6 +99,8 @@ def docling_service_url():
         url = f"http://{host}:{port}"
         os.environ["DOCLING_SERVICE_URL"] = url
         os.environ["DOCLING_API_KEY"] = ""
+        # Goldens under tests/fixtures/parsing/baselines/ were captured with OCR off for PDFs.
+        os.environ["DOCLING_DO_OCR"] = "false"
         _reload_env_config()
         yield url
         os.environ.pop("DOCLING_SERVICE_URL", None)

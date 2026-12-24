@@ -6,6 +6,7 @@ from collections import defaultdict
 
 from apps.shared.infra.db.models import AgentRunMessage
 from apps.tenant_app_service.chat.domain import AgentRunDomain, ThreadMainMessageDomain
+from apps.tenant_app_service.chat.dtos.content_parts import stored_content_parts
 from apps.tenant_app_service.chat.schemas import AgentRunSummary, Message
 
 
@@ -91,6 +92,7 @@ def main_timeline_row_to_api_message(
         timestamp=row.timestamp.isoformat() if row.timestamp else None,
         session_id=row.session_id,
         message_metadata=meta or None,
+        content_parts=stored_content_parts(meta) if row.type == "human" else None,
     )
 
 

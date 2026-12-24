@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.shared.infra.db.models import ThreadMainMessage
+from apps.shared.infra.db.models import ChatThread, ThreadMainMessage
 from apps.tenant_app_service.chat.domain import ThreadMainMessageDomain
 
 
@@ -67,6 +67,23 @@ class MainMessageRepository:
         )
         row = result.scalar_one_or_none()
         return _to_domain(row) if row else None
+
+    async def lock_owned_human(
+        self, *, tenant_id: int, user_id: int, thread_id: str, message_id: str
+    ) -> ThreadMainMessage | None:
+        return await self.db.scalar(
+            select(ThreadMainMessage)
+            .join(ChatThread, ChatThread.id == ThreadMainMessage.thread_id)
+            .where(
+                ChatThread.tenant_id == tenant_id,
+                ChatThread.user_id == user_id,
+                ThreadMainMessage.thread_id == thread_id,
+                ThreadMainMessage.message_id == message_id,
+                ThreadMainMessage.type == "human",
+            )
+            .with_for_update(of=ThreadMainMessage)
+            .execution_options(populate_existing=True)
+        )
 
     async def get_promoted_ai_for_run(self, agent_run_id: str) -> ThreadMainMessageDomain | None:
         result = await self.db.execute(select(ThreadMainMessage).where(ThreadMainMessage.agent_run_id == agent_run_id))

@@ -42,6 +42,16 @@ def _mock_user_repo():
         yield
 
 
+@pytest.fixture(autouse=True)
+def _stub_agent_loaded_config():
+    with patch.object(
+        ChatTurnService,
+        "_resolve_agent_loaded_config",
+        new=AsyncMock(return_value=({"agent_id": 3}, None, None)),
+    ):
+        yield
+
+
 @pytest.mark.asyncio
 async def test_build_runtime_config_without_run_id_omits_harness_ports():
     service, tenant, user, request, db, _ = _minimal_turn_inputs(run_id=None)
@@ -97,6 +107,28 @@ async def test_build_runtime_config_includes_model_profile_override():
         run_id=None,
     )
     assert config["configurable"]["model_profile_id"] == 99
+
+
+@pytest.mark.asyncio
+async def test_build_runtime_config_includes_agent_default_model_profile():
+    service, tenant, user, request, db, _ = _minimal_turn_inputs()
+    loaded = {"agent_id": 3, "model_profile_id": 12}
+    with patch.object(
+        service,
+        "_resolve_agent_loaded_config",
+        new=AsyncMock(return_value=(loaded, None, None)),
+    ):
+        config = await service._build_runtime_config(
+            tenant,
+            user,
+            request,
+            agent_id=3,
+            agent_name="agent",
+            session_id=str(uuid4()),
+            db_session=db,
+            run_id=None,
+        )
+    assert config["configurable"]["model_profile_id"] == 12
 
 
 @pytest.mark.asyncio

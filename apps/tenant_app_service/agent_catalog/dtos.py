@@ -104,6 +104,9 @@ class AgentResponse(BaseModel):
     can_write: bool = False
     can_manage: bool = False
     attachment_access: list[AgentAttachmentAccessItem] = Field(default_factory=list)
+    chat_media_enabled: bool = False
+    chat_media_upload_kinds: list[str] = Field(default_factory=list)
+    chat_media_accept: str = ""
 
 
 class AgentCreateRequest(BaseModel):

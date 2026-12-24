@@ -208,7 +208,8 @@ async def test_hitl_pause_approve_resume_executes_tool(pg_async_db_session, samp
         turn.schedule_session_end = lambda *args, **kwargs: None  # type: ignore[method-assign]
 
         async def _same_graph(_agent_id: int, _current_user: UserDTO | None):
-            return compiled, None
+            # Non-None bound profile avoids catalog re-load during resume config build.
+            return compiled, None, 1
 
         turn._get_agent_graph = _same_graph  # type: ignore[method-assign]
 

@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-12-22T05:27:25.676966+00:00",
+  "generated_at": "2026-12-26T02:11:07.077078+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -514,6 +514,23 @@
             },
             "type": "array",
             "title": "Attachment Access"
+          },
+          "chat_media_enabled": {
+            "type": "boolean",
+            "title": "Chat Media Enabled",
+            "default": false
+          },
+          "chat_media_upload_kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Chat Media Upload Kinds"
+          },
+          "chat_media_accept": {
+            "type": "string",
+            "title": "Chat Media Accept",
+            "default": ""
           }
         },
         "type": "object",
@@ -2116,6 +2133,72 @@
         "title": "Artifact",
         "description": "Artifact protocol DTO for tool/UI rendering."
       },
+      "ArtifactPart": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "artifact",
+            "title": "Type",
+            "default": "artifact"
+          },
+          "artifact_id": {
+            "type": "integer",
+            "title": "Artifact Id"
+          },
+          "artifact_type": {
+            "type": "string",
+            "title": "Artifact Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Id"
+          },
+          "inaccessible": {
+            "type": "boolean",
+            "title": "Inaccessible",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "artifact_id",
+          "artifact_type",
+          "title"
+        ],
+        "title": "ArtifactPart"
+      },
+      "ArtifactPartInput": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "artifact",
+            "title": "Type"
+          },
+          "artifact_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Artifact Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "artifact_id"
+        ],
+        "title": "ArtifactPartInput"
+      },
       "ArtifactResponse": {
         "properties": {
           "type": {
@@ -2853,6 +2936,24 @@
               }
             ],
             "title": "Supports Thinking"
+          },
+          "input_modalities": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "image"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Modalities"
           },
           "thinking_effort_options": {
             "anyOf": [
@@ -6869,6 +6970,92 @@
         ],
         "title": "LiveAppQueryRequestDTO"
       },
+      "MediaPart": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "file",
+              "audio"
+            ],
+            "title": "Type"
+          },
+          "media_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "mime_type": {
+            "type": "string",
+            "title": "Mime Type"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "failed",
+              "unavailable"
+            ],
+            "title": "Status",
+            "default": "ready"
+          },
+          "transcript": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcript"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "filename",
+          "mime_type"
+        ],
+        "title": "MediaPart"
+      },
+      "MediaPartInput": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "file",
+              "audio"
+            ],
+            "title": "Type"
+          },
+          "media_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Media Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "media_id"
+        ],
+        "title": "MediaPartInput"
+      },
       "Message": {
         "properties": {
           "message_id": {
@@ -6975,6 +7162,40 @@
               }
             ],
             "title": "Message Metadata"
+          },
+          "content_parts": {
+            "anyOf": [
+              {
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TextPart"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MediaPart"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ArtifactPart"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "artifact": "#/components/schemas/ArtifactPart",
+                      "audio": "#/components/schemas/MediaPart",
+                      "file": "#/components/schemas/MediaPart",
+                      "image": "#/components/schemas/MediaPart",
+                      "text": "#/components/schemas/TextPart"
+                    }
+                  }
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Parts"
           },
           "trigger_runs": {
             "anyOf": [
@@ -7090,6 +7311,17 @@
           "context_window": {
             "type": "integer",
             "title": "Context Window"
+          },
+          "input_modalities": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "text",
+                "image"
+              ]
+            },
+            "type": "array",
+            "title": "Input Modalities"
           }
         },
         "type": "object",
@@ -8399,6 +8631,41 @@
           "content": {
             "type": "string",
             "title": "Content"
+          },
+          "content_parts": {
+            "anyOf": [
+              {
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TextPart"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MediaPartInput"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ArtifactPartInput"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "artifact": "#/components/schemas/ArtifactPartInput",
+                      "audio": "#/components/schemas/MediaPartInput",
+                      "file": "#/components/schemas/MediaPartInput",
+                      "image": "#/components/schemas/MediaPartInput",
+                      "text": "#/components/schemas/TextPart"
+                    }
+                  }
+                },
+                "type": "array",
+                "maxItems": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Parts"
           }
         },
         "type": "object",
@@ -9601,6 +9868,27 @@
         },
         "type": "object",
         "title": "TestProviderConnectionRequest"
+      },
+      "TextPart": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "text",
+            "title": "Type"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 100000,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "text"
+        ],
+        "title": "TextPart"
       },
       "ThinkingEffortOption": {
         "properties": {

@@ -28,7 +28,10 @@ import {
 import { AlertCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { catalogModelHasReasoningControl } from '@/components/models-registry/utils'
+import {
+  catalogModelHasReasoningControl,
+  catalogModelSupportsImageInput,
+} from '@/components/models-registry/utils'
 import { modelsRegistryKey, registerModelsRegistryI18n } from './i18n'
 
 const emptyForm = (category: ModelProfileCategory, providerId: string) => ({
@@ -213,6 +216,9 @@ export default function ProfileFormDialog({
                       {model.name} ({model.model_id})
                       {catalogModelHasReasoningControl(model)
                         ? ` · ${t(modelsRegistryKey('badgeReasoningControl'))}`
+                        : ''}
+                      {catalogModelSupportsImageInput(model)
+                        ? ` · ${t(modelsRegistryKey('badgeImageInput'))}`
                         : ''}
                     </SelectItem>
                   ))}

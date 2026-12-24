@@ -155,6 +155,14 @@ platform:
       cache_invalidates:
         - list_scheduled_tasks
         - get_scheduled_task
+    list_thread_media:
+      limit: 10
+    parse_document:
+      limit: 5
+    parse_image:
+      limit: 5
+    parse_audio:
+      limit: 5
 system_agents:
   agent_one:
     agent_id: -1
@@ -180,6 +188,10 @@ system_agents:
       - get_api_connector_info
       - get_api_operation_detail
       - call_external_api
+      - list_thread_media
+      - parse_document
+      - parse_image
+      - parse_audio
     tags:
       - general
       - assistant

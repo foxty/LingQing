@@ -1,0 +1,60 @@
+from uuid import uuid4
+
+from apps.tenant_app_service.chat.application.media_manifest import (
+    build_media_manifest_content,
+    media_parts_from_message_metadata,
+    sanitize_manifest_filename,
+)
+from apps.tenant_app_service.chat.dtos.content_parts import MediaPart
+
+
+def test_media_parts_from_message_metadata_filters_ready_with_id():
+    media_id = uuid4()
+    parts = media_parts_from_message_metadata(
+        {
+            "content_parts": [
+                {"type": "file", "media_id": str(media_id), "filename": "a.txt", "mime_type": "text/plain", "status": "ready"},
+                {"type": "file", "filename": "b.txt", "mime_type": "text/plain", "status": "failed"},
+                {"type": "text", "text": "x"},
+            ]
+        }
+    )
+    assert len(parts) == 1
+    assert parts[0].media_id == media_id
+
+
+def test_build_media_manifest_includes_filename():
+    media_id = uuid4()
+    content = build_media_manifest_content(
+        [MediaPart(type="file", media_id=media_id, filename="report.pdf", mime_type="application/pdf")]
+    )
+    assert content is not None
+    assert str(media_id) in content
+    assert "filename=report.pdf" in content
+    assert "on this human message" in content
+
+
+def test_build_media_manifest_empty_when_no_ready_media():
+    assert build_media_manifest_content([]) is None
+    assert media_parts_from_message_metadata({"content_parts": [{"type": "text", "text": "x"}]}) == []
+
+
+def test_sanitize_manifest_filename():
+    assert sanitize_manifest_filename("path/to/name.txt") == "name.txt"
+    assert sanitize_manifest_filename("") == "attachment"
+
+
+def test_ready_media_from_shared_metadata_parser():
+    from apps.shared.media_processing.chat_manifest import ready_media_from_message_metadata
+
+    media_id = uuid4()
+    ready = ready_media_from_message_metadata(
+        {
+            "content_parts": [
+                {"type": "file", "media_id": str(media_id), "filename": "a.txt", "mime_type": "text/plain", "status": "ready"},
+                {"type": "file", "filename": "bad.pdf", "status": "failed"},
+            ]
+        }
+    )
+    assert len(ready) == 1
+    assert ready[0].media_id == media_id

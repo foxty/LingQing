@@ -25,6 +25,7 @@ export interface SSESessionStartedMessage extends SSEBaseMessage {
   type: 'session_started'
   session_id: string
   run_id?: string
+  message_id?: string
 }
 
 export interface SSECancelledMessage extends SSEBaseMessage {

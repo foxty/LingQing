@@ -47,12 +47,16 @@ export function useChatHistory(
   const [isLoading, setIsLoading] = useState(false)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [loadError, setLoadError] = useState<ThreadLoadError | null>(null)
+  const [historyThreadId, setHistoryThreadId] = useState<string>()
   const historyRef = useRef(history)
   const metricsInFlightRef = useRef<Set<string>>(new Set())
+  const initialRequestRef = useRef<Promise<void>>()
 
   historyRef.current = history
 
   const canFetch = enabled && !!user && !!agentId && !!threadId
+  const fetchThreadRef = useRef<string>()
+  fetchThreadRef.current = canFetch ? threadId : undefined
 
   const loadSessionMetrics = useCallback(async (sessionId: string) => {
     if (metricsInFlightRef.current.has(sessionId)) {
@@ -83,6 +87,7 @@ export function useChatHistory(
   const loadThreadFeedback = useCallback(async (activeThreadId: string) => {
     try {
       const response = await getThreadFeedback(activeThreadId)
+      if (fetchThreadRef.current !== activeThreadId) return
       dispatch({ type: 'patch_feedback', feedbackByMessageId: response.feedback })
     } catch (feedbackError) {
       console.error('Failed to load thread feedback:', feedbackError)
@@ -90,6 +95,7 @@ export function useChatHistory(
   }, [])
 
   const loadInitial = useCallback(async () => {
+    setHistoryThreadId(canFetch ? threadId : undefined)
     if (!threadId || !canFetch) {
       dispatch({ type: 'reset' })
       setLoadError(null)
@@ -107,20 +113,21 @@ export function useChatHistory(
           includeToolMessages: true,
         })
       )
+      if (fetchThreadRef.current !== threadId) return
       dispatch({ type: 'set_initial', page })
       loadMissingMetrics(page.messages)
       void loadThreadFeedback(threadId)
     } catch (error) {
-      setLoadError(resolveThreadLoadError(error))
+      if (fetchThreadRef.current === threadId) setLoadError(resolveThreadLoadError(error))
     } finally {
-      setIsLoading(false)
+      if (fetchThreadRef.current === threadId) setIsLoading(false)
     }
   }, [canFetch, loadMissingMetrics, loadThreadFeedback, threadId])
 
   useEffect(() => {
     setIsLoadingMore(false)
     metricsInFlightRef.current.clear()
-    void loadInitial()
+    initialRequestRef.current = loadInitial()
   }, [loadInitial])
 
   const loadMore = useCallback(async () => {
@@ -137,6 +144,7 @@ export function useChatHistory(
           includeToolMessages: true,
         })
       )
+      if (fetchThreadRef.current !== threadId) return []
       dispatch({ type: 'prepend', page })
       loadMissingMetrics(page.messages)
       void loadThreadFeedback(threadId)
@@ -145,18 +153,21 @@ export function useChatHistory(
       console.error('Failed to load more chat history from server:', loadMoreError)
       return []
     } finally {
-      setIsLoadingMore(false)
+      if (fetchThreadRef.current === threadId) setIsLoadingMore(false)
     }
   }, [canFetch, isLoadingMore, loadMissingMetrics, loadThreadFeedback, threadId])
 
   const refreshTail = useCallback(async () => {
     if (!threadId || !canFetch) return []
+    await initialRequestRef.current
+    if (fetchThreadRef.current !== threadId) return []
     const page = toHistoryPage(
       await getThreadHistory(threadId, {
         sessionLimit: 5,
         includeToolMessages: true,
       })
     )
+    if (fetchThreadRef.current !== threadId) return []
     dispatch({ type: 'refresh_tail', messages: page.messages })
     loadMissingMetrics(page.messages)
     void loadThreadFeedback(threadId)
@@ -167,12 +178,13 @@ export function useChatHistory(
     dispatch({ type: 'patch_metrics', sessionId, metrics })
   }, [])
 
+  const shownHistory = historyThreadId === threadId ? history : emptyHistoryPage
   return {
-    historyMessages: history.messages,
+    historyMessages: shownHistory.messages,
     isLoading,
     isLoadingMore,
-    hasMore: history.hasMore,
-    loadError,
+    hasMore: shownHistory.hasMore,
+    loadError: historyThreadId === threadId ? loadError : null,
     loadMore,
     refreshTail,
     refetch: loadInitial,

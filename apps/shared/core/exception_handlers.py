@@ -90,7 +90,10 @@ def register_exception_handlers(app):
     @app.exception_handler(ValidationError)
     async def handle_validation(request: Request, exc: ValidationError):
         ctx = format_request_context(request)
-        logger.warning(f"Validation error: {exc.message} ({ctx})")
+        if exc.details:
+            logger.warning("Validation error: %s details=%s (%s)", exc.message, exc.details, ctx)
+        else:
+            logger.warning("Validation error: %s (%s)", exc.message, ctx)
         return _contract_error_response(
             request=request,
             status_code=400,
