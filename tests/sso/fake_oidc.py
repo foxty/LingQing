@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from apps.shared.common.exceptions import AuthenticationError, ValidationError
 from apps.shared.external_identity.domain import ExtractedIdentity
 from apps.tenant_app_service.sso.domain import ProviderConfig
+from apps.tenant_app_service.sso.providers import OidcDiscovery
 
 
 def _null_http_factory():
@@ -39,8 +40,20 @@ class FakeOidcAdapter:
             display_name=display_name,
         )
 
-    async def _with_client(self):
-        return self._http_factory()
+    async def discovery(self, *, config: ProviderConfig) -> OidcDiscovery:
+        """Return endpoints from provider config (no network or DNS checks)."""
+        if not config.authorize_endpoint or not config.token_endpoint or not config.jwks_uri:
+            raise ValidationError(
+                "Fake OIDC discovery requires authorize, token, and jwks endpoints on config",
+                {"code": "SSO_DISCOVERY_REQUIRED"},
+            )
+        return OidcDiscovery(
+            authorization_endpoint=config.authorize_endpoint,
+            token_endpoint=config.token_endpoint,
+            userinfo_endpoint=config.userinfo_endpoint,
+            jwks_uri=config.jwks_uri,
+            issuer=config.issuer,
+        )
 
     def build_authorize_url(
         self,

@@ -27,6 +27,7 @@ from apps.tenant_app_service.sso.dtos import (
     ResolveTenantMethodsResponse,
     UpdateAuthProviderRequest,
 )
+from apps.tenant_app_service.sso.outbound_url import validate_provider_config_urls
 from apps.tenant_app_service.sso.repository import SsoRepository
 from apps.tenant_app_service.tenant.domain import TenantDomain
 from apps.tenant_app_service.tenant.portal_branding_service import (
@@ -69,6 +70,7 @@ class SsoAdminService:
                 {"code": "SSO_PROVIDER_DUPLICATE"},
             )
         config = request.config.model_dump()
+        validate_provider_config_urls(config)
         source = await self.source_repo.create_login_provider_source(
             tenant_id=tenant_id,
             display_name=request.display_name,
@@ -116,6 +118,7 @@ class SsoAdminService:
 
         if request.config is not None:
             new_config = request.config.model_dump()
+            validate_provider_config_urls(new_config)
             existing_decrypted = self.repo.decrypt_provider_config(provider)
             if not new_config.get("client_secret"):
                 new_config["client_secret"] = existing_decrypted.get("client_secret", "")
