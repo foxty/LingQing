@@ -9,7 +9,10 @@ from uuid import UUID
 
 MediaManifestKind = Literal["image", "file", "audio"]
 
-MEDIA_MANIFEST_HEADER = "Attachments on this human message (use media_id only in attachment tools):"
+MEDIA_MANIFEST_HEADER = (
+    "Attachments on this human message (use enabled attachment parse tools with media_id only; "
+    "if truncated, page with offset—do not re-read via workspace or bash):"
+)
 
 _MIME_TYPE = re.compile(r"[a-z0-9][a-z0-9.+-]{0,63}/[a-z0-9][a-z0-9.+-]{0,127}", re.ASCII)
 

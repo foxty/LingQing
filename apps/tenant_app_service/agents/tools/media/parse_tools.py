@@ -43,6 +43,14 @@ def _extraction_error_result(exc: Exception, *, mode: ProcessingMode) -> ToolRes
     return ToolResult.error_result("Could not extract the current attachment.", hint=hint)
 
 
+def _slice_extracted_text(text: str, *, offset: int, max_chars: int) -> tuple[str, bool, int]:
+    total = len(text)
+    if offset < 0 or offset >= total or max_chars <= 0:
+        return "", offset < total, total
+    end = min(total, offset + max_chars)
+    return text[offset:end], end < total, total
+
+
 async def _parse_media(
     config: RunnableConfig,
     media_id: str,
@@ -50,6 +58,7 @@ async def _parse_media(
     kind: MediaKind,
     mode: ProcessingMode,
     max_chars: int,
+    offset: int = 0,
 ) -> ToolResult:
     unavailable = "Attachment is not available in this thread for this type."
     try:
@@ -81,15 +90,23 @@ async def _parse_media(
 
     field = {"file": "text", "image": "description", "audio": "transcript"}[kind]
     text = getattr(artifact, field) or ""
-    payload: dict[str, str | bool | float] = {
-        field: text[:max_chars],
-        "truncated": artifact.truncated or len(text) > max_chars,
-    }
     if kind == "file":
+        slice_text, window_truncated, total_chars = _slice_extracted_text(text, offset=offset, max_chars=max_chars)
+        payload: dict[str, str | bool | int | float] = {
+            field: slice_text,
+            "truncated": window_truncated or artifact.truncated,
+            "total_chars": total_chars,
+            "offset": offset,
+        }
         payload.update(filename=safe_filename(asset), mime_type=asset.mime_type)
-    elif kind == "image":
+    else:
+        payload = {
+            field: text[:max_chars],
+            "truncated": artifact.truncated or len(text) > max_chars,
+        }
+    if kind == "image":
         payload["mode"] = mode
-    elif kind == "audio":
+    if kind == "audio":
         if artifact.duration_sec is not None:
             payload["duration_sec"] = artifact.duration_sec
         port = (config.get("configurable") or {}).get("agent_run_port")
@@ -137,10 +154,33 @@ async def list_thread_media(config: RunnableConfig) -> ToolResult:
 
 @tool
 async def parse_document(
-    media_id: str, config: RunnableConfig, max_chars: Annotated[int | None, Field(ge=1, le=_MAX_CHARS)] = None
+    media_id: str,
+    config: RunnableConfig,
+    max_chars: Annotated[int | None, Field(ge=1, le=_MAX_CHARS)] = None,
+    offset: Annotated[
+        int,
+        Field(
+            ge=0,
+            description=(
+                "Character offset into the cached extracted text for this media_id. "
+                "Use a higher offset when truncated=true to read the next window (max_chars does not skip ahead)."
+            ),
+        ),
+    ] = 0,
 ) -> ToolResult:
-    """Extract bounded text from a file you sent in this thread, using its media ID."""
-    return await _parse_media(config, media_id, kind="file", mode="document", max_chars=max_chars or _MAX_CHARS)
+    """Extract text from a pinned file in this thread by media_id.
+
+    Extraction runs once per file and is cached; repeat calls with offset page through the result.
+    Chat uploads are not readable via workspace or bash tools — use this tool only.
+    """
+    return await _parse_media(
+        config,
+        media_id,
+        kind="file",
+        mode="document",
+        max_chars=max_chars or _MAX_CHARS,
+        offset=offset,
+    )
 
 
 @tool

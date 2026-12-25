@@ -17,8 +17,11 @@ from apps.shared.media_processing.domain import (
     ProcessingMode,
 )
 from apps.shared.media_processing.dtos import ProcessedMediaArtifact
+from apps.shared.media_processing.html_extraction import normalize_html_for_extraction
 from apps.shared.media_processing.pipeline_ports import DocumentParser, ImageDescriber, SpeechToTextPort
 from apps.shared.media_processing.validation import TEXT_MIME_TYPES
+
+_HTML_MIMES = frozenset({"text/html", "application/xhtml+xml"})
 
 MAX_CACHED_CHARS = 250_000
 ADAPTER_TIMEOUT_SECONDS = 120
@@ -97,7 +100,11 @@ class ProcessingPipeline:
 
     async def _extract_document_text(self, data: bytes, filename: str, mime_type: str) -> str:
         if mime_type in TEXT_MIME_TYPES:
-            return data.decode("utf-8-sig")
+            text = data.decode("utf-8-sig")
+            lower_name = filename.lower()
+            if mime_type in _HTML_MIMES or lower_name.endswith((".html", ".htm")):
+                return normalize_html_for_extraction(text)
+            return text
         return await self._document_parser(data, filename, mime_type, EnvConfig.DOCLING_DO_OCR)
 
     @staticmethod

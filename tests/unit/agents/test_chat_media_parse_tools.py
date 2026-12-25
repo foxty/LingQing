@@ -67,6 +67,33 @@ async def test_parse_tools_return_only_bounded_text(
 
 
 @pytest.mark.asyncio
+async def test_parse_document_pages_cached_text_with_offset(agent_runtime, monkeypatch):
+    media_id = str(uuid4())
+    media = trigger_media(agent_runtime, media_id, "file", "text/plain", "sample.txt", 9, AsyncMock())
+    monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.load_thread_pinned_media", AsyncMock(return_value=[media]))
+    artifact = ProcessedMediaArtifact(
+        mode="document",
+        filename="sample.txt",
+        mime_type="text/plain",
+        text="abcdefghijklmnopqrst",
+    )
+    monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.ensure_processed", AsyncMock(return_value=artifact))
+    config = {"configurable": {"runtime": agent_runtime.model_dump()}}
+
+    first = await parse_document.ainvoke({"media_id": media_id, "max_chars": 5, "offset": 0}, config=config)
+    payload = json.loads(first.content)
+    assert payload["text"] == "abcde"
+    assert payload["total_chars"] == 20
+    assert payload["offset"] == 0
+    assert payload["truncated"] is True
+
+    second = await parse_document.ainvoke({"media_id": media_id, "max_chars": 5, "offset": 5}, config=config)
+    payload2 = json.loads(second.content)
+    assert payload2["text"] == "fghij"
+    assert payload2["offset"] == 5
+
+
+@pytest.mark.asyncio
 async def test_parse_image_describe_surfaces_media_processing_error(agent_runtime, monkeypatch):
     media_id = str(uuid4())
     media = trigger_media(agent_runtime, media_id, "image", "image/png", "test.png", 9, AsyncMock())
