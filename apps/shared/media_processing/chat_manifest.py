@@ -72,6 +72,8 @@ def build_media_manifest_content(media: list[MediaManifestEntry]) -> str | None:
         if not part.file_ref:
             continue
         lines.append(f"- file_ref={part.file_ref} filename={filename} type={part.kind} mime={mime_type}")
+    if len(lines) <= 1:
+        return None
     return "\n".join(lines)
 
 

@@ -61,7 +61,7 @@ async def _authorize_workspace(
     data = service.read_file_as_binary(relative)
 
     async def read() -> bytes:
-        return service.read_file_as_binary(relative)
+        return data
 
     return AuthorizedFileSource(
         file_ref=relative,

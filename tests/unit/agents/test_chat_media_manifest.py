@@ -11,6 +11,12 @@ from apps.tenant_app_service.agents.ports.harness_ports import HarnessPorts
 from apps.shared.media_processing.chat_manifest import MediaManifestEntry, manifest_entry_from_ids
 
 from apps.tenant_app_service.agents.context.assemble.media_manifest import attach_media_manifest
+from apps.tenant_app_service.agent_catalog.domain import MULTIMEDIA_TOOL_NAMES
+
+
+def _media_tools():
+    return [SimpleNamespace(name=name) for name in MULTIMEDIA_TOOL_NAMES]
+
 
 @pytest.fixture
 def mock_port():
@@ -53,7 +59,9 @@ async def test_prompt_inserts_manifest_only_for_exact_trigger(agent_runtime, moc
         }
     }
     messages = [HumanMessage(id=str(uuid4()), content="Earlier"), HumanMessage(id=trigger, content="Current")]
-    hydrated = await attach_media_manifest(messages, config=config, runtime=agent_runtime)
+    hydrated = await attach_media_manifest(
+        messages, config=config, runtime=agent_runtime, tools=_media_tools()
+    )
 
     assert hydrated[0] is messages[0]
     manifest = hydrated[1]
@@ -64,6 +72,36 @@ async def test_prompt_inserts_manifest_only_for_exact_trigger(agent_runtime, moc
     assert "on this human message" in manifest.content
     assert hydrated[-1] is messages[-1]
     mock_port.load_trigger_ingress_media_parts.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_manifest_skips_when_multimedia_tools_disabled(agent_runtime, mock_port):
+    trigger = str(uuid4())
+    agent_runtime.trigger_message_id = trigger
+    mock_port.load_trigger_ingress_media_parts.return_value = [
+        manifest_entry_from_ids(
+            tenant_id=agent_runtime.tenant.tenant_id,
+            thread_id=agent_runtime.thread_id,
+            media_id=uuid4(),
+            filename="test.png",
+            mime_type="image/png",
+            kind="image",
+        )
+    ]
+    config = {
+        "configurable": {
+            "run_id": "run-test",
+            "agent_run_port": mock_port,
+            "trigger_message_id": trigger,
+        }
+    }
+    messages = [HumanMessage(id=trigger, content="Current")]
+    no_media_tools = [SimpleNamespace(name="search_documents")]
+    hydrated = await attach_media_manifest(
+        messages, config=config, runtime=agent_runtime, tools=no_media_tools
+    )
+    assert hydrated == messages
+    mock_port.load_trigger_ingress_media_parts.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -114,7 +152,9 @@ async def test_llm_call_leaves_resume_state_byte_free(agent_runtime, mock_port, 
         agent_run_port,
     ):
         prepared = [*system_messages, *conversation_messages]
-        hydrated = await attach_media_manifest(prepared, config=config, runtime=runtime)
+        hydrated = await attach_media_manifest(
+            prepared, config=config, runtime=runtime, tools=_media_tools()
+        )
         return hydrated, set(), PromptContextStats()
 
     monkeypatch.setattr(agent._context_builder, "prepare_for_llm_turn", fake_prepare)

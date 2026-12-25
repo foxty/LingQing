@@ -107,7 +107,12 @@ class PromptContextBuilder:
                 config,
             )
 
-        prepared = await attach_media_manifest(prepared, config=config, runtime=runtime)
+        prepared = await attach_media_manifest(
+            prepared,
+            config=config,
+            runtime=runtime,
+            tools=tools,
+        )
         return prepared, removed_ids, stats
 
     async def _prepare_chat_run_turn(

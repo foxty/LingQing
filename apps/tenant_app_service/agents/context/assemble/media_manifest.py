@@ -2,11 +2,19 @@
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
+from langchain_core.tools import BaseTool
 
 from apps.shared.media_processing.chat_manifest import build_media_manifest_content
+from apps.tenant_app_service.agent_catalog.domain import chat_media_enabled_for_effective_tools
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
 from apps.tenant_app_service.agents.tools.media.trigger_access import trusted_trigger_id
+
+
+def _effective_tool_names(tools: list[BaseTool] | None) -> list[str]:
+    if not tools:
+        return []
+    return [name for tool in tools if (name := getattr(tool, "name", None))]
 
 
 async def attach_media_manifest(
@@ -14,8 +22,11 @@ async def attach_media_manifest(
     *,
     config: RunnableConfig,
     runtime: AgentRuntimeContext,
+    tools: list[BaseTool] | None = None,
 ) -> list[BaseMessage]:
     """Insert a system manifest before the trigger human; does not mutate stored messages."""
+    if tools is not None and not chat_media_enabled_for_effective_tools(_effective_tool_names(tools)):
+        return messages
     trigger_id = trusted_trigger_id(config, runtime)
     if not trigger_id:
         return messages

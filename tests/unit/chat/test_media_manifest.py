@@ -41,6 +41,26 @@ def test_build_media_manifest_empty_when_no_ready_media():
     assert media_parts_from_message_metadata({"content_parts": [{"type": "text", "text": "x"}]}) == []
 
 
+def test_build_media_manifest_none_when_entries_lack_file_ref():
+    from apps.shared.media_processing.chat_manifest import MediaManifestEntry, build_media_manifest_content as shared_build
+
+    media_id = uuid4()
+    assert (
+        shared_build(
+            [
+                MediaManifestEntry(
+                    media_id=media_id,
+                    file_ref="",
+                    filename="orphan.pdf",
+                    mime_type="application/pdf",
+                    kind="file",
+                )
+            ]
+        )
+        is None
+    )
+
+
 def test_sanitize_manifest_filename():
     assert sanitize_manifest_filename("path/to/name.txt") == "name.txt"
     assert sanitize_manifest_filename("") == "attachment"
