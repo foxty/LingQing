@@ -85,10 +85,10 @@ async def test_slack_channel_media_uses_same_admit_contract_as_workbench(monkeyp
     user = UserDTO(id=2, username="test", role="member", tenant_id=1, tenant_name="Test")
     payload = await build_human_admit_payload(MagicMock(), request=_request(message=msg), user=user, thread_id="t")
     ready = media_parts_from_message_metadata(payload.metadata)
-    manifest = build_media_manifest_content(ready)
+    manifest = build_media_manifest_content(ready, tenant_id=1, thread_id="t")
     assert payload.media_ids == (str(media_id),)
     assert "slack.pdf" in manifest
-    assert str(media_id) in manifest
+    assert "file_ref=tenants/t1/media/chat/threads/t/" in manifest
 
 
 @pytest.mark.asyncio

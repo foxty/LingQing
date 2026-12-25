@@ -1,5 +1,6 @@
 """Verify attachment ingress, atomic pinning, and timeline reads with Postgres."""
 
+import importlib
 import wave
 from contextlib import asynccontextmanager
 from dataclasses import replace
@@ -16,9 +17,9 @@ from apps.shared.infra.db import session as db_sessions
 from apps.shared.infra.db.models import AgentRun, ChatThread, MediaAsset
 from apps.shared.infra.storage.local_object_store import LocalObjectStore
 from apps.shared.media_processing import cleanup, pipeline
-from apps.shared.media_processing import service as media_service
 from apps.shared.media_processing.service import MediaProcessingService
 from apps.shared.schemas.user import UserDTO
+from apps.tenant_app_service.agents.extract import file_ref_access
 from apps.tenant_app_service.agents.tools.media import trigger_access
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
 from apps.tenant_app_service.chat.application import chat_attachments
@@ -86,10 +87,11 @@ async def test_ingest_admit_pin_and_retire(pg_async_db_session, sample_tenant_us
 @pytest.mark.asyncio
 async def test_stream_audio_only_turn_projects_transcript(committed_chat_setup, tmp_path, monkeypatch):
     """Use actual upload, run, tool executor, extraction cache, and history; stub LLM and STT."""
-    for module in (trigger_access, chat_attachments, media_service):
+    ensure_extracted_mod = importlib.import_module(
+        "apps.tenant_app_service.agents.extract.ensure_extracted"
+    )
+    for module in (trigger_access, chat_attachments, file_ref_access, ensure_extracted_mod):
         monkeypatch.setattr(module, "app_db_session", db_sessions.app_db_session)
-    store = LocalObjectStore(data_root=str(tmp_path))
-    monkeypatch.setattr(media_service, "get_object_store", lambda: store)
 
     recording = BytesIO()
     with wave.open(recording, "wb") as wav:
@@ -116,6 +118,9 @@ async def test_stream_audio_only_turn_projects_transcript(committed_chat_setup, 
         media_id = upload.json()["media_id"]
         assert (await client.get(f"{thread_url}/chat-media/{media_id}")).content == audio
         assert calls == []
+        async with setup["session_local"]() as db:
+            audio_asset = await db.get(MediaAsset, media_id)
+            audio_file_ref = audio_asset.storage_ref
 
         async def fake_llm(_agent, state, _config):
             messages = list(state["messages"])
@@ -123,7 +128,9 @@ async def test_stream_audio_only_turn_projects_transcript(committed_chat_setup, 
             if result is None:
                 reply = AIMessage(
                     content="",
-                    tool_calls=[{"id": "test-stt", "name": "parse_audio", "args": {"media_id": media_id}}],
+                    tool_calls=[
+                        {"id": "test-stt", "name": "parse_audio", "args": {"file_ref": audio_file_ref}}
+                    ],
                 )
             else:
                 assert transcript in result.content
@@ -152,7 +159,8 @@ async def test_stream_audio_only_turn_projects_transcript(committed_chat_setup, 
 
     async with setup["session_local"]() as db:
         asset = await db.get(MediaAsset, media_id)
-        assert asset.artifact["audio"]["transcript"] == transcript
+        assert asset is not None
+        assert asset.artifact is None  # extract artifacts live in workspace .cache/, not MediaAsset.artifact
         run = await db.scalar(select(AgentRun).where(AgentRun.thread_id == setup["thread_id"]))
 
     scope = AgentRunScope(setup["tenant_id"], setup["thread_id"], run.id, setup["agent_id"])

@@ -13,22 +13,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.config import EnvConfig
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.infra.db.models import MediaAsset
-from apps.shared.infra.db.session import app_db_session
 from apps.shared.infra.logging import get_logger
 from apps.shared.infra.storage.factory import get_object_store
 from apps.shared.infra.storage.object_store import ObjectStore
-from apps.shared.media_processing.authorized_ref import AuthorizedMediaRef
 from apps.shared.media_processing.domain import (
-    PROCESSING_STATUS_COMPLETED,
-    PROCESSING_STATUS_FAILED,
     PROCESSING_STATUS_PENDING,
     PROCESSING_STATUS_UPLOADING,
-    MediaProcessingError,
     ProcessingMode,
     resolve_processing_mode,
 )
 from apps.shared.media_processing.dtos import ProcessedMediaArtifact
-from apps.shared.media_processing.pipeline import ProcessingPipeline
 from apps.shared.media_processing.repository import MediaAssetRepository
 from apps.shared.media_processing.validation import normalize_media_id, original_object_key, validate_upload
 
@@ -192,56 +186,3 @@ class MediaProcessingService:
 def _cached_artifact(asset: MediaAsset, mode: ProcessingMode) -> ProcessedMediaArtifact | None:
     entry = (asset.artifact or {}).get(mode)
     return ProcessedMediaArtifact.model_validate(entry) if entry is not None else None
-
-
-async def ensure_processed(
-    access: AuthorizedMediaRef,
-    *,
-    mode: ProcessingMode | None = None,
-    pipeline: ProcessingPipeline | None = None,
-    storage: ObjectStore | None = None,
-) -> ProcessedMediaArtifact:
-    """Return a cache hit or process without a DB session and merge the result under lock.
-
-    Caller must grant ``access`` via chat/agent authorization first.
-    """
-    tenant_id, thread_id, media_id = access.tenant_id, access.thread_id, access.media_id
-    async with app_db_session() as db:
-        asset = await MediaProcessingService(db).get(tenant_id, thread_id, media_id)
-        if asset is None:
-            raise ResourceNotFoundError("Attachment not found")
-        selected_mode = resolve_processing_mode(asset.kind, mode)
-        cached = _cached_artifact(asset, selected_mode)
-        if cached is not None:
-            return cached
-
-    try:
-        data = await (storage or get_object_store()).get_bytes(checked_storage_key(asset))
-    except FileNotFoundError as exc:
-        raise ResourceNotFoundError("Attachment not found") from exc
-    try:
-        artifact = await (pipeline or ProcessingPipeline()).process(
-            data=data, filename=asset.filename, mime_type=asset.mime_type, mode=selected_mode
-        )
-    except MediaProcessingError:
-        async with app_db_session() as db:
-            current = await MediaProcessingService(db).get(tenant_id, thread_id, media_id, for_update=True)
-            if current is not None:
-                cached = _cached_artifact(current, selected_mode)
-                if cached is not None:
-                    return cached
-                if not current.artifact:
-                    current.processing_status = PROCESSING_STATUS_FAILED
-        # Failure is not a cache entry; the next request can retry.
-        raise
-
-    async with app_db_session() as db:
-        current = await MediaProcessingService(db).get(tenant_id, thread_id, media_id, for_update=True)
-        if current is None:
-            raise ResourceNotFoundError("Attachment not found")
-        cached = _cached_artifact(current, selected_mode)
-        if cached is not None:
-            return cached
-        current.artifact = {**(current.artifact or {}), selected_mode: artifact.model_dump(mode="json")}
-        current.processing_status = PROCESSING_STATUS_COMPLETED
-    return artifact

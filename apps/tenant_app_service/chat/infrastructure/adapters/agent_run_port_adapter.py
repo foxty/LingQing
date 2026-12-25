@@ -87,7 +87,13 @@ class ChatAgentRunPort:
             domain = await MainMessageRepository(db).get_by_message_id(scope.thread_id, trigger_message_id)
             if domain is None or domain.type != "human":
                 return []
-            return ready_media_from_message_metadata(domain.message_metadata)
+            from apps.shared.media_processing.chat_manifest import enrich_manifest_file_refs
+
+            return enrich_manifest_file_refs(
+                ready_media_from_message_metadata(domain.message_metadata),
+                tenant_id=scope.tenant_id,
+                thread_id=scope.thread_id,
+            )
 
     async def project_audio_transcript(
         self, *, tenant_id: int, user_id: int, thread_id: str, message_id: str, media_id: UUID, transcript: str

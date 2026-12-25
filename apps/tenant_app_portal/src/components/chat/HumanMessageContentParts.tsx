@@ -1,8 +1,6 @@
-import { useTranslation } from 'react-i18next'
-import type { ContentPart } from '@/types'
-import ChatMediaPartView from './ChatMediaPartView'
+import HumanMessageAttachmentTray from './HumanMessageAttachmentTray'
 import CollapsibleMessageBody from './CollapsibleMessageBody'
-import ContextChip from './ContextChip'
+import type { ContentPart } from '@/types'
 import './workbenchChatI18n'
 
 export function HumanMessageText({ text }: { text: string }) {
@@ -19,6 +17,16 @@ export function HumanMessageText({ text }: { text: string }) {
   )
 }
 
+function partitionContentParts(parts: ContentPart[]) {
+  const textParts: string[] = []
+  const attachments: Array<Exclude<ContentPart, { type: 'text' }>> = []
+  for (const part of parts) {
+    if (part.type === 'text') textParts.push(part.text)
+    else attachments.push(part)
+  }
+  return { textParts, attachments }
+}
+
 export default function HumanMessageContentParts({
   parts,
   threadId,
@@ -26,39 +34,16 @@ export default function HumanMessageContentParts({
   parts: ContentPart[]
   threadId?: string
 }) {
-  const { t } = useTranslation()
+  const { textParts, attachments } = partitionContentParts(parts)
+
   return (
-    <div className="space-y-2">
-      {parts.map((part, index) => {
-        switch (part.type) {
-          case 'text':
-            return <HumanMessageText key={`text-${index}`} text={part.text} />
-          case 'artifact':
-            return (
-              <div key={`artifact-${part.artifact_id}-${index}`}>
-                <ContextChip
-                  resource={{
-                    ...part,
-                    artifact_type: part.artifact_type ?? 'unknown',
-                    title: part.inaccessible
-                      ? t('workbench.artifactUnavailable')
-                      : (part.title ?? t('workbench.attachmentArtifact')),
-                  }}
-                  readOnly
-                  variant="message"
-                />
-              </div>
-            )
-          default:
-            return (
-              <ChatMediaPartView
-                key={`${threadId ?? ''}-${part.media_id ?? part.type}-${index}`}
-                threadId={threadId}
-                part={part}
-              />
-            )
-        }
-      })}
+    <div className="flex w-full min-w-0 flex-col">
+      {attachments.length > 0 ? (
+        <HumanMessageAttachmentTray parts={attachments} threadId={threadId} />
+      ) : null}
+      {textParts.map((text, index) => (
+        <HumanMessageText key={`text-${index}`} text={text} />
+      ))}
     </div>
   )
 }

@@ -13,10 +13,8 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.infra.db.models import Base, ChatThread, MediaAsset, Tenant, User
 from apps.shared.infra.storage.local_object_store import LocalObjectStore
-from apps.shared.media_processing import cleanup, service
-from apps.shared.media_processing.authorized_ref import AuthorizedMediaRef
-from apps.shared.media_processing.domain import MediaProcessingError
-from apps.shared.media_processing.pipeline import ProcessingPipeline
+from apps.shared.media_processing import cleanup
+from apps.shared.media_processing.dtos import ProcessedMediaArtifact
 from apps.shared.media_processing.service import MediaProcessingService
 
 _TENANT = 7
@@ -57,7 +55,6 @@ async def media_db(monkeypatch, tmp_path):
             for identifier in (thread_id, other_thread)
         )
 
-    monkeypatch.setattr(service, "app_db_session", session)
     monkeypatch.setattr(cleanup, "app_db_session", session)
     yield session, LocalObjectStore(data_root=str(tmp_path)), thread_id, other_thread
     await engine.dispose()
@@ -134,31 +131,25 @@ async def test_pin_validates_the_whole_set_and_cannot_reparent(media_db):
 
 
 @pytest.mark.asyncio
-async def test_cache_hit_and_failed_parse_can_retry(media_db):
+async def test_get_artifact_returns_legacy_persisted_json(media_db):
     session, storage, thread_id, _ = media_db
     asset = await _ingest(session, storage, thread_id, filename="sample.pdf", data=b"%PDF-1.7\n%%EOF")
-    parser = AsyncMock(side_effect=[RuntimeError("test provider failure"), "synthetic extraction"])
-    pipeline = ProcessingPipeline(document_parser=parser)
-    with pytest.raises(MediaProcessingError, match="retried"):
-        await service.ensure_processed(
-            AuthorizedMediaRef(_TENANT, thread_id, asset.id), storage=storage, pipeline=pipeline
-        )
+    stored = ProcessedMediaArtifact(
+        mode="document", filename="sample.pdf", mime_type="application/pdf", text="synthetic extraction"
+    )
     async with session() as db:
-        assert (await db.get(MediaAsset, asset.id)).processing_status == "failed"
+        row = await db.get(MediaAsset, asset.id)
+        row.artifact = {"document": stored.model_dump(mode="json")}
+        row.processing_status = "completed"
 
-    ref = AuthorizedMediaRef(_TENANT, thread_id, asset.id)
-    result = await service.ensure_processed(ref, storage=storage, pipeline=pipeline)
-    assert result.text == "synthetic extraction"
-    assert await service.ensure_processed(ref, storage=storage) == result
-    assert parser.await_count == 2
     async with session() as db:
         svc = MediaProcessingService(db, storage=storage)
-        assert (await svc.get(_TENANT, thread_id, asset.id)).processing_status == "completed"
-        assert await svc.get_artifact(_TENANT, thread_id, asset.id) == result
+        assert await svc.get_artifact(_TENANT, thread_id, asset.id) == stored
+        assert await svc.get_artifact(_TENANT, thread_id, asset.id, mode="document") == stored
 
 
 @pytest.mark.asyncio
-async def test_image_modes_cache_separately_and_dont_parse_during_ingest(media_db):
+async def test_get_artifact_modes_are_independent_on_stored_json(media_db):
     session, storage, thread_id, _ = media_db
     asset = await _ingest(
         session,
@@ -167,19 +158,25 @@ async def test_image_modes_cache_separately_and_dont_parse_during_ingest(media_d
         filename="sample.jpg",
         data=bytes.fromhex("ff d8 ff c0 00 0b 08 00 01 00 01 01 01 11 00 ff d9"),
     )
-    describe = AsyncMock(return_value="synthetic scene")
-    document = AsyncMock(return_value="synthetic characters")
-    pipeline = ProcessingPipeline(document_parser=document, image_describer=describe)
-    ref = AuthorizedMediaRef(_TENANT, thread_id, asset.id)
-    result = await service.ensure_processed(ref, storage=storage, pipeline=pipeline)
-    assert result.description == "synthetic scene"
-    result = await service.ensure_processed(ref, mode="ocr", storage=storage, pipeline=pipeline)
-    assert result.description == "synthetic characters"
-    assert document.await_args.args[-1] is True
-    with pytest.raises(ValidationError, match="Processing mode"):
-        await service.ensure_processed(ref, mode="audio", storage=storage, pipeline=pipeline)
+    describe = ProcessedMediaArtifact(
+        mode="describe", filename="sample.jpg", mime_type="image/jpeg", description="synthetic scene"
+    )
+    ocr = ProcessedMediaArtifact(
+        mode="ocr", filename="sample.jpg", mime_type="image/jpeg", description="synthetic characters"
+    )
     async with session() as db:
-        assert set((await db.get(MediaAsset, asset.id)).artifact) == {"describe", "ocr"}
+        row = await db.get(MediaAsset, asset.id)
+        row.artifact = {
+            "describe": describe.model_dump(mode="json"),
+            "ocr": ocr.model_dump(mode="json"),
+        }
+
+    async with session() as db:
+        svc = MediaProcessingService(db, storage=storage)
+        assert await svc.get_artifact(_TENANT, thread_id, asset.id, mode="describe") == describe
+        assert await svc.get_artifact(_TENANT, thread_id, asset.id, mode="ocr") == ocr
+        with pytest.raises(ValidationError, match="Processing mode"):
+            await svc.get_artifact(_TENANT, thread_id, asset.id, mode="audio")
 
 
 @pytest.mark.asyncio

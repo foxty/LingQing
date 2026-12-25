@@ -224,22 +224,22 @@ export default function ChatComposer({
       {showAgentAccessRevokedNotice ? (
         <p className="mb-2 text-xs text-muted-foreground">{t('workbench.agentAccessRevoked')}</p>
       ) : null}
-      <ContextChipsBar
-        resources={selectedResources}
-        onRemove={handleRemoveResource}
-        attachments={attachments}
-        onRemoveAttachment={removeAttachment}
-        onRetryAttachment={(item) => upload(item.file, item.id)}
-        disabled={submitting}
-      />
-      {imageWarning && hasImage ? (
-        <p role="status" className="text-xs text-muted-foreground">
-          {t(`workbench.${imageWarning}`)}
-        </p>
-      ) : null}
-
       <div className="rounded-[var(--radius-pane)] border border-border bg-card">
         <div className="relative z-10">
+          <ContextChipsBar
+            resources={selectedResources}
+            onRemove={handleRemoveResource}
+            attachments={attachments}
+            onRemoveAttachment={removeAttachment}
+            onRetryAttachment={(item) => upload(item.file, item.id)}
+            disabled={submitting}
+            threadId={threadId}
+          />
+          {imageWarning && hasImage ? (
+            <p role="status" className="px-3 pb-1 text-xs text-muted-foreground">
+              {t(`workbench.${imageWarning}`)}
+            </p>
+          ) : null}
           <ResourcePickerPopover
             ref={resourcePickerRef}
             inputValue={input}

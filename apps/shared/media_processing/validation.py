@@ -183,6 +183,10 @@ def validate_thread_id(thread_id: str) -> None:
         raise ValidationError("Invalid chat thread ID")
 
 
+def media_format_for_filename(filename: str) -> MediaFormat | None:
+    return _FORMATS.get(PurePosixPath(filename).suffix.lower())
+
+
 def original_object_key(tenant_id: int, thread_id: str, media_id: str, filename: str) -> str:
     """Derive a key solely from canonical IDs and an allowlisted suffix."""
     validate_thread_id(thread_id)

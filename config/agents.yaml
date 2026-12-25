@@ -159,11 +159,11 @@ platform:
     list_thread_media:
       limit: 10
     parse_document:
-      limit: 5
+      limit: 15
     parse_image:
-      limit: 5
+      limit: 10
     parse_audio:
-      limit: 5
+      limit: 10
 system_agents:
   agent_one:
     agent_id: -1

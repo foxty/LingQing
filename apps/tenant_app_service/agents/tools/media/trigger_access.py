@@ -11,7 +11,6 @@ from langchain_core.runnables import RunnableConfig
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.infra.db.session import app_db_session
-from apps.shared.media_processing.authorized_ref import AuthorizedMediaRef
 from apps.tenant_app_service.agents.domain import AgentRuntimeContext
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
 from apps.tenant_app_service.agents.ports.trigger_media import TriggerMediaReference
@@ -20,17 +19,13 @@ from apps.tenant_app_service.agents.ports.trigger_media import TriggerMediaRefer
 @dataclass(frozen=True)
 class TriggerMedia:
     media_id: str
+    file_ref: str
     kind: str
     mime_type: str
     filename: str
     size_bytes: int
     pinned_message_id: str | None
     read: Callable[[], Awaitable[bytes]] = field(repr=False)
-    access: AuthorizedMediaRef = field(repr=False)
-
-
-def grant_processing_access(tenant_id: int, thread_id: str, media_id: str) -> AuthorizedMediaRef:
-    return AuthorizedMediaRef(tenant_id, thread_id, media_id)
 
 
 def trusted_trigger_id(config: RunnableConfig, runtime: AgentRuntimeContext) -> str | None:
@@ -98,17 +93,16 @@ async def _load_thread_pinned_parts(
         ):
             continue
         seen.add(media_id)
-        access = grant_processing_access(runtime.tenant.tenant_id, runtime.thread_id, media_id)
         authorized.append(
             TriggerMedia(
                 media_id,
+                asset.storage_ref,
                 asset.kind,
                 asset.mime_type,
                 asset.filename,
                 asset.size_bytes,
                 asset.pinned_message_id,
                 partial(service.read, asset),
-                access,
             )
         )
     return authorized

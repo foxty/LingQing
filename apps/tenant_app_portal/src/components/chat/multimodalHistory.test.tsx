@@ -49,7 +49,7 @@ describe('human message content parts', () => {
     )
     expect(html).not.toContain('Legacy display')
     expect(html).toMatch(
-      /Authored text.*test-sample\.wav.*Synthetic transcript.*test-unavailable\.pdf/
+      /test-sample\.wav.*test-unavailable\.pdf.*Synthetic transcript.*Authored text/
     )
     expect(html).toContain('workbench.mediaUnavailable')
   })

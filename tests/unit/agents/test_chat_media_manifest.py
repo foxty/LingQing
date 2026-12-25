@@ -8,7 +8,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from apps.tenant_app_service.agents.agent_base import AgentBase
 from apps.tenant_app_service.agents.domain import PromptContextStats
 from apps.tenant_app_service.agents.ports.harness_ports import HarnessPorts
-from apps.shared.media_processing.chat_manifest import MediaManifestEntry
+from apps.shared.media_processing.chat_manifest import MediaManifestEntry, manifest_entry_from_ids
 
 from apps.tenant_app_service.agents.context.assemble.media_manifest import attach_media_manifest
 
@@ -28,11 +28,21 @@ async def test_prompt_inserts_manifest_only_for_exact_trigger(agent_runtime, moc
     image_id = uuid4()
     agent_runtime.trigger_message_id = trigger
     mock_port.load_trigger_ingress_media_parts.return_value = [
-        MediaManifestEntry(
-            media_id=image_id, filename="do not trust this.png", mime_type="image/png", kind="image"
+        manifest_entry_from_ids(
+            tenant_id=agent_runtime.tenant.tenant_id,
+            thread_id=agent_runtime.thread_id,
+            media_id=image_id,
+            filename="do not trust this.png",
+            mime_type="image/png",
+            kind="image",
         ),
-        MediaManifestEntry(
-            media_id=file_id, filename="test_notes.txt", mime_type="text/plain", kind="file"
+        manifest_entry_from_ids(
+            tenant_id=agent_runtime.tenant.tenant_id,
+            thread_id=agent_runtime.thread_id,
+            media_id=file_id,
+            filename="test_notes.txt",
+            mime_type="text/plain",
+            kind="file",
         ),
     ]
     config = {
@@ -48,8 +58,9 @@ async def test_prompt_inserts_manifest_only_for_exact_trigger(agent_runtime, moc
     assert hydrated[0] is messages[0]
     manifest = hydrated[1]
     assert isinstance(manifest, SystemMessage)
-    assert f"media_id={file_id} filename=test_notes.txt type=file mime=text/plain" in manifest.content
-    assert f"media_id={image_id} filename=do not trust this.png type=image mime=image/png" in manifest.content
+    assert "file_ref=tenants/t3/media/chat/threads/" in manifest.content
+    assert "filename=test_notes.txt type=file mime=text/plain" in manifest.content
+    assert "filename=do not trust this.png type=image mime=image/png" in manifest.content
     assert "on this human message" in manifest.content
     assert hydrated[-1] is messages[-1]
     mock_port.load_trigger_ingress_media_parts.assert_awaited_once()
@@ -79,7 +90,14 @@ async def test_llm_call_leaves_resume_state_byte_free(agent_runtime, mock_port, 
     trigger = HumanMessage(id=agent_runtime.trigger_message_id, content="Current")
     messages = [trigger, AIMessage(content="Earlier reply")]
     mock_port.load_trigger_ingress_media_parts.return_value = [
-        MediaManifestEntry(media_id=image_id, filename="test.png", mime_type="image/png", kind="image")
+        manifest_entry_from_ids(
+            tenant_id=agent_runtime.tenant.tenant_id,
+            thread_id=agent_runtime.thread_id,
+            media_id=image_id,
+            filename="test.png",
+            mime_type="image/png",
+            kind="image",
+        )
     ]
     agent = AgentBase({"agent_id": agent_runtime.agent_id})
     model = SimpleNamespace(ainvoke=AsyncMock(return_value=AIMessage(content="Response")))

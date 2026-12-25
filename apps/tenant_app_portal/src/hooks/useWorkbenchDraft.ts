@@ -5,7 +5,7 @@ import { getChatMediaUploadErrorMessage } from '@/lib/chatMediaUploadError'
 import type { AttachedArtifact } from '@/types'
 
 export type DraftAttachment = { id: number; filename: string } & (
-  | { state: 'uploading' }
+  | { state: 'uploading'; file: File }
   | { state: 'failed'; error: string; file: File }
   | { state: 'ready'; media: UploadedChatMedia }
 )
@@ -81,7 +81,7 @@ export function useWorkbenchDraft(
     uploads.current.set(id, controller)
     const attachment = { id, filename: file.name }
     update((current) => {
-      const uploading: DraftAttachment = { ...attachment, state: 'uploading' }
+      const uploading: DraftAttachment = { ...attachment, state: 'uploading', file }
       return {
         ...current,
         attachments: current.attachments.some((item) => item.id === id)

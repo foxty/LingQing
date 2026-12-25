@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from apps.shared.media.chat_paths import chat_media_file_ref
 from apps.shared.media_processing.service import MediaProcessingService
 from apps.tenant_app_service.agents.tools.media.trigger_access import TriggerMedia, load_thread_pinned_media
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
@@ -16,17 +17,25 @@ async def test_media_access_requires_thread_owned_pin_and_matching_kind(agent_ru
     valid_id, unpinned, wrong_actor, wrong_kind, absent_id = (str(uuid4()) for _ in range(5))
 
     def asset(**updates):
-        return SimpleNamespace(
-            **{
-                "pinned_message_id": str(uuid4()),
-                "created_by": agent_runtime.user.user_id,
-                "kind": "file",
-                "mime_type": "text/plain",
-                "filename": "test_report.txt",
-                "size_bytes": 4,
-                **updates,
-            }
-        )
+        filename = updates.get("filename", "test_report.txt")
+        media_id = updates.get("id", str(uuid4()))
+        base = {
+            "id": media_id,
+            "pinned_message_id": str(uuid4()),
+            "created_by": agent_runtime.user.user_id,
+            "kind": "file",
+            "mime_type": "text/plain",
+            "filename": filename,
+            "size_bytes": 4,
+            "storage_ref": chat_media_file_ref(
+                tenant_id=agent_runtime.tenant.tenant_id,
+                thread_id=agent_runtime.thread_id,
+                media_id=str(media_id),
+                filename=filename,
+            ),
+        }
+        base.update(updates)
+        return SimpleNamespace(**base)
 
     get = AsyncMock(
         side_effect=[

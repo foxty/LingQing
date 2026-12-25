@@ -20,6 +20,7 @@ from apps.shared.user_workspace.domain import (
     DEFAULT_WORKSPACE_DOWNLOAD_MAX_BYTES,
     DEFAULT_WRITE_LOCK_TIMEOUT_SECONDS,
     DEFAULT_WRITE_MAX_BYTES,
+    is_reserved_workspace_path,
     normalize_workspace_path_prefix,
     normalize_workspace_relative_path,
 )
@@ -27,11 +28,17 @@ from apps.shared.user_workspace.domain import (
 _PATH_ERROR_CODE = "USER_WORKSPACE_INVALID_PATH"
 
 
-def _resolve_relative_path(path: str) -> str:
+def _resolve_relative_path(path: str, *, allow_reserved: bool = False) -> str:
     try:
-        return normalize_workspace_relative_path(path)
+        relative = normalize_workspace_relative_path(path)
     except ValueError as e:
         raise ValidationError(str(e), details={"code": _PATH_ERROR_CODE}) from e
+    if not allow_reserved and is_reserved_workspace_path(relative):
+        raise ValidationError(
+            "Path is reserved for internal workspace cache.",
+            details={"code": "USER_WORKSPACE_RESERVED_PATH"},
+        )
+    return relative
 
 
 def _normalize_list_prefix(path_prefix: str) -> str:

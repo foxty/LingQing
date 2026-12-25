@@ -9,7 +9,7 @@ from uuid import uuid4
 from langchain_core.messages import HumanMessage
 
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
-from apps.shared.media_processing.chat_manifest import MediaManifestEntry
+from apps.shared.media.chat_paths import chat_media_file_ref
 from apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter import ChatAgentRunPort
 
 _MODULE = "apps.tenant_app_service.chat.infrastructure.adapters.agent_run_port_adapter"
@@ -151,8 +151,9 @@ async def test_load_trigger_ingress_media_parts_reads_human_metadata():
             scope, trigger_message_id="msg-trigger", user_id=9
         )
 
-    assert parts == [
-        MediaManifestEntry(
-            media_id=media_id, filename="notes.txt", mime_type="text/plain", kind="file"
-        )
-    ]
+    assert len(parts) == 1
+    assert parts[0].media_id == media_id
+    assert parts[0].filename == "notes.txt"
+    assert parts[0].file_ref == chat_media_file_ref(
+        tenant_id=1, thread_id="thread-1", media_id=str(media_id), filename="notes.txt"
+    )

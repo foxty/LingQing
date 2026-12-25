@@ -5,6 +5,7 @@ from __future__ import annotations
 from apps.shared.media_processing.chat_manifest import (
     MEDIA_MANIFEST_HEADER,
     MediaManifestEntry,
+    enrich_manifest_file_refs,
     sanitize_manifest_filename,
 )
 from apps.shared.media_processing.chat_manifest import (
@@ -28,13 +29,19 @@ def media_parts_from_message_metadata(metadata: dict | None) -> list[MediaPart]:
     ]
 
 
-def build_media_manifest_content(media: list[MediaPart] | list[MediaManifestEntry]) -> str | None:
+def build_media_manifest_content(
+    media: list[MediaPart] | list[MediaManifestEntry],
+    *,
+    tenant_id: int,
+    thread_id: str,
+) -> str | None:
     if not media:
         return None
     if isinstance(media[0], MediaPart):
         entries = [
             MediaManifestEntry(
                 media_id=part.media_id,
+                file_ref="",
                 filename=part.filename,
                 mime_type=part.mime_type,
                 kind=part.type,
@@ -42,5 +49,5 @@ def build_media_manifest_content(media: list[MediaPart] | list[MediaManifestEntr
             for part in media
             if isinstance(part, MediaPart) and part.media_id is not None
         ]
-        return _build_content(entries)
+        return _build_content(enrich_manifest_file_refs(entries, tenant_id=tenant_id, thread_id=thread_id))
     return _build_content(media)

@@ -135,3 +135,12 @@ def normalize_workspace_relative_path(path: str) -> str:
     if ".." in parts:
         raise ValueError("path must stay within the user workspace")
     return "/".join(parts)
+
+
+RESERVED_WORKSPACE_PREFIX = ".cache/"
+
+
+def is_reserved_workspace_path(relative_path: str) -> bool:
+    """True for internal workspace cache trees (hidden from agent list/grep and ``file_ref``)."""
+    normalized = (relative_path or "").strip().replace("\\", "/").lstrip("/")
+    return normalized == ".cache" or normalized.startswith(RESERVED_WORKSPACE_PREFIX)

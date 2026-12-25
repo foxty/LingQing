@@ -11,6 +11,10 @@ import { usePreferredDateTimeFormat, usePreferredTimezone } from '@/hooks/useCur
 import { formatChatTimestamp } from '@/lib/dateTime'
 import HumanMessageContentParts, { HumanMessageText } from './HumanMessageContentParts'
 import ContextChip from './ContextChip'
+import {
+  HUMAN_MESSAGE_ATTACHMENT_LIST_CLASS,
+  HUMAN_MESSAGE_ATTACHMENT_TRAY_CLASS,
+} from './attachmentChipStyles'
 import CopyIconButton, { useCopyToClipboard } from '@/components/CopyIconButton'
 import { cn } from '@/lib/utils'
 import { getHumanMessageBubbleWidthClass } from './aiTurnMessageUtils'
@@ -67,16 +71,21 @@ export default function HumanMessage({
           )}
         >
           {!contentParts && contextResources && contextResources.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {contextResources.map((resource) => (
-                <ContextChip
-                  key={`artifact-${resource.artifact_id ?? resource.resource_id}`}
-                  resource={resource}
-                  readOnly
-                  variant="message"
-                />
-              ))}
-            </div>
+            <section
+              className={HUMAN_MESSAGE_ATTACHMENT_TRAY_CLASS}
+              aria-label={t('workbench.messageAttachments')}
+            >
+              <ul className={HUMAN_MESSAGE_ATTACHMENT_LIST_CLASS}>
+                {contextResources.map((resource) => (
+                  <li
+                    key={`artifact-${resource.artifact_id ?? resource.resource_id}`}
+                    className="min-w-0"
+                  >
+                    <ContextChip resource={resource} readOnly />
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
           {!contentParts && message.artifact && (
             <div className="mb-2 flex w-fit items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs">

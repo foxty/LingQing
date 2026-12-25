@@ -1,4 +1,4 @@
-"""Lazy extraction tools for attachments on the admitted run trigger."""
+"""Lazy extraction tools for chat attachments and workspace files."""
 
 from functools import partial
 from typing import Annotated, Literal
@@ -10,22 +10,21 @@ from pydantic import Field
 
 from apps.shared.common.exceptions import ResourceNotFoundError
 from apps.shared.infra.logging import get_logger
+from apps.shared.media_processing.chat_manifest import sanitize_manifest_filename
 from apps.shared.media_processing.domain import MediaKind, MediaProcessingError, ProcessingMode
 from apps.shared.media_processing.pipeline import ProcessingPipeline
-from apps.shared.media_processing.service import ensure_processed
 from apps.tenant_app_service.agents.context import extract_runtime_context
+from apps.tenant_app_service.agents.extract import authorize_file_source, ensure_extracted
 from apps.tenant_app_service.agents.tools.media.describe import describe_image
-from apps.tenant_app_service.agents.tools.media.trigger_access import TriggerMedia, load_thread_pinned_media
+from apps.tenant_app_service.agents.tools.media.trigger_access import load_thread_pinned_media
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult
 
 _MAX_CHARS = 32_000
 logger = get_logger(__name__)
 
 
-def safe_filename(asset: TriggerMedia) -> str:
-    from apps.shared.media_processing.chat_manifest import sanitize_manifest_filename
-
-    return sanitize_manifest_filename(asset.filename)
+def safe_filename(filename: str) -> str:
+    return sanitize_manifest_filename(filename)
 
 
 def _describe_mode_hint(mode: ProcessingMode) -> str | None:
@@ -35,12 +34,10 @@ def _describe_mode_hint(mode: ProcessingMode) -> str | None:
 def _extraction_error_result(exc: Exception, *, mode: ProcessingMode) -> ToolResult:
     hint = _describe_mode_hint(mode)
     if isinstance(exc, MediaProcessingError):
-        message = str(exc) or "Could not extract the current attachment."
+        message = str(exc) or "Could not extract file content."
         retryable = "can be retried" in message.lower()
         return ToolResult.error_result(message, hint=hint, retryable=retryable)
-    if isinstance(exc, ResourceNotFoundError):
-        return ToolResult.error_result("Attachment is not available in this thread.", hint=hint)
-    return ToolResult.error_result("Could not extract the current attachment.", hint=hint)
+    return ToolResult.error_result("File is not available.", hint=hint)
 
 
 def _slice_extracted_text(text: str, *, offset: int, max_chars: int) -> tuple[str, bool, int]:
@@ -51,36 +48,30 @@ def _slice_extracted_text(text: str, *, offset: int, max_chars: int) -> tuple[st
     return text[offset:end], end < total, total
 
 
-async def _parse_media(
+async def _parse_file_ref(
     config: RunnableConfig,
-    media_id: str,
+    file_ref: str,
     *,
     kind: MediaKind,
     mode: ProcessingMode,
     max_chars: int,
     offset: int = 0,
 ) -> ToolResult:
-    unavailable = "Attachment is not available in this thread for this type."
-    try:
-        selected_id = UUID(media_id)
-    except (ValueError, AttributeError, TypeError):
-        return ToolResult.error_result(unavailable)
-    if str(selected_id) != media_id.lower():
-        return ToolResult.error_result(unavailable)
-
     try:
         runtime = extract_runtime_context(config)
-        assets = await load_thread_pinned_media(config, runtime, media_id=selected_id)
-        asset = next((item for item in assets if item.kind == kind), None)
-        if asset is None:
-            return ToolResult.error_result(unavailable)
+        source = await authorize_file_source(file_ref, runtime=runtime, config=config, expected_kind=kind)
         pipeline = None
         if mode == "describe":
             pipeline = ProcessingPipeline(image_describer=partial(describe_image, config, runtime.tenant.tenant_id))
-        artifact = await ensure_processed(asset.access, mode=mode, pipeline=pipeline)
+        artifact = await ensure_extracted(
+            source,
+            user_id=runtime.user.user_id,
+            mode=mode,
+            pipeline=pipeline,
+        )
     except Exception as exc:
         logger.warning(
-            "trigger_media_extraction_failed mode=%s error_type=%s error=%s",
+            "file_ref_extraction_failed mode=%s error_type=%s error=%s",
             mode,
             type(exc).__name__,
             exc,
@@ -97,12 +88,14 @@ async def _parse_media(
             "truncated": window_truncated or artifact.truncated,
             "total_chars": total_chars,
             "offset": offset,
+            "file_ref": source.file_ref,
         }
-        payload.update(filename=safe_filename(asset), mime_type=asset.mime_type)
+        payload.update(filename=safe_filename(source.filename), mime_type=source.mime_type)
     else:
         payload = {
             field: text[:max_chars],
             "truncated": artifact.truncated or len(text) > max_chars,
+            "file_ref": source.file_ref,
         }
     if kind == "image":
         payload["mode"] = mode
@@ -111,14 +104,14 @@ async def _parse_media(
             payload["duration_sec"] = artifact.duration_sec
         port = (config.get("configurable") or {}).get("agent_run_port")
         project = getattr(port, "project_audio_transcript", None)
-        if asset.pinned_message_id and text and callable(project):
+        if source.pinned_message_id and source.media_id and text and callable(project):
             try:
                 await project(
                     tenant_id=runtime.tenant.tenant_id,
                     user_id=runtime.user.user_id,
                     thread_id=runtime.thread_id,
-                    message_id=asset.pinned_message_id,
-                    media_id=selected_id,
+                    message_id=source.pinned_message_id,
+                    media_id=UUID(source.media_id),
                     transcript=text,
                 )
             except Exception as exc:
@@ -131,7 +124,7 @@ async def _parse_media(
 
 @tool
 async def list_thread_media(config: RunnableConfig) -> ToolResult:
-    """List pinned attachments in this thread (any message you uploaded) with media_id values for parse_* tools."""
+    """List pinned attachments in this thread with file_ref values for parse_* tools."""
     try:
         assets = await load_thread_pinned_media(config, extract_runtime_context(config))
     except Exception as exc:
@@ -141,9 +134,9 @@ async def list_thread_media(config: RunnableConfig) -> ToolResult:
         {
             "parts": [
                 {
-                    "media_id": asset.media_id,
+                    "file_ref": asset.file_ref,
                     "type": asset.kind,
-                    "filename": safe_filename(asset),
+                    "filename": safe_filename(asset.filename),
                     "mime_type": asset.mime_type,
                 }
                 for asset in assets
@@ -154,7 +147,16 @@ async def list_thread_media(config: RunnableConfig) -> ToolResult:
 
 @tool
 async def parse_document(
-    media_id: str,
+    file_ref: Annotated[
+        str,
+        Field(
+            description=(
+                "Logical object key for a chat attachment (from manifest or list_thread_media) "
+                "or a workspace-relative path (e.g. threads/<id>/report.html). "
+                "Also accepts /workspace/... or tenants/.../workspace/u.../... aliases."
+            ),
+        ),
+    ],
     config: RunnableConfig,
     max_chars: Annotated[int | None, Field(ge=1, le=_MAX_CHARS)] = None,
     offset: Annotated[
@@ -162,20 +164,19 @@ async def parse_document(
         Field(
             ge=0,
             description=(
-                "Character offset into the cached extracted text for this media_id. "
-                "Use a higher offset when truncated=true to read the next window (max_chars does not skip ahead)."
+                "Character offset into cached extracted text. "
+                "Increase when truncated=true (max_chars does not skip ahead)."
             ),
         ),
     ] = 0,
 ) -> ToolResult:
-    """Extract text from a pinned file in this thread by media_id.
+    """Extract text from a file by file_ref (chat attachment key or workspace path).
 
-    Extraction runs once per file and is cached; repeat calls with offset page through the result.
-    Chat uploads are not readable via workspace or bash tools — use this tool only.
+    Extraction is cached under your workspace .cache/; repeat calls with offset page through the result.
     """
-    return await _parse_media(
+    return await _parse_file_ref(
         config,
-        media_id,
+        file_ref,
         kind="file",
         mode="document",
         max_chars=max_chars or _MAX_CHARS,
@@ -185,35 +186,28 @@ async def parse_document(
 
 @tool
 async def parse_image(
-    media_id: Annotated[
+    file_ref: Annotated[
         str,
         Field(
-            description=(
-                "UUID of a pinned image in this thread (from list_thread_media or the attachment manifest). "
-                "Not a URL or file path."
-            ),
+            description="file_ref for an image in chat (manifest) or under your workspace.",
         ),
     ],
     config: RunnableConfig,
     mode: Annotated[
         Literal["describe", "ocr"],
         Field(
-            description=(
-                "describe (default): vision summary of what is in the image. "
-                "ocr: extract visible text (signs, screenshots, scanned text); use when you need exact wording."
-            ),
+            description=("describe (default): vision summary. ocr: extract visible text."),
         ),
     ] = "describe",
 ) -> ToolResult:
-    """Read a pinned image attachment by media_id.
-
-    Use list_thread_media when you need valid IDs. Choose mode describe for scene/content summary;
-    choose ocr when the user cares about text printed in the image. Results are cached per thread.
-    """
-    return await _parse_media(config, media_id, kind="image", mode=mode, max_chars=_MAX_CHARS)
+    """Describe or OCR an image by file_ref."""
+    return await _parse_file_ref(config, file_ref, kind="image", mode=mode, max_chars=_MAX_CHARS)
 
 
 @tool
-async def parse_audio(media_id: str, config: RunnableConfig) -> ToolResult:
-    """Transcribe an audio attachment you sent in this thread, using its media ID."""
-    return await _parse_media(config, media_id, kind="audio", mode="audio", max_chars=_MAX_CHARS)
+async def parse_audio(
+    file_ref: Annotated[str, Field(description="file_ref for audio in chat or workspace.")],
+    config: RunnableConfig,
+) -> ToolResult:
+    """Transcribe audio by file_ref."""
+    return await _parse_file_ref(config, file_ref, kind="audio", mode="audio", max_chars=_MAX_CHARS)
