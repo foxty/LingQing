@@ -7,6 +7,11 @@ import re
 from pathlib import PurePosixPath
 
 from apps.shared.common.live_app_environment import normalize_live_app_environment
+from apps.shared.tasks.liveapp_job_policy import (
+    liveapp_job_legacy_environment_default_enabled,
+    require_liveapp_job_environment_for_write,
+    resolve_liveapp_job_environment_for_execution,
+)
 
 _SHELL_METACHAR_PATTERN = re.compile(r"[;|&$()<>`\n\r]")
 
@@ -56,7 +61,7 @@ def validate_skill_call_entrypoint(entrypoint: str) -> str:
     return stripped
 
 
-def normalize_liveapp_job_task_config(task_config: dict) -> dict:
+def normalize_liveapp_job_task_config(task_config: dict, *, for_persist: bool = False) -> dict:
     """Normalize and validate liveapp_job task_config fields."""
     missing = [k for k in ("app_id", "job_name", "entrypoint") if k not in task_config]
     if missing:
@@ -68,8 +73,14 @@ def normalize_liveapp_job_task_config(task_config: dict) -> dict:
     if not isinstance(job_name, str) or not job_name.strip():
         raise ValueError("task_config.job_name is required for liveapp_job")
     entrypoint = validate_liveapp_job_entrypoint(str(task_config["entrypoint"]))
-    raw_env = task_config.get("environment", "prod")
-    environment = normalize_live_app_environment(str(raw_env))
+    if for_persist:
+        require_liveapp_job_environment_for_write(task_config)
+        raw_env = task_config.get("environment")
+        if raw_env in (None, "") and liveapp_job_legacy_environment_default_enabled():
+            raw_env = "prod"
+        environment = normalize_live_app_environment(str(raw_env))
+    else:
+        environment = resolve_liveapp_job_environment_for_execution(task_config)
     normalized = dict(task_config)
     normalized["app_id"] = app_id
     normalized["job_name"] = job_name.strip()
@@ -91,7 +102,7 @@ def normalize_skill_call_task_config(task_config: dict) -> dict:
 
 def validate_liveapp_job_task_config_values(task_config: dict) -> None:
     """Validate liveapp_job task_config without mutating (schema-level checks)."""
-    normalize_liveapp_job_task_config(task_config)
+    normalize_liveapp_job_task_config(task_config, for_persist=True)
 
 
 def validate_skill_call_task_config_values(task_config: dict) -> None:
@@ -111,7 +122,7 @@ async def preflight_liveapp_job_task_config(
     from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
     from apps.shared.live_app.service import LiveAppService
 
-    normalized = normalize_liveapp_job_task_config(task_config)
+    normalized = normalize_liveapp_job_task_config(task_config, for_persist=True)
     if not isinstance(actor, ActorContext):
         raise TypeError("actor must be ActorContext")
     service = LiveAppService.create(tenant_id=tenant_id, db_session=db_session)

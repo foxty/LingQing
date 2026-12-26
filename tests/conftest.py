@@ -191,6 +191,9 @@ def runnable_config(runtime_context):
         def evaluate_tool_approval(self, tool_config):
             return ToolHitlDecision(action=HITL_ACTION_ALLOW, reason="test")
 
+        async def resolve_tool_hitl_decision(self, tool_config, *, tool_name, tool_args, config):
+            return self.evaluate_tool_approval(tool_config)
+
         async def gate_tool_call(self, **kwargs):
             return None, None
 

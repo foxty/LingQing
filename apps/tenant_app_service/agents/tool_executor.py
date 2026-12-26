@@ -161,7 +161,12 @@ class ToolExecutor:
             )
 
         run_port = resolve_agent_run_port(config)
-        decision = run_port.evaluate_tool_approval(tool_config)
+        decision = await run_port.resolve_tool_hitl_decision(
+            tool_config,
+            tool_name=tool_name,
+            tool_args=tool_args,
+            config=config,
+        )
         self.logger.info("Tool '%s' approval decision: %s (reason: %s)", tool_name, decision.action, decision.reason)
         proposal_id: str | None = None
 

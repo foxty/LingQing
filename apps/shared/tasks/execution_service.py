@@ -809,6 +809,7 @@ class ScheduledTaskExecutionService:
             "apps.shared.tasks.system.jobs.cleanup:cleanup_user_memories",
             "apps.shared.tasks.system.jobs.document_parse:run_document_parse_jobs",
             "apps.shared.tasks.system.jobs.document_sync:run_document_sync_jobs",
+            "apps.shared.tasks.system.jobs.liveapp_job_grandfather:backfill_liveapp_job_environments",
         }
 
         def _resolve_handler(handler_ref: str) -> Callable[..., TypingAny]:

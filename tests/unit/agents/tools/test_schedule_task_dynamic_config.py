@@ -151,20 +151,19 @@ class TestScheduleTaskSchemaValidation:
         assert schema.task_config["agent_id"] == 999
         assert schema.task_config["origin_thread_id"] == "thread_abc"
 
-    def test_liveapp_job_default_environment(self):
-        """Test that environment defaults to 'prod' if not specified."""
-        schema = ScheduleTaskSchema(
-            task_description="Run job",
-            schedule_type="once",
-            schedule_spec="+1h",
-            task_type=TASK_TYPE_LIVEAPP_JOB,
-            task_config={
-                "app_id": 123,
-                "job_name": "test_job",
-                "entrypoint": "jobs/test.py",
-                # environment not specified - should default in implementation
-            },
-        )
+    def test_liveapp_job_missing_environment_raises(self):
+        """Omitted environment must fail validation (DAI-31)."""
+        with pytest.raises(ValidationError) as exc_info:
+            ScheduleTaskSchema(
+                task_description="Run job",
+                schedule_type="once",
+                schedule_spec="+1h",
+                task_type=TASK_TYPE_LIVEAPP_JOB,
+                task_config={
+                    "app_id": 123,
+                    "job_name": "test_job",
+                    "entrypoint": "jobs/test.py",
+                },
+            )
 
-        # Schema validation passes; default is applied in tool implementation
-        assert "environment" not in schema.task_config
+        assert "environment" in str(exc_info.value).lower()
