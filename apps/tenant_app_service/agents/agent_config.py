@@ -170,18 +170,18 @@ class AgentConfig:
         return self._resolve_tools_from_defs(self.get_effective_base_tool_defs())
 
     def get_effective_base_tool_defs(self):
-        """Get resolved base-mode tool definitions from ``default_tools`` only."""
-        default_tools = self.get_config().get("default_tools", [])
-        defs = resolve_effective_skill_tools(
-            default_tools=default_tools,
+        """Get configured base tools from the agent document (explicit allowlist)."""
+        return resolve_effective_skill_tools(
+            default_tools=self.get_config().get("default_tools", []),
             skill_tools=[],
             tool_registry=self._get_tool_registry(),
             strict_registry=True,
         )
-        return defs
 
     def _filter_tool_defs(self, tool_defs: list[Any], runtime: AgentRuntimeContext | None) -> list[Any]:
-        if not runtime or not runtime.capability_profile or runtime.capability_profile.allowed_tool_names is None:
+        if not runtime:
+            return tool_defs
+        if not runtime.capability_profile or runtime.capability_profile.allowed_tool_names is None:
             return tool_defs
         allowed = set(runtime.capability_profile.allowed_tool_names)
         return [tool_def for tool_def in tool_defs if tool_def.name in allowed]
@@ -217,7 +217,7 @@ class AgentConfig:
         self, loaded_skills: list[str], tool_name: str, runtime: AgentRuntimeContext
     ) -> ToolConfig | None:
         """Get ToolConfig for a tool under loaded skills."""
-        effective_defs = self._get_effective_tool_defs(loaded_skills, runtime)
+        effective_defs = self._filter_tool_defs(self._get_effective_tool_defs(loaded_skills, runtime), runtime)
         registry = self._get_tool_registry()
         for tool_def in effective_defs:
             if tool_def.name != tool_name:

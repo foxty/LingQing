@@ -2,7 +2,7 @@
 
 import pytest
 
-from apps.tenant_app_service.agent_ingress.slack.domain import parse_message_event
+from apps.tenant_app_service.agent_ingress.slack.domain import parse_message_event, parse_slack_ingress_event
 from apps.tenant_app_service.agent_ingress.slack.slack_inbound_media import (
     SlackInboundMediaKind,
     collect_slack_media_refs,
@@ -19,7 +19,7 @@ def test_extract_unifies_text_canvas_and_media_refs():
         "type": "message",
         "text": "see file",
         "files": [
-            {"id": "F_IMG01", "mimetype": "image/png", "title": "chart.png"},
+            {"id": "FIMG01", "mimetype": "image/png", "title": "chart.png"},
             {"id": "F_CANVAS", "filetype": "quip", "pretty_type": "Canvas"},
         ],
     }
@@ -28,20 +28,61 @@ def test_extract_unifies_text_canvas_and_media_refs():
     assert slack_extract_is_processable(extracted)
     assert "F_CANVAS" in extracted.canvas_file_ids
     assert len(extracted.media_refs) == 1
-    assert extracted.media_refs[0].slack_file_id == "F_IMG01"
+    assert extracted.media_refs[0].slack_file_id == "FIMG01"
     assert extracted.media_refs[0].kind == SlackInboundMediaKind.IMAGE
 
 
-def test_media_refs_collected_but_file_only_dm_not_processable_yet():
-    """Refs are harvested for a future enrich step; ingress still ignores file-only DMs."""
+def test_file_only_dm_is_processable():
     event = {
         "type": "message",
         "text": "",
-        "files": [{"id": "F_DOC01", "mimetype": "application/pdf", "title": "spec.pdf"}],
+        "files": [{"id": "FDOC01", "mimetype": "application/pdf", "title": "spec.pdf"}],
     }
     extracted = extract_slack_inbound_from_payload(event)
-    assert slack_extract_is_processable(extracted) is False
+    assert slack_extract_is_processable(extracted)
     assert collect_slack_media_refs(event)[0].kind == SlackInboundMediaKind.FILE
+
+
+def test_only_registered_ids_are_collected_and_deduped_in_event_order():
+    event = {
+        "files": [
+            {"id": "FDOC01", "mimetype": "application/pdf", "url_private": "https://example.test/ignore"},
+            {"id": "FVOICE", "mimetype": "audio/ogg"},
+            {"id": "F/elsewhere", "mimetype": ["invalid"]},
+        ],
+        "attachments": [{"image_url": "https://example.test/ignore.png"}],
+        "blocks": [
+            {"type": "file", "source": "remote", "external_id": "FREMOTE"},
+            {"type": "image", "image_url": "https://files.slack.com/unregistered.png"},
+            {"type": "image", "slack_file": {"id": "FDOC01"}},
+            {"type": "image", "slack_file": {"id": "FIMAGE"}},
+        ],
+    }
+    refs = collect_slack_media_refs(event)
+    assert [ref.slack_file_id for ref in refs] == ["FDOC01", "FVOICE", "FIMAGE"]
+    assert [ref.kind for ref in refs] == [
+        SlackInboundMediaKind.FILE,
+        SlackInboundMediaKind.AUDIO,
+        SlackInboundMediaKind.IMAGE,
+    ]
+
+
+@pytest.mark.parametrize("event_type", ["message", "app_mention"])
+def test_channel_mention_preserves_files_when_caption_is_empty(event_type):
+    event = {
+        "type": event_type,
+        "text": "<@UBOT>",
+        "channel": "C1",
+        "channel_type": "channel",
+        "user": "U1",
+        "ts": "1.0",
+        "files": [{"id": "FIMAGE"}],
+    }
+    parsed = parse_slack_ingress_event(event, event_id="Ev1", bot_user_id="UBOT")
+    assert parsed is not None
+    assert [ref.slack_file_id for ref in parsed.media_refs] == ["FIMAGE"]
+    if event_type == "message":
+        assert parse_slack_ingress_event(event, event_id="Ev1", bot_user_id="UOTHER") is None
 
 
 def test_quip_only_canvas_processable_via_extract_not_assemble():
@@ -103,4 +144,4 @@ async def test_preprocess_runs_canvas_enricher():
     result = await preprocess_slack_inbound_for_chat(event, client=_Client(), bot_token="xoxb")
     assert "[Canvas F0X]" in result.message_text
     assert "body" in result.message_text
-    assert result.media_incomplete is False
+    assert result.canvas_incomplete is False

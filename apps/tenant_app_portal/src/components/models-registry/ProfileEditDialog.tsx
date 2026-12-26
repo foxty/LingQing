@@ -1,4 +1,8 @@
-import { catalogModelHasReasoningControl } from '@/components/models-registry/utils'
+import {
+  catalogModelHasReasoningControl,
+  catalogModelSupportsImageInput,
+  profileSupportsImageInput,
+} from '@/components/models-registry/utils'
 import ConnectionTestFeedback, {
   type ConnectionTestResult,
 } from '@/components/ConnectionTestFeedback'
@@ -30,6 +34,8 @@ import {
   testRegistryProfileConnection,
   updateRegistryProfile,
   type CatalogProvider,
+  TEXT_AND_IMAGE_INPUT_MODALITIES,
+  TEXT_INPUT_MODALITIES,
   type LLMModelProfile,
   type LLMProvider,
   type ModelReasoningConfig,
@@ -89,6 +95,7 @@ export default function ProfileEditDialog({
   const [topP, setTopP] = useState('')
   const [contextWindow, setContextWindow] = useState('')
   const [supportsThinking, setSupportsThinking] = useState(false)
+  const [supportsImageInput, setSupportsImageInput] = useState(false)
   const [reasoningOptions, setReasoningOptions] = useState<ReasoningOptionDraft[]>([
     { value: '', name: '' },
   ])
@@ -126,9 +133,10 @@ export default function ProfileEditDialog({
     const cw = params.context_window
     setContextWindow(cw != null ? String(cw) : '')
     setSupportsThinking(profile.reasoning_config?.supports_thinking === true)
+    setSupportsImageInput(profileSupportsImageInput(profile, provider, catalog))
     setReasoningOptions(profileReasoningOptionDrafts(profile))
     setDefaultThinkingEffort(profileDefaultThinkingEffort(profile))
-  }, [open, profile?.id, catalogModels])
+  }, [open, profile?.id, catalogModels, provider, catalog])
 
   const reasoningOptionRows = reasoningOptions
     .map((row) => {
@@ -158,6 +166,11 @@ export default function ProfileEditDialog({
     }
     if (windowTokens !== undefined) {
       params.context_window = windowTokens
+    }
+    if (profile?.category === 'llm') {
+      params.input_modalities = supportsImageInput
+        ? [...TEXT_AND_IMAGE_INPUT_MODALITIES]
+        : [...TEXT_INPUT_MODALITIES]
     }
     return params
   }
@@ -391,6 +404,9 @@ export default function ProfileEditDialog({
                   } else if (typeof catalogWindow === 'string' && catalogWindow.trim()) {
                     setContextWindow(catalogWindow.trim())
                   }
+                  if (model) {
+                    setSupportsImageInput(catalogModelSupportsImageInput(model))
+                  }
                   clearTestOnFieldChange()
                 }}
               >
@@ -403,6 +419,9 @@ export default function ProfileEditDialog({
                       {model.name} ({model.model_id})
                       {catalogModelHasReasoningControl(model)
                         ? ` · ${t(modelsRegistryKey('badgeReasoningControl'))}`
+                        : ''}
+                      {catalogModelSupportsImageInput(model)
+                        ? ` · ${t(modelsRegistryKey('badgeImageInput'))}`
                         : ''}
                     </SelectItem>
                   ))}
@@ -510,6 +529,25 @@ export default function ProfileEditDialog({
 
           {profile.category === 'llm' ? (
             <div className="space-y-3">
+              <div className="flex items-start gap-2">
+                <Checkbox
+                  id="supports-image-input"
+                  className="mt-0.5"
+                  checked={supportsImageInput}
+                  onCheckedChange={(checked) => {
+                    setSupportsImageInput(checked === true)
+                    clearTestOnFieldChange()
+                  }}
+                />
+                <div className="space-y-1">
+                  <Label htmlFor="supports-image-input" className="font-normal">
+                    {t(modelsRegistryKey('supportsImageInput'))}
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    {t(modelsRegistryKey('supportsImageInputHint'))}
+                  </p>
+                </div>
+              </div>
               <div className="flex items-center gap-2">
                 <Checkbox
                   id="supports-thinking"

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/useAuth'
 import { useActiveSessionPoll } from '@/hooks/useActiveSessionPoll'
@@ -9,6 +9,8 @@ import { shouldNavigateAfterStreamStart } from '@/lib/chatStream'
 import { cancelAgentRun, isActiveRunStatus } from '@/lib/chatApi'
 import { getApiErrorMessage } from '@/lib/api'
 import { isStreamTransportError } from '@/lib/streamErrors'
+import { buildMessageContentParts, findAdmittedHumanMessage } from '@/lib/messageContentParts'
+import type { UploadedChatMedia } from '@/lib/chatMediaApi'
 import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/workbenchClientSettings'
 import {
   getLatestMessageTimestamp,
@@ -19,12 +21,25 @@ import {
 import type { SSEMessage } from '@/lib/sse'
 import type { Artifact, AttachedArtifact, Message } from '@/types'
 
+interface SendWorkbenchMessageOptions {
+  hidden?: boolean
+  media?: UploadedChatMedia[]
+  onAdmitted?: () => void
+}
+
+export type SendWorkbenchMessage = (
+  text: string,
+  resources: AttachedArtifact[],
+  options?: SendWorkbenchMessageOptions
+) => Promise<void>
+
 interface UseWorkbenchChatOptions {
   agentId: number
   threadId: string | null
   /** When false, skips history fetch (e.g. route metadata already failed). */
   historyEnabled?: boolean
-  createThread: (params: { agentId: number }) => Promise<{ id: string }>
+  ensureThread: () => Promise<string>
+  isCurrentDraft: () => boolean
   navigate: (path: string, options?: { replace?: boolean }) => void
   updateThreadTitle: (params: { threadId: string; title: string }) => void
   reloadArtifacts: () => Promise<Artifact[]>
@@ -38,22 +53,20 @@ interface UseWorkbenchChatOptions {
   onNewArtifactsWhilePanelClosed: (artifacts: Artifact[]) => void
 }
 
-function withOptimisticMessage(history: Message[], optimistic: Message | null): Message[] {
-  if (!optimistic) return history
-  if (optimistic.role === 'human') {
-    const latestHuman = [...history].reverse().find((msg) => msg.role === 'human')
-    if (latestHuman?.content === optimistic.content) {
-      return history
-    }
-  }
-  return [...history, optimistic]
+interface PendingHuman {
+  threadId: string
+  message: Message
+  priorIds: Set<string>
+  serverId?: string
+  onAdmitted?: () => void
 }
 
 export function useWorkbenchChat({
   agentId,
   threadId,
   historyEnabled = true,
-  createThread,
+  ensureThread,
+  isCurrentDraft,
   navigate,
   updateThreadTitle,
   reloadArtifacts,
@@ -72,6 +85,10 @@ export function useWorkbenchChat({
   const latestMessageTimestampBeforeSendRef = useRef(0)
   const activeRunIdRef = useRef<string | null>(null)
   const hitlContinueProposalRef = useRef<string | null>(null)
+  const pendingHuman = useRef<PendingHuman | null>(null)
+  const sendingRef = useRef(false)
+  const optimisticSequence = useRef(0)
+  const [admittedRenderKeys, setAdmittedRenderKeys] = useState<Record<string, string>>({})
   const handleStreamEventRef = useRef<(data: SSEMessage, activeThreadId: string) => Promise<void>>(
     async () => {}
   )
@@ -85,6 +102,27 @@ export function useWorkbenchChat({
     loadMore,
     refreshTail,
   } = useChatHistory(agentId, threadId || undefined, !!threadId && historyEnabled)
+
+  const reconcileHuman = useCallback((messages: Message[], activeThreadId?: string | null) => {
+    const pending = pendingHuman.current
+    if (!pending || pending.threadId !== activeThreadId) return
+    const admitted = findAdmittedHumanMessage(
+      messages,
+      pending.message,
+      pending.priorIds,
+      pending.serverId
+    )
+    if (!admitted?.message_id || !pending.message.clientRenderKey) return
+    const id = admitted.message_id
+    const key = pending.message.clientRenderKey
+    setAdmittedRenderKeys((current) => ({ ...current, [id]: key }))
+    pendingHuman.current = null
+    pending.onAdmitted?.()
+  }, [])
+
+  useEffect(() => {
+    reconcileHuman(historyMessages, threadId)
+  }, [historyMessages, reconcileHuman, threadId])
 
   const {
     optimisticMessage,
@@ -143,7 +181,17 @@ export function useWorkbenchChat({
         if ('run_id' in data && data.run_id) {
           activeRunIdRef.current = data.run_id
         }
-        await refreshTail()
+        const pending = pendingHuman.current
+        if (pending?.threadId === activeThreadId) {
+          pending.serverId = data.message_id
+          pending.onAdmitted?.()
+          pending.onAdmitted = undefined
+        }
+        try {
+          reconcileHuman(await refreshTail(), activeThreadId)
+        } catch {
+          // History can be temporarily unavailable; done/poll will refresh again.
+        }
         return
       }
       case 'cancelled': {
@@ -162,11 +210,17 @@ export function useWorkbenchChat({
       }
       case 'done': {
         notifyStreamFinished()
+        const pending = pendingHuman.current
+        if (pending?.threadId === activeThreadId) {
+          pending.onAdmitted?.()
+          pending.onAdmitted = undefined
+        }
         try {
           const [reloadedArtifacts, latestMessages] = await Promise.all([
             reloadArtifacts(),
             refreshTail(),
           ])
+          reconcileHuman(latestMessages, activeThreadId)
           const latestSessionWindow = getLatestSessionWindow(latestMessages)
           if (
             latestSessionWindow &&
@@ -224,59 +278,93 @@ export function useWorkbenchChat({
     }
   }
 
-  const displayMessages = useMemo(
-    () => withOptimisticMessage(historyMessages, optimisticMessage),
-    [historyMessages, optimisticMessage]
-  )
+  const displayMessages = useMemo(() => {
+    const pending = pendingHuman.current
+    const admitted =
+      pending?.threadId === threadId && pending?.message === optimisticMessage
+        ? findAdmittedHumanMessage(
+            historyMessages,
+            pending.message,
+            pending.priorIds,
+            pending.serverId
+          )
+        : undefined
+    const history = historyMessages.map((message) => {
+      const renderKey =
+        (message === admitted ? optimisticMessage?.clientRenderKey : undefined) ??
+        (message.message_id ? admittedRenderKeys[message.message_id] : undefined)
+      return renderKey ? { ...message, clientRenderKey: renderKey } : message
+    })
+    const alreadyAdmitted =
+      admitted ||
+      (optimisticMessage?.clientRenderKey &&
+        history.some((message) => message.clientRenderKey === optimisticMessage.clientRenderKey))
+    return optimisticMessage && !alreadyAdmitted ? [...history, optimisticMessage] : history
+  }, [admittedRenderKeys, historyMessages, optimisticMessage, threadId])
 
   const showWorkingIndicator = isStreaming || isAgentWorking
 
-  const handleSendMessage = useCallback(
-    async (
-      messageText: string,
-      selectedResources: AttachedArtifact[],
-      options?: {
-        hidden?: boolean
-      }
-    ) => {
-      if ((!options?.hidden && !messageText.trim()) || showWorkingIndicator || !user) return
-
-      let activeThreadId = threadId
-      let createdThreadId: string | null = null
-      if (!activeThreadId) {
-        try {
-          const newThread = await createThread({ agentId })
-          activeThreadId = newThread.id
-          createdThreadId = newThread.id
-        } catch (error) {
-          console.error('Failed to create thread:', error)
-          failStream(t('workbench.createThreadFailed'))
-          return
-        }
-      }
-
+  const handleSendMessage = useCallback<SendWorkbenchMessage>(
+    async (messageText: string, selectedResources: AttachedArtifact[], options) => {
+      const userInput = options?.hidden ? messageText : messageText.trim()
+      const contentParts = buildMessageContentParts(
+        userInput,
+        selectedResources,
+        options?.media ?? []
+      )
+      if (
+        (!options?.hidden && !userInput && !contentParts) ||
+        showWorkingIndicator ||
+        !user ||
+        sendingRef.current
+      )
+        return
       const token = localStorage.getItem('token')
       if (!token) {
         failStream(t('workbench.authRequired'))
         return
       }
+      sendingRef.current = true
+      let activeThreadId = threadId
+      let createdThreadId: string | null = null
+      if (!activeThreadId) {
+        try {
+          activeThreadId = await ensureThread()
+          createdThreadId = activeThreadId
+        } catch (error) {
+          console.error('Failed to create thread:', error)
+          if (isCurrentDraft()) failStream(t('workbench.createThreadFailed'))
+          sendingRef.current = false
+          return
+        }
+        if (!isCurrentDraft()) {
+          sendingRef.current = false
+          return
+        }
+      }
 
       latestMessageTimestampBeforeSendRef.current = getLatestMessageTimestamp(historyMessages)
       notifyStreamStarted()
-      const userInput = options?.hidden ? messageText : messageText.trim()
-      const abortController = beginStream(
-        options?.hidden
-          ? undefined
-          : {
-              role: 'human',
-              content: userInput,
-              timestamp: new Date().toISOString(),
-              message_metadata: {
-                attached_artifacts: selectedResources,
-              },
-            },
-        activeThreadId
-      )
+      const optimistic: Message | undefined = options?.hidden
+        ? undefined
+        : {
+            role: 'human',
+            content: userInput,
+            content_parts: contentParts,
+            timestamp: new Date().toISOString(),
+            clientRenderKey: `draft-${++optimisticSequence.current}`,
+          }
+      pendingHuman.current = optimistic
+        ? {
+            threadId: activeThreadId,
+            message: optimistic,
+            priorIds: new Set(
+              historyMessages.flatMap((message) => (message.message_id ? [message.message_id] : []))
+            ),
+            onAdmitted: options?.onAdmitted,
+          }
+        : null
+      const abortController = beginStream(optimistic, activeThreadId)
 
       if (shouldNavigateAfterStreamStart(createdThreadId)) {
         navigate(`/workbench/${createdThreadId}`, { replace: true })
@@ -292,6 +380,17 @@ export function useWorkbenchChat({
               message: {
                 role: 'human',
                 content: userInput,
+                ...(contentParts
+                  ? {
+                      content_parts: contentParts.map((part) => {
+                        if (part.type === 'text') return { type: part.type, text: part.text }
+                        if (part.type === 'artifact') {
+                          return { type: part.type, artifact_id: part.artifact_id }
+                        }
+                        return { type: part.type, media_id: part.media_id }
+                      }),
+                    }
+                  : {}),
               },
               thread_id: activeThreadId,
               selected_artifact_ids: selectedResources.map((r) => r.artifact_id),
@@ -311,24 +410,25 @@ export function useWorkbenchChat({
         }
         notifyStreamFinished()
         failStream(message.trim() || t('workbench.streamFailed'))
+      } finally {
+        sendingRef.current = false
       }
     },
     [
       agentId,
       beginStream,
-      createThread,
+      ensureThread,
       failStream,
       historyMessages,
       navigate,
       notifyStreamFinished,
       notifyStreamStarted,
       recoverFromStreamTransportLoss,
-      resetStreamState,
       runStream,
-      runHitlResumeStream,
       showWorkingIndicator,
       thinkingEffort,
       modelProfileId,
+      isCurrentDraft,
       t,
       threadId,
       user,

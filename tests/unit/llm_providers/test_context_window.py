@@ -47,9 +47,38 @@ def test_seed_params_from_catalog_includes_context_window():
     params = seed_params_from_catalog(profile, provider_preset_key="bailian")
     assert params is not None
     assert params["context_window"] == 1_000_000
+    assert params["input_modalities"] == ["text", "image"]
     assert params["temperature"] == 0.2
+
+
+def test_seed_params_from_catalog_omits_image_without_catalog_metadata():
+    profile = LLMModelProfileDomain(
+        id=0,
+        tenant_id=1,
+        provider_id=1,
+        name="ernie",
+        category=ModelProfileCategory.LLM,
+        model_id="ernie-5.1",
+        params=None,
+        reasoning_config=None,
+        catalog_model_key="baidu-qianfan/ernie-5.1",
+        source=ModelProfileSource.PRESET,
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+    params = seed_params_from_catalog(profile, provider_preset_key="baidu-qianfan")
+    assert params is not None
+    assert "input_modalities" not in params
 
 
 def test_normalize_model_params_coerces_context_window():
     assert normalize_model_params({"context_window": "262144"}) == {"context_window": 262144}
     assert normalize_model_params({"context_window": ""}) == {}
+
+
+def test_normalize_model_params_coerces_input_modalities():
+    assert normalize_model_params({"input_modalities": ["text", "image"]}) == {
+        "input_modalities": ["text", "image"]
+    }
+    assert normalize_model_params({"input_modalities": ["text"]}) == {"input_modalities": ["text"]}
+    assert normalize_model_params({"input_modalities": "image"}) == {}

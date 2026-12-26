@@ -233,6 +233,9 @@ export interface CatalogAgent {
   can_write: boolean
   can_manage: boolean
   attachment_access: AgentAttachmentAccessItem[]
+  chat_media_enabled: boolean
+  chat_media_upload_kinds: Array<'image' | 'file' | 'audio'>
+  chat_media_accept: string
 }
 
 export interface AgentWritePayload {

@@ -73,6 +73,18 @@ export function useChatStream({ threadId, onEvent }: UseChatStreamOptions) {
   const runStream = useCallback(
     async (request: StreamRequest, activeThreadId: string, abortController: AbortController) => {
       let accumulatedContent = ''
+      let completed = false
+      let eventWork = Promise.resolve()
+      const emit = (event: SSEMessage) => {
+        if (abortController.signal.aborted) return
+        eventWork = eventWork
+          .then(() => {
+            if (!abortController.signal.aborted) return onEventRef.current?.(event, activeThreadId)
+          })
+          .catch((error) => {
+            console.error('Could not update chat after stream event:', error)
+          })
+      }
 
       await handleSSEStream({
         url: '/chat/stream',
@@ -80,6 +92,7 @@ export function useChatStream({ threadId, onEvent }: UseChatStreamOptions) {
         body: request.body,
         token: request.token,
         onMessage: (data: SSEMessage) => {
+          if (abortController.signal.aborted) return
           switch (data.type) {
             case 'token': {
               if (data.content) {
@@ -112,21 +125,27 @@ export function useChatStream({ threadId, onEvent }: UseChatStreamOptions) {
               })
               break
             }
+            case 'done':
+            case 'error':
+            case 'cancelled':
+              completed = true
+              emit(data)
+              return
             default:
-              break
+              emit(data)
+              return
           }
-
-          void onEventRef.current?.(data, activeThreadId)
         },
         onError: (error: Error) => {
           console.error('Streaming error:', error)
           const code = error instanceof HttpStreamError ? error.code : undefined
-          void onEventRef.current?.(
-            { type: 'error', message: error.message, error_code: code },
-            activeThreadId
-          )
+          emit({ type: 'error', message: error.message, error_code: code })
+        },
+        onComplete: () => {
+          if (!completed) emit({ type: 'error', message: '' })
         },
       })
+      await eventWork
     },
     []
   )
@@ -200,6 +219,8 @@ export function useChatStream({ threadId, onEvent }: UseChatStreamOptions) {
     streamAbortRef.current = null
     resetStreamState()
   }, [threadId, resetStreamState])
+
+  useEffect(() => () => streamAbortRef.current?.abort(), [])
 
   const abortActiveStream = useCallback(() => {
     streamAbortRef.current?.abort()

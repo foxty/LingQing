@@ -43,6 +43,12 @@ def test_normalize_workspace_relative_path_rejects_parent_segments() -> None:
         normalize_workspace_relative_path("../user_50/secret.md")
 
 
+def test_normalize_workspace_relative_path_strips_surrounding_quotes() -> None:
+    path = normalize_workspace_relative_path('"threads/pa-eligibility/report.pptx"')
+    assert path == "threads/pa-eligibility/report.pptx"
+    assert Path(path).suffix == ".pptx"
+
+
 def test_same_prefix_sibling_user_workspace_escape_rejected(tmp_path: Path) -> None:
     data_root = _data_root(tmp_path)
     write_workspace_file(data_root, 1, 50, "secret.md", "TOP SECRET user 50", **_AGENT_IO)

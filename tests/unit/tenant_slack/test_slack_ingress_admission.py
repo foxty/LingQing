@@ -1,7 +1,5 @@
 """Unit tests for Slack Events API admission (domain, no I/O)."""
 
-import pytest
-
 from apps.tenant_app_service.agent_ingress.slack.domain import (
     SlackIngressAdmissionOutcome,
     decide_slack_ingress_admission,
@@ -150,4 +148,3 @@ def test_decide_integration_disabled_blocks_channel_mention_parse():
     assert admission.outcome == SlackIngressAdmissionOutcome.INTEGRATION_DISABLED
     assert admission.message_event is not None
     assert admission.message_event.source == "app_mention"
-

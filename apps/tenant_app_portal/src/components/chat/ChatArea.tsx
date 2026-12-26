@@ -13,9 +13,10 @@ import type { ThinkingEffortOption, WorkbenchModelOption } from '@/lib/chatApi'
 import { shouldShowStreamingTurn } from '@/lib/chatStream'
 import { buildStreamingTurn, StreamingToolCallState } from '@/lib/chatTurns'
 import type { ThreadLoadError } from '@/hooks/useChatHistory'
+import type { SendWorkbenchMessage } from '@/hooks/useWorkbenchChat'
 import { useChatScroll } from '@/hooks/useChatScroll'
 import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/workbenchClientSettings'
-import type { AttachedArtifact, Message } from '@/types'
+import type { Message } from '@/types'
 import { useMemo } from 'react'
 
 interface ChatAreaProps {
@@ -29,6 +30,9 @@ interface ChatAreaProps {
   thinkingEffort: ThinkingEffort
   thinkingEffortOptions?: ThinkingEffortOption[]
   thinkingEffortControlEnabled?: boolean
+  imageWarning?: 'imageToolOnly' | 'imageUnavailable'
+  chatMediaAccept?: string
+  chatMediaUploadEnabled?: boolean
   agentModelId?: string
   agentProfileName?: string
   modelOptions?: WorkbenchModelOption[]
@@ -44,7 +48,9 @@ interface ChatAreaProps {
   isLoadingMore?: boolean
   onLoadMore?: () => Promise<void>
 
-  onSendMessage: (message: string, resources: AttachedArtifact[]) => void
+  draftKey: string
+  ensureThread: () => Promise<string>
+  onSendMessage: SendWorkbenchMessage
   onSendKeyPreferenceChange: (value: 'enter' | 'ctrl-enter') => void
   onArtifactsAutoOpenChange: (value: ArtifactsAutoOpenPreference) => void
   onThinkingEffortChange: (value: ThinkingEffort) => void
@@ -68,6 +74,9 @@ export default function ChatArea({
   thinkingEffort,
   thinkingEffortOptions = [],
   thinkingEffortControlEnabled = true,
+  imageWarning,
+  chatMediaAccept = '',
+  chatMediaUploadEnabled = false,
   agentModelId = '',
   agentProfileName = '',
   modelOptions = [],
@@ -81,6 +90,8 @@ export default function ChatArea({
   hasMore = false,
   isLoadingMore = false,
   onLoadMore,
+  draftKey,
+  ensureThread,
   onSendMessage,
   onSendKeyPreferenceChange,
   onArtifactsAutoOpenChange,
@@ -158,6 +169,8 @@ export default function ChatArea({
 
       <ChatComposer
         isBusy={isBusy}
+        draftKey={draftKey}
+        ensureThread={ensureThread}
         threadId={threadId}
         isLoadingHistory={isLoadingHistory}
         threadLoadError={threadLoadError}
@@ -168,6 +181,9 @@ export default function ChatArea({
         thinkingEffort={thinkingEffort}
         thinkingEffortOptions={thinkingEffortOptions}
         thinkingEffortControlEnabled={thinkingEffortControlEnabled}
+        imageWarning={imageWarning}
+        chatMediaAccept={chatMediaAccept}
+        chatMediaUploadEnabled={chatMediaUploadEnabled}
         agentModelId={agentModelId}
         agentProfileName={agentProfileName}
         modelOptions={modelOptions}

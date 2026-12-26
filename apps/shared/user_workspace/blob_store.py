@@ -18,7 +18,11 @@ from apps.shared.infra.storage.factory import get_object_store
 from apps.shared.infra.storage.local_object_store import LocalObjectStore, ObjectNotFoundError
 from apps.shared.infra.storage.object_store import ObjectMeta, ObjectStore
 from apps.shared.infra.storage.s3_object_store import S3ObjectStore
-from apps.shared.user_workspace.domain import WORKSPACE_ENUM_SCAN_MAX_KEYS, relative_path_matches_glob
+from apps.shared.user_workspace.domain import (
+    WORKSPACE_ENUM_SCAN_MAX_KEYS,
+    is_reserved_workspace_path,
+    relative_path_matches_glob,
+)
 from apps.shared.user_workspace.object_keys import workspace_object_key
 
 
@@ -135,6 +139,8 @@ class UserWorkspaceBlobStore:
                 continue
             if glob_pattern is not None and not relative_path_matches_glob(rel, glob_pattern):
                 continue
+            if is_reserved_workspace_path(rel):
+                continue
             matched.append(rel)
 
         matched.sort()
@@ -221,7 +227,7 @@ class UserWorkspaceBlobStore:
         relative_paths = []
         for key in keys:
             rel = self.relative_path_from_object_key(key)
-            if rel:
+            if rel and not is_reserved_workspace_path(rel):
                 relative_paths.append(rel)
 
         def _read_text(rel: str) -> str | None:

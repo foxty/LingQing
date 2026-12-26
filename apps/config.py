@@ -135,12 +135,21 @@ class EnvConfig:
     DOCLING_SERVICE_URL: str = os.getenv("DOCLING_SERVICE_URL", "")
     DOCLING_TASK_TIMEOUT_SECONDS: int = int(os.getenv("DOCLING_TASK_TIMEOUT_SECONDS", "600"))
     DOCLING_API_KEY: str = os.getenv("DOCLING_API_KEY", "")
-    DOCLING_DO_OCR: bool = os.getenv("DOCLING_DO_OCR", "false").lower() == "true"
+    DOCLING_DO_OCR: bool = os.getenv("DOCLING_DO_OCR", "true").lower() == "true"
     DOCUMENT_PARSE_JOB_BATCH_SIZE: int = int(os.getenv("DOCUMENT_PARSE_JOB_BATCH_SIZE", "10"))
     DOCUMENT_CHUNK_SIZE: int = int(os.getenv("DOCUMENT_CHUNK_SIZE", "512"))
     DOCUMENT_CHUNK_OVERLAP: int = int(os.getenv("DOCUMENT_CHUNK_OVERLAP", "64"))
     DOCUMENT_CHUNK_MIN_CHARS: int = int(os.getenv("DOCUMENT_CHUNK_MIN_CHARS", "80"))
     DOCUMENT_TABLE_MAX_CHARS: int = int(os.getenv("DOCUMENT_TABLE_MAX_CHARS", "3000"))
+
+    # Private chat attachments and the optional speech-to-text provider.
+    CHAT_MEDIA_ORPHAN_TTL_SECONDS: int = int(os.getenv("CHAT_MEDIA_ORPHAN_TTL_SECONDS", "86400"))
+    CHAT_MEDIA_MAX_IMAGE_BYTES: int = int(os.getenv("CHAT_MEDIA_MAX_IMAGE_BYTES", "10485760"))
+    CHAT_MEDIA_MAX_FILE_BYTES: int = int(os.getenv("CHAT_MEDIA_MAX_FILE_BYTES", "26214400"))
+    CHAT_MEDIA_MAX_AUDIO_BYTES: int = int(os.getenv("CHAT_MEDIA_MAX_AUDIO_BYTES", "26214400"))
+    CHAT_MEDIA_STT_BASE_URL: str = os.getenv("CHAT_MEDIA_STT_BASE_URL", "").strip()
+    CHAT_MEDIA_STT_API_KEY: str = os.getenv("CHAT_MEDIA_STT_API_KEY", "").strip()
+    CHAT_MEDIA_STT_MODEL: str = os.getenv("CHAT_MEDIA_STT_MODEL", "whisper-1").strip()
 
     # ============ Database Configuration ============
     # PostgreSQL database (application database for all environments)

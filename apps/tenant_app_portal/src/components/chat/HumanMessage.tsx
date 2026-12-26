@@ -6,27 +6,46 @@ import { useTranslation } from 'react-i18next'
 import './aiTurnMessageI18n'
 import { Message } from '@/types'
 import { getMessageAttachedArtifacts } from '@/lib/messageAttachedArtifacts'
+import { getMessageContentParts } from '@/lib/messageContentParts'
 import { usePreferredDateTimeFormat, usePreferredTimezone } from '@/hooks/useCurrentUserProfile'
 import { formatChatTimestamp } from '@/lib/dateTime'
-import CollapsibleMessageBody from './CollapsibleMessageBody'
+import HumanMessageContentParts, { HumanMessageText } from './HumanMessageContentParts'
 import ContextChip from './ContextChip'
+import {
+  HUMAN_MESSAGE_ATTACHMENT_LIST_CLASS,
+  HUMAN_MESSAGE_ATTACHMENT_TRAY_CLASS,
+} from './attachmentChipStyles'
 import CopyIconButton, { useCopyToClipboard } from '@/components/CopyIconButton'
 import { cn } from '@/lib/utils'
-import { getChatBubbleMaxWidthClass } from './aiTurnMessageUtils'
+import { getHumanMessageBubbleWidthClass } from './aiTurnMessageUtils'
+import {
+  HUMAN_MESSAGE_AVATAR,
+  HUMAN_MESSAGE_BUBBLE_SHELL,
+  HUMAN_MESSAGE_META,
+} from './humanMessageStyles'
 
 interface HumanMessageProps {
   message: Message
+  threadId?: string
   wideChatMeasure?: boolean
 }
 
-export default function HumanMessage({ message, wideChatMeasure = false }: HumanMessageProps) {
+export default function HumanMessage({
+  message,
+  threadId,
+  wideChatMeasure = false,
+}: HumanMessageProps) {
   const { user } = useAuth()
   const { t, i18n } = useTranslation()
   const timeZone = usePreferredTimezone()
   const dateTimeFormat = usePreferredDateTimeFormat()
   const contextResources = getMessageAttachedArtifacts(message.message_metadata)
+  const contentParts = getMessageContentParts(message)
+  const copyText = contentParts
+    ? contentParts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n')
+    : message.content
   const resetKey = message.message_id
-  const { status: copyStatus, copy } = useCopyToClipboard(message.content ?? '', resetKey)
+  const { status: copyStatus, copy } = useCopyToClipboard(copyText, resetKey)
 
   const formattedTimestamp = message.timestamp
     ? formatChatTimestamp(message.timestamp, {
@@ -38,56 +57,70 @@ export default function HumanMessage({ message, wideChatMeasure = false }: Human
 
   return (
     <div className="flex items-start gap-3 flex-row-reverse">
-      <EntityAvatar variant="user" label={formatUserInitials(user?.username ?? '')} />
+      <EntityAvatar
+        variant="user"
+        className={HUMAN_MESSAGE_AVATAR}
+        label={formatUserInitials(user?.username ?? '')}
+      />
       <div className="flex min-w-0 flex-1 flex-col items-end space-y-1">
         <div
           className={cn(
-            'ml-auto w-fit min-w-[9rem] rounded-lg bg-primary px-4 py-2 text-primary-foreground',
-            getChatBubbleMaxWidthClass(wideChatMeasure)
+            'overflow-hidden rounded-lg px-4 py-2',
+            HUMAN_MESSAGE_BUBBLE_SHELL,
+            getHumanMessageBubbleWidthClass(wideChatMeasure)
           )}
         >
-          {contextResources && contextResources.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {contextResources.map((resource) => (
-                <ContextChip
-                  key={`artifact-${resource.artifact_id ?? resource.resource_id}`}
-                  resource={resource}
-                  readOnly
-                  variant="message"
-                />
-              ))}
-            </div>
+          {!contentParts && contextResources && contextResources.length > 0 && (
+            <section
+              className={HUMAN_MESSAGE_ATTACHMENT_TRAY_CLASS}
+              aria-label={t('workbench.messageAttachments')}
+            >
+              <ul className={HUMAN_MESSAGE_ATTACHMENT_LIST_CLASS}>
+                {contextResources.map((resource) => (
+                  <li
+                    key={`artifact-${resource.artifact_id ?? resource.resource_id}`}
+                    className="min-w-0"
+                  >
+                    <ContextChip resource={resource} readOnly />
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
-          {message.artifact && (
-            <div className="flex items-center gap-1 text-xs mb-2 px-2 py-1 bg-primary-foreground/20 rounded-md w-fit">
+          {!contentParts && message.artifact && (
+            <div className="mb-2 flex w-fit items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs">
               <Paperclip className="h-3 w-3" />
               <span className="font-medium">{message.artifact.title}</span>
             </div>
           )}
-          <CollapsibleMessageBody
-            contentLength={(message.content ?? '').length}
-            collapseCharThreshold={600}
-            maxHeightClass="max-h-64"
-            tone="onPrimary"
-          >
-            <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-          </CollapsibleMessageBody>
+          {contentParts ? (
+            <HumanMessageContentParts parts={contentParts} threadId={threadId} />
+          ) : (
+            <HumanMessageText text={message.content} />
+          )}
           {copyStatus === 'error' ? (
-            <p className="mt-1 text-right text-[11px] text-primary-foreground/90">
+            <p className="mt-1 text-right text-[11px] text-destructive">
               {t('workbench.copyFailed')}
             </p>
           ) : null}
-          <div className="mt-2 flex min-w-0 flex-wrap items-center justify-end gap-2 text-xs text-primary-foreground/70">
+          <div
+            className={cn(
+              'mt-2 flex min-w-0 flex-wrap items-center justify-end gap-2 text-xs',
+              HUMAN_MESSAGE_META
+            )}
+          >
             {formattedTimestamp ? (
               <span className="shrink-0 tabular-nums">{formattedTimestamp}</span>
             ) : null}
-            <CopyIconButton
-              status={copyStatus}
-              onCopy={() => void copy()}
-              label={t('workbench.copyHumanMessage')}
-              copiedLabel={t('workbench.copied')}
-              variant="onPrimary"
-            />
+            {copyText ? (
+              <CopyIconButton
+                status={copyStatus}
+                onCopy={() => void copy()}
+                label={t('workbench.copyHumanMessage')}
+                copiedLabel={t('workbench.copied')}
+                variant="default"
+              />
+            ) : null}
           </div>
         </div>
       </div>

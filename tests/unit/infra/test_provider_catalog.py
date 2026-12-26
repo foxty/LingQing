@@ -208,9 +208,9 @@ class TestProviderCatalog:
         assert preset is not None
         assert preset.type == "openai-compatible"
         assert preset.api_base == "https://<workspace>.cloud.databricks.com/ai-gateway/mlflow/v1"
-        profile = catalog.get_profile("databricks-ai-gateway/system.ai.deepseek-v4-1-flash-1017")
+        profile = catalog.get_profile("databricks-ai-gateway/system.ai.deepseek-v4-1-flash-1214")
         assert profile is not None
-        assert profile.model_id == "system.ai.deepseek-v4-1-flash-1017"
+        assert profile.model_id == "system.ai.deepseek-v4-1-flash-1214"
 
     def test_shipped_catalog_metadata_validates_as_dtos(self):
         """YAML booleans (Off/none) must stay quoted or CatalogModelMetadataDTO fails at startup."""

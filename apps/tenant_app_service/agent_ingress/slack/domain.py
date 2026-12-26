@@ -329,12 +329,14 @@ def parse_message_event(
     )
 
 
-def parse_mention_only_channel_message_event(event: dict, event_id: str | None = None) -> SlackMessageEvent | None:
+def parse_mention_only_channel_message_event(
+    event: dict, event_id: str | None = None, *, bot_user_id: str | None = None
+) -> SlackMessageEvent | None:
     """Accept channel ``message`` events that @mention the bot with no other text.
 
     Slack sometimes delivers mention-only posts as ``message`` without a matching
-    ``app_mention``. Messages that include text after the mention are ignored
-    here so ``app_mention`` remains the single path for agent turns.
+    ``app_mention``. Preserve registered attachments on that delivery when the
+    mention is for our bot. Messages with text remain on the ``app_mention`` path.
     """
     if event.get("type") != SlackEventType.MESSAGE:
         return None
@@ -352,6 +354,17 @@ def parse_mention_only_channel_message_event(event: dict, event_id: str | None =
         return None
     if strip_bot_mention(text).strip():
         return None
+    if bot_user_id:
+        if not text.startswith(f"<@{bot_user_id}>"):
+            return None
+        extracted = extract_slack_inbound_from_payload(event, bot_user_id=bot_user_id)
+        return _slack_message_event_from_extract(
+            event,
+            extracted,
+            event_id=event_id,
+            source="app_mention",
+            bot_user_id=bot_user_id,
+        )
     user_id = event.get("user") or ""
     channel_id = event.get("channel") or ""
     ts = event.get("ts") or ""
@@ -409,7 +422,7 @@ def parse_slack_ingress_event(
         dm = parse_message_event(event, event_id=event_id, bot_user_id=bot_user_id)
         if dm is not None:
             return dm
-        return parse_mention_only_channel_message_event(event, event_id=event_id)
+        return parse_mention_only_channel_message_event(event, event_id=event_id, bot_user_id=bot_user_id)
     if event_type == SlackEventType.APP_MENTION:
         return parse_app_mention_event(event, event_id=event_id, bot_user_id=bot_user_id)
     return None

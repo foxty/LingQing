@@ -6,9 +6,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
 from apps.shared.authz.ta_rbac import role_has_permission
+from apps.shared.common.domain.actor import ActorContext
 from apps.shared.external_identity import BindAction, IdentityBindingResult
 from apps.shared.infra.db.models import AgentIngressEndpoint
 from apps.shared.infra.logging import get_logger
+from apps.shared.schemas.user import UserDTO
+from apps.tenant_app_service.agent_catalog.services import AgentCatalogService
 from apps.tenant_app_service.agent_ingress.slack.identity_service import SlackIdentityService
 from apps.tenant_app_service.auth.repository import UserRepository
 
@@ -34,6 +37,15 @@ async def user_has_chat_access(db: AsyncSession, tenant_id: int, user_id: int) -
     except Exception:
         logger.exception("Permission check failed for tenant %s user %s", tenant_id, user_id)
         return False
+
+
+async def require_slack_attachment_agent_access(db: AsyncSession, *, user: UserDTO, agent_id: int) -> None:
+    """Apply the chat agent ACL before Slack attachment network or storage I/O."""
+    actor = ActorContext(tenant_id=user.tenant_id, user_id=user.id, user_role=user.role)
+    await AgentCatalogService(tenant_id=user.tenant_id, db_session=db).require_agent_read_for_chat(
+        agent_id=agent_id,
+        actor=actor,
+    )
 
 
 def is_eligible_slack_identity(result: IdentityBindingResult | None) -> bool:

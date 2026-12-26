@@ -15,6 +15,7 @@
 # - llm_models[].metadata.default_thinking_effort: optional wire value (must be in options); else first option
 # - llm_models[].metadata.exposes_thinking_content: true when gateway returns reasoning/thinking blocks (see DBX reason-model docs)
 # - llm_models[].metadata.context_window: total input tokens supported by the model (seeds profile params for session compression)
+# - llm_models[].metadata.input_modalities: [text] (default) or [text, image] for vision / parse_image describe
 # - llm_models[].default_params: per-model overrides (e.g. temperature: 1 for GPT-5.x); merged at profile create and resolve
 #
 # Catalog is read-only at runtime; tenant credentials live in DB (llm_providers).
@@ -36,6 +37,7 @@ providers:
         model_id: qwen3.6-plus
         metadata:
           context_window: 1000000
+          input_modalities: [text, image]
           supports_thinking: true
           thinking_effort_options:
             - { name: "Off", value: "none" }
@@ -46,6 +48,7 @@ providers:
         model_id: qwen3.6-flash
         metadata:
           context_window: 1000000
+          input_modalities: [text, image]
           supports_thinking: true
           thinking_effort_options:
             - { name: "Off", value: "none" }
@@ -56,6 +59,7 @@ providers:
         model_id: qwen3.5-plus
         metadata:
           context_window: 1000000
+          input_modalities: [text, image]
           supports_thinking: true
           thinking_effort_options:
             - { name: "Off", value: "none" }
@@ -66,6 +70,7 @@ providers:
         model_id: qwen3.5-flash
         metadata:
           context_window: 1000000
+          input_modalities: [text, image]
           supports_thinking: true
           thinking_effort_options:
             - { name: "Off", value: "none" }
@@ -86,6 +91,7 @@ providers:
         model_id: deepseek-v4-pro
         metadata:
           context_window: 1000000
+          input_modalities: [text, image]
           supports_thinking: true
           thinking_effort_options:
             - { name: "Off", value: "none" }
@@ -96,6 +102,7 @@ providers:
         model_id: deepseek-v4.1-flash
         metadata:
           context_window: 1000000
+          input_modalities: [text, image]
           supports_thinking: true
           thinking_effort_options:
             - { name: "Off", value: "none" }
@@ -131,10 +138,12 @@ providers:
         model_id: deepseek-v4-pro
         metadata:
           context_window: 1000000
+          input_modalities: [text, image]
       - key: deepseek-v4-flash
         model_id: deepseek-v4-flash
         metadata:
           context_window: 1000000
+          input_modalities: [text, image]
 
   - key: xiaomi-mimo
     name: Xiaomi MIMO
@@ -157,10 +166,11 @@ providers:
     metadata:
       thinking_request_mode: reasoning_effort
     llm_models:
-      - key: system.ai.deepseek-v4-1-flash-1017
-        model_id: system.ai.deepseek-v4-1-flash-1017
+      - key: system.ai.deepseek-v4-1-flash-1214
+        model_id: system.ai.deepseek-v4-1-flash-1214
         metadata:
           context_window: 1000000
+          input_modalities: [text, image]
           supports_thinking: true
           thinking_effort_options: ["none", low, high, max]
       - key: system.ai.glm-5-3

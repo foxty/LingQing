@@ -15,6 +15,7 @@ import {
 import { useAgentThinkingEffortControl } from '@/hooks/useAgentThinkingEffortControl'
 import { resolveThreadLoadError } from '@/hooks/useChatHistory'
 import { useWorkbenchChat } from '@/hooks/useWorkbenchChat'
+import { useWorkbenchDraftThread } from '@/hooks/useWorkbenchDraftThread'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { useNotification } from '@/hooks/useNotification'
@@ -29,6 +30,7 @@ import {
 } from '@/components/ui/select'
 import { useAgents } from '@/hooks/useAgents'
 import { SYSTEM_AGENT_ONE_ID } from '@/lib/agentsApi'
+import { agentImageAttachmentWarning } from '@/lib/chatMediaApi'
 import { FolderOpen, PanelRight } from 'lucide-react'
 
 i18n.addResourceBundle(
@@ -87,7 +89,6 @@ export default function WorkbenchPage() {
   const { threadId: threadIdParam } = useParams<{ threadId?: string }>()
   const { data: agents = [], isSuccess: agentsLoaded, isError: agentsFailed } = useAgents()
   const { settings, updateSettings } = useWorkbenchClientSettings()
-  const [currentThreadId, setCurrentThreadId] = useState<string | null>(null)
   const [selectedAgentId, setSelectedAgentId] = useState<number>(
     Number(searchParams.get('agent')) || settings.lastAgentId || SYSTEM_AGENT_ONE_ID
   )
@@ -98,6 +99,7 @@ export default function WorkbenchPage() {
   const artifactsPanelDismissedForThreadRef = useRef(false)
   const { showInfoWithAction } = useNotification()
   const isDeepLinkThread = Boolean(threadIdParam) && threadIdParam !== departedThreadId
+  const currentThreadId = isDeepLinkThread ? (threadIdParam ?? null) : null
   const {
     data: routeThread,
     isFetched: routeThreadFetched,
@@ -130,6 +132,14 @@ export default function WorkbenchPage() {
   } = useThreads()
 
   const agentId = selectedAgentId
+  const { draftKey, ensureThread, isCurrentDraft, hasClaimedDraftThread } = useWorkbenchDraftThread(
+    {
+      agentId,
+      threadId: currentThreadId,
+      locationKey: location.key,
+      createThread,
+    }
+  )
   const agentOptions = useMemo(
     () =>
       agents.length > 0
@@ -246,7 +256,8 @@ export default function WorkbenchPage() {
     agentId,
     threadId: currentThreadId,
     historyEnabled: chatHistoryEnabled,
-    createThread,
+    ensureThread,
+    isCurrentDraft,
     navigate,
     updateThreadTitle,
     reloadArtifacts,
@@ -283,6 +294,9 @@ export default function WorkbenchPage() {
   const latestThread = accessibleThreads[0] || null
   const currentThread = sortedThreads.find((thread) => thread.id === currentThreadId) || null
   const selectedAgent = agents.find((agent) => agent.id === selectedAgentId)
+  const imageWarning = useMemo(() => agentImageAttachmentWarning(selectedAgent), [selectedAgent])
+  const chatMediaAccept = selectedAgent?.chat_media_accept ?? ''
+  const chatMediaUploadEnabled = Boolean(selectedAgent?.chat_media_enabled && chatMediaAccept)
 
   useEffect(() => {
     if (!defaultThinkingEffortValue) {
@@ -305,14 +319,6 @@ export default function WorkbenchPage() {
   const showWorkspacePanel = rightPanel === 'workspace'
   const displayThreadLoadError = routeThreadLoadError ?? threadLoadError
   const displayHistoryLoading = (historyLoading || routeThreadResolving) && !displayThreadLoadError
-
-  useEffect(() => {
-    if (threadIdParam && threadIdParam !== departedThreadId) {
-      setCurrentThreadId(threadIdParam)
-      return
-    }
-    setCurrentThreadId(null)
-  }, [departedThreadId, threadIdParam])
 
   useEffect(() => {
     if (departedThreadId && threadIdParam !== departedThreadId) {
@@ -374,7 +380,7 @@ export default function WorkbenchPage() {
   ])
 
   useEffect(() => {
-    if (threadIdParam || threadsLoading || !threadsFetched) {
+    if (threadIdParam || threadsLoading || !threadsFetched || hasClaimedDraftThread()) {
       return
     }
     if (!agentsLoaded && !agentsFailed) {
@@ -394,6 +400,7 @@ export default function WorkbenchPage() {
     agentsFailed,
     agentsLoaded,
     hasQueryAgent,
+    hasClaimedDraftThread,
     latestThread,
     navigate,
     sortedThreads,
@@ -413,7 +420,7 @@ export default function WorkbenchPage() {
     ) {
       initialMessageSentRef.current = true
       window.history.replaceState({}, document.title)
-      handleSendMessage(state.initialMessage, [])
+      void handleSendMessage(state.initialMessage, [])
     }
   }, [displayThreadLoadError, location.state, threadIdParam, user, handleSendMessage])
 
@@ -445,7 +452,6 @@ export default function WorkbenchPage() {
       const remainingThreads = sortedThreads.filter((thread) => thread.id !== threadId)
       if (threadId === currentThreadId || threadId === threadIdParam) {
         setDepartedThreadId(threadId)
-        setCurrentThreadId(null)
         if (remainingThreads.length > 0) {
           navigate(`/workbench/${remainingThreads[0].id}`, { replace: true })
         } else {
@@ -535,6 +541,9 @@ export default function WorkbenchPage() {
             thinkingEffort={settings.thinkingEffort || defaultThinkingEffortValue || ''}
             thinkingEffortOptions={thinkingEffortOptions}
             thinkingEffortControlEnabled={thinkingEffortControlEnabled}
+            imageWarning={imageWarning}
+            chatMediaAccept={chatMediaAccept}
+            chatMediaUploadEnabled={chatMediaUploadEnabled}
             agentModelId={agentModelId}
             agentProfileName={agentProfileName}
             modelOptions={modelOptions}
@@ -552,6 +561,8 @@ export default function WorkbenchPage() {
             hasMore={hasMore}
             isLoadingMore={isLoadingMore}
             onLoadMore={handleLoadMore}
+            draftKey={draftKey}
+            ensureThread={ensureThread}
             onSendMessage={handleSendMessage}
             onSendKeyPreferenceChange={(value) => {
               updateSettings({ sendKey: value })

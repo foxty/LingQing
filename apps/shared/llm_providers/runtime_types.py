@@ -22,6 +22,7 @@ class ModelParams(TypedDict, total=False):
     max_tokens: int
     top_p: float
     context_window: int
+    input_modalities: list[Literal["text", "image"]]
 
 
 class ThinkingEffortOption(TypedDict):

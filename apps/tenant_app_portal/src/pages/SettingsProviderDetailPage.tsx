@@ -9,6 +9,8 @@ import ProfileFormDialog from '@/components/models-registry/ProfileFormDialog'
 import ProviderFormDialog from '@/components/models-registry/ProviderFormDialog'
 import {
   catalogModelHasReasoningControl,
+  catalogModelSupportsImageInput,
+  profileImageInputBadge,
   defaultBadgesForProfile,
   formatContextWindowTokens,
   presetDisplayName,
@@ -314,6 +316,11 @@ export default function SettingsProviderDetailPage() {
                     {t(modelsRegistryKey('badgeReasoningControl'))}
                   </Badge>
                 ) : null}
+                {catalogModelSupportsImageInput(model) ? (
+                  <Badge variant="outline" className="font-normal">
+                    {t(modelsRegistryKey('badgeImageInput'))}
+                  </Badge>
+                ) : null}
               </Button>
             ))}
           </div>
@@ -396,6 +403,10 @@ export default function SettingsProviderDetailPage() {
                         const reasoningBadge = profileReasoningControlBadge(profile, t)
                         if (reasoningBadge) {
                           badges.push(reasoningBadge)
+                        }
+                        const imageBadge = profileImageInputBadge(profile, provider, catalog, t)
+                        if (imageBadge) {
+                          badges.push(imageBadge)
                         }
                         if (badges.length === 0) {
                           return <span className="text-xs">—</span>

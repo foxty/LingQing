@@ -114,6 +114,7 @@ class PreparedChatStream:
     run_created_at: datetime | None = None
     trigger_message_id: str | None = None
     invoke_index: int = 0
+    bound_model_profile_id: int | None = None
 
 
 def prepared_stream_opening_sse(prepared: PreparedChatStream) -> list[str]:
@@ -124,6 +125,8 @@ def prepared_stream_opening_sse(prepared: PreparedChatStream) -> list[str]:
     }
     if prepared.run_id:
         session_payload["run_id"] = prepared.run_id
+    if prepared.trigger_message_id:
+        session_payload["message_id"] = prepared.trigger_message_id
     lines = [
         f"data: {json.dumps(session_payload)}\n\n",
     ]

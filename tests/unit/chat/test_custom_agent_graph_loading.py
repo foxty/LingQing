@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from apps.shared.common.domain.types import ABAC_ACTION_READ
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.agent_catalog.domain import AgentCapabilityProfile, CustomAgent
 from apps.tenant_app_service.agents.system_agent_config import AgentConfigLoader
@@ -61,9 +60,8 @@ async def test_get_agent_graph_custom_agent_builds_loaded_config(monkeypatch):
         def __init__(self, *args, **kwargs):
             pass
 
-        async def require_agent_access(self, *, agent_id, actor, action):
+        async def require_agent_read_for_chat(self, *, agent_id, actor):
             assert agent_id == domain.id
-            assert action == ABAC_ACTION_READ
             return domain
 
         def derived_tool_names(self, profile, *, assignable_skills=None):
@@ -87,7 +85,7 @@ async def test_get_agent_graph_custom_agent_builds_loaded_config(monkeypatch):
         tenant_name="tenant-a",
     )
 
-    graph, profile = await service._get_agent_graph(domain.id, current_user=user)
+    graph, profile, _bound_profile = await service._get_agent_graph(domain.id, current_user=user)
 
     assert graph is not None
     assert profile is not None

@@ -523,9 +523,8 @@ async def test_prepare_skips_legacy_human_persist_for_normal_send():
 
     service = ChatTurnService(1, db)
     service._resolve_agent_id = AsyncMock(return_value=1)
-    service._get_agent_graph = AsyncMock(return_value=(MagicMock(get_name=MagicMock(return_value="Agent")), None))
+    service._get_agent_graph = AsyncMock(return_value=(MagicMock(get_name=MagicMock(return_value="Agent")), None, None))
     service._convert_to_langchain_messages = MagicMock(return_value=[])
-    service._inject_message_attachments = AsyncMock(return_value=[])
     service.get_tenant_domain = AsyncMock(return_value=MagicMock(config=MagicMock(to_dict=MagicMock(return_value={}))))
     service._build_runtime_config = AsyncMock(return_value={"configurable": {"thread_id": "thread-1"}})
     service.maybe_auto_generate_thread_title = AsyncMock(return_value=None)

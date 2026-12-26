@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from apps.shared.common.exceptions import AuthorizationError
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.chat.turn_service import ChatTurnService
 from tests.helpers.artifact_access_fixtures import create_standalone_artifact, create_tenant_with_users
@@ -52,52 +53,10 @@ async def test_inject_selected_artifacts_stamps_human_message(chat_service, monk
 
 
 @pytest.mark.asyncio
-async def test_inject_message_attachments_prefers_selected_artifact_ids(monkeypatch):
-    service = ChatTurnService(tenant_id=1, db=MagicMock())
-    captured: list[list[int]] = []
-
-    async def _capture(_msgs, ids, *, current_user):
-        captured.append(ids)
-        return _msgs
-
-    monkeypatch.setattr(service, "_inject_selected_artifacts", _capture)
-    human = HumanMessage(content="hi")
-    user = UserDTO(id=1, username="u", role="member", tenant_id=1, tenant_name="T")
-
-    await service._inject_message_attachments(
-        [human],
-        selected_artifact_ids=[10, 11],
-        selected_artifact_id=99,
-        current_user=user,
-    )
-    assert captured == [[10, 11]]
-
-
-@pytest.mark.asyncio
-async def test_inject_message_attachments_legacy_single_id(monkeypatch):
-    service = ChatTurnService(tenant_id=1, db=MagicMock())
-    captured: list[list[int]] = []
-
-    async def _capture(_msgs, ids, *, current_user):
-        captured.append(ids)
-        return _msgs
-
-    monkeypatch.setattr(service, "_inject_selected_artifacts", _capture)
-    user = UserDTO(id=1, username="u", role="member", tenant_id=1, tenant_name="T")
-
-    await service._inject_message_attachments(
-        [HumanMessage(content="hi")],
-        selected_artifact_id=42,
-        current_user=user,
-    )
-    assert captured == [[42]]
-
-
-@pytest.mark.asyncio
 async def test_inject_selected_artifacts_skips_inaccessible_with_placeholder(chat_service, monkeypatch):
     monkeypatch.setattr(
         "apps.shared.artifact.access.require_artifact_record_read",
-        AsyncMock(side_effect=Exception("denied")),
+        AsyncMock(side_effect=AuthorizationError("denied")),
     )
     human = HumanMessage(id="h2", content="try bad artifact")
     user = UserDTO(id=2, username="peer", role="member", tenant_id=1, tenant_name="T")

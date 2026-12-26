@@ -115,6 +115,69 @@ export function catalogModelHasReasoningControl(model: CatalogModel): boolean {
   return model.metadata?.supports_thinking === true
 }
 
+export function catalogModelSupportsImageInput(model: CatalogModel): boolean {
+  const raw = model.metadata?.input_modalities
+  return Array.isArray(raw) && raw.includes('image')
+}
+
+function inputModalitiesIncludeImage(raw: unknown): boolean {
+  return Array.isArray(raw) && raw.includes('image')
+}
+
+export function resolveCatalogModelForProfile(
+  profile: LLMModelProfile,
+  provider: LLMProvider | null,
+  catalog: CatalogProvider[]
+): CatalogModel | undefined {
+  if (profile.category !== 'llm' || !provider) {
+    return undefined
+  }
+  const models = catalogModelsForProvider(provider, catalog, 'llm')
+  if (profile.catalog_model_key) {
+    const byKey = models.find((model) => model.key === profile.catalog_model_key)
+    if (byKey) {
+      return byKey
+    }
+    const suffix = profile.catalog_model_key.split('/').pop()
+    if (suffix) {
+      const bySuffix = models.find((model) => model.key === suffix)
+      if (bySuffix) {
+        return bySuffix
+      }
+    }
+  }
+  return models.find((model) => model.model_id === profile.model_id)
+}
+
+export function profileSupportsImageInput(
+  profile: LLMModelProfile,
+  provider: LLMProvider | null,
+  catalog: CatalogProvider[]
+): boolean {
+  if (profile.category !== 'llm') {
+    return false
+  }
+  if (inputModalitiesIncludeImage(profile.params?.input_modalities)) {
+    return true
+  }
+  if (profile.params?.input_modalities !== undefined && profile.params?.input_modalities !== null) {
+    return false
+  }
+  const catalogModel = resolveCatalogModelForProfile(profile, provider, catalog)
+  return catalogModel ? catalogModelSupportsImageInput(catalogModel) : false
+}
+
+export function profileImageInputBadge(
+  profile: LLMModelProfile,
+  provider: LLMProvider | null,
+  catalog: CatalogProvider[],
+  t: (key: string) => string
+): string | null {
+  return profileSupportsImageInput(profile, provider, catalog)
+    ? t('settings.modelsRegistry.badgeImageInput')
+    : null
+}
+
 export function profileReasoningControlBadge(
   profile: LLMModelProfile,
   t: (key: string) => string
