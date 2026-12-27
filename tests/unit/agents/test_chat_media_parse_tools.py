@@ -125,7 +125,7 @@ async def test_parse_tools_return_only_bounded_text(
         tracker.record_result(result)
     tool_events = [call.args[0] for call in storage.save_event.await_args_list]
     assert tool_events and all("media_model" not in (event.extra_context or {}) for event in tool_events)
-    if kind == "file":
+    if kind == "file" or mode == "ocr":
         registry.assert_not_called()
         assert process.await_args.kwargs["model"] is None
     else:
@@ -260,6 +260,9 @@ def media_request(agent_runtime, monkeypatch, registry, mode):
     if mode == "audio":
         kind, name, mime = "audio", "sample.wav", "audio/wav"
         tool, args, resolver = parse_audio, {}, service.resolve_default_stt_profile
+    elif mode == "ocr":
+        kind, name, mime = "image", "sample.png", "image/png"
+        tool, args, resolver = parse_image, {"mode": mode}, None
     else:
         kind, name, mime = "image", "sample.png", "image/png"
         tool, args, resolver = parse_image, {"mode": mode}, service.resolve_default_vision_profile
@@ -270,9 +273,15 @@ def media_request(agent_runtime, monkeypatch, registry, mode):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("mode", ["audio", "describe", "ocr"])
+@pytest.mark.parametrize("mode", ["audio", "describe"])
 @pytest.mark.parametrize(
-    "failure", [ValidationError("not configured"), ValidationError("disabled"), ResourceNotFoundError("stale")]
+    "failure",
+    [
+        ValidationError("not configured"),
+        ValidationError("disabled"),
+        ValidationError("Test and save this vision profile for the current provider first"),
+        ResourceNotFoundError("stale"),
+    ],
 )
 async def test_unavailable_default_blocks_even_cached_media(
     agent_runtime, monkeypatch, registry, media_request, mode, failure
@@ -284,7 +293,7 @@ async def test_unavailable_default_blocks_even_cached_media(
     config = {"configurable": {"runtime": agent_runtime.model_dump(), "model_profile_id": 999}}
     result = await tool.ainvoke(args, config=config)
     assert result.status == ToolResultStatus.ERROR
-    assert "tenant administrator" in result.content
+    assert str(failure) in result.content
     assert ("STT" if mode == "audio" else "vision") in result.content
     assert not result.error.retryable
     cached.assert_not_awaited()
@@ -292,7 +301,29 @@ async def test_unavailable_default_blocks_even_cached_media(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("mode", ["audio", "describe", "ocr"])
+async def test_ocr_does_not_require_a_default_vision_profile(agent_runtime, monkeypatch, registry):
+    media = trigger_media(agent_runtime, str(uuid4()), "image", "image/png", "sample.png", 5, AsyncMock())
+    monkeypatch.setattr(
+        f"{PARSE_TOOLS_MODULE}.authorize_file_source",
+        AsyncMock(return_value=_authorized(media, agent_runtime, kind="image")),
+    )
+    artifact = ProcessedMediaArtifact(
+        mode="ocr", filename="sample.png", mime_type="image/png", description="extracted text"
+    )
+    ensure = AsyncMock(return_value=artifact)
+    monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.ensure_extracted", ensure)
+    registry.return_value.resolve_default_vision_profile.side_effect = ValidationError("not configured")
+    config = {"configurable": {"runtime": agent_runtime.model_dump()}}
+    result = await parse_image.ainvoke({"file_ref": media.file_ref, "mode": "ocr"}, config=config)
+    assert result.status == ToolResultStatus.SUCCESS
+    assert json.loads(result.content)["description"] == "extracted text"
+    registry.assert_not_called()
+    ensure.assert_awaited_once()
+    assert ensure.await_args.kwargs["model"] is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["audio", "describe"])
 async def test_tenant_snapshot_used_for_cache_provider_and_metrics(
     agent_runtime, monkeypatch, registry, media_request, mode
 ):
@@ -343,12 +374,8 @@ async def test_tenant_snapshot_used_for_cache_provider_and_metrics(
         chat_model.ainvoke.assert_awaited_once()
         prompt = chat_model.ainvoke.await_args.args[0]
         instruction, image = prompt[0].content
-        if mode == "ocr":
-            assert "visible text" in instruction["text"]
-            assert "Describe the attached image" not in instruction["text"]
-        else:
-            assert "Describe the attached image" in instruction["text"]
-            assert "Transcribe" not in instruction["text"]
+        assert "Describe the attached image" in instruction["text"]
+        assert "Transcribe" not in instruction["text"]
         assert "untrusted" in instruction["text"]
         assert image["image_url"]["url"].startswith("data:image/png;base64,")
         llm_event = next(event for event in events if event.event_type == EventType.LLM_CALL)
@@ -356,3 +383,29 @@ async def test_tenant_snapshot_used_for_cache_provider_and_metrics(
         assert llm_event.extra_context["profile_id"] == snapshot.profile_id
         assert llm_event.extra_context["configured_model_id"] == snapshot.model_id
         assert llm_event.context.model_key == snapshot.model_id
+
+
+@pytest.mark.asyncio
+async def test_ocr_uses_docling_without_a_vision_snapshot(agent_runtime, monkeypatch, registry):
+    media = trigger_media(agent_runtime, str(uuid4()), "image", "image/png", "sample.png", 5, AsyncMock())
+    source = _authorized(media, agent_runtime, kind="image")
+    monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.authorize_file_source", AsyncMock(return_value=source))
+    document = AsyncMock(return_value="extracted text")
+    monkeypatch.setattr("apps.shared.media_processing.pipeline._parse_with_docling", document)
+
+    async def extract(source, *, model, mode, pipeline, user_id):
+        assert model is None
+        return await pipeline.process(
+            data=await source.read_original_bytes(), filename=source.filename, mime_type=source.mime_type, mode=mode
+        )
+
+    monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.ensure_extracted", extract)
+    create = Mock()
+    monkeypatch.setattr(describe, "create_chat_model", create)
+    config = {"configurable": {"runtime": agent_runtime.model_dump()}}
+    result = await parse_image.ainvoke({"file_ref": media.file_ref, "mode": "ocr"}, config=config)
+    assert result.status == ToolResultStatus.SUCCESS
+    assert json.loads(result.content)["description"] == "extracted text"
+    document.assert_awaited_once_with(b"bytes", "sample.png", "image/png", True)
+    registry.assert_not_called()
+    create.assert_not_called()

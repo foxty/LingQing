@@ -1,20 +1,7 @@
 import { api } from '@/lib/api'
-import type { CatalogAgent } from '@/lib/agentsApi'
 import type { MediaContentPart } from '@/types'
 
 export type UploadedChatMedia = MediaContentPart & { media_id: string; status: 'ready' }
-
-export type AgentImageAttachmentWarning = 'imageToolOnly' | 'imageUnavailable'
-
-/** Tools-only MVP: composer hint when the user attaches an image. */
-export function agentImageAttachmentWarning(
-  agent?: Pick<CatalogAgent, 'chat_media_enabled'> | null
-): AgentImageAttachmentWarning | undefined {
-  if (!agent) {
-    return undefined
-  }
-  return agent.chat_media_enabled ? 'imageToolOnly' : 'imageUnavailable'
-}
 
 const threadMediaPath = (threadId: string) => `/threads/${encodeURIComponent(threadId)}/chat-media`
 

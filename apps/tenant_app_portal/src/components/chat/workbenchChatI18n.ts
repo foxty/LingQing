@@ -42,9 +42,6 @@ i18n.addResourceBundle(
       mediaUploadUnsupportedType: 'This file type is not supported. Allowed: {{extensions}}.',
       mediaUploadTooLarge:
         'This {{kind}} exceeds the upload limit (max {{maxBytes, number}} bytes).',
-      imageToolOnly: 'The agent can access this image through tools only.',
-      imageUnavailable:
-        'The agent cannot read this image, but it will be saved in the conversation.',
       retryMedia: 'Retry upload for {{filename}}',
       removeMedia: 'Remove {{filename}}',
       downloadMedia: 'Download {{filename}}',
@@ -117,8 +114,6 @@ i18n.addResourceBundle(
       mediaUploadFailed: '无法上传此附件。',
       mediaUploadUnsupportedType: '不支持此文件类型。允许的类型：{{extensions}}。',
       mediaUploadTooLarge: '此{{kind}}超过上传大小限制（最多 {{maxBytes, number}} 字节）。',
-      imageToolOnly: '智能体只能通过工具访问此图片。',
-      imageUnavailable: '智能体无法读取此图片，但图片仍会保存在对话中。',
       retryMedia: '重试上传 {{filename}}',
       removeMedia: '移除 {{filename}}',
       downloadMedia: '下载 {{filename}}',

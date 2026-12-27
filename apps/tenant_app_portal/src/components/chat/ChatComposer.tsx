@@ -35,7 +35,6 @@ interface ChatComposerProps {
   thinkingEffort: ThinkingEffort
   thinkingEffortOptions: ThinkingEffortOption[]
   thinkingEffortControlEnabled: boolean
-  imageWarning?: 'imageToolOnly' | 'imageUnavailable'
   chatMediaAccept?: string
   chatMediaUploadEnabled?: boolean
   agentModelId: string
@@ -66,7 +65,6 @@ export default function ChatComposer({
   thinkingEffort,
   thinkingEffortOptions,
   thinkingEffortControlEnabled,
-  imageWarning,
   chatMediaAccept = '',
   chatMediaUploadEnabled = false,
   agentModelId,
@@ -87,9 +85,6 @@ export default function ChatComposer({
     accept: chatMediaAccept,
   })
   const { input, resources: selectedResources, attachments, submitting } = draft
-  const hasImage = attachments.some(
-    (attachment) => attachment.state === 'ready' && attachment.media.type === 'image'
-  )
   const [pickerOpen, setPickerOpen] = useState(false)
   const resourcePickerRef = useRef<ResourcePickerPopoverHandle>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -235,11 +230,6 @@ export default function ChatComposer({
             disabled={submitting}
             threadId={threadId}
           />
-          {imageWarning && hasImage ? (
-            <p role="status" className="px-3 pb-1 text-xs text-muted-foreground">
-              {t(`workbench.${imageWarning}`)}
-            </p>
-          ) : null}
           <ResourcePickerPopover
             ref={resourcePickerRef}
             inputValue={input}

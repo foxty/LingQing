@@ -17,7 +17,7 @@ async def test_media_metrics_are_scoped_to_the_provider_call(runtime_context, mo
 
     async def invoke(operation, profile_id):
         attribution = metrics.ModelAttribution(operation, profile_id, f"test-{profile_id}")
-        if operation == "parse_image_ocr":
+        if operation == "parse_image_describe":
             async with metrics.llm_call_tracker(
                 attribution.model_id, runtime_context, model_attribution=attribution
             ) as tracker:
@@ -32,7 +32,7 @@ async def test_media_metrics_are_scoped_to_the_provider_call(runtime_context, mo
             await asyncio.create_task(invoke(operation, profile_id))
             tracker.record_result("private output")
 
-    await asyncio.gather(execute("parse_audio", "parse_audio", 1), execute("parse_image", "parse_image_ocr", 2))
+    await asyncio.gather(execute("parse_audio", "parse_audio", 1), execute("parse_image", "parse_image_describe", 2))
     async with metrics.llm_call_tracker("test-chat", runtime_context) as tracker:
         tracker.record_response(AIMessage(content="test"))
     events = [call.args[0] for call in storage.save_event.await_args_list]
@@ -44,7 +44,7 @@ async def test_media_metrics_are_scoped_to_the_provider_call(runtime_context, mo
         expected = 1 if event.context.tool_name == "parse_audio" else 2
         assert tags["profile_id"] == expected
         assert tags["model_id"] == f"test-{expected}"
-        assert tags["operation"] == ("parse_audio" if expected == 1 else "parse_image_ocr")
+        assert tags["operation"] == ("parse_audio" if expected == 1 else "parse_image_describe")
 
 
 @pytest.mark.asyncio

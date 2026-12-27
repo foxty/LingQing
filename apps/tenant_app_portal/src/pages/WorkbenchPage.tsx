@@ -30,7 +30,6 @@ import {
 } from '@/components/ui/select'
 import { useAgents } from '@/hooks/useAgents'
 import { SYSTEM_AGENT_ONE_ID } from '@/lib/agentsApi'
-import { agentImageAttachmentWarning } from '@/lib/chatMediaApi'
 import { FolderOpen, PanelRight } from 'lucide-react'
 
 i18n.addResourceBundle(
@@ -294,7 +293,6 @@ export default function WorkbenchPage() {
   const latestThread = accessibleThreads[0] || null
   const currentThread = sortedThreads.find((thread) => thread.id === currentThreadId) || null
   const selectedAgent = agents.find((agent) => agent.id === selectedAgentId)
-  const imageWarning = useMemo(() => agentImageAttachmentWarning(selectedAgent), [selectedAgent])
   const chatMediaAccept = selectedAgent?.chat_media_accept ?? ''
   const chatMediaUploadEnabled = Boolean(selectedAgent?.chat_media_enabled && chatMediaAccept)
 
@@ -541,7 +539,6 @@ export default function WorkbenchPage() {
             thinkingEffort={settings.thinkingEffort || defaultThinkingEffortValue || ''}
             thinkingEffortOptions={thinkingEffortOptions}
             thinkingEffortControlEnabled={thinkingEffortControlEnabled}
-            imageWarning={imageWarning}
             chatMediaAccept={chatMediaAccept}
             chatMediaUploadEnabled={chatMediaUploadEnabled}
             agentModelId={agentModelId}

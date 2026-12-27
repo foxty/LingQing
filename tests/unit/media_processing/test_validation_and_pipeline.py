@@ -190,7 +190,7 @@ async def test_configured_docling_receives_only_multipart_bytes(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("mode", ["audio", "describe", "ocr"])
+@pytest.mark.parametrize("mode", ["audio", "describe"])
 async def test_pipeline_never_falls_back_to_document_parser_for_media(mode):
     document = AsyncMock()
     with pytest.raises(MediaProcessingError, match="profile"):
@@ -201,13 +201,44 @@ async def test_pipeline_never_falls_back_to_document_parser_for_media(mode):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("mode", ["audio", "describe", "ocr"])
+async def test_describe_uses_vision_processor_without_a_mode_argument():
+    image = AsyncMock(return_value="a blue square")
+    document = AsyncMock()
+    artifact = await ProcessingPipeline(document_parser=document, image_processor=image).process(
+        data=b"png-bytes", filename="sample.png", mime_type="image/png", mode="describe"
+    )
+    assert artifact.description == "a blue square"
+    image.assert_awaited_once_with(b"png-bytes", "image/png")
+    document.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_ocr_uses_docling_with_ocr_enabled():
+    document = AsyncMock(return_value="extracted text")
+    image = AsyncMock(return_value="vision")
+    artifact = await ProcessingPipeline(document_parser=document, image_processor=image).process(
+        data=b"png-bytes", filename="sample.png", mime_type="image/png", mode="ocr"
+    )
+    assert artifact.description == "extracted text"
+    document.assert_awaited_once_with(b"png-bytes", "sample.png", "image/png", True)
+    image.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["audio", "describe"])
 async def test_blank_media_response_is_not_a_cacheable_success(mode):
     pipeline = ProcessingPipeline(
         transcriber=AsyncMock(return_value=("", None)), image_processor=AsyncMock(return_value="  ")
     )
     with pytest.raises(MediaProcessingError, match="no text"):
         await pipeline.process(data=b"test", filename="sample", mime_type="application/octet-stream", mode=mode)
+
+
+@pytest.mark.asyncio
+async def test_blank_ocr_response_is_not_a_cacheable_success():
+    pipeline = ProcessingPipeline(document_parser=AsyncMock(return_value="  "))
+    with pytest.raises(MediaProcessingError, match="no text"):
+        await pipeline.process(data=b"test", filename="sample.png", mime_type="image/png", mode="ocr")
 
 
 @pytest.fixture

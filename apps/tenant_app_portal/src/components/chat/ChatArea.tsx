@@ -30,7 +30,6 @@ interface ChatAreaProps {
   thinkingEffort: ThinkingEffort
   thinkingEffortOptions?: ThinkingEffortOption[]
   thinkingEffortControlEnabled?: boolean
-  imageWarning?: 'imageToolOnly' | 'imageUnavailable'
   chatMediaAccept?: string
   chatMediaUploadEnabled?: boolean
   agentModelId?: string
@@ -74,7 +73,6 @@ export default function ChatArea({
   thinkingEffort,
   thinkingEffortOptions = [],
   thinkingEffortControlEnabled = true,
-  imageWarning,
   chatMediaAccept = '',
   chatMediaUploadEnabled = false,
   agentModelId = '',
@@ -181,7 +179,6 @@ export default function ChatArea({
         thinkingEffort={thinkingEffort}
         thinkingEffortOptions={thinkingEffortOptions}
         thinkingEffortControlEnabled={thinkingEffortControlEnabled}
-        imageWarning={imageWarning}
         chatMediaAccept={chatMediaAccept}
         chatMediaUploadEnabled={chatMediaUploadEnabled}
         agentModelId={agentModelId}

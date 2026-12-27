@@ -58,10 +58,8 @@ async def _resolve_default_media_model_config(
             return await service.resolve_default_vision_profile()
     except (ResourceNotFoundError, ValidationError) as exc:
         role = "speech-to-text (STT)" if kind == MEDIA_KIND_AUDIO else "vision"
-        raise MediaProcessingError(
-            f"The tenant's default {role} model is unavailable. "
-            f"Ask a tenant administrator to configure a default {role} profile with an enabled provider."
-        ) from exc
+        detail = str(exc).strip() or f"Default {role} model profile is not configured"
+        raise MediaProcessingError(f"The tenant's default {role} model is unavailable. {detail}") from exc
 
 
 async def _transcribe(
@@ -107,13 +105,16 @@ async def _parse_file_ref(
         source = await authorize_file_source(file_ref, runtime=runtime, config=config, expected_kind=kind)
         model: ResolvedModelConfig | None = None
         pipeline = None
-        if kind in (MEDIA_KIND_AUDIO, MEDIA_KIND_IMAGE):
+        if kind == MEDIA_KIND_AUDIO:
             # Resolve even on cache hits. Use this same snapshot for cache identity and provider I/O.
             model = await _resolve_default_media_model_config(config, runtime.tenant.tenant_id, kind)
-            if kind == MEDIA_KIND_AUDIO:
-                pipeline = ProcessingPipeline(transcriber=partial(_transcribe, model))
-            else:
-                pipeline = ProcessingPipeline(image_processor=partial(process_image_with_vision, config, model))
+            pipeline = ProcessingPipeline(transcriber=partial(_transcribe, model))
+        elif kind == MEDIA_KIND_IMAGE and mode == PROCESSING_MODE_DESCRIBE:
+            # Resolve even on cache hits. Use this same snapshot for cache identity and provider I/O.
+            model = await _resolve_default_media_model_config(config, runtime.tenant.tenant_id, kind)
+            pipeline = ProcessingPipeline(image_processor=partial(process_image_with_vision, config, model))
+        elif kind == MEDIA_KIND_IMAGE:
+            pipeline = ProcessingPipeline()
         artifact = await ensure_extracted(
             source,
             user_id=runtime.user.user_id,
@@ -122,7 +123,15 @@ async def _parse_file_ref(
             model=model,
         )
     except Exception as exc:
-        logger.warning("file_ref_extraction_failed mode=%s error_type=%s", mode, type(exc).__name__)
+        if isinstance(exc, MediaProcessingError):
+            logger.warning(
+                "file_ref_extraction_failed mode=%s error_type=%s error=%s",
+                mode,
+                type(exc).__name__,
+                str(exc)[:500],
+            )
+        else:
+            logger.warning("file_ref_extraction_failed mode=%s error_type=%s", mode, type(exc).__name__)
         return _extraction_error_result(exc)
 
     field = {MEDIA_KIND_FILE: "text", MEDIA_KIND_IMAGE: "description", MEDIA_KIND_AUDIO: "transcript"}[kind]
@@ -242,7 +251,7 @@ async def parse_image(
     mode: Annotated[
         ImageMode,
         Field(
-            description=("describe (default): vision summary. ocr: extract visible text."),
+            description=("describe (default): vision summary. ocr: extract visible text with Docling."),
         ),
     ] = PROCESSING_MODE_DESCRIBE,
 ) -> ToolResult:

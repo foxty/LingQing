@@ -25,7 +25,7 @@ def _workspace_service(tenant_id: int, user_id: int) -> UserWorkspaceService:
 def _extract_cache_key_suffix(mode: ProcessingMode, model: ResolvedModelConfig | None) -> str:
     if model is None:
         return mode
-    # Reconfiguration must not reuse a previous model's transcript, OCR or description.
+    # Reconfiguration must not reuse a previous model's transcript or description.
     binding = json.dumps(
         [model.profile_id, model.provider_id, model.model_id, model.api_base, model.params, model.reasoning_config],
         sort_keys=True,

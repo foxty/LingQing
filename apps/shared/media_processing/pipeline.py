@@ -57,7 +57,7 @@ class ProcessingPipeline:
                         value=transcript,
                         duration_sec=duration_sec,
                     )
-                if mode in (PROCESSING_MODE_DESCRIBE, PROCESSING_MODE_OCR):
+                if mode == PROCESSING_MODE_DESCRIBE:
                     if self._image_processor is None:
                         raise MediaProcessingError("Image processing requires a tenant vision profile")
                     return self._to_artifact(
@@ -65,7 +65,15 @@ class ProcessingPipeline:
                         filename=filename,
                         mime_type=mime_type,
                         field="description",
-                        value=await self._image_processor(data, mime_type, mode),
+                        value=await self._image_processor(data, mime_type),
+                    )
+                if mode == PROCESSING_MODE_OCR:
+                    return self._to_artifact(
+                        mode=mode,
+                        filename=filename,
+                        mime_type=mime_type,
+                        field="description",
+                        value=await self._document_parser(data, filename, mime_type, True),
                     )
                 if mode == PROCESSING_MODE_DOCUMENT:
                     return self._to_artifact(
@@ -103,7 +111,7 @@ class ProcessingPipeline:
         if not isinstance(value, str):
             raise MediaProcessingError("Attachment extractor returned an invalid result")
         if mode != PROCESSING_MODE_DOCUMENT and not value.strip():
-            raise MediaProcessingError("The media model returned no text for this attachment.")
+            raise MediaProcessingError("The extractor returned no text for this attachment.")
         return ProcessedMediaArtifact(
             mode=mode,
             filename=filename,

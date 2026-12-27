@@ -17,7 +17,7 @@
 # - llm_models[].metadata.default_thinking_effort: optional wire value (must be in options); else first option
 # - llm_models[].metadata.exposes_thinking_content: true when gateway returns reasoning/thinking blocks (see DBX reason-model docs)
 # - llm_models[].metadata.context_window: total input tokens supported by the model (seeds profile params for session compression)
-# - llm_models[].metadata.input_modalities: [text] (default) or [text, image] for vision / parse_image describe and OCR
+# - llm_models[].metadata.input_modalities: [text] (default) or [text, image] for vision / parse_image describe
 # - llm_models[].default_params: per-model overrides (e.g. temperature: 1 for GPT-5.x); merged at profile create and resolve
 #
 # Catalog is read-only at runtime; tenant credentials live in DB (llm_providers).
