@@ -64,13 +64,13 @@ class LLMProviderRepository:
         )
         return [to_provider_domain(row) for row in result.scalars().all()]
 
-    async def get_provider(self, tenant_id: int, provider_id: int) -> LLMProviderDomain | None:
-        result = await self.db.execute(
-            select(LLMProvider).where(
-                LLMProvider.tenant_id == tenant_id,
-                LLMProvider.id == provider_id,
-            )
-        )
+    async def get_provider(
+        self, tenant_id: int, provider_id: int, *, for_update: bool = False
+    ) -> LLMProviderDomain | None:
+        stmt = select(LLMProvider).where(LLMProvider.tenant_id == tenant_id, LLMProvider.id == provider_id)
+        if for_update:
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(stmt)
         row = result.scalar_one_or_none()
         return to_provider_domain(row) if row else None
 
@@ -131,7 +131,7 @@ class LLMProviderRepository:
         provider: LLMProviderDomain,
         *,
         display_name: str | None = None,
-        preset_key: str | None = None,
+        preset_key: str | None | object = _UNSET,
         type: str | None = None,
         api_base: str | None = None,
         embedding_api_base: str | None | object = _UNSET,
@@ -151,8 +151,8 @@ class LLMProviderRepository:
 
         if display_name is not None:
             row.display_name = display_name
-        if preset_key is not None:
-            row.preset_key = preset_key
+        if preset_key is not _UNSET:
+            row.preset_key = preset_key  # type: ignore[assignment]
         if type is not None:
             row.type = type
         if api_base is not None:

@@ -21,7 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { InlineErrorAlert } from '@/components/InlineErrorAlert'
+import { InlineError } from '@/components/InlineError'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Dialog,
@@ -151,7 +151,7 @@ export function ApiConnectorFormDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <InlineErrorAlert message={form.submitError} ref={submitErrorRef} />
+          <InlineError message={form.submitError} ref={submitErrorRef} />
 
           <div>
             {showPackUpdate && connector ? (

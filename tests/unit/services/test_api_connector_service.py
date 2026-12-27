@@ -4,12 +4,12 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from apps.shared.common.domain.actor import ActorContext
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.external_systems.api_connector.domain import RatePolicyDomain
 from apps.shared.external_systems.api_connector.schemas import NoAuthConfigSchema
 from apps.shared.external_systems.api_connector.service import ApiConnectorService
-from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.infra.db.models import Tenant, User
-from apps.shared.common.domain.actor import ActorContext
 
 
 async def _mock_upsert_noop(_payload):
@@ -832,7 +832,7 @@ async def test_update_connector_allows_changing_secret_with_real_value(async_db_
             owner_id=user.id,
             name="test-api",
             description="Test API",
-            base_url="https://api.test.com",
+            base_url="https://example.com",
             auth_type="api_key",
             auth_config={"key_value": original_secret},
             rate_policy=RatePolicyDomain.from_raw({}),
@@ -1008,8 +1008,9 @@ async def test_update_connector_enriches_user_connection_status(
     assert updated.name == "slack-user-renamed"
     assert updated.user_connection_status == "connected"
     # Response DTO must use StrEnum values so FastAPI/Pydantic JSON serialization is clean.
-    from apps.shared.external_systems.domain.types import UserConnectionStatus
     import warnings
+
+    from apps.shared.external_systems.domain.types import UserConnectionStatus
 
     assert isinstance(updated.user_connection_status, UserConnectionStatus)
     with warnings.catch_warnings():

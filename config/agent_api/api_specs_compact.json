@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-12-26T02:11:07.077078+00:00",
+  "generated_at": "2026-12-26T03:26:04.878239+00:00",
   "components": {
     "schemas": {
       "AclShareCandidateResponse": {
@@ -6750,6 +6750,28 @@
               }
             ],
             "title": "Embedding Profile Id"
+          },
+          "stt_profile_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stt Profile Id"
+          },
+          "vision_profile_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vision Profile Id"
           }
         },
         "type": "object",
@@ -7227,10 +7249,12 @@
         "type": "string",
         "enum": [
           "llm",
-          "embedding"
+          "embedding",
+          "stt",
+          "vision"
         ],
         "title": "ModelCategory",
-        "description": "Model category enumeration for LLM and embedding models."
+        "description": "Catalog filters, including the vision view of image-capable LLMs."
       },
       "ModelDTO": {
         "properties": {
@@ -7332,7 +7356,9 @@
         "type": "string",
         "enum": [
           "llm",
-          "embedding"
+          "embedding",
+          "stt",
+          "vision"
         ],
         "title": "ModelProfileCategory"
       },
@@ -10261,6 +10287,32 @@
               }
             ],
             "title": "Embedding Profile Id"
+          },
+          "stt_profile_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stt Profile Id",
+            "description": "Omit to preserve; null clears speech transcription."
+          },
+          "vision_profile_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vision Profile Id",
+            "description": "Omit to preserve; null clears image processing."
           }
         },
         "type": "object",

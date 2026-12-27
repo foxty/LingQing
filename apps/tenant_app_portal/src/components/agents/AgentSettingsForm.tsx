@@ -7,7 +7,7 @@ import AsyncMultiSelectField from '@/components/agents/AsyncMultiSelectField'
 import MultiSelectField from '@/components/agents/MultiSelectField'
 import { useAuth } from '@/hooks/useAuth'
 import SettingsSection from '@/components/SettingsSection'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InlineError } from '@/components/InlineError'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -358,11 +358,7 @@ export default function AgentSettingsForm({
 
   return (
     <div className="space-y-4">
-      {formError ? (
-        <Alert variant="destructive">
-          <AlertDescription>{formError}</AlertDescription>
-        </Alert>
-      ) : null}
+      <InlineError message={formError} />
 
       <SettingsSection
         title={t('agents.sectionGeneral')}

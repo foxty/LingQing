@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import enum
+import hashlib
+import json
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
@@ -19,6 +21,8 @@ from apps.shared.llm_providers.runtime_types import (
 class ModelProfileCategory(enum.StrEnum):
     LLM = "llm"
     EMBEDDING = "embedding"
+    STT = "stt"
+    VISION = "vision"
 
 
 class ModelProfileSource(enum.StrEnum):
@@ -51,6 +55,11 @@ class LLMProviderDomain(BaseDomainModel):
     def is_active(self) -> bool:
         return self.status == LLMProviderStatus.ACTIVE
 
+    def vision_binding(self, model_id: str | None = None) -> str:
+        """Fingerprint the tested target, including the stored credential, never its plaintext."""
+        target = (self.tenant_id, self.id, self.type, self.preset_key, self.api_base, self.api_key_encrypted, model_id)
+        return hashlib.sha256(json.dumps(target).encode()).hexdigest()
+
 
 @dataclass
 class LLMModelProfileDomain(BaseDomainModel):
@@ -79,6 +88,9 @@ class LLMModelProfileDomain(BaseDomainModel):
     def is_embedding(self) -> bool:
         return self.category == ModelProfileCategory.EMBEDDING
 
+    def is_custom_vision(self) -> bool:
+        return self.category == ModelProfileCategory.VISION and self.source == ModelProfileSource.CUSTOM
+
 
 @dataclass(frozen=True)
 class LLMDefaults:
@@ -87,6 +99,8 @@ class LLMDefaults:
     agent_profile_id: int | None = None
     mini_agent_profile_id: int | None = None
     embedding_profile_id: int | None = None
+    stt_profile_id: int | None = None
+    vision_profile_id: int | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any] | None) -> LLMDefaults:
@@ -96,6 +110,8 @@ class LLMDefaults:
             agent_profile_id=data.get("agent_profile_id"),
             mini_agent_profile_id=data.get("mini_agent_profile_id"),
             embedding_profile_id=data.get("embedding_profile_id"),
+            stt_profile_id=data.get("stt_profile_id"),
+            vision_profile_id=data.get("vision_profile_id"),
         )
 
     def to_dict(self) -> dict[str, int]:
@@ -106,6 +122,10 @@ class LLMDefaults:
             result["mini_agent_profile_id"] = self.mini_agent_profile_id
         if self.embedding_profile_id is not None:
             result["embedding_profile_id"] = self.embedding_profile_id
+        if self.stt_profile_id is not None:
+            result["stt_profile_id"] = self.stt_profile_id
+        if self.vision_profile_id is not None:
+            result["vision_profile_id"] = self.vision_profile_id
         return result
 
 

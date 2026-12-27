@@ -1,4 +1,4 @@
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InlineError } from '@/components/InlineError'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,11 +43,7 @@ export default function ResetUserPasswordDialog({
             {t('settings.usersTab.resetPasswordDialog.description')}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {formError ? (
-          <Alert variant="destructive">
-            <AlertDescription>{formError}</AlertDescription>
-          </Alert>
-        ) : null}
+        <InlineError message={formError} />
         <div className="space-y-2">
           <Label htmlFor="reset-password">
             {t('settings.usersTab.resetPasswordDialog.newPassword')}

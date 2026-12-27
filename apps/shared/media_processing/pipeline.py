@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import math
 
 import httpx
 
@@ -18,14 +17,13 @@ from apps.shared.media_processing.domain import (
 )
 from apps.shared.media_processing.dtos import ProcessedMediaArtifact
 from apps.shared.media_processing.html_extraction import normalize_html_for_extraction
-from apps.shared.media_processing.pipeline_ports import DocumentParser, ImageDescriber, SpeechToTextPort
+from apps.shared.media_processing.pipeline_ports import DocumentParser, ImageProcessor, SpeechToTextPort
 from apps.shared.media_processing.validation import TEXT_MIME_TYPES
 
 _HTML_MIMES = frozenset({"text/html", "application/xhtml+xml"})
 
 MAX_CACHED_CHARS = 250_000
 ADAPTER_TIMEOUT_SECONDS = 120
-STT_TRANSCRIPTIONS_PATH = "/audio/transcriptions"
 
 
 class ProcessingPipeline:
@@ -35,12 +33,12 @@ class ProcessingPipeline:
         self,
         *,
         document_parser: DocumentParser | None = None,
-        image_describer: ImageDescriber | None = None,
+        image_processor: ImageProcessor | None = None,
         transcriber: SpeechToTextPort | None = None,
     ) -> None:
         self._document_parser = document_parser or _parse_with_docling
-        self._image_describer = image_describer
-        self._transcriber = transcriber or _transcribe_openai_compatible
+        self._image_processor = image_processor
+        self._transcriber = transcriber
 
     async def process(
         self, *, data: bytes, filename: str, mime_type: str, mode: ProcessingMode
@@ -48,7 +46,9 @@ class ProcessingPipeline:
         try:
             async with asyncio.timeout(ADAPTER_TIMEOUT_SECONDS):
                 if mode == PROCESSING_MODE_AUDIO:
-                    transcript, duration_sec = await self._extract_audio(data, filename, mime_type)
+                    if self._transcriber is None:
+                        raise MediaProcessingError("Audio transcription requires a tenant STT profile")
+                    transcript, duration_sec = await self._transcriber(data, filename, mime_type)
                     return self._to_artifact(
                         mode=mode,
                         filename=filename,
@@ -57,21 +57,15 @@ class ProcessingPipeline:
                         value=transcript,
                         duration_sec=duration_sec,
                     )
-                if mode == PROCESSING_MODE_DESCRIBE:
+                if mode in (PROCESSING_MODE_DESCRIBE, PROCESSING_MODE_OCR):
+                    if self._image_processor is None:
+                        raise MediaProcessingError("Image processing requires a tenant vision profile")
                     return self._to_artifact(
                         mode=mode,
                         filename=filename,
                         mime_type=mime_type,
                         field="description",
-                        value=await self._extract_image_description(data, mime_type),
-                    )
-                if mode == PROCESSING_MODE_OCR:
-                    return self._to_artifact(
-                        mode=mode,
-                        filename=filename,
-                        mime_type=mime_type,
-                        field="description",
-                        value=await self._extract_image_ocr(data, filename, mime_type),
+                        value=await self._image_processor(data, mime_type, mode),
                     )
                 if mode == PROCESSING_MODE_DOCUMENT:
                     return self._to_artifact(
@@ -86,17 +80,6 @@ class ProcessingPipeline:
             raise
         except Exception as exc:
             raise MediaProcessingError("Attachment extraction failed; it can be retried") from exc
-
-    async def _extract_audio(self, data: bytes, filename: str, mime_type: str) -> tuple[str, float | None]:
-        return await self._transcriber(data, filename, mime_type)
-
-    async def _extract_image_description(self, data: bytes, mime_type: str) -> str:
-        if self._image_describer is None:
-            raise MediaProcessingError("Image description is unavailable; OCR can be requested separately")
-        return await self._image_describer(data, mime_type)
-
-    async def _extract_image_ocr(self, data: bytes, filename: str, mime_type: str) -> str:
-        return await self._document_parser(data, filename, mime_type, True)
 
     async def _extract_document_text(self, data: bytes, filename: str, mime_type: str) -> str:
         if mime_type in TEXT_MIME_TYPES:
@@ -119,6 +102,8 @@ class ProcessingPipeline:
     ) -> ProcessedMediaArtifact:
         if not isinstance(value, str):
             raise MediaProcessingError("Attachment extractor returned an invalid result")
+        if mode != PROCESSING_MODE_DOCUMENT and not value.strip():
+            raise MediaProcessingError("The media model returned no text for this attachment.")
         return ProcessedMediaArtifact(
             mode=mode,
             filename=filename,
@@ -157,27 +142,3 @@ async def _parse_with_docling(data: bytes, filename: str, mime_type: str, do_ocr
     if not isinstance(markdown, str):
         raise MediaProcessingError("Document extractor returned an invalid result")
     return markdown
-
-
-async def _transcribe_openai_compatible(data: bytes, filename: str, mime_type: str) -> tuple[str, float | None]:
-    base_url = EnvConfig.CHAT_MEDIA_STT_BASE_URL.rstrip("/")
-    if not base_url:
-        raise MediaProcessingError("Audio transcription is not configured")
-    api_key = EnvConfig.CHAT_MEDIA_STT_API_KEY
-    model = EnvConfig.CHAT_MEDIA_STT_MODEL
-    async with httpx.AsyncClient(timeout=ADAPTER_TIMEOUT_SECONDS) as client:
-        response = await client.post(
-            f"{base_url}{STT_TRANSCRIPTIONS_PATH}",
-            headers={"Authorization": f"Bearer {api_key}"} if api_key else {},
-            files={"file": (filename, data, mime_type)},
-            data={"model": model},
-        )
-        response.raise_for_status()
-        payload = response.json()
-    text = payload.get("text")
-    if not isinstance(text, str):
-        raise MediaProcessingError("Audio transcriber returned an invalid result")
-    duration = payload.get("duration")
-    if type(duration) not in {int, float} or not math.isfinite(duration) or duration < 0:
-        duration = None
-    return text, duration

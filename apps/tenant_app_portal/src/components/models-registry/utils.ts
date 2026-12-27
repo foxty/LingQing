@@ -1,12 +1,14 @@
 import {
   catalogModelsForProvider,
   inferCatalogPresetKey,
+  MODEL_CATEGORIES,
   type CatalogModel,
   type CatalogProvider,
+  type LLMDefaults,
   type LLMModelProfile,
   type LLMProvider,
-  type ModelProfileCategory,
 } from '@/lib/llmConfigApi'
+import { categoryLabelKey } from './i18n'
 
 export type ReasoningOptionDraft = {
   value: string
@@ -191,18 +193,46 @@ export function profileReasoningControlBadge(
   return null
 }
 
-export function modelCountLabel(profiles: LLMModelProfile[], providerId: number): string {
+export function modelCountLabel(
+  profiles: LLMModelProfile[],
+  providerId: number,
+  t: (key: string) => string
+): string {
   const linked = profiles.filter((profile) => profile.provider_id === providerId)
-  const llmCount = linked.filter((profile) => profile.category === 'llm').length
-  const embeddingCount = linked.filter((profile) => profile.category === 'embedding').length
-  const parts: string[] = []
-  if (llmCount) {
-    parts.push(`${llmCount} LLM`)
-  }
-  if (embeddingCount) {
-    parts.push(`${embeddingCount} Emb`)
-  }
+  const parts = MODEL_CATEGORIES.flatMap((category) => {
+    const count = linked.filter((profile) => profile.category === category).length
+    return count ? [`${count} ${t(categoryLabelKey(category))}`] : []
+  })
   return parts.join(' · ') || '—'
+}
+
+export function isAvailableDefault(
+  profile: LLMModelProfile,
+  providers: LLMProvider[],
+  catalog: CatalogProvider[]
+): boolean {
+  const provider = providers.find((item) => item.id === profile.provider_id)
+  if (provider?.status !== 'active' || !profile.model_id.trim()) return false
+  if (profile.category === 'llm' || profile.category === 'embedding') return true
+  if (profile.category === 'stt' && !profile.catalog_model_key) return true
+  const modalities = profile.params?.input_modalities
+  if (
+    profile.category === 'vision' &&
+    modalities != null &&
+    !inputModalitiesIncludeImage(modalities)
+  ) {
+    return false
+  }
+  if (profile.category === 'vision' && profile.source === 'custom' && !profile.catalog_model_key) {
+    return true
+  }
+  if (profile.source !== 'preset') return false
+  return catalogModelsForProvider(provider, catalog, profile.category).some(
+    (model) =>
+      model.model_id === profile.model_id &&
+      (!profile.catalog_model_key || model.key === profile.catalog_model_key) &&
+      (profile.category !== 'vision' || catalogModelSupportsImageInput(model))
+  )
 }
 
 export function presetDisplayName(provider: LLMProvider, catalog: CatalogProvider[]): string {
@@ -220,25 +250,31 @@ export function unregisteredCatalogModels(
   catalog: CatalogProvider[]
 ) {
   const linked = profiles.filter((profile) => profile.provider_id === provider.id)
-  return (['llm', 'embedding'] as ModelProfileCategory[]).flatMap((category) =>
-    catalogModelsForProvider(provider, catalog, category).filter(
-      (model) =>
-        !linked.some(
-          (profile) =>
-            profile.model_id === model.model_id &&
-            profile.category === (model.category === 'embedding' ? 'embedding' : 'llm')
-        )
-    )
+  return MODEL_CATEGORIES.flatMap((category) =>
+    catalogModelsForProvider(provider, catalog, category)
+      .filter(
+        (model) =>
+          !linked.some(
+            (profile) => profile.model_id === model.model_id && profile.category === category
+          )
+      )
+      .map((model) => ({ ...model, category }))
+  )
+}
+
+export function defaultsEqual(a: LLMDefaults, b: LLMDefaults): boolean {
+  return (
+    a.agent_profile_id === b.agent_profile_id &&
+    a.mini_agent_profile_id === b.mini_agent_profile_id &&
+    a.embedding_profile_id === b.embedding_profile_id &&
+    a.stt_profile_id === b.stt_profile_id &&
+    a.vision_profile_id === b.vision_profile_id
   )
 }
 
 export function defaultBadgesForProfile(
   profileId: number,
-  defaults: {
-    agent_profile_id: number | null
-    mini_agent_profile_id: number | null
-    embedding_profile_id: number | null
-  },
+  defaults: LLMDefaults,
   t: (key: string) => string
 ): string[] {
   const badges: string[] = []
@@ -250,6 +286,12 @@ export function defaultBadgesForProfile(
   }
   if (defaults.embedding_profile_id === profileId) {
     badges.push(t('settings.modelsRegistry.badgeEmbeddingDefault'))
+  }
+  if (defaults.stt_profile_id === profileId) {
+    badges.push(t('settings.modelsRegistry.badgeSttDefault'))
+  }
+  if (defaults.vision_profile_id === profileId) {
+    badges.push(t('settings.modelsRegistry.badgeVisionDefault'))
   }
   return badges
 }

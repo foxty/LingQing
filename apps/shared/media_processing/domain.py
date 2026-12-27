@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, cast
+from typing import Final, Literal, cast
 
 from apps.shared.common.exceptions import InternalServiceError, ValidationError
 
 MediaKind = Literal["image", "file", "audio"]
+
+MEDIA_KIND_IMAGE: Final = "image"
+MEDIA_KIND_FILE: Final = "file"
+MEDIA_KIND_AUDIO: Final = "audio"
+
+VISION_IMAGE_MIME_TYPES: Final = frozenset({"image/jpeg", "image/png", "image/webp"})
 
 
 @dataclass(frozen=True)
@@ -20,7 +26,11 @@ class ChatMediaUploadLimits:
 
 
 def upload_byte_limit(*, kind: MediaKind, limits: ChatMediaUploadLimits) -> int:
-    return {"image": limits.image_bytes, "file": limits.file_bytes, "audio": limits.audio_bytes}[kind]
+    return {
+        MEDIA_KIND_IMAGE: limits.image_bytes,
+        MEDIA_KIND_FILE: limits.file_bytes,
+        MEDIA_KIND_AUDIO: limits.audio_bytes,
+    }[kind]
 
 
 def coarse_ingress_byte_limit(limits: ChatMediaUploadLimits) -> int:
@@ -37,10 +47,10 @@ def ensure_upload_size(*, kind: MediaKind, size_bytes: int, limits: ChatMediaUpl
 ProcessingMode = Literal["document", "describe", "ocr", "audio"]
 ProcessingStatus = Literal["uploading", "pending", "completed", "failed"]
 
-PROCESSING_MODE_DOCUMENT: ProcessingMode = "document"
-PROCESSING_MODE_DESCRIBE: ProcessingMode = "describe"
-PROCESSING_MODE_OCR: ProcessingMode = "ocr"
-PROCESSING_MODE_AUDIO: ProcessingMode = "audio"
+PROCESSING_MODE_DOCUMENT: Final = "document"
+PROCESSING_MODE_DESCRIBE: Final = "describe"
+PROCESSING_MODE_OCR: Final = "ocr"
+PROCESSING_MODE_AUDIO: Final = "audio"
 
 PROCESSING_STATUS_UPLOADING: ProcessingStatus = "uploading"
 PROCESSING_STATUS_PENDING: ProcessingStatus = "pending"
@@ -48,14 +58,14 @@ PROCESSING_STATUS_COMPLETED: ProcessingStatus = "completed"
 PROCESSING_STATUS_FAILED: ProcessingStatus = "failed"
 
 _DEFAULT_MODE: dict[MediaKind, ProcessingMode] = {
-    "image": PROCESSING_MODE_DESCRIBE,
-    "file": PROCESSING_MODE_DOCUMENT,
-    "audio": PROCESSING_MODE_AUDIO,
+    MEDIA_KIND_IMAGE: PROCESSING_MODE_DESCRIBE,
+    MEDIA_KIND_FILE: PROCESSING_MODE_DOCUMENT,
+    MEDIA_KIND_AUDIO: PROCESSING_MODE_AUDIO,
 }
 _ALLOWED_MODES: dict[MediaKind, frozenset[ProcessingMode]] = {
-    "image": frozenset({"describe", "ocr"}),
-    "file": frozenset({"document"}),
-    "audio": frozenset({"audio"}),
+    MEDIA_KIND_IMAGE: frozenset({PROCESSING_MODE_DESCRIBE, PROCESSING_MODE_OCR}),
+    MEDIA_KIND_FILE: frozenset({PROCESSING_MODE_DOCUMENT}),
+    MEDIA_KIND_AUDIO: frozenset({PROCESSING_MODE_AUDIO}),
 }
 
 

@@ -3,6 +3,7 @@
 from typing import Literal
 
 from apps.shared.infra.llm.provider_catalog import get_provider_catalog
+from apps.shared.llm_providers.catalog_dtos import ModelCategory
 from apps.shared.llm_providers.domain import ModelProfileCategory, ResolvedModelConfig
 
 InputModality = Literal["text", "image"]
@@ -27,7 +28,7 @@ def normalize_input_modalities(value: object) -> list[InputModality] | None:
 
 
 def model_input_modalities(model: ResolvedModelConfig) -> list[InputModality]:
-    if model.category != ModelProfileCategory.LLM:
+    if model.category not in (ModelProfileCategory.LLM, ModelProfileCategory.VISION):
         return []
     configured = (model.params or {}).get("input_modalities")
     if configured is not None:
@@ -38,7 +39,7 @@ def model_input_modalities(model: ResolvedModelConfig) -> list[InputModality]:
         preset is None
         or preset.provider_key != model.provider_preset_key
         or preset.model_id != model.model_id
-        or preset.category != "llm"
+        or preset.category != ModelCategory.LLM
     ):
         preset = catalog.find_llm_profile(model.provider_preset_key, model.model_id)
     return _modalities((preset.metadata or {}).get("input_modalities") if preset else None)

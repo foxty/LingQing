@@ -14,7 +14,7 @@ from langsmith import tracing_context
 
 from apps.shared.infra.logging import get_logger
 from apps.tenant_app_service.agents.context import extract_runtime_context
-from apps.tenant_app_service.agents.metrics import llm_call_tracker
+from apps.tenant_app_service.agents.metrics import ModelAttribution, llm_call_tracker
 
 logger = get_logger(__name__)
 
@@ -66,13 +66,8 @@ async def _execute_private_model(
         await run.on_llm_error(exc)
         raise
     except Exception as exc:
-        # Some providers embed request values in error responses; log the real failure for operators.
-        logger.warning(
-            "private_multimodal_invoke_failed error_type=%s error=%s",
-            type(exc).__name__,
-            exc,
-            exc_info=True,
-        )
+        # Provider errors can echo the original image or credentials.
+        logger.warning("private_multimodal_invoke_failed error_type=%s", type(exc).__name__)
         error = RuntimeError("The provider could not process the attached images.")
         await run.on_llm_error(error)
         raise error from None
@@ -90,6 +85,7 @@ async def invoke_private_model(
     configured_model_id: str,
     max_output_tokens: int | None = None,
     thinking_context: dict[str, Any] | None = None,
+    model_attribution: ModelAttribution | None = None,
 ) -> AIMessage:
     """No provider inputs, errors or inherited callbacks enter the graph's trace."""
     runtime = extract_runtime_context(config)
@@ -99,6 +95,7 @@ async def invoke_private_model(
         configured_model_id=configured_model_id,
         max_output_tokens=max_output_tokens,
         thinking_context=thinking_context,
+        model_attribution=model_attribution,
     ) as tracker:
         response = await _execute_private_model(
             model,

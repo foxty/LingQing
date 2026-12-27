@@ -9,6 +9,7 @@ import {
 import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import { InlineError } from '@/components/InlineError'
 import { InlineErrorAlert } from '@/components/InlineErrorAlert'
 import PaginationBar from '@/components/PaginationBar'
 import SettingsRowActions from '@/components/SettingsRowActions'
@@ -247,7 +248,7 @@ export default function UserProfileMemoriesCard({ tenantId, userId, displayForma
           </DialogHeader>
           <form noValidate onSubmit={(event) => void onSave(event)} className="space-y-4">
             {edit.isError ? (
-              <InlineErrorAlert
+              <InlineError
                 message={getApiErrorMessage(edit.error, t('userProfile.memoryEditError'))}
               />
             ) : null}

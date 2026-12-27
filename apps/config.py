@@ -84,12 +84,6 @@ class EnvConfig:
     # LLM configuration has been migrated to tenant-level settings.
     # Configure LLM providers and API keys via frontend Settings page.
     # No environment variables needed for LLM anymore.
-    # ============ Observability Configuration ============
-    # Metrics Configuration
-    # Maximum length for tool input/output preview in extra_context
-    # 0 = disabled, -1 = unlimited (not recommended for production)
-    METRICS_PREVIEW_MAX_LENGTH: int = int(os.getenv("METRICS_PREVIEW_MAX_LENGTH", "500"))
-
     # ============ Agent Sandbox Configuration ============
     AGENT_SANDBOX_BASE_URL: str = os.getenv("AGENT_SANDBOX_BASE_URL", "http://sandbox-controller:8090")
     AGENT_SANDBOX_DEFAULT_TIMEOUT_SECONDS: int = int(os.getenv("AGENT_SANDBOX_DEFAULT_TIMEOUT_SECONDS", "15"))
@@ -142,14 +136,11 @@ class EnvConfig:
     DOCUMENT_CHUNK_MIN_CHARS: int = int(os.getenv("DOCUMENT_CHUNK_MIN_CHARS", "80"))
     DOCUMENT_TABLE_MAX_CHARS: int = int(os.getenv("DOCUMENT_TABLE_MAX_CHARS", "3000"))
 
-    # Private chat attachments and the optional speech-to-text provider.
+    # Private chat attachments.
     CHAT_MEDIA_ORPHAN_TTL_SECONDS: int = int(os.getenv("CHAT_MEDIA_ORPHAN_TTL_SECONDS", "86400"))
     CHAT_MEDIA_MAX_IMAGE_BYTES: int = int(os.getenv("CHAT_MEDIA_MAX_IMAGE_BYTES", "10485760"))
     CHAT_MEDIA_MAX_FILE_BYTES: int = int(os.getenv("CHAT_MEDIA_MAX_FILE_BYTES", "26214400"))
     CHAT_MEDIA_MAX_AUDIO_BYTES: int = int(os.getenv("CHAT_MEDIA_MAX_AUDIO_BYTES", "26214400"))
-    CHAT_MEDIA_STT_BASE_URL: str = os.getenv("CHAT_MEDIA_STT_BASE_URL", "").strip()
-    CHAT_MEDIA_STT_API_KEY: str = os.getenv("CHAT_MEDIA_STT_API_KEY", "").strip()
-    CHAT_MEDIA_STT_MODEL: str = os.getenv("CHAT_MEDIA_STT_MODEL", "whisper-1").strip()
 
     # ============ Database Configuration ============
     # PostgreSQL database (application database for all environments)

@@ -190,10 +190,7 @@ class MetricsEvent(BaseDomainModel):
     # Extra context (optional large-capacity data)
     # Stored separately for selective querying to avoid performance issues
     # Potential keys:
-    # - tool_input_preview: str (configurable length)
-    # - tool_output_preview: str (configurable length)
-    # - tool_input_size: int (original size)
-    # - tool_output_size: int (original size)
+    # - media_model: dict (profile/model attribution for media tools)
     # - tool_calls: list[dict] (for LLM responses with tool calls)
     extra_context: dict[str, Any] = field(default_factory=dict)
 

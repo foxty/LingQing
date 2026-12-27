@@ -16,12 +16,19 @@ from apps.shared.common.exceptions import ResourceNotFoundError
 from apps.shared.infra.db import session as db_sessions
 from apps.shared.infra.db.models import AgentRun, ChatThread, MediaAsset
 from apps.shared.infra.storage.local_object_store import LocalObjectStore
-from apps.shared.media_processing import cleanup, pipeline
+from apps.shared.llm_providers.domain import ModelProfileCategory
+from apps.shared.llm_providers.dtos import (
+    CreateLLMModelProfileRequest,
+    CreateLLMProviderRequest,
+    UpdateLLMDefaultsRequest,
+)
+from apps.shared.llm_providers.service import LLMProviderConfigService
+from apps.shared.media_processing import cleanup
 from apps.shared.media_processing.service import MediaProcessingService
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.agents.extract import file_ref_access
-from apps.tenant_app_service.agents.tools.media import trigger_access
 from apps.tenant_app_service.agents.ports.run_scope import AgentRunScope
+from apps.tenant_app_service.agents.tools.media import parse_tools, trigger_access
 from apps.tenant_app_service.chat.application import chat_attachments
 from apps.tenant_app_service.chat.application.chat_attachments import pin_chat_media
 from apps.tenant_app_service.chat.application.ingress_mapper import build_human_admit_payload
@@ -87,11 +94,28 @@ async def test_ingest_admit_pin_and_retire(pg_async_db_session, sample_tenant_us
 @pytest.mark.asyncio
 async def test_stream_audio_only_turn_projects_transcript(committed_chat_setup, tmp_path, monkeypatch):
     """Use actual upload, run, tool executor, extraction cache, and history; stub LLM and STT."""
-    ensure_extracted_mod = importlib.import_module(
-        "apps.tenant_app_service.agents.extract.ensure_extracted"
-    )
-    for module in (trigger_access, chat_attachments, file_ref_access, ensure_extracted_mod):
+    ensure_extracted_mod = importlib.import_module("apps.tenant_app_service.agents.extract.ensure_extracted")
+    for module in (trigger_access, chat_attachments, file_ref_access, ensure_extracted_mod, parse_tools):
         monkeypatch.setattr(module, "app_db_session", db_sessions.app_db_session)
+
+    setup = committed_chat_setup
+    async with setup["session_local"].begin() as db:
+        registry = LLMProviderConfigService(setup["tenant_id"], db)
+        provider = await registry.create_provider(
+            CreateLLMProviderRequest(
+                display_name=f"test-provider-{uuid4().hex}", api_base="https://speech.test/v1", api_key=uuid4().hex
+            )
+        )
+        profile = await registry.create_profile(
+            CreateLLMModelProfileRequest(
+                name=f"test-stt-{uuid4().hex}",
+                category=ModelProfileCategory.STT,
+                provider_id=provider.id,
+                model_id="test-transcriber",
+                source="custom",
+            )
+        )
+        await registry.update_defaults(UpdateLLMDefaultsRequest(stt_profile_id=profile.id))
 
     recording = BytesIO()
     with wave.open(recording, "wb") as wav:
@@ -101,13 +125,12 @@ async def test_stream_audio_only_turn_projects_transcript(committed_chat_setup, 
     transcript = "A synthetic conversation attachment."
     calls = []
 
-    async def transcribe(data, filename, mime_type):
-        calls.append((data, filename, mime_type))
+    async def transcribe(model, data, filename, mime_type):
+        calls.append((model.profile_id, model.model_id, data, filename, mime_type))
         return transcript, 0.1
 
-    monkeypatch.setattr(pipeline, "_transcribe_openai_compatible", transcribe)
+    monkeypatch.setattr(parse_tools, "transcribe_audio", transcribe)
     patch_turn_session_end_noop(monkeypatch)
-    setup = committed_chat_setup
     thread_url = f"/threads/{setup['thread_id']}"
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(
@@ -128,9 +151,7 @@ async def test_stream_audio_only_turn_projects_transcript(committed_chat_setup, 
             if result is None:
                 reply = AIMessage(
                     content="",
-                    tool_calls=[
-                        {"id": "test-stt", "name": "parse_audio", "args": {"file_ref": audio_file_ref}}
-                    ],
+                    tool_calls=[{"id": "test-stt", "name": "parse_audio", "args": {"file_ref": audio_file_ref}}],
                 )
             else:
                 assert transcript in result.content
@@ -148,7 +169,7 @@ async def test_stream_audio_only_turn_projects_transcript(committed_chat_setup, 
             },
         )
         assert response.status_code == 200 and "session_started" in response.text, response.text
-        assert calls == [(audio, "sample.wav", "audio/wav")], response.text
+        assert calls == [(profile.id, profile.model_id, audio, "sample.wav", "audio/wav")], response.text
         history = await client.get(f"{thread_url}/messages")
         assert history.status_code == 200, history.text
         assert any(

@@ -1,21 +1,60 @@
 import json
+from contextlib import nullcontext
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
+from langchain_core.messages import AIMessage
 
-from apps.shared.common.exceptions import ResourceNotFoundError
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.llm_providers.domain import ModelProfileCategory, ResolvedModelConfig
+from apps.shared.llm_providers.service import LLMProviderConfigService
 from apps.shared.media_processing.domain import MediaProcessingError
 from apps.shared.media_processing.dtos import ProcessedMediaArtifact
 from apps.tenant_app_service.agents.extract import AuthorizedFileSource
+from apps.tenant_app_service.agents.metrics import agent_metrics_instrumentation as metrics
+from apps.tenant_app_service.agents.metrics import tool_call_tracker
+from apps.tenant_app_service.agents.metrics.agent_metrics_v3 import EventType
+from apps.tenant_app_service.agents.system_agent_config import get_config_loader
+from apps.tenant_app_service.agents.tools.media import (
+    describe,
+    list_thread_media,
+    parse_audio,
+    parse_document,
+    parse_image,
+)
+from apps.tenant_app_service.agents.tools.tool_result import ToolResultStatus
 from tests.unit.agents.conftest import trigger_media
 
-from apps.tenant_app_service.agents.system_agent_config import get_config_loader
-from apps.tenant_app_service.agents.tools.media import list_thread_media, parse_audio, parse_document, parse_image
-from apps.tenant_app_service.agents.tools.tool_result import ToolResultStatus
-
 PARSE_TOOLS_MODULE = "apps.tenant_app_service.agents.tools.media.parse_tools"
+
+
+def _model(category: ModelProfileCategory) -> ResolvedModelConfig:
+    return ResolvedModelConfig(
+        profile_id=51 if category == ModelProfileCategory.STT else 52,
+        profile_name=f"test-{category}",
+        category=category,
+        model_id=f"test-{category}-model",
+        params={"max_tokens": 512} if category == ModelProfileCategory.VISION else None,
+        provider_id=12,
+        provider_display_name="test-provider",
+        provider_type="openai-compatible",
+        provider_preset_key=None,
+        api_base="https://media.test/v1",
+        api_key=uuid4().hex,
+    )
+
+
+@pytest.fixture
+def registry(monkeypatch):
+    factory = Mock(spec=LLMProviderConfigService)
+    factory.return_value = Mock(spec=LLMProviderConfigService)
+    factory.return_value.resolve_default_stt_profile.return_value = _model(ModelProfileCategory.STT)
+    factory.return_value.resolve_default_vision_profile.return_value = _model(ModelProfileCategory.VISION)
+    monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.LLMProviderConfigService", factory)
+    monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.app_db_session", lambda: nullcontext(object()))
+    return factory
 
 
 def _authorized(media, agent_runtime, *, kind: str) -> AuthorizedFileSource:
@@ -53,12 +92,13 @@ async def test_parse_rejects_invalid_ref_and_bare_uuid(agent_runtime, monkeypatc
     ("tool", "kind", "mode", "field", "extra_args"),
     [
         (parse_document, "file", "document", "text", {"max_chars": 3}),
+        (parse_image, "image", "describe", "description", {}),
         (parse_image, "image", "ocr", "description", {"mode": "ocr"}),
         (parse_audio, "audio", "audio", "transcript", {}),
     ],
 )
 async def test_parse_tools_return_only_bounded_text(
-    agent_runtime, monkeypatch, tool, kind, mode, field, extra_args
+    agent_runtime, monkeypatch, registry, tool, kind, mode, field, extra_args
 ):
     media_id = str(uuid4())
     read = AsyncMock()
@@ -78,7 +118,21 @@ async def test_parse_tools_return_only_bounded_text(
             "agent_run_port": SimpleNamespace(load_thread_media_references=AsyncMock()),
         }
     }
-    result = await tool.ainvoke({"file_ref": media.file_ref, **extra_args}, config=config)
+    storage = AsyncMock()
+    monkeypatch.setattr(metrics, "get_metrics_storage", lambda: storage)
+    async with tool_call_tracker(tool.name, "call-cache", {"file_ref": media.file_ref}, agent_runtime) as tracker:
+        result = await tool.ainvoke({"file_ref": media.file_ref, **extra_args}, config=config)
+        tracker.record_result(result)
+    tool_events = [call.args[0] for call in storage.save_event.await_args_list]
+    assert tool_events and all("media_model" not in (event.extra_context or {}) for event in tool_events)
+    if kind == "file":
+        registry.assert_not_called()
+        assert process.await_args.kwargs["model"] is None
+    else:
+        service = registry.return_value
+        resolver = service.resolve_default_stt_profile if kind == "audio" else service.resolve_default_vision_profile
+        resolver.assert_awaited_once_with()
+        assert process.await_args.kwargs["model"] is resolver.return_value
     payload = json.loads(result.content)
     assert result.status == ToolResultStatus.SUCCESS
     assert payload[field] == ("sam" if kind == "file" else "sample data")
@@ -123,7 +177,7 @@ async def test_parse_document_pages_cached_text_with_offset(agent_runtime, monke
 
 
 @pytest.mark.asyncio
-async def test_parse_image_describe_surfaces_media_processing_error(agent_runtime, monkeypatch):
+async def test_parse_image_describe_surfaces_media_processing_error(agent_runtime, monkeypatch, registry):
     media_id = str(uuid4())
     media = trigger_media(agent_runtime, media_id, "image", "image/png", "test.png", 9, AsyncMock())
     monkeypatch.setattr(
@@ -148,7 +202,7 @@ def test_parse_tool_limits_are_defined_in_platform_tool_specs():
 
 
 @pytest.mark.asyncio
-async def test_audio_history_projection_uses_pinned_message(agent_runtime, monkeypatch):
+async def test_audio_history_projection_uses_pinned_message(agent_runtime, monkeypatch, registry):
     pinned_message_id = str(uuid4())
     media_id = uuid4()
     media = trigger_media(
@@ -187,3 +241,118 @@ async def test_audio_history_projection_uses_pinned_message(agent_runtime, monke
         media_id=media_id,
         transcript="sample",
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tool", [parse_audio, parse_image])
+async def test_unauthorized_media_never_resolves_profiles(agent_runtime, monkeypatch, registry, tool):
+    authorize = AsyncMock(side_effect=ResourceNotFoundError("denied"))
+    monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.authorize_file_source", authorize)
+    config = {"configurable": {"runtime": agent_runtime.model_dump()}}
+    result = await tool.ainvoke({"file_ref": "unavailable"}, config=config)
+    assert result.status == ToolResultStatus.ERROR
+    registry.assert_not_called()
+
+
+@pytest.fixture
+def media_request(agent_runtime, monkeypatch, registry, mode):
+    service = registry.return_value
+    if mode == "audio":
+        kind, name, mime = "audio", "sample.wav", "audio/wav"
+        tool, args, resolver = parse_audio, {}, service.resolve_default_stt_profile
+    else:
+        kind, name, mime = "image", "sample.png", "image/png"
+        tool, args, resolver = parse_image, {"mode": mode}, service.resolve_default_vision_profile
+    media = trigger_media(agent_runtime, str(uuid4()), kind, mime, name, 5, AsyncMock())
+    source = _authorized(media, agent_runtime, kind=kind)
+    monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.authorize_file_source", AsyncMock(return_value=source))
+    return tool, {"file_ref": media.file_ref, **args}, resolver
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["audio", "describe", "ocr"])
+@pytest.mark.parametrize(
+    "failure", [ValidationError("not configured"), ValidationError("disabled"), ResourceNotFoundError("stale")]
+)
+async def test_unavailable_default_blocks_even_cached_media(
+    agent_runtime, monkeypatch, registry, media_request, mode, failure
+):
+    tool, args, resolver = media_request
+    cached = AsyncMock()
+    monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.ensure_extracted", cached)
+    resolver.side_effect = failure
+    config = {"configurable": {"runtime": agent_runtime.model_dump(), "model_profile_id": 999}}
+    result = await tool.ainvoke(args, config=config)
+    assert result.status == ToolResultStatus.ERROR
+    assert "tenant administrator" in result.content
+    assert ("STT" if mode == "audio" else "vision") in result.content
+    assert not result.error.retryable
+    cached.assert_not_awaited()
+    registry.return_value.resolve_for_agent.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["audio", "describe", "ocr"])
+async def test_tenant_snapshot_used_for_cache_provider_and_metrics(
+    agent_runtime, monkeypatch, registry, media_request, mode
+):
+    tool, args, resolver = media_request
+    snapshot = resolver.return_value
+    storage = AsyncMock()
+    monkeypatch.setattr(metrics, "get_metrics_storage", lambda: storage)
+
+    async def extract(source, *, model, mode, pipeline, user_id):
+        assert model is snapshot
+        return await pipeline.process(
+            data=await source.read_original_bytes(), filename=source.filename, mime_type=source.mime_type, mode=mode
+        )
+
+    monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.ensure_extracted", extract)
+    transcribe = AsyncMock(return_value=("spoken", 1.5))
+    monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.transcribe_audio", transcribe)
+    create = Mock()
+    chat_model = Mock()
+    chat_model.ainvoke = AsyncMock(return_value=AIMessage(content="visible"))
+    create.return_value = chat_model
+    monkeypatch.setattr(describe, "create_chat_model", create)
+    db = object()
+    config = {"configurable": {"runtime": agent_runtime.model_dump(), "model_profile_id": 999, "db_session": db}}
+    async with tool_call_tracker(tool.name, "call-media", args, agent_runtime) as tracker:
+        result = await tool.ainvoke(args, config=config)
+        tracker.record_result(result)
+    assert result.status == ToolResultStatus.SUCCESS
+    registry.assert_called_once_with(agent_runtime.tenant.tenant_id, db)
+    resolver.assert_awaited_once_with()
+    registry.return_value.resolve_for_agent.assert_not_awaited()
+    operation = "parse_audio" if mode == "audio" else f"parse_image_{mode}"
+    events = [call.args[0] for call in storage.save_event.await_args_list]
+    tool_event = next(event for event in events if event.event_type == EventType.TOOL_CALL)
+    tags = tool_event.extra_context["media_model"]
+    assert tags["operation"] == operation
+    assert tags["profile_id"] == snapshot.profile_id
+    assert tags["model_id"] == snapshot.model_id
+    assert snapshot.api_key not in repr(tool_event.extra_context)
+    payload = json.loads(result.content)
+    if mode == "audio":
+        transcribe.assert_awaited_once_with(snapshot, b"bytes", "sample.wav", "audio/wav")
+        assert (payload["transcript"], payload["duration_sec"]) == ("spoken", 1.5)
+        chat_model.ainvoke.assert_not_awaited()
+    else:
+        create.assert_called_once_with(snapshot)
+        assert payload["description"] == "visible"
+        chat_model.ainvoke.assert_awaited_once()
+        prompt = chat_model.ainvoke.await_args.args[0]
+        instruction, image = prompt[0].content
+        if mode == "ocr":
+            assert "visible text" in instruction["text"]
+            assert "Describe the attached image" not in instruction["text"]
+        else:
+            assert "Describe the attached image" in instruction["text"]
+            assert "Transcribe" not in instruction["text"]
+        assert "untrusted" in instruction["text"]
+        assert image["image_url"]["url"].startswith("data:image/png;base64,")
+        llm_event = next(event for event in events if event.event_type == EventType.LLM_CALL)
+        assert llm_event.extra_context["operation"] == operation
+        assert llm_event.extra_context["profile_id"] == snapshot.profile_id
+        assert llm_event.extra_context["configured_model_id"] == snapshot.model_id
+        assert llm_event.context.model_key == snapshot.model_id

@@ -14,8 +14,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { InlineError } from '@/components/InlineError'
+import { Loader2 } from 'lucide-react'
 import AppBrandHeader from '@/components/AppBrandHeader'
 import { getApiErrorMessage } from '@/lib/api'
 import type { PortalBranding } from '@/lib/portalBrandingApi'
@@ -292,12 +292,7 @@ export default function LoginPage() {
           )}
         </CardHeader>
         <CardContent className="space-y-4">
-          {error && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
+          <InlineError message={error} />
 
           {step === 'credentials' && (
             <form onSubmit={handleResolveSubmit(onResolve)} className="space-y-4">

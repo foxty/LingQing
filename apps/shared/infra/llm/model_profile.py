@@ -2,14 +2,22 @@
 
 import os
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import Any
+
+from apps.shared.llm_providers.catalog_dtos import ModelCategory
+
+
+class ModelStatus(StrEnum):
+    ACTIVE = "active"
+    DEPRECATED = "deprecated"
 
 
 @dataclass
 class ModelProfile:
     """模型配置档案.
 
-    定义单个 LLM/Embedding 模型的完整配置信息，包括提供商、端点等。
+    定义单个模型的完整配置信息，包括提供商、端点等。
 
     Note: API keys are resolved from the tenant LLM provider registry at runtime.
 
@@ -23,7 +31,7 @@ class ModelProfile:
         default_params: 默认参数（temperature, max_tokens 等）
         status: 模型状态（active: 可用，deprecated: 已废弃）
         metadata: 额外元数据（成本、用途说明等）
-        category: 模型类别（llm, embedding）
+        category: 模型类别（llm, embedding, stt；vision 为支持图像输入的 llm 视图）
         embedding_api_base: Embedding 专用 API 端点 URL（可选）
     """
 
@@ -35,9 +43,9 @@ class ModelProfile:
     api_base: str | None = None
     api_base_env: str | None = None
     default_params: dict[str, Any] = field(default_factory=dict)
-    status: str = "active"
+    status: str = ModelStatus.ACTIVE
     metadata: dict[str, Any] = field(default_factory=dict)
-    category: str = "llm"  # "llm" or "embedding"
+    category: ModelCategory = ModelCategory.LLM
     embedding_api_base: str | None = None
 
     def get_api_base(self) -> str:
@@ -100,7 +108,7 @@ class ModelProfile:
         Returns:
             True if status is 'active'
         """
-        return self.status == "active"
+        return self.status == ModelStatus.ACTIVE
 
     def __repr__(self) -> str:
         return f"ModelProfile(key='{self.key}', provider='{self.provider}', status='{self.status}')"

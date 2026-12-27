@@ -1,4 +1,4 @@
-/** Persistent inline errors (DESIGN §5): page/section load fail, form submit rejected — not toasts. */
+/** Persistent page/section load errors (DESIGN §5). Form submit uses unbordered `InlineError`. */
 
 import { forwardRef } from 'react'
 import { CircleAlert } from 'lucide-react'

@@ -1,9 +1,9 @@
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InlineError } from '@/components/InlineError'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
@@ -40,12 +40,7 @@ export default function UserProfileSecurityCard({
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="mx-auto max-w-md space-y-4">
-          {error ? (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          ) : null}
+          <InlineError message={error} />
 
           <div className="space-y-2">
             <Label htmlFor="oldPassword">{t('userProfile.currentPassword')}</Label>

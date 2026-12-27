@@ -1,4 +1,4 @@
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InlineError } from '@/components/InlineError'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -67,11 +67,7 @@ export default function CreateUserDialog({
         <p className="text-sm text-muted-foreground">
           {t('settings.usersTab.newUser.description')}
         </p>
-        {formError ? (
-          <Alert variant="destructive">
-            <AlertDescription>{formError}</AlertDescription>
-          </Alert>
-        ) : null}
+        <InlineError message={formError} />
         <div className="flex flex-col gap-4">
           <div className="space-y-2">
             <Label htmlFor="create-username">{t('settings.usersTab.newUser.username')}</Label>

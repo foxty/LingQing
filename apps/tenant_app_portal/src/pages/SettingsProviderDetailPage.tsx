@@ -1,173 +1,91 @@
+import { ConfirmationDialog } from '@/components/ConfirmationDialog'
 import ContainerDetailHeader from '@/components/ContainerDetailHeader'
-import ListDetailToolbar from '@/components/ListDetailToolbar'
+import SettingsListToolbar from '@/components/SettingsListToolbar'
+import SettingsSection from '@/components/SettingsSection'
 import ConnectionTestFeedback, {
   type ConnectionTestResult,
 } from '@/components/ConnectionTestFeedback'
-import { modelsRegistryKey, registerModelsRegistryI18n } from '@/components/models-registry/i18n'
+import {
+  categoryLabelKey,
+  modelsRegistryKey,
+  registerModelsRegistryI18n,
+} from '@/components/models-registry/i18n'
+import EnabledModelsTable from '@/components/models-registry/EnabledModelsTable'
 import ProfileEditDialog from '@/components/models-registry/ProfileEditDialog'
 import ProfileFormDialog from '@/components/models-registry/ProfileFormDialog'
 import ProviderFormDialog from '@/components/models-registry/ProviderFormDialog'
 import {
-  catalogModelHasReasoningControl,
-  catalogModelSupportsImageInput,
-  profileImageInputBadge,
-  defaultBadgesForProfile,
-  formatContextWindowTokens,
   presetDisplayName,
-  profileContextWindowTokens,
-  profileReasoningControlBadge,
   summarizeConnectionTestMessage,
-  unregisteredCatalogModels,
 } from '@/components/models-registry/utils'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { useAuth } from '@/hooks/useAuth'
 import { useNotification } from '@/hooks/useNotification'
+import { useModelsRegistryBootstrap } from '@/hooks/useModelsRegistryBootstrap'
 import { getApiErrorMessage } from '@/lib/api'
 import {
-  createRegistryProfile,
   deleteRegistryProfile,
-  getRegistryDefaults,
   inferCatalogPresetKey,
-  listCatalogProviders,
-  listRegistryProfiles,
-  listRegistryProviders,
+  MODEL_CATEGORIES,
   testRegistryProviderConnection,
-  type LLMDefaults,
   type LLMModelProfile,
-  type LLMProvider,
+  type ModelProfileCategory,
 } from '@/lib/llmConfigApi'
-import { AlertCircle, Loader2, MoreHorizontal } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { PERMISSIONS } from '@/lib/permissionRules'
+import { AlertCircle, Loader2 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 
 export default function SettingsProviderDetailPage() {
+  const { providerId } = useParams<{ providerId: string }>()
+  return <ProviderDetail key={providerId} providerId={Number(providerId)} />
+}
+
+function ProviderDetail({ providerId }: { providerId: number }) {
   registerModelsRegistryI18n()
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { providerId } = useParams<{ providerId: string }>()
-  const numericProviderId = Number(providerId)
+  const backToProviders = () => navigate('/settings/models/providers')
   const { showSuccess, showError } = useNotification()
+  const { hasPermission } = useAuth()
+  const canWrite = hasPermission(PERMISSIONS.TENANT_SETTINGS_WRITE)
 
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { loading, error, catalog, providers, profiles, defaults, reload } =
+    useModelsRegistryBootstrap({ includeDefaults: true, providerId })
   const [searchQuery, setSearchQuery] = useState('')
-  const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof listCatalogProviders>>>([])
-  const [providers, setProviders] = useState<LLMProvider[]>([])
-  const [profiles, setProfiles] = useState<LLMModelProfile[]>([])
-  const [defaults, setDefaults] = useState<LLMDefaults>({
-    agent_profile_id: null,
-    mini_agent_profile_id: null,
-    embedding_profile_id: null,
-  })
+  const [category, setCategory] = useState<ModelProfileCategory | 'all'>('all')
   const [providerDialogOpen, setProviderDialogOpen] = useState(false)
   const [profileDialogOpen, setProfileDialogOpen] = useState(false)
   const [editingProfile, setEditingProfile] = useState<LLMModelProfile | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [removingProfile, setRemovingProfile] = useState<LLMModelProfile | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [testingConnection, setTestingConnection] = useState(false)
   const [connectionTestResult, setConnectionTestResult] = useState<ConnectionTestResult | null>(
     null
   )
-  const provider = providers.find((item) => item.id === numericProviderId)
-  const providerProfiles = useMemo(
-    () => profiles.filter((profile) => profile.provider_id === numericProviderId),
-    [profiles, numericProviderId]
-  )
-  const filteredProfiles = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-    if (!query) {
-      return providerProfiles
-    }
-    return providerProfiles.filter(
-      (profile) =>
-        profile.name.toLowerCase().includes(query) || profile.model_id.toLowerCase().includes(query)
-    )
-  }, [providerProfiles, searchQuery])
+  const provider = providers.find((item) => item.id === providerId)
 
-  const catalogSuggestions = provider ? unregisteredCatalogModels(provider, profiles, catalog) : []
-
-  const fetchRegistryData = async () => {
-    const [catalogData, providerData, profileData, defaultsData] = await Promise.all([
-      listCatalogProviders(),
-      listRegistryProviders(),
-      listRegistryProfiles(),
-      getRegistryDefaults(),
-    ])
-    setCatalog(catalogData)
-    setProviders(providerData)
-    setProfiles(profileData)
-    setDefaults(defaultsData)
-  }
-
-  const loadAll = async () => {
-    setLoading(true)
-    setError(null)
+  const removeProfile = async (profile: LLMModelProfile) => {
+    if (!canWrite || deleting) return
+    setDeleting(true)
     try {
-      await fetchRegistryData()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t(modelsRegistryKey('loadFailed')))
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    void loadAll()
-  }, [numericProviderId])
-
-  const removeProfile = async (profileId: number) => {
-    if (!window.confirm(t('common.deleteConfirm'))) {
-      return
-    }
-    try {
-      await deleteRegistryProfile(profileId)
+      await deleteRegistryProfile(profile.id)
       showSuccess(t(modelsRegistryKey('profileDeleted')))
-      await loadAll()
+      setRemovingProfile(null)
+      await reload()
     } catch (err) {
-      showError(err instanceof Error ? err.message : t(modelsRegistryKey('loadFailed')))
-    }
-  }
-
-  const quickAddCatalogModel = async (
-    modelKey: string,
-    modelId: string,
-    modelName: string,
-    category: string
-  ) => {
-    if (!provider) {
-      return
-    }
-    setBusy(true)
-    try {
-      await createRegistryProfile({
-        provider_id: provider.id,
-        name: modelName,
-        category: category === 'embedding' ? 'embedding' : 'llm',
-        model_id: modelId,
-        catalog_model_key: modelKey,
-        source: 'preset',
-      })
-      showSuccess(t(modelsRegistryKey('profileSaved')))
-      await loadAll()
-    } catch (err) {
-      showError(err instanceof Error ? err.message : t(modelsRegistryKey('loadFailed')))
+      showError(getApiErrorMessage(err, t(modelsRegistryKey('removeModelFailed'))))
     } finally {
-      setBusy(false)
+      setDeleting(false)
     }
   }
 
@@ -204,252 +122,174 @@ export default function SettingsProviderDetailPage() {
     )
   }
 
-  if (!provider) {
+  if (!provider || error) {
     return (
-      <div className="space-y-4">
+      <>
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{t(modelsRegistryKey('loadFailed'))}</AlertDescription>
+          <AlertDescription>{error ?? t(modelsRegistryKey('loadFailed'))}</AlertDescription>
         </Alert>
-        <Button variant="outline" onClick={() => navigate('/settings/models')}>
+        <Button variant="outline" onClick={backToProviders}>
           {t(modelsRegistryKey('providers'))}
         </Button>
-      </div>
+      </>
     )
-  }
-
-  const openProfileEditor = (profile: LLMModelProfile) => {
-    setEditingProfile(profile)
   }
 
   const presetName = presetDisplayName(provider, catalog)
   const catalogPresetKey = inferCatalogPresetKey(provider, catalog)
-  const presetKeyStored = Boolean(provider.preset_key?.trim())
+  const normalizedQuery = searchQuery.trim().toLowerCase()
+  const filteredProfiles = profiles.filter((profile) => {
+    if (category !== 'all' && profile.category !== category) {
+      return false
+    }
+    if (!normalizedQuery) {
+      return true
+    }
+    return (
+      profile.name.toLowerCase().includes(normalizedQuery) ||
+      profile.model_id.toLowerCase().includes(normalizedQuery)
+    )
+  })
 
   return (
     <div className="space-y-6">
       <ContainerDetailHeader
         parentLabel={t(modelsRegistryKey('providers'))}
-        onParentNavigate={() => navigate('/settings/models')}
+        onParentNavigate={backToProviders}
         title={provider.display_name}
-        meta={
-          <div className="space-y-1">
-            <p>{presetName !== '—' ? presetName : t(modelsRegistryKey('customPreset'))}</p>
-            {catalogPresetKey ? (
-              <p className="text-xs text-muted-foreground">
-                {t(modelsRegistryKey('catalogPresetKey'))}:{' '}
-                <span className="font-mono">{catalogPresetKey}</span>
-                {!presetKeyStored ? ` (${t(modelsRegistryKey('catalogPresetInferred'))})` : null}
-              </p>
-            ) : null}
-            <p className="font-mono text-xs truncate">{provider.api_base}</p>
-            <p>
-              {t(modelsRegistryKey('apiKey'))}: {provider.api_key_masked}
-            </p>
-          </div>
-        }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setConnectionTestResult(null)
-            setProviderDialogOpen(true)
-          }}
-        >
-          {t(modelsRegistryKey('editCredentials'))}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={testingConnection}
-          onClick={() => void testConnection()}
-        >
-          {testingConnection ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              {t(modelsRegistryKey('testingConnection'))}
-            </>
-          ) : (
-            t(modelsRegistryKey('test'))
-          )}
-        </Button>
-        {connectionTestResult ? (
-          <ConnectionTestFeedback result={connectionTestResult} errorOnNewLine />
-        ) : null}
-      </div>
-
-      {error ? (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
-
-      {catalogSuggestions.length > 0 ? (
-        <div className="rounded-lg border border-dashed bg-card px-4 py-3 space-y-2">
-          <p className="text-xs font-medium text-muted-foreground">
-            {t(modelsRegistryKey('catalogModels'))}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {catalogSuggestions.map((model) => (
+      <SettingsSection
+        title={t(modelsRegistryKey('connection'))}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {canWrite ? (
               <Button
-                key={model.key}
+                type="button"
+                variant="outline"
                 size="sm"
-                variant="secondary"
-                disabled={busy}
-                className="inline-flex items-center gap-2"
-                onClick={() =>
-                  void quickAddCatalogModel(
-                    model.key,
-                    model.model_id,
-                    model.name,
-                    model.category || 'llm'
-                  )
-                }
+                disabled={testingConnection}
+                onClick={() => {
+                  setConnectionTestResult(null)
+                  setProviderDialogOpen(true)
+                }}
               >
-                <span>+ {model.name}</span>
-                {catalogModelHasReasoningControl(model) ? (
-                  <Badge variant="outline" className="font-normal">
-                    {t(modelsRegistryKey('badgeReasoningControl'))}
-                  </Badge>
-                ) : null}
-                {catalogModelSupportsImageInput(model) ? (
-                  <Badge variant="outline" className="font-normal">
-                    {t(modelsRegistryKey('badgeImageInput'))}
-                  </Badge>
-                ) : null}
+                {t(modelsRegistryKey('editCredentials'))}
               </Button>
-            ))}
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={testingConnection}
+              onClick={() => void testConnection()}
+            >
+              {testingConnection && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {t(modelsRegistryKey(testingConnection ? 'testingConnection' : 'test'))}
+            </Button>
           </div>
-        </div>
-      ) : null}
+        }
+        contentClassName="space-y-3"
+      >
+        <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3 [&_dt]:mb-1 [&_dt]:text-xs [&_dt]:text-muted-foreground">
+          <div>
+            <dt>{t(modelsRegistryKey('preset'))}</dt>
+            <dd title={catalogPresetKey ?? undefined}>
+              {catalogPresetKey ? presetName : t(modelsRegistryKey('customPreset'))}
+              {catalogPresetKey && !provider.preset_key?.trim() ? (
+                <span className="text-xs text-muted-foreground">
+                  {' '}
+                  ({t(modelsRegistryKey('catalogPresetInferred'))})
+                </span>
+              ) : null}
+            </dd>
+          </div>
+          <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+            <dt>{t(modelsRegistryKey('apiBase'))}</dt>
+            <dd className="break-all font-mono text-[13px]">{provider.api_base}</dd>
+          </div>
+          {provider.embedding_api_base && provider.embedding_api_base !== provider.api_base ? (
+            <div className="min-w-0 sm:col-span-2">
+              <dt>{t(modelsRegistryKey('embeddingApiBase'))}</dt>
+              <dd className="break-all font-mono text-[13px]">{provider.embedding_api_base}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>{t(modelsRegistryKey('apiKey'))}</dt>
+            <dd className="font-mono text-[13px]">{provider.api_key_masked}</dd>
+          </div>
+        </dl>
+        {connectionTestResult ? (
+          <ConnectionTestFeedback result={connectionTestResult} className="break-words" />
+        ) : null}
+      </SettingsSection>
 
-      <div className="space-y-4">
-        <ListDetailToolbar
-          searchQuery={searchQuery}
-          searchPlaceholder={t(modelsRegistryKey('searchModels'))}
-          onSearchQueryChange={setSearchQuery}
-          onClearSearchQuery={() => setSearchQuery('')}
+      <SettingsSection
+        title={t(modelsRegistryKey('enabledModels'))}
+        contentClassName="space-y-4 p-4 pt-0"
+      >
+        <SettingsListToolbar
+          search={{
+            query: searchQuery,
+            placeholder: t(modelsRegistryKey('searchModels')),
+            onQueryChange: setSearchQuery,
+            onClear: () => setSearchQuery(''),
+          }}
+          filters={
+            <Select
+              value={category}
+              onValueChange={(value) => setCategory(value as ModelProfileCategory | 'all')}
+            >
+              <SelectTrigger className="h-9 w-full sm:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t(modelsRegistryKey('allCategories'))}</SelectItem>
+                {MODEL_CATEGORIES.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {t(categoryLabelKey(item))}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
           primaryAction={{
             label: t(modelsRegistryKey('addModel')),
             onClick: () => setProfileDialogOpen(true),
+            hidden: !canWrite,
           }}
         />
 
-        {filteredProfiles.length === 0 ? (
-          <div className="rounded-lg border bg-card py-12 text-center">
-            <p className="text-sm text-muted-foreground">
-              {searchQuery ? t('common.noResults') : t(modelsRegistryKey('noProfiles'))}
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-hidden rounded-lg border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="h-10">{t(modelsRegistryKey('profileName'))}</TableHead>
-                  <TableHead className="h-10">{t(modelsRegistryKey('modelId'))}</TableHead>
-                  <TableHead className="h-10 w-28">{t(modelsRegistryKey('category'))}</TableHead>
-                  <TableHead className="h-10 w-24 text-right">
-                    {t(modelsRegistryKey('contextWindowCol'))}
-                  </TableHead>
-                  <TableHead className="h-10 w-44">
-                    {t(modelsRegistryKey('runtimeDefaultCol'))}
-                  </TableHead>
-                  <TableHead className="h-10 w-16 text-right">{t('common.operation')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredProfiles.map((profile) => (
-                  <TableRow key={profile.id}>
-                    <TableCell className="py-2.5">
-                      <button
-                        type="button"
-                        onClick={() => openProfileEditor(profile)}
-                        className="text-left text-sm font-medium hover:underline"
-                      >
-                        {profile.name}
-                      </button>
-                    </TableCell>
-                    <TableCell className="py-2.5 font-mono text-xs text-muted-foreground">
-                      {profile.model_id}
-                    </TableCell>
-                    <TableCell className="py-2.5">
-                      <Badge variant="outline" className="font-normal">
-                        {profile.category === 'embedding'
-                          ? t(modelsRegistryKey('categoryEmbedding'))
-                          : t(modelsRegistryKey('categoryLlm'))}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="py-2.5 text-right tabular-nums text-muted-foreground">
-                      {(() => {
-                        const tokens = profileContextWindowTokens(profile)
-                        if (!tokens) {
-                          return <span className="text-xs">—</span>
-                        }
-                        return (
-                          <span className="text-xs" title={String(tokens)}>
-                            {formatContextWindowTokens(tokens)}
-                          </span>
-                        )
-                      })()}
-                    </TableCell>
-                    <TableCell className="py-2.5 text-muted-foreground">
-                      {(() => {
-                        const badges = defaultBadgesForProfile(profile.id, defaults, t)
-                        const reasoningBadge = profileReasoningControlBadge(profile, t)
-                        if (reasoningBadge) {
-                          badges.push(reasoningBadge)
-                        }
-                        const imageBadge = profileImageInputBadge(profile, provider, catalog, t)
-                        if (imageBadge) {
-                          badges.push(imageBadge)
-                        }
-                        if (badges.length === 0) {
-                          return <span className="text-xs">—</span>
-                        }
-                        return (
-                          <div className="flex flex-wrap gap-1">
-                            {badges.map((badge) => (
-                              <Badge key={badge} variant="secondary" className="font-normal">
-                                {badge}
-                              </Badge>
-                            ))}
-                          </div>
-                        )
-                      })()}
-                    </TableCell>
-                    <TableCell className="py-2.5 text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">{t('common.action')}</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => openProfileEditor(profile)}>
-                            {t(modelsRegistryKey('editModel'))}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="text-destructive focus:text-destructive"
-                            onClick={() => void removeProfile(profile.id)}
-                          >
-                            {t(modelsRegistryKey('removeModel'))}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </div>
+        <EnabledModelsTable
+          profiles={filteredProfiles}
+          provider={provider}
+          catalog={catalog}
+          defaults={defaults}
+          canWrite={canWrite}
+          hasFilter={Boolean(normalizedQuery) || category !== 'all'}
+          onEdit={(profile) => setEditingProfile(profile)}
+          onRemove={(profile) => setRemovingProfile(profile)}
+        />
+      </SettingsSection>
+
+      <ConfirmationDialog
+        open={removingProfile !== null}
+        item={removingProfile}
+        isLoading={deleting}
+        title={t(modelsRegistryKey('removeModel'))}
+        description={(profile) =>
+          t(modelsRegistryKey('removeModelConfirm'), { name: profile.name })
+        }
+        confirmText={t(modelsRegistryKey('removeModel'))}
+        isDangerous
+        onConfirm={removeProfile}
+        onCancel={() => {
+          if (!deleting) {
+            setRemovingProfile(null)
+          }
+        }}
+      />
 
       <ProviderFormDialog
         open={providerDialogOpen}
@@ -458,7 +298,7 @@ export default function SettingsProviderDetailPage() {
         editingProvider={provider}
         onSaved={async () => {
           showSuccess(t(modelsRegistryKey('providerSaved')))
-          await loadAll()
+          await reload()
         }}
       />
 
@@ -470,7 +310,7 @@ export default function SettingsProviderDetailPage() {
         fixedProviderId={provider.id}
         onSaved={async () => {
           showSuccess(t(modelsRegistryKey('profileSaved')))
-          await loadAll()
+          await reload()
         }}
       />
 
@@ -486,7 +326,7 @@ export default function SettingsProviderDetailPage() {
         catalog={catalog}
         onSaved={async () => {
           showSuccess(t(modelsRegistryKey('profileSaved')))
-          await loadAll()
+          await reload()
         }}
       />
     </div>

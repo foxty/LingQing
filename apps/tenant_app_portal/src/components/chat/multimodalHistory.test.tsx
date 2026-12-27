@@ -8,6 +8,7 @@ import {
 } from '@/lib/messageContentParts'
 import HumanMessage from './HumanMessage'
 import HumanMessageContentParts from './HumanMessageContentParts'
+import { toolCallLabel } from './workbenchChatI18n'
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock('@/i18n/config', () => ({ default: { addResourceBundle: vi.fn() } }))
@@ -24,6 +25,17 @@ const audio: MediaContentPart = {
   mime_type: 'audio/wav',
   status: 'ready',
 }
+
+describe('media tool labels', () => {
+  it.each([
+    ['parse_image', {}, 'workbench.describeImage'],
+    ['parse_image', { mode: 'ocr' }, 'workbench.readImageText'],
+    ['parse_audio', {}, 'workbench.transcribeAudio'],
+    ['test_other_tool', {}, 'test_other_tool'],
+  ] as const)('labels %s with %o', (name, args, expected) => {
+    expect(toolCallLabel({ name, args }, (key) => key)).toBe(expected)
+  })
+})
 
 describe('human message content parts', () => {
   it('renders rich history in order, including transcripts and failed imports', () => {

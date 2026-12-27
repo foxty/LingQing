@@ -1,5 +1,5 @@
 import io
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock, Mock
 from zipfile import ZipFile
 
 import httpx
@@ -7,9 +7,17 @@ import pytest
 
 from apps.config import EnvConfig
 from apps.shared.common.exceptions import ValidationError
-from apps.shared.media_processing.domain import ChatMediaUploadLimits, ensure_upload_size, resolve_processing_mode
+from apps.shared.infra.egress import IpPolicyTier, transport
+from apps.shared.infra.llm import transcription
+from apps.shared.llm_providers.domain import ResolvedModelConfig
+from apps.shared.media_processing.domain import (
+    ChatMediaUploadLimits,
+    MediaProcessingError,
+    ensure_upload_size,
+    resolve_processing_mode,
+)
 from apps.shared.media_processing.pipeline import ProcessingPipeline
-from apps.shared.media_processing.validation import max_upload_bytes, validate_upload
+from apps.shared.media_processing.validation import max_upload_bytes, validate_upload, validate_vision_image
 
 _JPG = bytes.fromhex("ff d8 ff c0 00 0b 08 00 01 00 01 01 01 11 00 ff d9")
 _PNG = bytes.fromhex(
@@ -26,6 +34,15 @@ def test_upload_size_invariant_uses_injected_limits():
         ensure_upload_size(kind="image", size_bytes=11, limits=limits)
     with pytest.raises(ValidationError):
         ensure_upload_size(kind="file", size_bytes=0, limits=limits)
+
+
+def test_vision_image_limit_matches_upload_image_cap(monkeypatch):
+    monkeypatch.setattr(EnvConfig, "CHAT_MEDIA_MAX_IMAGE_BYTES", 8)
+    validate_vision_image(mime_type="image/png", size_bytes=8)
+    with pytest.raises(MediaProcessingError, match="up to .* MiB"):
+        validate_vision_image(mime_type="image/png", size_bytes=9)
+    with pytest.raises(MediaProcessingError, match="JPEG, PNG or WebP"):
+        validate_vision_image(mime_type="image/gif", size_bytes=1)
 
 
 def test_resolve_processing_mode_defaults_and_rejects_mismatches():
@@ -148,27 +165,17 @@ async def test_plain_text_is_capped_and_does_not_invoke_docling():
 
 
 @pytest.mark.asyncio
-async def test_configured_docling_and_stt_receive_only_multipart_bytes(monkeypatch):
+async def test_configured_docling_receives_only_multipart_bytes(monkeypatch):
     monkeypatch.setattr(EnvConfig, "DOCLING_SERVICE_URL", "https://docling.test")
-    monkeypatch.setattr(EnvConfig, "CHAT_MEDIA_STT_BASE_URL", "https://speech.test/v1", raising=False)
-    monkeypatch.setattr(EnvConfig, "CHAT_MEDIA_STT_API_KEY", "synthetic-token", raising=False)
-    monkeypatch.setattr(EnvConfig, "CHAT_MEDIA_STT_MODEL", "test-model", raising=False)
-    processed = []
 
     def request_handler(request):
-        processed.append(request.url.host)
+        assert request.url.host == "docling.test"
         assert request.method == "POST"
         assert request.headers["Content-Type"].startswith("multipart/form-data;")
         assert b"synthetic bytes" in request.content
-        if request.url.host == "docling.test":
-            assert request.url.path == "/v1/convert/file"
-            assert b'name="files"; filename="sample.pdf"' in request.content
-            return httpx.Response(200, json={"status": "success", "document": {"md_content": "extracted"}})
-        assert request.url.path == "/v1/audio/transcriptions"
-        assert request.headers["Authorization"] == "Bearer synthetic-token"
-        assert b'name="file"; filename="sample.wav"' in request.content
-        assert b"test-model" in request.content
-        return httpx.Response(200, json={"text": "spoken", "duration": 3.25})
+        assert request.url.path == "/v1/convert/file"
+        assert b'name="files"; filename="sample.pdf"' in request.content
+        return httpx.Response(200, json={"status": "success", "document": {"md_content": "extracted"}})
 
     client = httpx.AsyncClient
     monkeypatch.setattr(
@@ -179,7 +186,101 @@ async def test_configured_docling_and_stt_receive_only_multipart_bytes(monkeypat
     document = await pipeline.process(
         data=b"synthetic bytes", filename="sample.pdf", mime_type="application/pdf", mode="document"
     )
-    audio = await pipeline.process(data=b"synthetic bytes", filename="sample.wav", mime_type="audio/wav", mode="audio")
     assert document.text == "extracted"
-    assert (audio.transcript, audio.duration_sec) == ("spoken", 3.25)
-    assert processed == ["docling.test", "speech.test"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["audio", "describe", "ocr"])
+async def test_pipeline_never_falls_back_to_document_parser_for_media(mode):
+    document = AsyncMock()
+    with pytest.raises(MediaProcessingError, match="profile"):
+        await ProcessingPipeline(document_parser=document).process(
+            data=b"test", filename="sample", mime_type="application/octet-stream", mode=mode
+        )
+    document.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["audio", "describe", "ocr"])
+async def test_blank_media_response_is_not_a_cacheable_success(mode):
+    pipeline = ProcessingPipeline(
+        transcriber=AsyncMock(return_value=("", None)), image_processor=AsyncMock(return_value="  ")
+    )
+    with pytest.raises(MediaProcessingError, match="no text"):
+        await pipeline.process(data=b"test", filename="sample", mime_type="application/octet-stream", mode=mode)
+
+
+@pytest.fixture
+def speech_model():
+    return Mock(
+        spec=ResolvedModelConfig, api_base="https://speech.test/v1/", api_key="synthetic-token", model_id="test-stt"
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("duration,expected", [(3.25, 3.25), (-1, None), (True, None), (float("inf"), None)])
+async def test_transcription_sends_multipart_to_pinned_provider(monkeypatch, speech_model, duration, expected):
+    url = "https://speech.test/v1/audio/transcriptions"
+    validate = AsyncMock(return_value=Mock(url=url))
+    connector = Mock(return_value=AsyncMock())
+    client = MagicMock()
+    post = MagicMock()
+    client.return_value.__aenter__.return_value.request = post
+    response = post.return_value.__aenter__.return_value
+    response.status = 200
+    response.headers = {}
+    response.text = AsyncMock(return_value="")
+    response.json = AsyncMock(return_value={"text": "spoken", "duration": duration})
+    monkeypatch.setattr(transport, "validate_outbound_http_url", validate)
+    monkeypatch.setattr(transport, "aiohttp_connector_for_target", connector)
+    monkeypatch.setattr(transport.aiohttp, "ClientSession", client)
+
+    result = await transcription.transcribe_audio(speech_model, b"synthetic bytes", "sample.wav", "audio/wav")
+    assert result == ("spoken", expected)
+    validate.assert_awaited_once_with(url, ip_policy_tier=IpPolicyTier.PUBLIC)
+    connector.assert_called_once_with(validate.return_value)
+    assert client.call_args.kwargs["connector"] is connector.return_value
+    assert post.call_args.kwargs["method"] == "POST"
+    assert post.call_args.kwargs["url"] == url
+    assert post.call_args.kwargs["allow_redirects"] is False
+    assert post.call_args.kwargs["headers"]["Authorization"] == "Bearer synthetic-token"
+    body = post.call_args.kwargs["data"]()
+    writer = AsyncMock()
+    await body.write(writer)
+    content = b"".join(call.args[0] for call in writer.write.await_args_list)
+    assert b'name="model"' in content and b"test-stt" in content
+    assert b'name="file"; filename="sample.wav"' in content
+    assert b"audio/wav" in content and b"synthetic bytes" in content
+    assert b"synthetic-token" not in content
+
+
+@pytest.mark.asyncio
+async def test_transcription_rejects_private_destination_before_upload(monkeypatch, speech_model):
+    client = Mock()
+    monkeypatch.setattr(transport.aiohttp, "ClientSession", client)
+    speech_model.api_base = "http://127.0.0.1/v1"
+    with pytest.raises(ValidationError):
+        await transcription.transcribe_audio(speech_model, b"synthetic bytes", "sample.wav", "audio/wav")
+    client.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("base", ["https://test:token@speech.test/v1", "https://speech.test/v1?key=token"])
+async def test_transcription_rejects_url_credentials_before_egress(monkeypatch, speech_model, base):
+    request = AsyncMock()
+    monkeypatch.setattr(transcription, "outbound_http_request", request)
+    speech_model.api_base = base
+    with pytest.raises(ValidationError, match="STT API base"):
+        await transcription.transcribe_audio(speech_model, b"synthetic bytes", "sample.wav", "audio/wav")
+    request.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [200, 302, 401, 500])
+async def test_transcription_errors_do_not_expose_provider_content(monkeypatch, speech_model, status):
+    request = AsyncMock(return_value=(status, {}, {"error": "private provider message"}))
+    monkeypatch.setattr(transcription, "outbound_http_request", request)
+    with pytest.raises(ValidationError) as error:
+        await transcription.transcribe_audio(speech_model, b"synthetic bytes", "sample.wav", "audio/wav")
+    assert "private provider message" not in str(error.value)
+    assert speech_model.api_key not in str(error.value)

@@ -19,8 +19,10 @@ from apps.shared.common.http_utils import normalize_media_type
 from apps.shared.common.mime import is_generic_upload_mime
 from apps.shared.media.object_keys import media_object_key
 from apps.shared.media_processing.domain import (
+    VISION_IMAGE_MIME_TYPES,
     ChatMediaUploadLimits,
     MediaKind,
+    MediaProcessingError,
     coarse_ingress_byte_limit,
     ensure_upload_size,
     upload_byte_limit,
@@ -166,6 +168,13 @@ def max_upload_bytes(kind: MediaKind | None = None) -> int:
     """Resolve the kind limit, or the largest allowed multipart file when the kind is still unknown."""
     limits = chat_media_upload_limits()
     return coarse_ingress_byte_limit(limits) if kind is None else upload_byte_limit(kind=kind, limits=limits)
+
+
+def validate_vision_image(*, mime_type: str, size_bytes: int) -> None:
+    limit = chat_media_upload_limits().image_bytes
+    if mime_type not in VISION_IMAGE_MIME_TYPES or size_bytes > limit:
+        limit_mib = limit / (1024 * 1024)
+        raise MediaProcessingError(f"Vision requires a JPEG, PNG or WebP image up to {limit_mib:g} MiB")
 
 
 def normalize_media_id(media_id: str) -> str:

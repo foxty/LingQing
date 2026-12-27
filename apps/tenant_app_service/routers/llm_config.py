@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.authz.ta_permissions import TenantAppPermissions as Permissions
-from apps.shared.core.auth import require_permission
+from apps.shared.core.auth import require_permission, require_permission_released
 from apps.shared.infra.db.session import get_db
 from apps.shared.infra.llm.provider_catalog import get_provider_catalog
 from apps.shared.llm_providers.catalog_dtos import (
@@ -26,6 +26,7 @@ from apps.shared.llm_providers.dtos import (
     UpdateLLMModelProfileRequest,
     UpdateLLMProviderRequest,
 )
+from apps.shared.llm_providers.save_profile import save_profile
 from apps.shared.llm_providers.service import LLMProviderConfigService
 from apps.shared.schemas.user import UserDTO
 
@@ -137,20 +138,18 @@ async def list_registry_profiles(
 @router.post("/registry/profiles", response_model=LLMModelProfileResponseDTO)
 async def create_registry_profile(
     request: CreateLLMModelProfileRequest,
-    current_user: UserDTO = Depends(require_permission(Permissions.TENANT_SETTINGS_WRITE)),
-    db: AsyncSession = Depends(get_db),
+    current_user: UserDTO = Depends(require_permission_released(Permissions.TENANT_SETTINGS_WRITE)),
 ):
-    return await _registry_service(current_user, db).create_profile(request)
+    return await save_profile(current_user.tenant_id, request)
 
 
 @router.put("/registry/profiles/{profile_id}", response_model=LLMModelProfileResponseDTO)
 async def update_registry_profile(
     profile_id: int,
     request: UpdateLLMModelProfileRequest,
-    current_user: UserDTO = Depends(require_permission(Permissions.TENANT_SETTINGS_WRITE)),
-    db: AsyncSession = Depends(get_db),
+    current_user: UserDTO = Depends(require_permission_released(Permissions.TENANT_SETTINGS_WRITE)),
 ):
-    return await _registry_service(current_user, db).update_profile(profile_id, request)
+    return await save_profile(current_user.tenant_id, request, profile_id=profile_id)
 
 
 @router.delete("/registry/profiles/{profile_id}", status_code=204)

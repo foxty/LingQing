@@ -80,7 +80,7 @@ i18n.addResourceBundle(
   true
 )
 
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InlineError } from '@/components/InlineError'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -307,28 +307,22 @@ export default function AbacPolicyFormModal({
                 {!isValidating && validation && (
                   <div>
                     {validation.valid ? (
-                      <Alert className="border-green-500 bg-green-50 dark:bg-green-950">
-                        <AlertDescription className="text-green-700 dark:text-green-300 text-xs">
-                          <span className="font-semibold">
-                            ✓ {t('components.abacPolicyForm.valid')}
-                          </span>
-                          {validation.human_readable && (
-                            <>
-                              {' '}
-                              &mdash;{' '}
-                              {t('components.abacPolicyForm.humanReadable', {
-                                text: validation.human_readable,
-                              })}
-                            </>
-                          )}
-                        </AlertDescription>
-                      </Alert>
+                      <p className="text-xs text-success">
+                        <span className="font-semibold">
+                          {t('components.abacPolicyForm.valid')}
+                        </span>
+                        {validation.human_readable && (
+                          <>
+                            {' '}
+                            &mdash;{' '}
+                            {t('components.abacPolicyForm.humanReadable', {
+                              text: validation.human_readable,
+                            })}
+                          </>
+                        )}
+                      </p>
                     ) : (
-                      <Alert variant="destructive">
-                        <AlertDescription className="text-xs">
-                          {validation.errors.join(' ')}
-                        </AlertDescription>
-                      </Alert>
+                      <InlineError message={validation.errors.join(' ')} className="text-xs" />
                     )}
                   </div>
                 )}
@@ -404,22 +398,14 @@ export default function AbacPolicyFormModal({
                 </Button>
                 {simError && <p className="text-xs text-destructive">{simError}</p>}
                 {simResult && (
-                  <Alert
-                    className={
-                      simResult.allowed
-                        ? 'border-green-500 bg-green-50 dark:bg-green-950'
-                        : 'border-red-500 bg-red-50 dark:bg-red-950'
-                    }
+                  <p
+                    className={`text-xs ${simResult.allowed ? 'text-success' : 'text-destructive'}`}
                   >
-                    <AlertDescription
-                      className={`text-xs ${simResult.allowed ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}`}
-                    >
-                      {simResult.allowed
-                        ? `✓ ${t('components.abacPolicyForm.allowed')}`
-                        : `✗ ${t('components.abacPolicyForm.denied')}`}{' '}
-                      &mdash; {t('components.abacPolicyForm.reason', { reason: simResult.reason })}
-                    </AlertDescription>
-                  </Alert>
+                    {simResult.allowed
+                      ? t('components.abacPolicyForm.allowed')
+                      : t('components.abacPolicyForm.denied')}{' '}
+                    &mdash; {t('components.abacPolicyForm.reason', { reason: simResult.reason })}
+                  </p>
                 )}
               </div>
             )}

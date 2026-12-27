@@ -1,12 +1,11 @@
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InlineError } from '@/components/InlineError'
 import { Button } from '@/components/ui/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  ScrollableDialogBody,
+  ScrollableDialogContent,
+  ScrollableDialogFooter,
+} from '@/components/ScrollableDialogContent'
+import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -23,7 +22,6 @@ import {
   type CatalogProvider,
   type LLMProvider,
 } from '@/lib/llmConfigApi'
-import { AlertCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { modelsRegistryKey, registerModelsRegistryI18n } from './i18n'
@@ -117,96 +115,93 @@ export default function ProviderFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {editingProvider ? t('common.edit') : t(modelsRegistryKey('addProvider'))}
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          {error ? (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          ) : null}
-          <div className="space-y-2">
-            <Label>{t(modelsRegistryKey('preset'))}</Label>
-            <Select value={form.preset_key} onValueChange={applyPreset}>
-              <SelectTrigger>
-                <SelectValue placeholder={t(modelsRegistryKey('selectProvider'))} />
-              </SelectTrigger>
-              <SelectContent>
-                {catalog.map((preset) => (
-                  <SelectItem key={preset.provider} value={preset.key || preset.provider}>
-                    {preset.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>{t(modelsRegistryKey('displayName'))}</Label>
-            <Input
-              value={form.display_name}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, display_name: event.target.value }))
-              }
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>{t(modelsRegistryKey('apiBase'))}</Label>
-            <Input
-              value={form.api_base}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, api_base: event.target.value }))
-              }
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>{t(modelsRegistryKey('embeddingApiBase'))}</Label>
-            <Input
-              value={form.embedding_api_base}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, embedding_api_base: event.target.value }))
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              {t(modelsRegistryKey('embeddingApiBaseHint'))}
-            </p>
-          </div>
-          <div className="space-y-2">
-            <Label>{t(modelsRegistryKey('apiKey'))}</Label>
-            <Input
-              type="password"
-              value={form.api_key}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, api_key: event.target.value }))
-              }
-              placeholder={
-                editingProvider
-                  ? t(modelsRegistryKey('currentKey'), { key: editingProvider.api_key_masked })
-                  : isLocalPreset
-                    ? 'ollama'
-                    : undefined
-              }
-            />
-            {isLocalPreset && !editingProvider ? (
+      <ScrollableDialogContent className="sm:max-w-lg">
+        <ScrollableDialogBody className="space-y-4 px-6 pb-2 pt-6">
+          <DialogHeader>
+            <DialogTitle>
+              {editingProvider ? t('common.edit') : t(modelsRegistryKey('addProvider'))}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <InlineError message={error} />
+            <div className="space-y-2">
+              <Label>{t(modelsRegistryKey('preset'))}</Label>
+              <Select value={form.preset_key} onValueChange={applyPreset}>
+                <SelectTrigger>
+                  <SelectValue placeholder={t(modelsRegistryKey('selectProvider'))} />
+                </SelectTrigger>
+                <SelectContent>
+                  {catalog.map((preset) => (
+                    <SelectItem key={preset.provider} value={preset.key || preset.provider}>
+                      {preset.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>{t(modelsRegistryKey('displayName'))}</Label>
+              <Input
+                value={form.display_name}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, display_name: event.target.value }))
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>{t(modelsRegistryKey('apiBase'))}</Label>
+              <Input
+                value={form.api_base}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, api_base: event.target.value }))
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>{t(modelsRegistryKey('embeddingApiBase'))}</Label>
+              <Input
+                value={form.embedding_api_base}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, embedding_api_base: event.target.value }))
+                }
+              />
               <p className="text-xs text-muted-foreground">
-                {t(modelsRegistryKey('apiKeyLocalHint'))}
+                {t(modelsRegistryKey('embeddingApiBaseHint'))}
               </p>
-            ) : null}
+            </div>
+            <div className="space-y-2">
+              <Label>{t(modelsRegistryKey('apiKey'))}</Label>
+              <Input
+                type="password"
+                value={form.api_key}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, api_key: event.target.value }))
+                }
+                placeholder={
+                  editingProvider
+                    ? t(modelsRegistryKey('currentKey'), { key: editingProvider.api_key_masked })
+                    : isLocalPreset
+                      ? 'ollama'
+                      : undefined
+                }
+              />
+              {isLocalPreset && !editingProvider ? (
+                <p className="text-xs text-muted-foreground">
+                  {t(modelsRegistryKey('apiKeyLocalHint'))}
+                </p>
+              ) : null}
+            </div>
           </div>
-        </div>
-        <DialogFooter>
+        </ScrollableDialogBody>
+        <ScrollableDialogFooter className="sm:justify-end">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t(modelsRegistryKey('cancel'))}
           </Button>
           <Button onClick={() => void save()} disabled={busy || !form.display_name.trim()}>
             {t(modelsRegistryKey('save'))}
           </Button>
-        </DialogFooter>
-      </DialogContent>
+        </ScrollableDialogFooter>
+      </ScrollableDialogContent>
     </Dialog>
   )
 }

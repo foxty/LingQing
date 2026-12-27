@@ -1,5 +1,16 @@
 import i18n from '@/i18n/config'
 
+export function toolCallLabel(
+  tool: { name: string; args: Record<string, unknown> },
+  t: (key: string) => string
+) {
+  if (tool.name === 'parse_audio') return t('workbench.transcribeAudio')
+  if (tool.name === 'parse_image') {
+    return t(tool.args.mode === 'ocr' ? 'workbench.readImageText' : 'workbench.describeImage')
+  }
+  return tool.name
+}
+
 i18n.addResourceBundle(
   'en',
   'translation',
@@ -23,6 +34,9 @@ i18n.addResourceBundle(
       messagePlaceholder: 'Message… (@ to attach)',
       composerAttachHint: '@ to attach artifacts',
       attachMedia: 'Attach files, images or audio',
+      transcribeAudio: 'Transcribe audio',
+      describeImage: 'Describe image',
+      readImageText: 'Read text from image',
       mediaUploading: 'Uploading…',
       mediaUploadFailed: 'Could not upload this attachment.',
       mediaUploadUnsupportedType: 'This file type is not supported. Allowed: {{extensions}}.',
@@ -96,6 +110,9 @@ i18n.addResourceBundle(
       messagePlaceholder: '输入消息…（@ 附加产物）',
       composerAttachHint: '@ 附加产物',
       attachMedia: '附加文件、图片或音频',
+      transcribeAudio: '转录音频',
+      describeImage: '描述图像',
+      readImageText: '识别图中文字',
       mediaUploading: '正在上传…',
       mediaUploadFailed: '无法上传此附件。',
       mediaUploadUnsupportedType: '不支持此文件类型。允许的类型：{{extensions}}。',

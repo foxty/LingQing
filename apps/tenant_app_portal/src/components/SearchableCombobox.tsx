@@ -23,6 +23,8 @@ export interface SearchableComboboxProps {
   className?: string
   disabled?: boolean
   clearable?: boolean
+  /** External clear control. When false, clearing stays inside the option list. */
+  showClearButton?: boolean
   /** Allow committing the search box text when it is not an exact option value. */
   allowFreeform?: boolean
   freeformActionLabel?: (query: string) => string
@@ -56,6 +58,7 @@ export default function SearchableCombobox({
   className,
   disabled = false,
   clearable = true,
+  showClearButton = true,
   allowFreeform = false,
   freeformActionLabel,
   searchOptions,
@@ -218,7 +221,7 @@ export default function SearchableCombobox({
           </div>
         </PopoverContent>
       </Popover>
-      {clearable && value ? (
+      {showClearButton && clearable && value ? (
         <Button
           type="button"
           variant="ghost"

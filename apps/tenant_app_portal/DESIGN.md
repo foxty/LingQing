@@ -156,7 +156,7 @@ Label above field; 13px help under field. Group related fields; compact numerics
 
 **Multi-section forms:** **Settings pages** — one **`SettingsSection` card** per block (§ Settings stack). **Dialogs / drawers** — stack **`FormSection`** blocks with `space-y-8` between sections and `space-y-3` from header to body. Keep headers flush, unboxed, and divider-free: use a **`text-base` semibold** title and optional muted description. Inset the body at the start edge (`ps-3 sm:ps-4`) and use `space-y-4` between fields. **`FormField`** labels stay `text-sm`; place field-specific help under the field it applies to. Use `layout="stacked"` for choices in the field stack. A standalone switch may use a compact inline row, with any conditional details directly below.
 
-**Validation and errors:** state domain rules (password policy, format limits, etc.) in **12–13px muted help** under the relevant fields where the user needs them — keep product copy in i18n, not in this file. **Client:** validate before submit; surface field problems **inline** (destructive border + optional warning icon + message under the control, e.g. `Input` `errorMsg`) — not a toast for the same mistake (§5). **Server:** map FastAPI `detail` / field errors back to controls when possible; use **destructive `Alert`** at the **top of the form or dialog** for errors that are not tied to a single field. One channel per outcome (§5).
+**Validation and errors:** state domain rules (password policy, format limits, etc.) in **12–13px muted help** under the relevant fields where the user needs them — keep product copy in i18n, not in this file. **Client:** validate before submit; surface field problems **inline** (destructive border + optional warning icon + message under the control, e.g. `Input` `errorMsg`) — not a toast for the same mistake (§5). **Server:** map FastAPI `detail` / field errors back to controls when possible; use unbordered **`InlineError`** at the **top of the form** for errors that are not tied to a single field. Dialogs and drawers use the same unbordered line. Page/section load failures keep destructive `Alert`. One channel per outcome (§5).
 
 ### Settings stack
 
@@ -196,7 +196,7 @@ On top of §4 surfaces — not layout types.
 | Situation | Channel |
 |---|---|
 | Field invalid (client) | Inline under control — 13px `text-destructive`, border `--destructive`; optional warning icon in-field (`Input` with `errorMsg`) |
-| Form submit rejected (server) | `Alert destructive` top of form/dialog |
+| Form submit rejected (server) | Unbordered `InlineError` at top of form/dialog |
 | Connection / diagnostic test | Inline next to control — not toast-only |
 | Mutation success | Toast via `useNotification` |
 | Mutation fail (no form anchor) | Toast: `showError(getApiErrorMessage(err, fallback))` |
@@ -219,7 +219,8 @@ API errors: **`getApiErrorMessage` only** — no ad-hoc `response.data.detail`. 
 | `Button` | §4 CTAs; compact rows §6.1 | One `default` per view/surface; pre-confirm destructive = outline (§6.1) |
 | `Input` / `Select` / `Textarea` / `Checkbox` | forms | label + control + help; invalid = `errorMsg` or rhf message |
 | `useNotification` | §5 transient | success/error/info/warning; + `getApiErrorMessage` before error toast |
-| `Alert` / `InlineErrorAlert` | §5 persistent | `destructive` page load + form submit errors (`InlineErrorAlert` = icon + copy); neutral inline success via `Alert` |
+| `Alert` / `InlineErrorAlert` | §5 persistent | `destructive` page/section load fail (`InlineErrorAlert` = icon + copy); page banners |
+| `InlineError` | §5 form submit | Unbordered icon + copy in forms, dialogs, and drawers |
 | `Table` | §4 Table | sticky header; overflow row actions |
 | `Card` | forms, metrics tiles | not every table row |
 | `SettingsSection` / `SettingsPageShell` | §4 Settings | section chrome; `space-y-6` shell |

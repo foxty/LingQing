@@ -1,6 +1,8 @@
 """Lazy extraction tools for chat attachments and workspace files."""
 
+from contextlib import nullcontext
 from functools import partial
+from time import perf_counter
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -8,14 +10,30 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from pydantic import Field
 
-from apps.shared.common.exceptions import ResourceNotFoundError
+from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.infra.db.session import app_db_session
+from apps.shared.infra.llm.transcription import transcribe_audio
 from apps.shared.infra.logging import get_logger
+from apps.shared.llm_providers.domain import ResolvedModelConfig
+from apps.shared.llm_providers.service import LLMProviderConfigService
 from apps.shared.media_processing.chat_manifest import sanitize_manifest_filename
-from apps.shared.media_processing.domain import MediaKind, MediaProcessingError, ProcessingMode
+from apps.shared.media_processing.domain import (
+    MEDIA_KIND_AUDIO,
+    MEDIA_KIND_FILE,
+    MEDIA_KIND_IMAGE,
+    PROCESSING_MODE_AUDIO,
+    PROCESSING_MODE_DESCRIBE,
+    PROCESSING_MODE_DOCUMENT,
+    MediaKind,
+    MediaProcessingError,
+    ProcessingMode,
+)
 from apps.shared.media_processing.pipeline import ProcessingPipeline
+from apps.shared.media_processing.pipeline_ports import ImageMode
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.extract import authorize_file_source, ensure_extracted
-from apps.tenant_app_service.agents.tools.media.describe import describe_image
+from apps.tenant_app_service.agents.metrics import ModelAttribution, record_tool_model_call
+from apps.tenant_app_service.agents.tools.media.describe import process_image_with_vision
 from apps.tenant_app_service.agents.tools.media.trigger_access import load_thread_pinned_media
 from apps.tenant_app_service.agents.tools.tool_result import ToolResult
 
@@ -27,17 +45,44 @@ def safe_filename(filename: str) -> str:
     return sanitize_manifest_filename(filename)
 
 
-def _describe_mode_hint(mode: ProcessingMode) -> str | None:
-    return "Use mode='ocr' for text if image description is unavailable." if mode == "describe" else None
+async def _resolve_default_media_model_config(
+    config: RunnableConfig, tenant_id: int, kind: Literal["audio", "image"]
+) -> ResolvedModelConfig:
+    db = (config.get("configurable") or {}).get("db_session")
+    session_scope = nullcontext(db) if db is not None else app_db_session()
+    try:
+        async with session_scope as session:
+            service = LLMProviderConfigService(tenant_id, session)
+            if kind == MEDIA_KIND_AUDIO:
+                return await service.resolve_default_stt_profile()
+            return await service.resolve_default_vision_profile()
+    except (ResourceNotFoundError, ValidationError) as exc:
+        role = "speech-to-text (STT)" if kind == MEDIA_KIND_AUDIO else "vision"
+        raise MediaProcessingError(
+            f"The tenant's default {role} model is unavailable. "
+            f"Ask a tenant administrator to configure a default {role} profile with an enabled provider."
+        ) from exc
 
 
-def _extraction_error_result(exc: Exception, *, mode: ProcessingMode) -> ToolResult:
-    hint = _describe_mode_hint(mode)
+async def _transcribe(
+    model: ResolvedModelConfig, data: bytes, filename: str, mime_type: str
+) -> tuple[str, float | None]:
+    started = perf_counter()
+    try:
+        return await transcribe_audio(model, data, filename, mime_type)
+    finally:
+        record_tool_model_call(
+            ModelAttribution("parse_audio", model.profile_id, model.model_id),
+            duration_ms=(perf_counter() - started) * 1000,
+        )
+
+
+def _extraction_error_result(exc: Exception) -> ToolResult:
     if isinstance(exc, MediaProcessingError):
         message = str(exc) or "Could not extract file content."
         retryable = "can be retried" in message.lower()
-        return ToolResult.error_result(message, hint=hint, retryable=retryable)
-    return ToolResult.error_result("File is not available.", hint=hint)
+        return ToolResult.error_result(message, retryable=retryable)
+    return ToolResult.error_result("File is not available.")
 
 
 def _slice_extracted_text(text: str, *, offset: int, max_chars: int) -> tuple[str, bool, int]:
@@ -60,28 +105,29 @@ async def _parse_file_ref(
     try:
         runtime = extract_runtime_context(config)
         source = await authorize_file_source(file_ref, runtime=runtime, config=config, expected_kind=kind)
+        model: ResolvedModelConfig | None = None
         pipeline = None
-        if mode == "describe":
-            pipeline = ProcessingPipeline(image_describer=partial(describe_image, config, runtime.tenant.tenant_id))
+        if kind in (MEDIA_KIND_AUDIO, MEDIA_KIND_IMAGE):
+            # Resolve even on cache hits. Use this same snapshot for cache identity and provider I/O.
+            model = await _resolve_default_media_model_config(config, runtime.tenant.tenant_id, kind)
+            if kind == MEDIA_KIND_AUDIO:
+                pipeline = ProcessingPipeline(transcriber=partial(_transcribe, model))
+            else:
+                pipeline = ProcessingPipeline(image_processor=partial(process_image_with_vision, config, model))
         artifact = await ensure_extracted(
             source,
             user_id=runtime.user.user_id,
             mode=mode,
             pipeline=pipeline,
+            model=model,
         )
     except Exception as exc:
-        logger.warning(
-            "file_ref_extraction_failed mode=%s error_type=%s error=%s",
-            mode,
-            type(exc).__name__,
-            exc,
-            exc_info=not isinstance(exc, (MediaProcessingError, ResourceNotFoundError)),
-        )
-        return _extraction_error_result(exc, mode=mode)
+        logger.warning("file_ref_extraction_failed mode=%s error_type=%s", mode, type(exc).__name__)
+        return _extraction_error_result(exc)
 
-    field = {"file": "text", "image": "description", "audio": "transcript"}[kind]
+    field = {MEDIA_KIND_FILE: "text", MEDIA_KIND_IMAGE: "description", MEDIA_KIND_AUDIO: "transcript"}[kind]
     text = getattr(artifact, field) or ""
-    if kind == "file":
+    if kind == MEDIA_KIND_FILE:
         slice_text, window_truncated, total_chars = _slice_extracted_text(text, offset=offset, max_chars=max_chars)
         payload: dict[str, str | bool | int | float] = {
             field: slice_text,
@@ -97,9 +143,9 @@ async def _parse_file_ref(
             "truncated": artifact.truncated or len(text) > max_chars,
             "file_ref": source.file_ref,
         }
-    if kind == "image":
+    if kind == MEDIA_KIND_IMAGE:
         payload["mode"] = mode
-    if kind == "audio":
+    if kind == MEDIA_KIND_AUDIO:
         if artifact.duration_sec is not None:
             payload["duration_sec"] = artifact.duration_sec
         port = (config.get("configurable") or {}).get("agent_run_port")
@@ -177,8 +223,8 @@ async def parse_document(
     return await _parse_file_ref(
         config,
         file_ref,
-        kind="file",
-        mode="document",
+        kind=MEDIA_KIND_FILE,
+        mode=PROCESSING_MODE_DOCUMENT,
         max_chars=max_chars or _MAX_CHARS,
         offset=offset,
     )
@@ -194,14 +240,14 @@ async def parse_image(
     ],
     config: RunnableConfig,
     mode: Annotated[
-        Literal["describe", "ocr"],
+        ImageMode,
         Field(
             description=("describe (default): vision summary. ocr: extract visible text."),
         ),
-    ] = "describe",
+    ] = PROCESSING_MODE_DESCRIBE,
 ) -> ToolResult:
     """Describe or OCR an image by file_ref."""
-    return await _parse_file_ref(config, file_ref, kind="image", mode=mode, max_chars=_MAX_CHARS)
+    return await _parse_file_ref(config, file_ref, kind=MEDIA_KIND_IMAGE, mode=mode, max_chars=_MAX_CHARS)
 
 
 @tool
@@ -210,4 +256,6 @@ async def parse_audio(
     config: RunnableConfig,
 ) -> ToolResult:
     """Transcribe audio by file_ref."""
-    return await _parse_file_ref(config, file_ref, kind="audio", mode="audio", max_chars=_MAX_CHARS)
+    return await _parse_file_ref(
+        config, file_ref, kind=MEDIA_KIND_AUDIO, mode=PROCESSING_MODE_AUDIO, max_chars=_MAX_CHARS
+    )

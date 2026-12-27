@@ -87,7 +87,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InlineError } from '@/components/InlineError'
 import { Upload, FileSpreadsheet, X, CheckCircle, AlertCircle } from 'lucide-react'
 
 interface CSVUploadDialogProps {
@@ -434,18 +434,14 @@ export default function CSVUploadDialog({
                   )}
 
                   {fileItem.status === 'success' && (
-                    <Alert className="py-2 bg-green-50 border-green-200">
-                      <AlertDescription className="text-xs text-green-800">
-                        {t('components.csvUploadDialog.tableCreated', { name: fileItem.tableName })}
-                      </AlertDescription>
-                    </Alert>
+                    <p className="text-xs text-success">
+                      {t('components.csvUploadDialog.tableCreated', { name: fileItem.tableName })}
+                    </p>
                   )}
 
-                  {fileItem.status === 'error' && fileItem.error && (
-                    <Alert variant="destructive" className="py-2">
-                      <AlertDescription className="text-xs">{fileItem.error}</AlertDescription>
-                    </Alert>
-                  )}
+                  {fileItem.status === 'error' && fileItem.error ? (
+                    <InlineError message={fileItem.error} className="text-xs" />
+                  ) : null}
 
                   {fileItem.status === 'uploading' && (
                     <Progress value={undefined} className="h-1" />
@@ -476,12 +472,7 @@ export default function CSVUploadDialog({
           )}
 
           {/* Global Error Message */}
-          {globalError && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{globalError}</AlertDescription>
-            </Alert>
-          )}
+          <InlineError message={globalError} />
 
           {/* Helper Text */}
           {files.length === 0 && (

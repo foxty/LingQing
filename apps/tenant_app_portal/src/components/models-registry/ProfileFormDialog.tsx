@@ -1,14 +1,14 @@
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { FormField } from '@/components/FormField'
+import { LabeledChoice } from '@/components/LabeledChoice'
+import { InlineError } from '@/components/InlineError'
 import { Button } from '@/components/ui/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  ScrollableDialogBody,
+  ScrollableDialogContent,
+  ScrollableDialogFooter,
+} from '@/components/ScrollableDialogContent'
+import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -20,27 +20,25 @@ import { getApiErrorMessage } from '@/lib/api'
 import {
   catalogModelsForProvider,
   createRegistryProfile,
-  CUSTOM_CATALOG_MODEL_KEY,
+  MODEL_CATEGORIES,
   type CatalogProvider,
+  type LLMModelProfile,
   type LLMProvider,
   type ModelProfileCategory,
 } from '@/lib/llmConfigApi'
-import { AlertCircle } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  catalogModelHasReasoningControl,
-  catalogModelSupportsImageInput,
-} from '@/components/models-registry/utils'
-import { modelsRegistryKey, registerModelsRegistryI18n } from './i18n'
+import { categoryLabelKey, modelsRegistryKey, registerModelsRegistryI18n } from './i18n'
+import ModelPicker from './ModelPicker'
+import { resolveModelSelection } from './modelSelection'
 
 const emptyForm = (category: ModelProfileCategory, providerId: string) => ({
   provider_id: providerId,
-  name: '',
+  name: null as string | null,
   category,
   model_id: '',
   catalog_model_key: '',
-  source: 'preset' as 'preset' | 'custom',
 })
 
 interface ProfileFormDialogProps {
@@ -49,7 +47,8 @@ interface ProfileFormDialogProps {
   providers: LLMProvider[]
   catalog: CatalogProvider[]
   fixedProviderId?: number
-  onSaved: () => Promise<void> | void
+  initialCategory?: ModelProfileCategory
+  onSaved: (profile: LLMModelProfile) => Promise<void> | void
 }
 
 export default function ProfileFormDialog({
@@ -58,12 +57,14 @@ export default function ProfileFormDialog({
   providers,
   catalog,
   fixedProviderId,
+  initialCategory = 'llm',
   onSaved,
 }: ProfileFormDialogProps) {
   registerModelsRegistryI18n()
   const { t } = useTranslation()
-  const [category, setCategory] = useState<ModelProfileCategory>('llm')
-  const [form, setForm] = useState(emptyForm('llm', fixedProviderId ? String(fixedProviderId) : ''))
+  const providerId = fixedProviderId?.toString() ?? ''
+  const [form, setForm] = useState(() => emptyForm(initialCategory, providerId))
+  const { category } = form
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -72,36 +73,40 @@ export default function ProfileFormDialog({
       return
     }
     setError(null)
-    setCategory('llm')
-    setForm(emptyForm('llm', fixedProviderId ? String(fixedProviderId) : ''))
-  }, [open, fixedProviderId])
+    setForm(emptyForm(initialCategory, providerId))
+  }, [open, initialCategory, providerId])
 
   const selectedProvider = providers.find((item) => String(item.id) === form.provider_id)
   const catalogModels = selectedProvider
     ? catalogModelsForProvider(selectedProvider, catalog, category)
     : []
-  const useCatalogPicker = catalogModels.length > 0
-  const isCustomModel = form.catalog_model_key === CUSTOM_CATALOG_MODEL_KEY || !useCatalogPicker
-
-  const providerLocked = fixedProviderId !== undefined
+  const selection = resolveModelSelection(
+    category,
+    catalogModels,
+    form.catalog_model_key,
+    form.model_id
+  )
+  const suggestedName = selection.model?.name ?? ''
+  const name =
+    form.name ??
+    (category === 'vision' && suggestedName
+      ? `${suggestedName} (${t(categoryLabelKey(category))})`
+      : suggestedName)
+  const canSave = selectedProvider && name.trim() && selection.identity && !busy
 
   const save = async () => {
+    if (!canSave || !selection.identity) return
     setBusy(true)
     setError(null)
     try {
-      await createRegistryProfile({
-        provider_id: Number(form.provider_id),
-        name: form.name.trim(),
+      const created = await createRegistryProfile({
+        provider_id: selectedProvider.id,
+        name: name.trim(),
         category,
-        model_id: form.model_id.trim(),
-        catalog_model_key:
-          form.catalog_model_key === CUSTOM_CATALOG_MODEL_KEY
-            ? null
-            : form.catalog_model_key || null,
-        source: form.source,
+        ...selection.identity,
       })
       onOpenChange(false)
-      await onSaved()
+      await onSaved(created)
     } catch (err) {
       setError(getApiErrorMessage(err, t(modelsRegistryKey('saveFailed'))))
     } finally {
@@ -110,162 +115,92 @@ export default function ProfileFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t(modelsRegistryKey('addModel'))}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          {error ? (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          ) : null}
-          <div className="space-y-2">
-            <Label>{t(modelsRegistryKey('category'))}</Label>
-            <Select
+    <Dialog open={open} onOpenChange={busy ? undefined : onOpenChange}>
+      <ScrollableDialogContent
+        className="sm:max-w-[min(30rem,calc(100%-2rem))]"
+        aria-describedby={undefined}
+      >
+        <ScrollableDialogBody className="px-6 pt-6">
+          <DialogHeader>
+            <DialogTitle>{t(modelsRegistryKey('addModel'))}</DialogTitle>
+          </DialogHeader>
+          <fieldset disabled={busy} className="mt-4 min-w-0 space-y-4 pb-2">
+            <InlineError message={error} />
+            {fixedProviderId === undefined && (
+              <FormField id="profile-provider" label={t(modelsRegistryKey('provider'))}>
+                <Select
+                  value={form.provider_id}
+                  onValueChange={(value) => {
+                    setError(null)
+                    setForm(emptyForm(category, value))
+                  }}
+                >
+                  <SelectTrigger id="profile-provider">
+                    <SelectValue placeholder={t(modelsRegistryKey('selectProvider'))} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {providers.map((provider) => (
+                      <SelectItem key={provider.id} value={String(provider.id)}>
+                        {provider.display_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
+            )}
+            <LabeledChoice<ModelProfileCategory>
+              id="profile-category"
+              label={t(modelsRegistryKey('category'))}
+              variant="select"
+              layout="stacked"
+              selectTriggerClassName="w-full"
               value={category}
+              options={MODEL_CATEGORIES.map((value) => ({
+                value,
+                label: t(categoryLabelKey(value)),
+              }))}
               onValueChange={(value) => {
-                const next = value as ModelProfileCategory
-                setCategory(next)
-                setForm((current) => ({
-                  ...current,
-                  category: next,
-                  catalog_model_key: '',
-                  model_id: '',
-                }))
+                setError(null)
+                setForm(emptyForm(value, form.provider_id))
               }}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="llm">{t(modelsRegistryKey('categoryLlm'))}</SelectItem>
-                <SelectItem value="embedding">
-                  {t(modelsRegistryKey('categoryEmbedding'))}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {!providerLocked ? (
-            <div className="space-y-2">
-              <Label>{t(modelsRegistryKey('provider'))}</Label>
-              <Select
-                value={form.provider_id}
-                onValueChange={(value) =>
-                  setForm((current) => ({
-                    ...current,
-                    provider_id: value,
-                    model_id: '',
-                    catalog_model_key: '',
-                  }))
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t(modelsRegistryKey('selectProvider'))} />
-                </SelectTrigger>
-                <SelectContent>
-                  {providers.map((provider) => (
-                    <SelectItem key={provider.id} value={String(provider.id)}>
-                      {provider.display_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
-          <div className="space-y-2">
-            <Label>{t(modelsRegistryKey('profileName'))}</Label>
-            <Input
-              value={form.name}
-              onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
             />
-          </div>
-          {useCatalogPicker ? (
-            <div className="space-y-2">
-              <Label>{t(modelsRegistryKey('selectModel'))}</Label>
-              <Select
-                value={form.catalog_model_key || undefined}
-                onValueChange={(value) => {
-                  if (value === CUSTOM_CATALOG_MODEL_KEY) {
-                    setForm((current) => ({
-                      ...current,
-                      catalog_model_key: CUSTOM_CATALOG_MODEL_KEY,
-                      model_id: '',
-                      source: 'custom',
-                    }))
-                    return
-                  }
-                  const model = catalogModels.find((item) => item.key === value)
-                  setForm((current) => ({
-                    ...current,
-                    catalog_model_key: value,
-                    model_id: model?.model_id || '',
-                    name: current.name.trim() || model?.name || current.name,
-                    source: 'preset',
-                  }))
+            {selectedProvider && (
+              <ModelPicker
+                key={`${selectedProvider.id}:${category}`}
+                category={category}
+                models={catalogModels}
+                selection={selection}
+                modelId={form.model_id}
+                onChange={(key, modelId) => {
+                  setError(null)
+                  setForm({ ...form, catalog_model_key: key, model_id: modelId })
                 }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t(modelsRegistryKey('selectModel'))} />
-                </SelectTrigger>
-                <SelectContent>
-                  {catalogModels.map((model) => (
-                    <SelectItem key={model.key} value={model.key}>
-                      {model.name} ({model.model_id})
-                      {catalogModelHasReasoningControl(model)
-                        ? ` · ${t(modelsRegistryKey('badgeReasoningControl'))}`
-                        : ''}
-                      {catalogModelSupportsImageInput(model)
-                        ? ` · ${t(modelsRegistryKey('badgeImageInput'))}`
-                        : ''}
-                    </SelectItem>
-                  ))}
-                  <SelectItem value={CUSTOM_CATALOG_MODEL_KEY}>
-                    {t(modelsRegistryKey('customModel'))}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
-          {isCustomModel ? (
-            <div className="space-y-2">
-              <Label>{t(modelsRegistryKey('modelId'))}</Label>
+              />
+            )}
+            <FormField id="profile-name" label={t(modelsRegistryKey('profileName'))}>
               <Input
-                value={form.model_id}
+                id="profile-name"
+                value={name}
+                disabled={!selectedProvider}
                 onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    model_id: event.target.value,
-                    catalog_model_key: CUSTOM_CATALOG_MODEL_KEY,
-                    source: 'custom',
-                  }))
+                  setForm((current) => ({ ...current, name: event.target.value }))
                 }
               />
-              <p className="text-xs text-muted-foreground">
-                {t(modelsRegistryKey('customModelHint'))}
-              </p>
-            </div>
-          ) : form.model_id ? (
-            <div className="space-y-1">
-              <Label>{t(modelsRegistryKey('modelId'))}</Label>
-              <p className="font-mono text-sm text-muted-foreground">{form.model_id}</p>
-            </div>
-          ) : null}
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            </FormField>
+          </fieldset>
+        </ScrollableDialogBody>
+        <ScrollableDialogFooter className="sm:justify-end">
+          <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
             {t(modelsRegistryKey('cancel'))}
           </Button>
-          <Button
-            onClick={() => void save()}
-            disabled={busy || !form.provider_id || !form.name.trim() || !form.model_id.trim()}
-          >
-            {t(modelsRegistryKey('save'))}
+          <Button onClick={() => void save()} disabled={!canSave}>
+            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {t(
+              modelsRegistryKey(selectedProvider && selection.testOnSave ? 'testAndSave' : 'save')
+            )}
           </Button>
-        </DialogFooter>
-      </DialogContent>
+        </ScrollableDialogFooter>
+      </ScrollableDialogContent>
     </Dialog>
   )
 }

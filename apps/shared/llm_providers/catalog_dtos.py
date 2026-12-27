@@ -9,10 +9,12 @@ from apps.shared.llm_providers.runtime_types import ThinkingRequestMode
 
 
 class ModelCategory(StrEnum):
-    """Model category enumeration for LLM and embedding models."""
+    """Catalog filters, including the vision view of image-capable LLMs."""
 
     LLM = "llm"
     EMBEDDING = "embedding"
+    STT = "stt"
+    VISION = "vision"
 
 
 class CatalogThinkingEffortOptionDTO(BaseModel):

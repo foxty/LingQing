@@ -15,10 +15,12 @@ from apps.shared.observability import (
     SessionMetrics,
 )
 from apps.tenant_app_service.agents.metrics.agent_metrics_instrumentation import (
+    ModelAttribution,
     get_metrics_storage,
     llm_call_tracker,
     record_session_end,
     record_session_start,
+    record_tool_model_call,
     session_tracker,
     tool_call_tracker,
 )
@@ -48,6 +50,8 @@ __all__ = [
     "MetricsStorage",
     "get_storage",
     # Instrumentation
+    "ModelAttribution",
+    "record_tool_model_call",
     "tool_call_tracker",
     "llm_call_tracker",
     "session_tracker",

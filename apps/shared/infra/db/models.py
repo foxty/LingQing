@@ -6,6 +6,7 @@ from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -1489,10 +1490,11 @@ class LLMProvider(Base):
 
 
 class LLMModelProfile(Base):
-    """Tenant-configured model profile (LLM or embedding)."""
+    """Tenant-configured model profile."""
 
     __tablename__ = "llm_model_profiles"
     __table_args__ = (
+        CheckConstraint("category IN ('llm', 'embedding', 'stt', 'vision')", name="ck_llm_model_profiles_category"),
         UniqueConstraint("tenant_id", "name", name="uq_llm_model_profiles_tenant_name"),
         Index("idx_llm_model_profiles_tenant_category", "tenant_id", "category"),
         Index("idx_llm_model_profiles_provider", "provider_id"),

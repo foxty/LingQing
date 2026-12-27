@@ -65,7 +65,7 @@ async def outbound_http_request(
         tcp_connector = aiohttp_connector_for_target(target)
         request_kwargs: dict[str, Any] = {}
         if body is not None:
-            if is_form_urlencoded_content_type(request_content_type):
+            if isinstance(body, aiohttp.FormData) or is_form_urlencoded_content_type(request_content_type):
                 request_kwargs["data"] = body
             else:
                 request_kwargs["json"] = body

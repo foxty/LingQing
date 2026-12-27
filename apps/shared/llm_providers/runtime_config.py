@@ -82,6 +82,9 @@ def seed_params_from_catalog(
     provider_preset_key: str | None,
 ) -> dict[str, Any] | None:
     """Full sampling-params snapshot from catalog (global + model defaults)."""
+    if profile.category in (ModelProfileCategory.STT, ModelProfileCategory.VISION):
+        # A vision key resolves to its LLM preset, not a set of media-task parameters.
+        return None
     catalog_profile = _catalog_model_profile(
         catalog_model_key=profile.catalog_model_key,
         provider_preset_key=provider_preset_key,

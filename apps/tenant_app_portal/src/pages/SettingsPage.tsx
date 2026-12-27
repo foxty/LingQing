@@ -7,7 +7,7 @@ i18n.addResourceBundle(
   {
     settings: {
       appearance: 'Appearance',
-      models: 'LLM Models',
+      models: 'Models',
       embedding: 'Embedding',
       tags: 'Tags',
       abac: 'ABAC',
@@ -32,7 +32,7 @@ i18n.addResourceBundle(
   {
     settings: {
       appearance: '外观',
-      models: 'LLM 模型',
+      models: '模型',
       embedding: 'Embedding',
       tags: '标签',
       abac: 'ABAC',

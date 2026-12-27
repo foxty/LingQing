@@ -1,4 +1,4 @@
-# Platform LLM/Embedding provider catalog (presets for tenant configuration).
+# Platform model provider catalog (presets for tenant configuration).
 #
 # Structure:
 # - providers[].key: stable preset slug (used in tenant llm_providers.preset_key)
@@ -8,6 +8,8 @@
 # - providers[].type: provider type (openai-compatible)
 # - providers[].llm_models[]: LLM model entries (string or {key, model_id, status})
 # - providers[].embedding_models[]: embedding model entries
+# - providers[].stt_models[]: multipart /audio/transcriptions only (no inherited sampling defaults)
+# - Vision reuses llm_models with image input; do not declare duplicate model keys.
 # - providers[].metadata.thinking_request_mode: omit | extra_body_thinking | reasoning_effort
 # - llm_models[].metadata.supports_thinking: true when extended reasoning is available
 # - llm_models[].metadata.thinking_effort_options: wire values (strings) or {name, value}
@@ -15,7 +17,7 @@
 # - llm_models[].metadata.default_thinking_effort: optional wire value (must be in options); else first option
 # - llm_models[].metadata.exposes_thinking_content: true when gateway returns reasoning/thinking blocks (see DBX reason-model docs)
 # - llm_models[].metadata.context_window: total input tokens supported by the model (seeds profile params for session compression)
-# - llm_models[].metadata.input_modalities: [text] (default) or [text, image] for vision / parse_image describe
+# - llm_models[].metadata.input_modalities: [text] (default) or [text, image] for vision / parse_image describe and OCR
 # - llm_models[].default_params: per-model overrides (e.g. temperature: 1 for GPT-5.x); merged at profile create and resolve
 #
 # Catalog is read-only at runtime; tenant credentials live in DB (llm_providers).
@@ -77,6 +79,12 @@ providers:
             - low
             - medium
             - high
+      - model_id: qwen3-vl-plus
+        metadata:
+          input_modalities: [text, image]
+      - model_id: qwen3-vl-flash
+        metadata:
+          input_modalities: [text, image]
       - key: qwen3.6-27b
         model_id: qwen3.6-27b
         metadata:
@@ -190,11 +198,35 @@ providers:
         model_id: system.ai.gpt-5-5
         metadata:
           context_window: 1050000
+          input_modalities: [text, image]
         default_params:
           temperature: 1
           top_p: null
+      - model_id: system.ai.claude-sonnet-4-6
+        name: Claude Sonnet 4.6
+        metadata:
+          input_modalities: [text, image]
+        default_params:
+          top_p: null
+      - model_id: system.ai.gemini-3-1-flash-lite
+        name: Gemini 3.1 Flash Lite
+        metadata:
+          input_modalities: [text, image]
 
     embedding_models: []
+
+  - key: openai
+    name: OpenAI
+    api_base: https://api.openai.com/v1
+    type: openai-compatible
+    llm_models:
+      - model_id: gpt-4.1-mini
+        metadata:
+          input_modalities: [text, image]
+    stt_models:
+      - whisper-1
+      - gpt-4o-transcribe
+      - gpt-4o-mini-transcribe
 
   - key: ollama
     name: Ollama

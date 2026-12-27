@@ -7,7 +7,7 @@ model profiles are stored in DB (llm_providers / llm_model_profiles).
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -59,7 +59,12 @@ class ProviderCatalog:
         self.config_path = _resolve_config_path(config_path)
         self._presets: dict[str, ProviderPreset] = {}
         self._profiles: dict[str, ModelProfile] = {}
-        self._embedding_profiles: dict[str, ModelProfile] = {}
+        # Category → "provider_key/model_key" → active profile. Vision is a filtered view of LLMs.
+        self._profiles_by_category: dict[ModelCategory, dict[str, ModelProfile]] = {
+            ModelCategory.LLM: self._profiles,
+            ModelCategory.EMBEDDING: {},
+            ModelCategory.STT: {},
+        }
         self._load_config()
 
     def _load_config(self) -> None:
@@ -88,7 +93,7 @@ class ProviderCatalog:
             provider_default_params = provider_data.get("default_params", {}) or {}
             inherited_defaults = {**global_default_params, **provider_default_params}
 
-            self._presets[preset_key] = ProviderPreset(
+            preset = ProviderPreset(
                 key=preset_key,
                 name=display_name,
                 type=provider_type,
@@ -99,33 +104,13 @@ class ProviderCatalog:
                 metadata=provider_data.get("metadata") or {},
             )
 
-            self._load_models_for_provider(
-                provider_data=provider_data,
-                preset_key=preset_key,
-                display_name=display_name,
-                provider_api_base=provider_api_base,
-                provider_api_base_env=provider_api_base_env,
-                provider_embedding_api_base=provider_embedding_api_base,
-                inherited_defaults=inherited_defaults,
-                category="llm",
-                target=self._profiles,
-            )
-            self._load_models_for_provider(
-                provider_data=provider_data,
-                preset_key=preset_key,
-                display_name=display_name,
-                provider_api_base=provider_api_base,
-                provider_api_base_env=provider_api_base_env,
-                provider_embedding_api_base=provider_embedding_api_base,
-                inherited_defaults=inherited_defaults,
-                category="embedding",
-                target=self._embedding_profiles,
-            )
+            self._presets[preset_key] = preset
+            for category in self._profiles_by_category:
+                self._load_models_for_provider(provider_data=provider_data, preset=preset, category=category)
 
         logger.debug(
-            "Loaded %s LLM and %s embedding catalog models from %s",
-            len(self._profiles),
-            len(self._embedding_profiles),
+            "Loaded catalog models by category: %s from %s",
+            {category.value: len(profiles) for category, profiles in self._profiles_by_category.items()},
             self.config_path.name,
         )
 
@@ -133,16 +118,12 @@ class ProviderCatalog:
         self,
         *,
         provider_data: dict[str, Any],
-        preset_key: str,
-        display_name: str,
-        provider_api_base: str | None,
-        provider_api_base_env: str | None,
-        provider_embedding_api_base: str | None,
-        inherited_defaults: dict[str, Any],
-        category: str,
-        target: dict[str, ModelProfile],
+        preset: ProviderPreset,
+        category: ModelCategory,
     ) -> None:
-        models_key = "llm_models" if category == "llm" else "embedding_models"
+        models_key = f"{category.value}_models"
+        inherited_defaults = {} if category == ModelCategory.STT else preset.default_params
+        embedding_api_base = preset.embedding_api_base if category == ModelCategory.EMBEDDING else None
         for model_entry in provider_data.get(models_key, []) or []:
             if isinstance(model_entry, str):
                 model_id = model_entry
@@ -151,28 +132,23 @@ class ProviderCatalog:
                     "key": model_key,
                     "name": model_id,
                     "model_id": model_id,
-                    "status": "active",
-                    "category": category,
                 }
             else:
-                model_data = {**model_entry, "category": category}
+                model_data = dict(model_entry)
                 model_key = model_data.get("key") or model_data.get("model_id")
                 if not model_key:
-                    raise ValueError(f"Invalid model config under {preset_key}: 'key' or 'model_id' is required")
+                    raise ValueError(f"Invalid model config under {preset.key}: 'key' or 'model_id' is required")
                 if not model_data.get("name"):
                     model_data["name"] = model_data.get("model_id") or model_key
 
-            catalog_model_key = f"{preset_key}/{model_key}"
-            embedding_api_base = provider_embedding_api_base if category == "embedding" else None
-            default_api_base = embedding_api_base or provider_api_base
-
             merged_model_data = {
                 **model_data,
-                "key": catalog_model_key,
-                "provider": display_name,
-                "provider_key": preset_key,
-                "api_base": model_data.get("api_base", default_api_base),
-                "api_base_env": model_data.get("api_base_env", provider_api_base_env),
+                "category": category,
+                "key": f"{preset.key}/{model_key}",
+                "provider": preset.name,
+                "provider_key": preset.key,
+                "api_base": model_data.get("api_base", embedding_api_base or preset.api_base),
+                "api_base_env": model_data.get("api_base_env", preset.api_base_env),
                 "embedding_api_base": embedding_api_base,
                 "default_params": {
                     **inherited_defaults,
@@ -183,7 +159,9 @@ class ProviderCatalog:
 
             profile = ModelProfile(**merged_model_data)
             if profile.is_active():
-                target[profile.key] = profile
+                if self.get_profile(profile.key) is not None:
+                    raise ValueError(f"Duplicate catalog model key: {profile.key}")
+                self._profiles_by_category[category][profile.key] = profile
 
     def get_preset(self, preset_key: str) -> ProviderPreset | None:
         return self._presets.get(preset_key)
@@ -200,8 +178,17 @@ class ProviderCatalog:
         ]
 
     def list_providers_by_category(self, category: ModelCategory) -> list[dict[str, Any]]:
-        profiles_map = self._profiles if category == ModelCategory.LLM else self._embedding_profiles
-        return self._build_providers_list(profiles_map)
+        return self._build_providers_list(self._profiles_for_category(category))
+
+    def _profiles_for_category(self, category: ModelCategory) -> dict[str, ModelProfile]:
+        if category != ModelCategory.VISION:
+            return self._profiles_by_category[category]
+        # Only project the response; lookups by the original key must still resolve an LLM.
+        return {
+            key: replace(profile, category=ModelCategory.VISION, default_params={})
+            for key, profile in self._profiles.items()
+            if isinstance(modalities := profile.metadata.get("input_modalities"), list) and "image" in modalities
+        }
 
     @staticmethod
     def _group_profiles(profiles_map: dict[str, ModelProfile]) -> dict[str, list[ModelProfile]]:
@@ -232,7 +219,7 @@ class ProviderCatalog:
             "model_id": profile.model_id,
             "default_params": profile.default_params,
             "metadata": profile.metadata,
-            "category": profile.category,
+            "category": profile.category.value,
         }
 
     def _build_providers_list(self, profiles_map: dict[str, ModelProfile]) -> list[dict[str, Any]]:
@@ -250,25 +237,17 @@ class ProviderCatalog:
         return result
 
     def list_models(self, category: ModelCategory, provider: str | None = None) -> list[dict[str, Any]]:
-        profiles_map = self._profiles if category == ModelCategory.LLM else self._embedding_profiles
-        result: list[dict[str, Any]] = []
-        for profile in profiles_map.values():
-            if provider and profile.provider_key != provider and profile.provider != provider:
-                continue
-            result.append(
-                {
-                    "key": profile.key,
-                    "name": profile.name,
-                    "model_id": profile.model_id,
-                    "default_params": profile.default_params,
-                    "metadata": profile.metadata,
-                    "category": profile.category,
-                }
-            )
-        return result
+        return [
+            self._profile_summary(profile)
+            for profile in self._profiles_for_category(category).values()
+            if not provider or provider in (profile.provider_key, profile.provider)
+        ]
 
     def get_profile(self, catalog_model_key: str) -> ModelProfile | None:
-        return self._profiles.get(catalog_model_key) or self._embedding_profiles.get(catalog_model_key)
+        for profiles in self._profiles_by_category.values():
+            if profile := profiles.get(catalog_model_key):
+                return profile
+        return None
 
     def find_llm_profile(self, preset_key: str | None, model_id: str) -> ModelProfile | None:
         """Match tenant profile to catalog by provider preset and API model id."""

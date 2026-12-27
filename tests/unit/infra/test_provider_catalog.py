@@ -4,8 +4,9 @@ from textwrap import dedent
 
 import pytest
 
+from apps.shared.infra.llm.model_profile import ModelProfile, ModelStatus
 from apps.shared.infra.llm.provider_catalog import ProviderCatalog, get_provider_catalog
-from apps.shared.llm_providers.catalog_dtos import CatalogModelMetadataDTO, ModelCategory
+from apps.shared.llm_providers.catalog_dtos import ModelCategory, ModelDTO, ProviderWithModelsByCategoryDTO
 
 
 @pytest.fixture
@@ -26,12 +27,14 @@ def test_config_file(tmp_path):
             llm_models:
               - key: test-model-1
                 name: Test Model 1
-                model_id: gpt-3.5-turbo
+                model_id: test-multimodal
                 status: active
+                metadata:
+                  input_modalities: [text, image]
 
               - key: test-model-2
                 name: Test Model 2
-                model_id: gpt-3.5-turbo
+                model_id: test-text-only
                 default_params:
                   frequency_penalty: 0.1
                 status: active
@@ -39,6 +42,14 @@ def test_config_file(tmp_path):
               - key: deprecated-model
                 name: Deprecated Model
                 model_id: old-model
+                status: deprecated
+                metadata:
+                  input_modalities: [text, image]
+            stt_models:
+              - speech-model
+              - key: transcriber
+                model_id: test-transcriber
+              - model_id: old-transcriber
                 status: deprecated
 
           - key: openai-coding
@@ -63,6 +74,19 @@ def test_config_file(tmp_path):
 
 
 class TestProviderCatalog:
+    def test_profile_defaults_and_catalog_category_use_constants(self, test_config_file):
+        profile = ModelProfile(key="test/model", name="Test", provider="test", model_id="model")
+        assert profile.status is ModelStatus.ACTIVE
+        assert profile.category is ModelCategory.LLM
+        catalog = ProviderCatalog(test_config_file)
+        for category, key in (
+            (ModelCategory.LLM, "openai-compatible/test-model-1"),
+            (ModelCategory.EMBEDDING, "bailian/text-embedding-v4"),
+            (ModelCategory.STT, "openai-compatible/transcriber"),
+        ):
+            loaded = catalog.get_profile(key)
+            assert loaded is not None and loaded.category is category
+
     def test_load_config_with_preset_keys(self, test_config_file):
         catalog = ProviderCatalog(test_config_file)
 
@@ -138,6 +162,43 @@ class TestProviderCatalog:
         assert providers[0]["embedding_api_base"] == "https://dashscope.example.com/v1/embeddings"
         assert providers[0]["models"][0]["key"] == "bailian/text-embedding-v4"
 
+    def test_stt_models_are_separate_from_llms_and_sampling_defaults(self, test_config_file):
+        catalog = ProviderCatalog(test_config_file)
+        models = catalog.list_models(ModelCategory.STT, provider="openai-compatible")
+        assert [model["model_id"] for model in models] == ["speech-model", "test-transcriber"]
+        assert all(model["category"] == "stt" and not model["default_params"] for model in models)
+        assert catalog.list_models(ModelCategory.STT, provider="bailian") == []
+        assert catalog.list_providers_by_category(ModelCategory.STT)[0]["models"] == models
+        profile = catalog.get_profile("openai-compatible/transcriber")
+        assert profile is not None and profile.category == "stt"
+        assert profile.api_base == "https://api.openai.com/v1"
+        assert catalog.find_llm_profile("openai-compatible", profile.model_id) is None
+
+    def test_vision_projects_only_active_image_capable_llms(self, test_config_file):
+        catalog = ProviderCatalog(test_config_file)
+        models = catalog.list_models(ModelCategory.VISION, provider="OpenAI Compatible")
+        assert [model["key"] for model in models] == ["openai-compatible/test-model-1"]
+        assert models[0]["category"] == "vision"
+        assert models[0]["default_params"] == {}
+        assert models[0]["metadata"]["input_modalities"] == ["text", "image"]
+        assert catalog.list_models(ModelCategory.VISION, provider="openai-compatible") == models
+        assert catalog.list_models(ModelCategory.VISION, provider="bailian") == []
+        providers = catalog.list_providers_by_category(ModelCategory.VISION)
+        assert [provider["key"] for provider in providers] == ["openai-compatible"]
+        assert providers[0]["models"] == models
+
+        profile = catalog.get_profile(models[0]["key"])
+        assert profile is not None and profile.category == "llm"
+        assert profile.default_params["temperature"] == 0.4
+        assert catalog.find_llm_profile("openai-compatible", profile.model_id) is profile
+        assert all(model["category"] == "llm" for provider in catalog.list_providers() for model in provider["models"])
+
+    def test_duplicate_model_keys_across_categories_are_rejected(self, tmp_path):
+        config = tmp_path / "providers.yaml"
+        config.write_text("providers:\n  - name: Test\n    llm_models: [shared]\n    stt_models: [shared]\n")
+        with pytest.raises(ValueError, match="Duplicate catalog model key: test/shared"):
+            ProviderCatalog(config)
+
     def test_default_params_merge(self, test_config_file):
         catalog = ProviderCatalog(test_config_file)
 
@@ -212,10 +273,44 @@ class TestProviderCatalog:
         assert profile is not None
         assert profile.model_id == "system.ai.deepseek-v4-1-flash-1214"
 
-    def test_shipped_catalog_metadata_validates_as_dtos(self):
+    def test_shipped_catalog_includes_openai_transcription(self):
+        catalog = get_provider_catalog()
+        profile = catalog.get_profile("openai/whisper-1")
+        assert profile is not None and profile.category == "stt"
+        assert profile.api_base == "https://api.openai.com/v1"
+        vision = catalog.list_models(ModelCategory.VISION, provider="openai")
+        assert any(model["key"] == "openai/gpt-4.1-mini" for model in vision)
+        assert all(model["key"] != profile.key for model in catalog.list_models(ModelCategory.LLM, provider="openai"))
+
+    @pytest.mark.parametrize(
+        ("provider", "model_ids"),
+        [
+            ("bailian", {"qwen3-vl-plus", "qwen3-vl-flash"}),
+            (
+                "databricks-ai-gateway",
+                {"system.ai.gpt-5-5", "system.ai.claude-sonnet-4-6", "system.ai.gemini-3-1-flash-lite"},
+            ),
+        ],
+    )
+    def test_shipped_vision_presets_keep_their_chat_keys(self, provider, model_ids):
+        catalog = get_provider_catalog()
+        vision = catalog.list_models(ModelCategory.VISION, provider=provider)
+        assert model_ids <= {model["model_id"] for model in vision}
+        for model in vision:
+            profile = catalog.get_profile(model["key"])
+            assert profile is not None and profile.category is ModelCategory.LLM
+            assert profile.provider_key == provider
+            assert "image" in profile.metadata["input_modalities"]
+
+    @pytest.mark.parametrize("category", list(ModelCategory))
+    def test_shipped_catalog_metadata_validates_as_dtos(self, category):
         """YAML booleans (Off/none) must stay quoted or CatalogModelMetadataDTO fails at startup."""
         catalog = get_provider_catalog()
-        for model in catalog.list_models(ModelCategory.LLM):
-            meta = model.get("metadata") or {}
-            if meta:
-                CatalogModelMetadataDTO.model_validate(meta)
+        models = [ModelDTO.model_validate(item) for item in catalog.list_models(category)]
+        assert models and all(model.category == category.value for model in models)
+        providers = [
+            ProviderWithModelsByCategoryDTO.model_validate(p) for p in catalog.list_providers_by_category(category)
+        ]
+        assert sorted((model for p in providers for model in p.models), key=lambda m: m.key) == sorted(
+            models, key=lambda m: m.key
+        )
