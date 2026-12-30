@@ -102,6 +102,9 @@ export default function ModelPicker({
           {t(modelsRegistryKey(category === 'stt' ? 'speechSaveHint' : 'customVisionHint'))}
         </p>
       ) : null}
+      {testOnSave ? (
+        <p className="text-xs text-muted-foreground">{t(modelsRegistryKey('mediaOutboundHint'))}</p>
+      ) : null}
     </div>
   )
 }

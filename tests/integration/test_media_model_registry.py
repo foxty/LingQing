@@ -1,6 +1,6 @@
 """Tenant admin can configure both media defaults on one provider through the registry API."""
 
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock, Mock
 from uuid import uuid4
 
 import httpx
@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import event
 
 from apps.shared.common.exceptions import ValidationError
-from apps.shared.infra.egress import OutboundHttpProfile
+from apps.shared.infra.egress import OutboundHttpProfile, transport
 from apps.shared.infra.llm import vision_probe
 from apps.shared.llm_providers.service import LLMProviderConfigService
 from apps.tenant_app_service.server import app
@@ -147,3 +147,125 @@ async def test_custom_vision_save_only_persists_successful_current_probe(committ
             with pytest.raises(ValidationError, match="Test and save"):
                 await service.resolve_default_vision_profile()
         assert calls == ["test-vision", "test-vision", "test-new", "test-new", "test-new"]
+
+
+def _stub_successful_media_http(monkeypatch):
+    connector = Mock(return_value=AsyncMock())
+    client = MagicMock()
+    request = MagicMock()
+    client.return_value.__aenter__.return_value.request = request
+    response = request.return_value.__aenter__.return_value
+    response.status = 200
+    response.headers = {}
+    response.text = AsyncMock(return_value="")
+    response.json = AsyncMock(
+        return_value={"text": "spoken", "duration": 0.1, "choices": [{"message": {"content": "blue"}}]}
+    )
+    monkeypatch.setattr(transport, "aiohttp_connector_for_target", connector)
+    monkeypatch.setattr(transport.aiohttp, "ClientSession", client)
+
+
+async def _create_media_provider(client, api_base: str) -> tuple[int, str]:
+    key = uuid4().hex
+    provider = await client.post(
+        "registry/providers",
+        json={"display_name": uuid4().hex, "api_base": api_base, "preset_key": None, "api_key": key},
+    )
+    assert provider.status_code == 200
+    return provider.json()["id"], key
+
+
+def _media_profile_payload(provider_id: int, category: str) -> dict:
+    payload = {
+        "provider_id": provider_id,
+        "name": uuid4().hex,
+        "category": category,
+        "source": "custom",
+        "catalog_model_key": None,
+        "model_id": f"test-{category}",
+    }
+    if category == "vision":
+        payload["params"] = {"input_modalities": ["text", "image"]}
+    return payload
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_media_save_rejects_loopback_and_unlisted_private_hosts(committed_chat_setup):
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://testserver/llm-config/",
+        headers=committed_chat_setup["owner_headers"],
+    ) as client:
+        loopback_id, _ = await _create_media_provider(client, "http://127.0.0.1:11434/v1")
+        loopback = await client.post("registry/profiles", json=_media_profile_payload(loopback_id, "stt"))
+        assert loopback.status_code == 400
+        assert "127.0.0.1" in loopback.text
+
+        localhost_id, _ = await _create_media_provider(client, "http://localhost:11434/v1")
+        localhost = await client.post("registry/profiles", json=_media_profile_payload(localhost_id, "vision"))
+        assert localhost.status_code == 400
+        assert "localhost" in localhost.text
+
+        private_id, _ = await _create_media_provider(client, "http://10.0.0.8/v1")
+        private = await client.post("registry/profiles", json=_media_profile_payload(private_id, "vision"))
+        assert private.status_code == 400
+        assert "private network" in private.text
+        profiles = (await client.get("registry/profiles")).json()
+        assert all(profile["provider_id"] not in {loopback_id, localhost_id, private_id} for profile in profiles)
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_media_save_allows_listed_private_host(committed_chat_setup, monkeypatch):
+    _stub_successful_media_http(monkeypatch)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://testserver",
+        headers=committed_chat_setup["owner_headers"],
+    ) as tenant_client:
+        egress = await tenant_client.put(
+            "/tenants/egress-settings",
+            json={"internal_connectors_enabled": True, "allowed_destination_domains": ["10.0.0.8"]},
+        )
+        assert egress.status_code == 200
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://testserver/llm-config/",
+        headers=committed_chat_setup["owner_headers"],
+    ) as client:
+        provider_id, _ = await _create_media_provider(client, "http://10.0.0.8/v1")
+        speech = await client.post("registry/profiles", json=_media_profile_payload(provider_id, "stt"))
+        vision = await client.post("registry/profiles", json=_media_profile_payload(provider_id, "vision"))
+        assert speech.status_code == 200
+        assert vision.status_code == 200
+        tested = await client.post(f"registry/profiles/{speech.json()['id']}/test", json={})
+        assert tested.status_code == 200
+        vision_tested = await client.post(f"registry/profiles/{vision.json()['id']}/test", json={})
+        assert vision_tested.status_code == 200
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_media_save_rejects_private_host_missing_from_allowed_hosts(committed_chat_setup):
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://testserver",
+        headers=committed_chat_setup["owner_headers"],
+    ) as tenant_client:
+        egress = await tenant_client.put(
+            "/tenants/egress-settings",
+            json={"internal_connectors_enabled": True, "allowed_destination_domains": ["other.internal"]},
+        )
+        assert egress.status_code == 200
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://testserver/llm-config/",
+        headers=committed_chat_setup["owner_headers"],
+    ) as client:
+        provider_id, _ = await _create_media_provider(client, "http://10.0.0.8/v1")
+        speech = await client.post("registry/profiles", json=_media_profile_payload(provider_id, "stt"))
+        assert speech.status_code == 400
+        assert "Allowed hosts" in speech.text

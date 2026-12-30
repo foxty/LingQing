@@ -125,7 +125,7 @@ async def test_stream_audio_only_turn_projects_transcript(committed_chat_setup, 
     transcript = "A synthetic conversation attachment."
     calls = []
 
-    async def transcribe(model, data, filename, mime_type):
+    async def transcribe(model, data, filename, mime_type, **_kwargs):
         calls.append((model.profile_id, model.model_id, data, filename, mime_type))
         return transcript, 0.1
 

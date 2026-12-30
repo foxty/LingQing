@@ -20,10 +20,11 @@ from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
 from apps.shared.common.secrets.secret_wire import mask_secret_for_display
 from apps.shared.infra.crypto.field_cipher import FieldCipher
 from apps.shared.infra.db.models import Tenant
+from apps.shared.infra.egress.profile import OutboundHttpProfile
 from apps.shared.infra.llm.llm_model_resolver import create_chat_model, create_embeddings
 from apps.shared.infra.llm.provider_catalog import get_provider_catalog
 from apps.shared.infra.llm.transcription import transcribe_audio
-from apps.shared.infra.llm.vision_probe import VISION_TEST_IMAGE, probe_vision_input
+from apps.shared.infra.llm.vision_probe import probe_vision_input
 from apps.shared.infra.logging import get_logger
 from apps.shared.llm_providers.catalog_dtos import ModelCategory
 from apps.shared.llm_providers.context_window import normalize_model_params
@@ -53,6 +54,11 @@ from apps.shared.llm_providers.runtime_config import (
     seed_reasoning_config_from_catalog,
 )
 from apps.shared.llm_providers.runtime_types import ModelParams
+from apps.shared.tenant.egress_policy import (
+    TenantEgressConfig,
+    prepare_media_outbound_profile,
+    tenant_egress_from_config,
+)
 
 logger = get_logger(__name__)
 
@@ -66,12 +72,15 @@ class VisionCapabilityCheck:
 
     provider: LLMProviderDomain
     model_id: str
+    egress: TenantEgressConfig
 
     async def verify(self) -> str:
+        profile = await prepare_media_outbound_profile(self.provider.api_base, self.egress)
         await probe_vision_input(
             api_base=self.provider.api_base,
             api_key=FieldCipher().decrypt(self.provider.api_key_encrypted),
             model_id=self.model_id,
+            profile=profile,
         )
         return self.provider.vision_binding(self.model_id)
 
@@ -82,8 +91,10 @@ class SpeechCapabilityCheck:
 
     provider: LLMProviderDomain
     model_id: str
+    egress: TenantEgressConfig
 
     async def verify(self) -> None:
+        profile = await prepare_media_outbound_profile(self.provider.api_base, self.egress)
         await transcribe_audio(
             ResolvedModelConfig(
                 profile_id=0,
@@ -101,6 +112,7 @@ class SpeechCapabilityCheck:
             _speech_test_sample(),
             "test.wav",
             "audio/wav",
+            profile=profile,
         )
 
 
@@ -325,9 +337,10 @@ class LLMProviderConfigService:
                 return None
         provider = await self._require_provider(draft.provider_id)
         _validate_media_profile(draft, provider, preparing_capability_check=True)
+        egress = await self.tenant_egress_config()
         if draft.category == ModelProfileCategory.VISION:
-            return VisionCapabilityCheck(provider, draft.model_id)
-        return SpeechCapabilityCheck(provider, draft.model_id)
+            return VisionCapabilityCheck(provider, draft.model_id, egress)
+        return SpeechCapabilityCheck(provider, draft.model_id, egress)
 
     async def create_profile(
         self, request: CreateLLMModelProfileRequest, *, verified_binding: str | None = None
@@ -675,19 +688,15 @@ class LLMProviderConfigService:
                 embeddings = create_embeddings(resolved)
                 await embeddings.aembed_query("Hello, this is a connection test.")
             elif resolved.category == ModelProfileCategory.STT:
-                await transcribe_audio(resolved, _speech_test_sample(), "test.wav", "audio/wav")
+                profile = await self._media_outbound_profile(resolved.api_base)
+                await transcribe_audio(resolved, _speech_test_sample(), "test.wav", "audio/wav", profile=profile)
             elif resolved.category == ModelProfileCategory.VISION:
-                from langchain_core.messages import HumanMessage
-
-                await create_chat_model(resolved).ainvoke(
-                    [
-                        HumanMessage(
-                            content=[
-                                {"type": "text", "text": "Image input connection test. Respond with OK."},
-                                {"type": "image_url", "image_url": {"url": VISION_TEST_IMAGE}},
-                            ]
-                        )
-                    ]
+                profile = await self._media_outbound_profile(resolved.api_base)
+                await probe_vision_input(
+                    api_base=resolved.api_base,
+                    api_key=resolved.api_key,
+                    model_id=resolved.model_id,
+                    profile=profile,
                 )
             else:
                 llm = create_chat_model(resolved)
@@ -747,6 +756,12 @@ class LLMProviderConfigService:
     async def _get_tenant_config(self) -> dict[str, Any]:
         tenant = await self._get_tenant_row()
         return tenant.config or {}
+
+    async def tenant_egress_config(self) -> TenantEgressConfig:
+        return tenant_egress_from_config(await self._get_tenant_config())
+
+    async def _media_outbound_profile(self, api_base: str) -> OutboundHttpProfile:
+        return await prepare_media_outbound_profile(api_base, await self.tenant_egress_config())
 
     async def _load_defaults(self) -> LLMDefaults:
         tenant_config = await self._get_tenant_config()

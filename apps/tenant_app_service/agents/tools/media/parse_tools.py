@@ -30,6 +30,7 @@ from apps.shared.media_processing.domain import (
 )
 from apps.shared.media_processing.pipeline import ProcessingPipeline
 from apps.shared.media_processing.pipeline_ports import ImageMode
+from apps.shared.tenant.egress_policy import TenantEgressConfig, prepare_media_outbound_profile
 from apps.tenant_app_service.agents.context import extract_runtime_context
 from apps.tenant_app_service.agents.extract import authorize_file_source, ensure_extracted
 from apps.tenant_app_service.agents.metrics import ModelAttribution, record_tool_model_call
@@ -45,17 +46,19 @@ def safe_filename(filename: str) -> str:
     return sanitize_manifest_filename(filename)
 
 
-async def _resolve_default_media_model_config(
+async def _resolve_media_runtime(
     config: RunnableConfig, tenant_id: int, kind: Literal["audio", "image"]
-) -> ResolvedModelConfig:
+) -> tuple[ResolvedModelConfig, TenantEgressConfig]:
     db = (config.get("configurable") or {}).get("db_session")
     session_scope = nullcontext(db) if db is not None else app_db_session()
     try:
         async with session_scope as session:
             service = LLMProviderConfigService(tenant_id, session)
             if kind == MEDIA_KIND_AUDIO:
-                return await service.resolve_default_stt_profile()
-            return await service.resolve_default_vision_profile()
+                model = await service.resolve_default_stt_profile()
+            else:
+                model = await service.resolve_default_vision_profile()
+            return model, await service.tenant_egress_config()
     except (ResourceNotFoundError, ValidationError) as exc:
         role = "speech-to-text (STT)" if kind == MEDIA_KIND_AUDIO else "vision"
         detail = str(exc).strip() or f"Default {role} model profile is not configured"
@@ -63,11 +66,19 @@ async def _resolve_default_media_model_config(
 
 
 async def _transcribe(
-    model: ResolvedModelConfig, data: bytes, filename: str, mime_type: str
+    model: ResolvedModelConfig,
+    egress: TenantEgressConfig,
+    data: bytes,
+    filename: str,
+    mime_type: str,
 ) -> tuple[str, float | None]:
     started = perf_counter()
     try:
-        return await transcribe_audio(model, data, filename, mime_type)
+        try:
+            profile = await prepare_media_outbound_profile(model.api_base, egress)
+            return await transcribe_audio(model, data, filename, mime_type, profile=profile)
+        except ValidationError as exc:
+            raise MediaProcessingError(str(exc)) from exc
     finally:
         record_tool_model_call(
             ModelAttribution("parse_audio", model.profile_id, model.model_id),
@@ -107,11 +118,11 @@ async def _parse_file_ref(
         pipeline = None
         if kind == MEDIA_KIND_AUDIO:
             # Resolve even on cache hits. Use this same snapshot for cache identity and provider I/O.
-            model = await _resolve_default_media_model_config(config, runtime.tenant.tenant_id, kind)
-            pipeline = ProcessingPipeline(transcriber=partial(_transcribe, model))
+            model, egress = await _resolve_media_runtime(config, runtime.tenant.tenant_id, kind)
+            pipeline = ProcessingPipeline(transcriber=partial(_transcribe, model, egress))
         elif kind == MEDIA_KIND_IMAGE and mode == PROCESSING_MODE_DESCRIBE:
             # Resolve even on cache hits. Use this same snapshot for cache identity and provider I/O.
-            model = await _resolve_default_media_model_config(config, runtime.tenant.tenant_id, kind)
+            model, _egress = await _resolve_media_runtime(config, runtime.tenant.tenant_id, kind)
             pipeline = ProcessingPipeline(image_processor=partial(process_image_with_vision, config, model))
         elif kind == MEDIA_KIND_IMAGE:
             pipeline = ProcessingPipeline()

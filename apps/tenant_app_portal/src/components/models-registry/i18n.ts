@@ -17,6 +17,8 @@ const en = {
   customVisionHint: 'Before saving, we send a synthetic image to this model to verify image input.',
   speechSaveHint:
     'Before saving, we send a short silent clip to this model to verify transcription.',
+  mediaOutboundHint:
+    'Speech and vision endpoints follow Settings → Outbound. Private hosts need internal destinations enabled and the host on Allowed hosts. localhost and 127.0.0.1 are not allowed.',
   testAndSave: 'Test and save',
   removeModelConfirm: 'Remove “{{name}}” from this provider?',
   removeModelFailed: 'Failed to remove model',
@@ -130,6 +132,8 @@ const zh = {
   chooseFromCatalog: '从目录选择',
   customVisionHint: '保存前，系统会向此模型发送一张合成图片，验证其是否支持图像输入。',
   speechSaveHint: '保存前，系统会向此模型发送一段静音，验证其是否支持语音转文字。',
+  mediaOutboundHint:
+    '语音转文字和视觉端点遵循「设置 → 出站」。内网主机须开启内部目标，且主机须在允许的主机中。不允许使用 localhost 或 127.0.0.1。',
   testAndSave: '测试并保存',
   removeModelConfirm: '确定从此提供商移除「{{name}}」吗？',
   removeModelFailed: '移除模型失败',

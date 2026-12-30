@@ -1,5 +1,6 @@
 import json
 from contextlib import nullcontext
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
@@ -8,10 +9,12 @@ import pytest
 from langchain_core.messages import AIMessage
 
 from apps.shared.common.exceptions import ResourceNotFoundError, ValidationError
+from apps.shared.infra.egress.profile import IpPolicyTier, OutboundHttpProfile
 from apps.shared.llm_providers.domain import ModelProfileCategory, ResolvedModelConfig
 from apps.shared.llm_providers.service import LLMProviderConfigService
 from apps.shared.media_processing.domain import MediaProcessingError
 from apps.shared.media_processing.dtos import ProcessedMediaArtifact
+from apps.shared.tenant.egress_policy import TenantEgressConfig
 from apps.tenant_app_service.agents.extract import AuthorizedFileSource
 from apps.tenant_app_service.agents.metrics import agent_metrics_instrumentation as metrics
 from apps.tenant_app_service.agents.metrics import tool_call_tracker
@@ -52,6 +55,7 @@ def registry(monkeypatch):
     factory.return_value = Mock(spec=LLMProviderConfigService)
     factory.return_value.resolve_default_stt_profile.return_value = _model(ModelProfileCategory.STT)
     factory.return_value.resolve_default_vision_profile.return_value = _model(ModelProfileCategory.VISION)
+    factory.return_value.tenant_egress_config = AsyncMock(return_value=TenantEgressConfig())
     monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.LLMProviderConfigService", factory)
     monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.app_db_session", lambda: nullcontext(object()))
     return factory
@@ -341,6 +345,10 @@ async def test_tenant_snapshot_used_for_cache_provider_and_metrics(
     monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.ensure_extracted", extract)
     transcribe = AsyncMock(return_value=("spoken", 1.5))
     monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.transcribe_audio", transcribe)
+    monkeypatch.setattr(
+        f"{PARSE_TOOLS_MODULE}.prepare_media_outbound_profile",
+        AsyncMock(return_value=OutboundHttpProfile()),
+    )
     create = Mock()
     chat_model = Mock()
     chat_model.ainvoke = AsyncMock(return_value=AIMessage(content="visible"))
@@ -365,7 +373,9 @@ async def test_tenant_snapshot_used_for_cache_provider_and_metrics(
     assert snapshot.api_key not in repr(tool_event.extra_context)
     payload = json.loads(result.content)
     if mode == "audio":
-        transcribe.assert_awaited_once_with(snapshot, b"bytes", "sample.wav", "audio/wav")
+        transcribe.assert_awaited_once_with(
+            snapshot, b"bytes", "sample.wav", "audio/wav", profile=OutboundHttpProfile()
+        )
         assert (payload["transcript"], payload["duration_sec"]) == ("spoken", 1.5)
         chat_model.ainvoke.assert_not_awaited()
     else:
@@ -409,3 +419,108 @@ async def test_ocr_uses_docling_without_a_vision_snapshot(agent_runtime, monkeyp
     document.assert_awaited_once_with(b"bytes", "sample.png", "image/png", True)
     registry.assert_not_called()
     create.assert_not_called()
+
+
+async def _invoke_parse_audio(
+    agent_runtime, monkeypatch, registry, api_base: str, egress: TenantEgressConfig, *, mock_transcribe: bool
+):
+    snapshot = replace(registry.return_value.resolve_default_stt_profile.return_value, api_base=api_base)
+    registry.return_value.resolve_default_stt_profile.return_value = snapshot
+    registry.return_value.tenant_egress_config = AsyncMock(return_value=egress)
+    media = trigger_media(agent_runtime, str(uuid4()), "audio", "audio/wav", "sample.wav", 5, AsyncMock())
+    monkeypatch.setattr(
+        f"{PARSE_TOOLS_MODULE}.authorize_file_source",
+        AsyncMock(return_value=_authorized(media, agent_runtime, kind="audio")),
+    )
+
+    async def extract(source, *, model, mode, pipeline, user_id):
+        return await pipeline.process(
+            data=await source.read_original_bytes(), filename=source.filename, mime_type=source.mime_type, mode=mode
+        )
+
+    monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.ensure_extracted", extract)
+    transcribe = AsyncMock(return_value=("spoken", 1.5))
+    if mock_transcribe:
+        monkeypatch.setattr(f"{PARSE_TOOLS_MODULE}.transcribe_audio", transcribe)
+    config = {"configurable": {"runtime": agent_runtime.model_dump()}}
+    result = await parse_audio.ainvoke({"file_ref": media.file_ref}, config=config)
+    return result, transcribe, snapshot
+
+
+@pytest.mark.asyncio
+async def test_parse_audio_rejects_loopback_before_transcription(agent_runtime, monkeypatch, registry):
+    result, transcribe, _snapshot = await _invoke_parse_audio(
+        agent_runtime,
+        monkeypatch,
+        registry,
+        "http://127.0.0.1:11434/v1",
+        TenantEgressConfig(),
+        mock_transcribe=True,
+    )
+    assert result.status == ToolResultStatus.ERROR
+    assert "127.0.0.1" in result.content
+    transcribe.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_parse_audio_rejects_localhost_before_transcription(agent_runtime, monkeypatch, registry):
+    result, transcribe, _snapshot = await _invoke_parse_audio(
+        agent_runtime,
+        monkeypatch,
+        registry,
+        "http://localhost:11434/v1",
+        TenantEgressConfig(),
+        mock_transcribe=True,
+    )
+    assert result.status == ToolResultStatus.ERROR
+    assert "localhost" in result.content
+    transcribe.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_parse_audio_rejects_private_host_when_internal_disabled(agent_runtime, monkeypatch, registry):
+    result, _transcribe, _snapshot = await _invoke_parse_audio(
+        agent_runtime,
+        monkeypatch,
+        registry,
+        "http://10.0.0.8/v1",
+        TenantEgressConfig(),
+        mock_transcribe=False,
+    )
+    assert result.status == ToolResultStatus.ERROR
+    assert "private network" in result.content
+
+
+@pytest.mark.asyncio
+async def test_parse_audio_rejects_private_host_missing_from_allowed_hosts(agent_runtime, monkeypatch, registry):
+    egress = TenantEgressConfig(internal_connectors_enabled=True, allowed_destination_domains=("other.internal",))
+    result, _transcribe, _snapshot = await _invoke_parse_audio(
+        agent_runtime,
+        monkeypatch,
+        registry,
+        "http://10.0.0.8/v1",
+        egress,
+        mock_transcribe=False,
+    )
+    assert result.status == ToolResultStatus.ERROR
+    assert "Allowed hosts" in result.content
+
+
+@pytest.mark.asyncio
+async def test_parse_audio_uses_tenant_internal_profile_when_host_listed(agent_runtime, monkeypatch, registry):
+    egress = TenantEgressConfig(internal_connectors_enabled=True, allowed_destination_domains=("10.0.0.8",))
+    result, transcribe, snapshot = await _invoke_parse_audio(
+        agent_runtime,
+        monkeypatch,
+        registry,
+        "http://10.0.0.8/v1",
+        egress,
+        mock_transcribe=True,
+    )
+    assert result.status == ToolResultStatus.SUCCESS
+    transcribe.assert_awaited_once()
+    profile = transcribe.await_args.kwargs["profile"]
+    assert profile.ip_policy_tier == IpPolicyTier.INTERNAL
+    assert profile.internal_gate is not None
+    assert profile.internal_gate.domain_rules == ("10.0.0.8",)
+    assert snapshot.api_base == "http://10.0.0.8/v1"

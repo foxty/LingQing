@@ -7,13 +7,18 @@ import aiohttp
 
 from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.egress import OutboundHttpProfile, outbound_http_request
+from apps.shared.infra.egress.errors import OutboundPolicyError
+from apps.shared.infra.egress.user_messages import clarify_media_outbound_error
 from apps.shared.llm_providers.domain import ResolvedModelConfig
-
-_EGRESS_PROFILE = OutboundHttpProfile()
 
 
 async def transcribe_audio(
-    model: ResolvedModelConfig, data: bytes, filename: str, mime_type: str
+    model: ResolvedModelConfig,
+    data: bytes,
+    filename: str,
+    mime_type: str,
+    *,
+    profile: OutboundHttpProfile | None = None,
 ) -> tuple[str, float | None]:
     """Send one multipart upload. Never surface provider response bodies in failures."""
     url = f"{model.api_base.rstrip('/')}/audio/transcriptions"
@@ -28,7 +33,7 @@ async def transcribe_audio(
         if base.username is not None or base.query or base.fragment:
             raise ValidationError("The STT API base must not contain credentials, a query or a fragment")
         status, _, payload = await outbound_http_request(
-            profile=_EGRESS_PROFILE,
+            profile=profile or OutboundHttpProfile(),
             method="POST",
             url=url,
             headers=headers,
@@ -36,6 +41,8 @@ async def transcribe_audio(
             body=form,
             timeout_ms=120_000,
         )
+    except OutboundPolicyError as exc:
+        raise clarify_media_outbound_error(exc) from exc
     except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
         raise ValidationError("Audio transcription request failed") from exc
 

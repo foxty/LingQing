@@ -1,7 +1,5 @@
 """Registry defaults are independent, tenant-scoped and validated again on use."""
 
-import base64
-import struct
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -146,19 +144,18 @@ async def test_media_connection_probes_use_the_selected_protocol(media_registry,
     service, _, create, speech, vision = media_registry
     await create("llm", "test-text")
     transcribe = AsyncMock(return_value=("", 1))
-    chat = AsyncMock()
+    vision_probe_mock = AsyncMock()
     monkeypatch.setattr(registry, "transcribe_audio", transcribe)
-    monkeypatch.setattr(registry, "create_chat_model", lambda model: chat)
+    monkeypatch.setattr(registry, "probe_vision_input", vision_probe_mock)
     await service.test_provider_connection(speech.provider_id, category=ModelCategory.STT)
     model, sample, _, mime = transcribe.await_args.args
     assert model.profile_id == speech.id and mime == "audio/wav" and sample.startswith(b"RIFF")
-    chat.ainvoke.assert_not_awaited()
+    assert transcribe.await_args.kwargs["profile"] is not None
+    vision_probe_mock.assert_not_awaited()
     await service.test_profile_connection(vision.id)
-    image = chat.ainvoke.await_args.args[0][0].content[1]
-    assert image["type"] == "image_url"
-    png = base64.b64decode(image["image_url"]["url"].removeprefix("data:image/png;base64,"), validate=True)
-    assert png.startswith(b"\x89PNG\r\n\x1a\n")
-    assert min(struct.unpack_from(">II", png, 16)) > 10
+    vision_probe_mock.assert_awaited_once()
+    assert vision_probe_mock.await_args.kwargs["model_id"] == vision.model_id
+    assert vision_probe_mock.await_args.kwargs["profile"] is not None
 
 
 async def test_speech_only_provider_probe_uses_transcription_and_redacts_failures(media_registry, monkeypatch):
