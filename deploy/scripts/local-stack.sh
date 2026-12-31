@@ -144,19 +144,20 @@ status_code() {
 }
 
 resolve_infra_services() {
-    # Docling sidecar is required for the default parser; dev/E2E infra always starts it.
-    INFRA_SERVICES=(postgres chroma egress-proxy docling-serve)
+    # Docling is required for the default parser. SenseVoice is the local STT sidecar.
+    INFRA_SERVICES=(postgres chroma egress-proxy docling-serve sensevoice)
 }
 
 infra_up() {
     (cd "$PROJECT_ROOT" && npm run -s link-dev-skills)
     ensure_egress_clients_network
     ensure_data_root_paths "$ENV_FILE_DEV"
-    resolve_infra_services "$ENV_FILE_DEV"
-    run_compose_dev build sandbox-runner-image egress-proxy
+    resolve_infra_services
+    run_compose_dev build sandbox-runner-image egress-proxy sensevoice
     ensure_sandbox_runner_image
     run_compose_dev up -d "${INFRA_SERVICES[@]}"
     wait_for_chroma lingqing-chroma 45
+    wait_for_sensevoice lingqing-sensevoice 90
     POSTGRES_CONTAINER=lingqing-postgres db_init
     run_compose_dev ps "${INFRA_SERVICES[@]}"
     local pg_port
@@ -169,6 +170,14 @@ infra_up() {
     local docling_port
     docling_port="$(read_env_or_default DOCLING_HOST_PORT 5001 "$ENV_FILE_DEV")"
     echo "  Docling:    http://127.0.0.1:${docling_port}/ui"
+    local sensevoice_port lan_ip
+    sensevoice_port="$(read_env_or_default SENSEVOICE_HOST_PORT 8003 "$ENV_FILE_DEV")"
+    lan_ip="$(host_lan_ip)"
+    if [[ -n "$lan_ip" ]]; then
+        echo "  SenseVoice: http://${lan_ip}:${sensevoice_port}/v1  (STT model=sensevoice; do not use localhost)"
+    else
+        echo "  SenseVoice: host port ${sensevoice_port}  (register a private non-loopback api_base, not localhost)"
+    fi
     echo "  Sandbox:    run 'npm run dev:ta' to start sandbox-controller locally (port 8090)"
 }
 
@@ -193,7 +202,7 @@ ensure_sandbox_runner_image() {
 }
 
 infra_down() {
-    resolve_infra_services "$ENV_FILE_DEV"
+    resolve_infra_services
     run_compose_dev stop "${INFRA_SERVICES[@]}"
     run_compose_dev ps "${INFRA_SERVICES[@]}"
 }
@@ -202,12 +211,13 @@ stack_up() {
     ensure_e2e_env
     ensure_egress_clients_network
     ensure_data_root_paths "$ENV_FILE_E2E"
-    resolve_infra_services "$ENV_FILE_E2E"
-    run_compose_e2e build backend-base backend-app-image egress-proxy
+    resolve_infra_services
+    run_compose_e2e build backend-base backend-app-image egress-proxy sensevoice
     run_compose_e2e build sandbox-runner-image sandbox-controller
     run_compose_e2e up -d "${INFRA_SERVICES[@]}"
     POSTGRES_CONTAINER=lingqing-e2e-postgres wait_for_postgres
     wait_for_chroma lingqing-e2e-chroma 90
+    wait_for_sensevoice lingqing-e2e-sensevoice 90
     POSTGRES_CONTAINER=lingqing-e2e-postgres db_init
     echo "Running database migrations (one-shot)..."
     run_compose_e2e --profile db-migrate run --rm --no-deps tenant-app-migrate
@@ -218,8 +228,9 @@ stack_up() {
     run_compose_e2e ps
     echo
     echo "E2E stack started. Host access:"
-    echo "  Gateway:  http://app-test.example.com:${E2E_GATEWAY_HOST_PORT}  (/etc/hosts → 127.0.0.1)"
-    echo "  Postgres: host=localhost port=${E2E_POSTGRES_HOST_PORT}  (migrate/tenant-cli from laptop)"
+    echo "  Gateway:    http://app-test.example.com:${E2E_GATEWAY_HOST_PORT}  (/etc/hosts → 127.0.0.1)"
+    echo "  Postgres:   host=localhost port=${E2E_POSTGRES_HOST_PORT}  (migrate/tenant-cli from laptop)"
+    echo "  SenseVoice: http://sensevoice:8000/v1  (from app containers; STT model=sensevoice)"
 }
 
 read_env_or_default() {
@@ -254,6 +265,34 @@ chroma_heartbeat_in_container() {
           printf "GET /api/v2/heartbeat HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3 &&
           head -n 1 <&3 | grep -q "200"'\''' \
         >/dev/null 2>&1
+}
+
+host_lan_ip() {
+    local ip=""
+    ip="$(ipconfig getifaddr en0 2>/dev/null || true)"
+    if [[ -z "$ip" ]]; then
+        ip="$(ipconfig getifaddr en1 2>/dev/null || true)"
+    fi
+    if [[ -z "$ip" ]]; then
+        ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
+    fi
+    echo "$ip"
+}
+
+wait_for_sensevoice() {
+    local container="$1"
+    local max_retries="${2:-90}"
+    local i
+    for i in $(seq 1 "$max_retries"); do
+        local health
+        health="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$container" 2>/dev/null || true)"
+        if [[ "$health" == "healthy" ]]; then
+            return 0
+        fi
+        sleep 2
+    done
+    echo "ERROR: sensevoice did not become healthy in time (container=${container})"
+    return 1
 }
 
 wait_for_chroma() {
@@ -313,8 +352,8 @@ db_init() {
 }
 
 build_infra_images() {
-    echo "Building dev infra images (sandbox runner)..."
-    run_compose_dev build sandbox-runner-image
+    echo "Building dev infra images (sandbox runner, SenseVoice)..."
+    run_compose_dev build sandbox-runner-image sensevoice
     ensure_sandbox_runner_image
     print_ok "dev infra images built"
 }
@@ -322,11 +361,13 @@ build_infra_images() {
 build_e2e_images() {
     ensure_e2e_env
     echo "Building local E2E images..."
-    echo "Step 1/3: build backend images"
+    echo "Step 1/4: build backend images"
     run_compose_e2e build backend-base backend-app-image
-    echo "Step 2/3: build sandbox images"
+    echo "Step 2/4: build sandbox images"
     run_compose_e2e build sandbox-runner-image sandbox-controller
-    echo "Step 3/3: build gateway image"
+    echo "Step 3/4: build SenseVoice image"
+    run_compose_e2e build sensevoice
+    echo "Step 4/4: build gateway image"
     run_compose_e2e build gateway-service
     print_ok "local E2E images built"
 }
@@ -491,6 +532,7 @@ run_smoke() {
         "lingqing-e2e-scheduler-service"
         "lingqing-e2e-gateway-service"
         "lingqing-e2e-egress-proxy"
+        "lingqing-e2e-sensevoice"
     )
     
     for name in "${required[@]}"; do
@@ -520,6 +562,15 @@ run_smoke() {
         print_ok "chroma /api/v2/heartbeat -> ok (in-container)"
     else
         print_fail "chroma health (status=${chroma_health:-unknown})"
+        failed=1
+    fi
+
+    local sensevoice_health
+    sensevoice_health="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' lingqing-e2e-sensevoice 2>/dev/null || true)"
+    if [[ "$sensevoice_health" == "healthy" ]]; then
+        print_ok "sensevoice docker health -> healthy"
+    else
+        print_fail "sensevoice health (status=${sensevoice_health:-unknown})"
         failed=1
     fi
     

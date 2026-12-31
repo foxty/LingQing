@@ -5,7 +5,7 @@
 #
 # Fixed host ports (avoid clashing with dev tier on the same laptop):
 #   Postgres 5433→5432, Gateway 127.0.0.1:18080→80
-# Internal services (chroma, docling, app, manager, sandbox) are not published to the host.
+# Internal services (chroma, docling, sensevoice, app, manager, sandbox) are not published to the host.
 #
 # Resource caps mirror deploy/compose/remote/stack.yml (sized for 1 tenant / ~50 users).
 # E2E adds postgres caps; prod uses external PostgreSQL with equivalent sizing.
@@ -113,6 +113,38 @@ services:
       start_period: 180s
     mem_limit: ${DOCLING_MEM_LIMIT:-8g}
     cpus: ${DOCLING_CPUS:-2.0}
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - backend-net
+
+  sensevoice:
+    image: lingqing-e2e-sensevoice:local
+    container_name: lingqing-e2e-sensevoice
+    build:
+      context: ../../docker
+      dockerfile: Dockerfile.sensevoice
+    environment:
+      - FUNASR_DEVICE=cpu
+      - FUNASR_PORT=8000
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).read()",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+    mem_limit: ${SENSEVOICE_MEM_LIMIT:-4g}
+    cpus: 2.0
     restart: unless-stopped
     logging:
       driver: "json-file"
