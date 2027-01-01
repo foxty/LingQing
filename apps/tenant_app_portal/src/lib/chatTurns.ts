@@ -67,6 +67,9 @@ export type MessageRenderItem =
   | { type: 'ai-turn'; key: string; turn: AiTurn }
 
 function humanMessageKey(message: Message): string {
+  if (message.clientRenderKey) {
+    return `human-${message.clientRenderKey}`
+  }
   if (message.message_id) {
     return `human-${message.message_id}`
   }

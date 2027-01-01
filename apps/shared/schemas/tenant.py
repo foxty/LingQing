@@ -14,6 +14,8 @@ class LLMDefaultsDTO(BaseModel):
     agent_profile_id: int | None = None
     mini_agent_profile_id: int | None = None
     embedding_profile_id: int | None = None
+    stt_profile_id: int | None = None
+    vision_profile_id: int | None = None
 
 
 class PortalBrandingDTO(BaseModel):

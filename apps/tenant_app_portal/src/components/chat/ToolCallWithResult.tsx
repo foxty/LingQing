@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
 import { useState } from 'react'
+import { toolCallLabel } from './workbenchChatI18n'
 
 i18n.addResourceBundle(
   'en',
@@ -93,7 +94,7 @@ interface ToolCallWithResultProps {
   toolCall: {
     id: string
     name: string
-    args: Record<string, any>
+    args: Record<string, unknown>
   }
   resultMessage?: Message
   threadId: string
@@ -366,7 +367,7 @@ export default function ToolCallWithResult({
                   : 'text-foreground'
               }`}
             >
-              {toolCall.name}
+              {toolCallLabel(toolCall, t)}
             </span>
             {statusIcon}
             <span className="shrink-0 text-[10px] text-muted-foreground">{statusText}</span>

@@ -8,7 +8,9 @@ from apps.shared.infra.llm.model_profile import ModelProfile
 from apps.shared.infra.llm.provider_catalog import get_provider_catalog
 from apps.shared.llm_providers.context_window import parse_context_window
 from apps.shared.llm_providers.domain import LLMModelProfileDomain, ModelProfileCategory
+from apps.shared.llm_providers.input_modalities import TEXT_AND_IMAGE_INPUT_MODALITIES
 from apps.shared.llm_providers.reasoning_options import normalize_thinking_effort_options
+from apps.shared.llm_providers.runtime_types import ModelParams
 
 VALID_THINKING_MODES = frozenset({"omit", "extra_body_thinking", "reasoning_effort"})
 
@@ -62,12 +64,27 @@ def _merge_context_window_from_catalog_metadata(
         params["context_window"] = limit
 
 
+def _merge_input_modalities_from_catalog_metadata(
+    params: ModelParams,
+    catalog_profile: ModelProfile | None,
+) -> None:
+    if catalog_profile is None:
+        return
+    metadata = catalog_profile.metadata or {}
+    modalities = metadata.get("input_modalities")
+    if isinstance(modalities, list) and "image" in modalities:
+        params["input_modalities"] = list(TEXT_AND_IMAGE_INPUT_MODALITIES)
+
+
 def seed_params_from_catalog(
     profile: LLMModelProfileDomain,
     *,
     provider_preset_key: str | None,
 ) -> dict[str, Any] | None:
     """Full sampling-params snapshot from catalog (global + model defaults)."""
+    if profile.category in (ModelProfileCategory.STT, ModelProfileCategory.VISION):
+        # A vision key resolves to its LLM preset, not a set of media-task parameters.
+        return None
     catalog_profile = _catalog_model_profile(
         catalog_model_key=profile.catalog_model_key,
         provider_preset_key=provider_preset_key,
@@ -86,6 +103,7 @@ def seed_params_from_catalog(
         params = {}
     if profile.category == ModelProfileCategory.LLM:
         _merge_context_window_from_catalog_metadata(params, catalog_profile)
+        _merge_input_modalities_from_catalog_metadata(params, catalog_profile)
     return params if params else None
 
 

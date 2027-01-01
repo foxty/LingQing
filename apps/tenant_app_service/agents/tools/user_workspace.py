@@ -104,7 +104,7 @@ async def read_user_workspace_file(path: str, config: RunnableConfig) -> ToolRes
             user_id=runtime.user.user_id,
         )
         content = service.read_file(path)
-        return ToolResult.success({"path": path, "content": content})
+        return ToolResult.success({"path": path, "file_ref": path, "content": content})
     except ValidationError as e:
         code = e.details.get("code", "USER_WORKSPACE_READ_VALIDATION_ERROR")
         return ToolResult.error_result(e.message, code=code)
@@ -130,7 +130,7 @@ async def write_user_workspace_file(path: str, content: str, config: RunnableCon
             user_id=runtime.user.user_id,
         )
         result = service.write_file(path, content)
-        return ToolResult.success(result)
+        return ToolResult.success({**result, "file_ref": result.get("path", path)})
     except ValidationError as e:
         code = e.details.get("code", "USER_WORKSPACE_WRITE_VALIDATION_ERROR")
         return ToolResult.error_result(e.message, code=code)

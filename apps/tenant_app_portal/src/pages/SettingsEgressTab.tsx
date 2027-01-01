@@ -30,21 +30,22 @@ i18n.addResourceBundle(
   'translation',
   {
     settings: {
-      egress: 'Outbound / API',
+      egress: 'Outbound',
       egressTab: {
         pageDesc:
-          'Allow API connectors to call internal hosts on your network. Each connector must use internal egress mode and a base URL on this allowlist.',
-        enableInternal: 'Allow internal API connectors',
-        enableInternalHint: 'When enabled, admins can create internal outbound API connectors.',
-        domains: 'Allowed destination domains',
-        domainsHint: 'Exact hostname or a suffix starting with a dot.',
-        domainPlaceholder: 'host.example.com',
-        addDomain: 'Add domain',
-        domainDuplicate: 'This entry is already on the allowlist.',
+          'Public internet hosts do not need this list. Private hosts require internal destinations and a matching allowed host. This applies to internal API connectors and to speech-to-text and vision endpoints that resolve privately. Loopback addresses such as localhost and 127.0.0.1 are never allowed. Chat and embedding calls are not controlled here.',
+        enableInternal: 'Allow internal destinations',
+        enableInternalHint:
+          'When enabled, internal API connectors and private speech-to-text or vision endpoints can be used if their host is on Allowed hosts.',
+        domains: 'Allowed hosts',
+        domainsHint: 'Exact hostname, an IP address, or a suffix starting with a dot.',
+        domainPlaceholder: 'host.example.com or 10.0.0.8',
+        addDomain: 'Add host',
+        domainDuplicate: 'This entry is already on Allowed hosts.',
         removeDomainAria: 'Remove entry',
-        confirmRemoveTitle: 'Remove from allowlist?',
+        confirmRemoveTitle: 'Remove from Allowed hosts?',
         confirmRemoveDesc:
-          'Remove this host from the allowlist? Internal connectors may stop working until it is added again.',
+          'Remove this host from Allowed hosts? Internal connectors and private speech or vision endpoints may stop working until it is added again.',
         saveSuccess: 'Outbound settings saved',
         saveFailed: 'Failed to save outbound settings',
       },
@@ -59,21 +60,22 @@ i18n.addResourceBundle(
   'translation',
   {
     settings: {
-      egress: '出站 / API',
+      egress: '出站',
       egressTab: {
         pageDesc:
-          '允许 API 连接器访问您内网主机。连接器需设为 internal 模式，且 base URL 须在本允许列表中。',
-        enableInternal: '允许内部 API 连接器',
-        enableInternalHint: '开启后，管理员可创建 internal 出站 API 连接器。',
-        domains: '允许的目标域名',
-        domainsHint: '精确主机名，或以点开头的后缀。',
-        domainPlaceholder: 'host.example.com',
-        addDomain: '添加域名',
-        domainDuplicate: '该条目已在允许列表中。',
+          '公网主机无需加入此列表。内网主机须开启内部目标，且主机须在允许的主机中。该规则适用于内部 API 连接器，以及解析为内网地址的语音转文字和视觉模型端点。localhost 与 127.0.0.1 等回环地址一律不允许。对话和向量模型调用不受此页控制。',
+        enableInternal: '允许内部目标',
+        enableInternalHint:
+          '开启后，内部 API 连接器以及解析为内网地址的语音转文字或视觉端点，可在主机位于允许的主机时访问。',
+        domains: '允许的主机',
+        domainsHint: '精确主机名、IP 地址，或以点开头的后缀。',
+        domainPlaceholder: 'host.example.com 或 10.0.0.8',
+        addDomain: '添加主机',
+        domainDuplicate: '该条目已在允许的主机中。',
         removeDomainAria: '移除条目',
-        confirmRemoveTitle: '从允许列表移除？',
+        confirmRemoveTitle: '从允许的主机移除？',
         confirmRemoveDesc:
-          '从允许列表移除此主机？依赖 internal 模式的连接器可能无法访问，除非重新添加。',
+          '从允许的主机移除此主机？内部连接器以及内网语音或视觉端点可能无法访问，除非重新添加。',
         saveSuccess: '出站设置已保存',
         saveFailed: '保存出站设置失败',
       },

@@ -4,14 +4,14 @@ import pytest
 
 from apps.tenant_app_service.agent_ingress.slack.domain import parse_message_event
 from apps.tenant_app_service.agent_ingress.slack.inbound_message_context import slack_inbound_has_processable_content
-from apps.tenant_app_service.agent_ingress.slack.slack_inbound_preprocess import (
-    extract_slack_inbound_from_payload,
-    slack_extract_is_processable,
-)
 from apps.tenant_app_service.agent_ingress.slack.slack_inbound_canvas import (
     collect_canvas_file_ids,
     collect_canvas_file_ids_from_text,
     enrich_inbound_message_with_canvas,
+)
+from apps.tenant_app_service.agent_ingress.slack.slack_inbound_preprocess import (
+    extract_slack_inbound_from_payload,
+    slack_extract_is_processable,
 )
 
 

@@ -33,8 +33,6 @@ class SlackInboundPreprocessResult:
 
     message_text: str
     canvas_incomplete: bool
-    media_incomplete: bool
-    media_refs: tuple[SlackInboundMediaRef, ...]
 
 
 def extract_slack_inbound_from_payload(
@@ -42,7 +40,7 @@ def extract_slack_inbound_from_payload(
     *,
     bot_user_id: str | None = None,
 ) -> SlackInboundExtract:
-    """Single pure entry for text, canvas ids, and future media refs from any message event."""
+    """Single pure entry for text, canvas IDs, and registered media refs."""
     if not isinstance(event, dict):
         return SlackInboundExtract(
             content="",
@@ -55,18 +53,13 @@ def extract_slack_inbound_from_payload(
         content=assembled.content,
         incomplete_forward_context=assembled.incomplete_context,
         canvas_file_ids=tuple(collect_canvas_file_ids(event)),
-        media_refs=collect_slack_media_refs(event),
+        media_refs=collect_slack_media_refs(event, bot_user_id=bot_user_id),
     )
 
 
 def slack_extract_is_processable(extract: SlackInboundExtract) -> bool:
-    """True when extract carries assembled text or canvas ids pending text enrich."""
-    if extract.content.strip():
-        return True
-    if extract.canvas_file_ids:
-        return True
-    # Future: return True when media_refs are enriched into chat content.
-    return False
+    """True when extract carries text or an attachment eligible for enrichment."""
+    return bool(extract.content.strip() or extract.canvas_file_ids or extract.media_refs)
 
 
 async def preprocess_slack_inbound_for_chat(
@@ -75,7 +68,7 @@ async def preprocess_slack_inbound_for_chat(
     client: SlackClientPort,
     bot_token: str,
 ) -> SlackInboundPreprocessResult:
-    """Apply mention stripping and async text enrichers; media enrich is a future step here."""
+    """Apply mention stripping and async text enrichers before file admission."""
     from apps.tenant_app_service.agent_ingress.slack.domain import strip_bot_mention
     from apps.tenant_app_service.agent_ingress.slack.slack_inbound_canvas import (
         enrich_inbound_message_with_canvas,
@@ -89,10 +82,7 @@ async def preprocess_slack_inbound_for_chat(
         bot_token=bot_token,
         bot_user_id=event.bot_user_id,
     )
-    # Media bytes / multimodal chat input: enrich event.media_refs in a follow-up step.
     return SlackInboundPreprocessResult(
         message_text=canvas_enriched.text,
         canvas_incomplete=canvas_enriched.incomplete,
-        media_incomplete=False,
-        media_refs=event.media_refs,
     )

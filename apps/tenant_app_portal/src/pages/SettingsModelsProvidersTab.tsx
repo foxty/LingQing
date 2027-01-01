@@ -1,10 +1,9 @@
 import SettingsListToolbar from '@/components/SettingsListToolbar'
-import SettingsPageShell from '@/components/SettingsPageShell'
 import SettingsRowActions from '@/components/SettingsRowActions'
 import SettingsSection from '@/components/SettingsSection'
+import { ConfirmationDialog } from '@/components/ConfirmationDialog'
 import { modelsRegistryKey, registerModelsRegistryI18n } from '@/components/models-registry/i18n'
 import ProviderFormDialog from '@/components/models-registry/ProviderFormDialog'
-import RuntimeDefaultsPanel from '@/components/models-registry/RuntimeDefaultsPanel'
 import { modelCountLabel, presetDisplayName } from '@/components/models-registry/utils'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -16,52 +15,30 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useAuth } from '@/hooks/useAuth'
 import { useNotification } from '@/hooks/useNotification'
-import {
-  deleteRegistryProvider,
-  getRegistryDefaults,
-  listCatalogProviders,
-  listRegistryProfiles,
-  listRegistryProviders,
-  updateRegistryDefaults,
-  type LLMDefaults,
-  type LLMModelProfile,
-  type LLMProvider,
-} from '@/lib/llmConfigApi'
+import { useModelsRegistryBootstrap } from '@/hooks/useModelsRegistryBootstrap'
+import { deleteRegistryProvider, type LLMProvider } from '@/lib/llmConfigApi'
+import { PERMISSIONS } from '@/lib/permissionRules'
 import { AlertCircle, Loader2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
-export default function SettingsModelsRegistryTab() {
+export default function SettingsModelsProvidersTab() {
   registerModelsRegistryI18n()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { showSuccess, showError } = useNotification()
+  const { hasPermission } = useAuth()
+  const canWrite = hasPermission(PERMISSIONS.TENANT_SETTINGS_WRITE)
 
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { loading, error, catalog, providers, profiles, reload } = useModelsRegistryBootstrap()
   const [searchQuery, setSearchQuery] = useState('')
-  const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof listCatalogProviders>>>([])
-  const [providers, setProviders] = useState<LLMProvider[]>([])
-  const [profiles, setProfiles] = useState<LLMModelProfile[]>([])
-  const [defaults, setDefaults] = useState<LLMDefaults>({
-    agent_profile_id: null,
-    mini_agent_profile_id: null,
-    embedding_profile_id: null,
-  })
   const [providerDialogOpen, setProviderDialogOpen] = useState(false)
   const [editingProvider, setEditingProvider] = useState<LLMProvider | null>(null)
-  const [busy, setBusy] = useState(false)
-
-  const llmProfiles = useMemo(
-    () => profiles.filter((profile) => profile.category === 'llm'),
-    [profiles]
-  )
-  const embeddingProfiles = useMemo(
-    () => profiles.filter((profile) => profile.category === 'embedding'),
-    [profiles]
-  )
+  const [removingProvider, setRemovingProvider] = useState<LLMProvider | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const filteredProviders = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -76,31 +53,6 @@ export default function SettingsModelsRegistryTab() {
     )
   }, [providers, searchQuery, catalog])
 
-  const loadAll = async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [catalogData, providerData, profileData, defaultsData] = await Promise.all([
-        listCatalogProviders(),
-        listRegistryProviders(),
-        listRegistryProfiles(),
-        getRegistryDefaults(),
-      ])
-      setCatalog(catalogData)
-      setProviders(providerData)
-      setProfiles(profileData)
-      setDefaults(defaultsData)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t(modelsRegistryKey('loadFailed')))
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    void loadAll()
-  }, [])
-
   const openCreateProvider = () => {
     setEditingProvider(null)
     setProviderDialogOpen(true)
@@ -111,35 +63,18 @@ export default function SettingsModelsRegistryTab() {
     setProviderDialogOpen(true)
   }
 
-  const removeProvider = async (providerId: number) => {
-    if (!window.confirm(t('common.deleteConfirm'))) {
-      return
-    }
+  const removeProvider = async (provider: LLMProvider) => {
+    setDeleting(true)
     try {
-      await deleteRegistryProvider(providerId)
+      await deleteRegistryProvider(provider.id)
       showSuccess(t(modelsRegistryKey('providerDeleted')))
-      await loadAll()
-    } catch (err) {
-      showError(err instanceof Error ? err.message : t(modelsRegistryKey('loadFailed')))
-    }
-  }
-
-  const saveDefaults = async () => {
-    setBusy(true)
-    try {
-      const updated = await updateRegistryDefaults(defaults)
-      setDefaults(updated)
-      showSuccess(t(modelsRegistryKey('defaultsSaved')))
+      setRemovingProvider(null)
+      await reload()
     } catch (err) {
       showError(err instanceof Error ? err.message : t(modelsRegistryKey('loadFailed')))
     } finally {
-      setBusy(false)
+      setDeleting(false)
     }
-  }
-
-  const handleProviderSaved = async () => {
-    showSuccess(t(modelsRegistryKey('providerSaved')))
-    await loadAll()
   }
 
   if (loading) {
@@ -152,7 +87,7 @@ export default function SettingsModelsRegistryTab() {
   }
 
   return (
-    <SettingsPageShell>
+    <>
       {error ? (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
@@ -161,22 +96,7 @@ export default function SettingsModelsRegistryTab() {
       ) : null}
 
       <SettingsSection
-        title={t(modelsRegistryKey('defaults'))}
-        description={t(modelsRegistryKey('defaultsHint'))}
-      >
-        <RuntimeDefaultsPanel
-          defaults={defaults}
-          llmProfiles={llmProfiles}
-          embeddingProfiles={embeddingProfiles}
-          providers={providers}
-          busy={busy}
-          onChange={setDefaults}
-          onSave={() => void saveDefaults()}
-        />
-      </SettingsSection>
-
-      <SettingsSection
-        title={t(modelsRegistryKey('providers'))}
+        title={t(modelsRegistryKey('tabProviders'))}
         description={t(modelsRegistryKey('providersDesc'))}
         contentClassName="space-y-4 p-4 pt-0"
       >
@@ -187,12 +107,13 @@ export default function SettingsModelsRegistryTab() {
             onQueryChange: setSearchQuery,
             onClear: () => setSearchQuery(''),
           }}
-          onRefresh={() => void loadAll()}
+          onRefresh={() => void reload()}
           refreshing={loading}
           refreshLabel={t('common.refresh')}
           primaryAction={{
             label: t(modelsRegistryKey('addProvider')),
             onClick: openCreateProvider,
+            hidden: !canWrite,
           }}
         />
 
@@ -203,17 +124,17 @@ export default function SettingsModelsRegistryTab() {
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg border">
+          <div className="overflow-x-auto rounded-lg border">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="h-10">{t(modelsRegistryKey('displayName'))}</TableHead>
                   <TableHead className="h-10 w-40">{t(modelsRegistryKey('presetCol'))}</TableHead>
-                  <TableHead className="h-10 w-32">
-                    {t(modelsRegistryKey('modelCountCol'))}
-                  </TableHead>
+                  <TableHead className="h-10">{t(modelsRegistryKey('modelCountCol'))}</TableHead>
                   <TableHead className="h-10 w-28">{t(modelsRegistryKey('statusCol'))}</TableHead>
-                  <TableHead className="h-10 w-24 text-right">{t('common.operation')}</TableHead>
+                  {canWrite && (
+                    <TableHead className="h-10 w-24 text-right">{t('common.operation')}</TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -234,7 +155,7 @@ export default function SettingsModelsRegistryTab() {
                         : presetDisplayName(provider, catalog)}
                     </TableCell>
                     <TableCell className="py-2.5 text-sm tabular-nums">
-                      {modelCountLabel(profiles, provider.id)}
+                      {modelCountLabel(profiles, provider.id, t)}
                     </TableCell>
                     <TableCell className="py-2.5">
                       <Badge variant={provider.status === 'active' ? 'outline' : 'secondary'}>
@@ -243,12 +164,14 @@ export default function SettingsModelsRegistryTab() {
                           : t(modelsRegistryKey('statusDisabled'))}
                       </Badge>
                     </TableCell>
-                    <TableCell className="py-2.5 text-right">
-                      <SettingsRowActions
-                        onEdit={() => openEditProvider(provider)}
-                        onDelete={() => void removeProvider(provider.id)}
-                      />
-                    </TableCell>
+                    {canWrite && (
+                      <TableCell className="py-2.5 text-right">
+                        <SettingsRowActions
+                          onEdit={() => openEditProvider(provider)}
+                          onDelete={() => setRemovingProvider(provider)}
+                        />
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>
@@ -262,8 +185,29 @@ export default function SettingsModelsRegistryTab() {
         onOpenChange={setProviderDialogOpen}
         catalog={catalog}
         editingProvider={editingProvider}
-        onSaved={handleProviderSaved}
+        onSaved={async () => {
+          showSuccess(t(modelsRegistryKey('providerSaved')))
+          await reload()
+        }}
       />
-    </SettingsPageShell>
+
+      <ConfirmationDialog
+        open={removingProvider !== null}
+        item={removingProvider}
+        isLoading={deleting}
+        title={t('common.deleteConfirm')}
+        description={(provider) =>
+          t(modelsRegistryKey('deleteProviderConfirm'), { name: provider.display_name })
+        }
+        confirmText={t('common.delete')}
+        isDangerous
+        onConfirm={removeProvider}
+        onCancel={() => {
+          if (!deleting) {
+            setRemovingProvider(null)
+          }
+        }}
+      />
+    </>
   )
 }

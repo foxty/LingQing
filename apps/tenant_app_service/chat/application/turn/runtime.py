@@ -24,44 +24,31 @@ class ChatTurnRuntimeMixin:
 
     async def _get_system_agent_graph(self, agent_id: int):
         """Backward-compatible wrapper for system-agent graph loading."""
-        graph, _profile = await self._get_agent_graph(agent_id, current_user=None)
+        graph, _profile, _bound_profile = await self._get_agent_graph(agent_id, current_user=None)
         return graph
 
-    async def _get_agent_graph(self, agent_id: int, current_user: UserDTO | None):
-        """Load a system or custom agent graph plus its runtime capability profile."""
+    async def _resolve_agent_loaded_config(self, agent_id: int, current_user: UserDTO | None):
+        """Resolve YAML-shaped agent document for system or custom agents."""
         from apps.shared.common.domain.actor import ActorContext
-        from apps.shared.common.domain.types import ABAC_ACTION_READ
         from apps.tenant_app_service.agent_catalog.domain import SYSTEM_AGENT_ONE_ID
         from apps.tenant_app_service.agent_catalog.services import AgentCatalogService
+        from apps.tenant_app_service.agents.domain import AgentLoadedConfig
         from apps.tenant_app_service.agents.system_agent_config import load_yaml_agent_config
 
         if agent_id <= SYSTEM_AGENT_ONE_ID or agent_id < 0:
-            self.logger.info("Using system agent: %s", agent_id)
-            graph = await self.agent_pool.get_or_create_agent(load_yaml_agent_config(agent_id))
-            return graph, None
+            return load_yaml_agent_config(agent_id), None, None
 
         if current_user is None:
             raise AuthorizationError("Custom agents require an authenticated user")
 
-        from apps.shared.authz.ta_permissions import TenantAppPermissions
-        from apps.shared.authz.ta_rbac import role_has_permission
-
-        if not await role_has_permission(
-            db=self.db,
-            tenant_id=current_user.tenant_id,
-            role_key=current_user.role,
-            permission=TenantAppPermissions.AGENTS_READ,
-        ):
-            raise AuthorizationError("无权访问该智能体")
-
         from apps.tenant_app_service.agent_catalog.adapters import resolve_assignable_skills
+        from apps.tenant_app_service.agents.custom_agent_loaded_config import build_custom_agent_loaded_config
+        from apps.tenant_app_service.agents.system_agent_config import get_config_loader
 
         catalog = AgentCatalogService(tenant_id=self.tenant_id, db_session=self.db)
         actor = ActorContext(tenant_id=current_user.tenant_id, user_id=current_user.id, user_role=current_user.role)
-        domain = await catalog.require_agent_access(agent_id=agent_id, actor=actor, action=ABAC_ACTION_READ)
-
-        from apps.tenant_app_service.agents.custom_agent_loaded_config import build_custom_agent_loaded_config
-        from apps.tenant_app_service.agents.system_agent_config import get_config_loader
+        domain = await catalog.require_agent_read_for_chat(agent_id=agent_id, actor=actor)
+        assert domain is not None
 
         loader = get_config_loader()
         assignable_skills = resolve_assignable_skills(tenant_id=current_user.tenant_id, user_id=current_user.id)
@@ -69,17 +56,12 @@ class ChatTurnRuntimeMixin:
             domain.profile,
             assignable_skills=assignable_skills,
         )
-        preloaded = build_custom_agent_loaded_config(
+        preloaded: AgentLoadedConfig = build_custom_agent_loaded_config(
             domain=domain,
             derived_tool_names=derived_tool_names,
             loader=loader,
         )
-
         revision = domain.updated_at.isoformat() if domain.updated_at else "0"
-        graph = await self.agent_pool.get_or_create_agent(
-            preloaded,
-            cache_revision=revision,
-        )
         from apps.tenant_app_service.agents.runtime_capability import build_agent_capability_profile
 
         profile = await build_agent_capability_profile(
@@ -89,7 +71,42 @@ class ChatTurnRuntimeMixin:
             agent_id=agent_id,
             assignable_skills=assignable_skills,
         )
-        return graph, profile
+        return preloaded, profile, revision
+
+    async def _get_agent_graph(self, agent_id: int, current_user: UserDTO | None):
+        """Load a system or custom agent graph plus its runtime capability profile."""
+        from apps.tenant_app_service.agent_catalog.domain import SYSTEM_AGENT_ONE_ID
+        from apps.tenant_app_service.agents.agent_config import AgentConfig
+
+        loaded, profile, revision = await self._resolve_agent_loaded_config(agent_id, current_user)
+        bound_model_profile_id = AgentConfig(loaded).model_profile_id()
+        if agent_id <= SYSTEM_AGENT_ONE_ID or agent_id < 0:
+            self.logger.info("Using system agent: %s", agent_id)
+            graph = await self.agent_pool.get_or_create_agent(loaded)
+            return graph, None, bound_model_profile_id
+
+        assert revision is not None
+        graph = await self.agent_pool.get_or_create_agent(loaded, cache_revision=revision)
+        return graph, profile, bound_model_profile_id
+
+    async def _effective_model_profile_id(
+        self,
+        request: ChatRequest,
+        *,
+        bound_model_profile_id: int | None = None,
+        agent_id: int | None = None,
+        current_user: UserDTO | None = None,
+    ) -> int | None:
+        if request.model_profile_id is not None:
+            return request.model_profile_id
+        if bound_model_profile_id is not None:
+            return bound_model_profile_id
+        if agent_id is None or current_user is None:
+            return None
+        from apps.tenant_app_service.agents.agent_config import AgentConfig
+
+        loaded, _, _ = await self._resolve_agent_loaded_config(agent_id, current_user)
+        return AgentConfig(loaded).model_profile_id()
 
     async def _build_runtime_config(
         self,
@@ -109,6 +126,7 @@ class ChatTurnRuntimeMixin:
         skip_load_history: bool = False,
         hitl_proposal_id: str | None = None,
         pin_graph_db_session: bool = True,
+        bound_model_profile_id: int | None = None,
     ) -> dict:
         """Build configuration for agent invocation.
 
@@ -158,13 +176,19 @@ class ChatTurnRuntimeMixin:
         checkpoint_thread_id = run_id or thread_id
 
         pinned_db = (db_session or self.db) if pin_graph_db_session else None
+        model_profile_id = await self._effective_model_profile_id(
+            request,
+            bound_model_profile_id=bound_model_profile_id,
+            agent_id=agent_id,
+            current_user=current_user,
+        )
         config = {
             "configurable": {
                 "thread_id": checkpoint_thread_id,
                 "db_session": pinned_db,
                 "runtime": runtime_ctx.model_dump(),
                 "thinking_effort": request.thinking_effort,
-                **({"model_profile_id": request.model_profile_id} if request.model_profile_id is not None else {}),
+                **({"model_profile_id": model_profile_id} if model_profile_id is not None else {}),
                 **({"run_id": run_id} if run_id else {}),
                 **({"trigger_message_id": trigger_message_id} if trigger_message_id else {}),
                 "invoke_index": invoke_index,

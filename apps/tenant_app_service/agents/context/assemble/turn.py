@@ -14,6 +14,7 @@ from apps.tenant_app_service.agents.context.assemble.defaults import (
     PromptLoadLimits,
     default_prompt_load_limits,
 )
+from apps.tenant_app_service.agents.context.assemble.media_manifest import attach_media_manifest
 from apps.tenant_app_service.agents.context.assemble.stack import build_ephemeral_system_messages
 from apps.tenant_app_service.agents.context.assemble.transcript_split import split_pinned_and_run_transcript
 from apps.tenant_app_service.agents.context.compact.agent_run_summary_service import compact_prepared_messages
@@ -21,6 +22,7 @@ from apps.tenant_app_service.agents.domain import AgentRuntimeContext, PromptCon
 from apps.tenant_app_service.agents.message_preparer import MessagePreparer
 from apps.tenant_app_service.agents.ports.agent_run_port import AgentRunPort
 from apps.tenant_app_service.agents.ports.harness_ports import resolve_harness_ports
+from apps.tenant_app_service.agents.tools.media.trigger_access import trusted_trigger_id
 
 
 def _merge_prompt_stats(
@@ -84,10 +86,10 @@ class PromptContextBuilder:
         """Build the full prompt for one ``llm_call`` (run path or legacy full transcript)."""
         configurable = config.get("configurable") or {}
         run_id = configurable.get("run_id")
-        trigger_message_id = configurable.get("trigger_message_id")
+        trigger_message_id = trusted_trigger_id(config, runtime)
 
         if run_id and runtime.thread_id and agent_run_port is not None:
-            return await self._prepare_chat_run_turn(
+            prepared, removed_ids, stats = await self._prepare_chat_run_turn(
                 conversation_messages=conversation_messages,
                 system_messages=system_messages,
                 config=config,
@@ -96,13 +98,20 @@ class PromptContextBuilder:
                 tools=tools,
                 agent_run_port=agent_run_port,
                 run_id=str(run_id),
-                trigger_message_id=str(trigger_message_id) if trigger_message_id else None,
+                trigger_message_id=trigger_message_id,
+            )
+        else:
+            prepared, removed_ids, stats = await self._preparer.prepare_for_llm(
+                conversation_messages,
+                system_messages,
+                config,
             )
 
-        prepared, removed_ids, stats = await self._preparer.prepare_for_llm(
-            conversation_messages,
-            system_messages,
-            config,
+        prepared = await attach_media_manifest(
+            prepared,
+            config=config,
+            runtime=runtime,
+            tools=tools,
         )
         return prepared, removed_ids, stats
 

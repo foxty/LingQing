@@ -21,6 +21,7 @@ class SlackMessageKey(enum.StrEnum):
     EMPTY_MENTION_MESSAGE = "empty_mention_message"
     FORWARDED_CONTEXT_INCOMPLETE = "forwarded_context_incomplete"
     CANVAS_CONTEXT_INCOMPLETE = "canvas_context_incomplete"
+    ATTACHMENT_IMPORT_FAILED = "attachment_import_failed"
     LINKED_ACCOUNT_NOT_FOUND = "linked_account_not_found"
     IDENTITY_PENDING = "identity_pending"
     IDENTITY_DENIAL_GENERIC = "identity_denial_generic"
@@ -60,6 +61,10 @@ _CATALOG: dict[str, dict[SlackMessageKey, str]] = {
             "Some canvas content could not be loaded. Share the canvas into this conversation "
             "(use Slack's share-to-DM/channel action), ensure the bot was reinstalled with "
             "canvases:read, or paste/export the text. I'll use whatever was included in your message."
+        ),
+        SlackMessageKey.ATTACHMENT_IMPORT_FAILED: (
+            "I couldn't import one or more Slack attachments. Share the original files in this "
+            "conversation, try smaller files, or include a text message."
         ),
         SlackMessageKey.LINKED_ACCOUNT_NOT_FOUND: ("Your linked account could not be found."),
         SlackMessageKey.IDENTITY_PENDING: (

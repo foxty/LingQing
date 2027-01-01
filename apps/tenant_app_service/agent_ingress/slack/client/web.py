@@ -1,8 +1,4 @@
-"""Slack Web API client adapter.
-
-The only place that calls Slack HTTP. Defines SlackClientPort protocol so
-unit/integration tests can mock the HTTP boundary, not domain logic.
-"""
+"""Slack Web API adapter (slack-sdk) and port protocol."""
 
 from __future__ import annotations
 
@@ -14,35 +10,15 @@ from slack_sdk.errors import SlackApiError
 from slack_sdk.web.async_client import AsyncWebClient
 
 from apps.shared.infra.logging import get_logger
+from apps.tenant_app_service.agent_ingress.slack.client.api_errors import slack_response_dict
+from apps.tenant_app_service.agent_ingress.slack.client.file_download import (
+    SlackDownloadedFile,
+    download_slack_file,
+)
 
 logger = get_logger(__name__)
 
-
-def _slack_response_dict(exc: SlackApiError) -> dict[str, Any]:
-    """Normalize ``SlackApiError.response`` (dict, str, or SlackResponse) to a plain dict."""
-    response = exc.response
-    if isinstance(response, dict):
-        return response
-    if isinstance(response, str):
-        return {"error": response}
-    if response is None:
-        return {}
-    data = getattr(response, "data", None)
-    if isinstance(data, dict):
-        return data
-    getter = getattr(response, "get", None)
-    if callable(getter):
-        payload: dict[str, Any] = {}
-        for key in ("error", "needed", "ok"):
-            try:
-                value = getter(key)
-            except (TypeError, KeyError, AttributeError):
-                value = None
-            if value is not None:
-                payload[key] = value
-        if payload:
-            return payload
-    return {"error": str(exc)}
+_slack_response_dict = slack_response_dict  # tests and markdown_delivery
 
 
 class SlackClientPort(Protocol):
@@ -129,6 +105,12 @@ class SlackClientPort(Protocol):
 
     async def file_permalink(self, *, bot_token: str, file_id: str) -> str | None:
         """Return a Slack file permalink suitable for Canvas markdown."""
+        ...
+
+    async def download_file(
+        self, *, bot_token: str, file_id: str, channel_id: str, max_bytes: int
+    ) -> SlackDownloadedFile:
+        """Download a registered, Slack-hosted attachment visible in the conversation."""
         ...
 
     async def get_canvas_markdown(
@@ -341,6 +323,16 @@ class SlackWebClient:
             return None
         file_obj = dict(resp.data or {}).get("file") or {}
         return file_obj.get("permalink") or file_obj.get("url_private")
+
+    async def download_file(
+        self, *, bot_token: str, file_id: str, channel_id: str, max_bytes: int
+    ) -> SlackDownloadedFile:
+        return await download_slack_file(
+            bot_token=bot_token,
+            file_id=file_id,
+            channel_id=channel_id,
+            max_bytes=max_bytes,
+        )
 
 
 async def wait_for_slack_file_ready(

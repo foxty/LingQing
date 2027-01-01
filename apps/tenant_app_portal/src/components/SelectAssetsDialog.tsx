@@ -74,7 +74,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InlineError } from '@/components/InlineError'
 import {
   Dialog,
   DialogContent,
@@ -83,7 +83,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Loader2, Search, AlertCircle } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
 import type { DiscoveredAsset } from '@/lib/dataSourceApi'
 
 function assetTypeLabel(type: DiscoveredAsset['type'], t: (key: string) => string): string {
@@ -454,12 +454,7 @@ export default function SelectAssetsDialog({
             </section>
           </div>
 
-          {error ? (
-            <Alert variant="destructive" className="shrink-0">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription className="text-xs">{error}</AlertDescription>
-            </Alert>
-          ) : null}
+          <InlineError message={error} className="shrink-0 text-xs" />
         </div>
 
         <DialogFooter className="mt-4">

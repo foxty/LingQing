@@ -98,6 +98,14 @@ SYSTEM_TASK_DEFINITIONS: list[SystemTaskDefinition] = [
         name="User Memory Cleanup",
         handler_ref="apps.shared.tasks.system.jobs.cleanup:cleanup_user_memories",
         schedule_spec={"cron": "30 2 * * *", "timezone": "UTC"},
+        default_input_params={},
+    ),
+    SystemTaskDefinition(
+        stable_key="system.cleanup.chat_media",
+        name="Chat Attachment Cleanup",
+        handler_ref="apps.shared.tasks.system.jobs.chat_media:cleanup_chat_media",
+        schedule_spec={"cron": "*/15 * * * *", "timezone": "UTC"},
+        default_input_params={},
     ),
     SystemTaskDefinition(
         stable_key="system.document_sync",

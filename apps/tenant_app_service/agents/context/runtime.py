@@ -14,10 +14,15 @@ def extract_runtime_context(config: RunnableConfig) -> AgentRuntimeContext:
     """Extract runtime context from LangGraph config."""
     if not config:
         raise ValueError("RunnableConfig is required for this Agent!")
-    runtime_dict = config.get("configurable", {}).get("runtime", {})
+    configurable = config.get("configurable") or {}
+    runtime_dict = configurable.get("runtime", {})
     if not runtime_dict:
         raise ValueError("Runtime context is missing in RunnableConfig")
-    return AgentRuntimeContext.model_validate(runtime_dict)
+    runtime = AgentRuntimeContext.model_validate(runtime_dict)
+    trigger_id = configurable.get("trigger_message_id")
+    if not runtime.trigger_message_id and isinstance(trigger_id, str):
+        runtime.trigger_message_id = trigger_id
+    return runtime
 
 
 def create_agent_runtime_tenant_context(tenant_id: int, tenant_name: str, config: dict[str, any]) -> AgentTenantContext:
@@ -36,6 +41,7 @@ def create_agent_runtime_context(
     thread_id: str,
     session_id: str,
     capability_profile: AgentCapabilityProfile | None = None,
+    trigger_message_id: str | None = None,
 ) -> AgentRuntimeContext:
     return AgentRuntimeContext(
         tenant=tenant_context,
@@ -45,6 +51,7 @@ def create_agent_runtime_context(
         thread_id=thread_id,
         session_id=session_id,
         capability_profile=capability_profile,
+        trigger_message_id=trigger_message_id,
     )
 
 

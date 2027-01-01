@@ -11,7 +11,6 @@ from apps.tenant_app_service.agent_ingress.slack.slack_inbound_block_text import
 )
 
 _FORWARDED_HEADER = "[Forwarded message]"
-_ATTACHMENT_ONLY_NOTE = "(Forwarded attachment only — file/image content is not included in this version.)"
 
 
 @dataclass(frozen=True)
@@ -54,7 +53,7 @@ def assemble_slack_inbound_message(
         incomplete = incomplete or section_incomplete
 
     if not user_comment and not forward_sections:
-        return SlackInboundAssembly(content="", incomplete_context=False, is_processable=False)
+        return SlackInboundAssembly(content="", incomplete_context=incomplete, is_processable=False)
 
     parts: list[str] = []
     if user_comment:
@@ -116,9 +115,9 @@ def _format_forwarded_attachment(attachment: dict[str, Any]) -> tuple[str, bool]
         lines.append("---")
         lines.append(body)
     elif _attachment_has_attachment_clues(attachment):
-        lines.append("---")
-        lines.append(_ATTACHMENT_ONLY_NOTE)
-        incomplete = True
+        # A placeholder is not a user prompt. The attachment import determines
+        # whether a file-only forward has any usable turn input.
+        return "", True
     else:
         incomplete = True
 
@@ -176,6 +175,9 @@ def _attachment_body(attachment: dict[str, Any]) -> tuple[str, bool]:
     merged = merge_slack_plain_and_blocks(attachment)
     if merged:
         return merged, False
+
+    if _attachment_has_attachment_clues(attachment):
+        return "", False
 
     fallback = (attachment.get("fallback") or "").strip()
     if fallback:

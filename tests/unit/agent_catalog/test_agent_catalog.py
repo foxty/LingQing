@@ -38,15 +38,14 @@ def test_derive_tool_names_from_skills_and_context():
         derive_tool_names,
     )
 
-    assert (
-        derive_tool_names(
-            skills=[],
-            knowledge_base_ids=[],
-            data_source_ids=[],
-            api_connector_ids=[],
-        )
-        == []
-    )
+    from apps.tenant_app_service.agent_catalog.domain import MULTIMEDIA_TOOL_NAMES
+
+    assert derive_tool_names(
+        skills=[],
+        knowledge_base_ids=[],
+        data_source_ids=[],
+        api_connector_ids=[],
+    ) == list(MULTIMEDIA_TOOL_NAMES)
 
     derived = derive_tool_names(
         skills=["data_analyst"],
@@ -82,7 +81,18 @@ def test_derive_tool_names_from_skills_and_context():
         "read_user_workspace_file",
         "write_user_workspace_file",
         "patch_user_workspace_file",
+        *MULTIMEDIA_TOOL_NAMES,
     ]
+
+    baseline = derive_tool_names(
+        skills=[],
+        knowledge_base_ids=[],
+        data_source_ids=[],
+        api_connector_ids=[],
+        platform_capabilities=[],
+    )
+    assert "parse_image" in baseline
+    assert "list_thread_media" in baseline
 
     api_tools = derive_tool_names(
         skills=[],
@@ -106,7 +116,7 @@ def test_capability_profile_parses_platform_capabilities():
     assert profile.platform_capabilities == []
 
     workspace_profile = AgentCapabilityProfile.from_config(
-        {"platform_capabilities": ["workspace", "scheduling"]}
+        {"platform_capabilities": ["workspace", "chat_media", "scheduling"]}
     )
     assert workspace_profile.platform_capabilities == ["workspace"]
 

@@ -3,7 +3,15 @@
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
+
+from apps.tenant_app_service.chat.dtos.content_parts import (
+    MAX_CONTENT_PARTS,
+    ContentPart,
+    ContentPartInput,
+    IngressPart,
+    MediaPartInput,
+)
 
 
 class SimpleMessage(BaseModel):
@@ -14,6 +22,23 @@ class SimpleMessage(BaseModel):
 
     role: Literal["human"]
     content: str
+    content_parts: list[ContentPartInput] | None = Field(default=None, max_length=MAX_CONTENT_PARTS)
+    _channel_media: list[IngressPart] = PrivateAttr(default_factory=list)
+
+    @property
+    def channel_media(self) -> list[IngressPart]:
+        return self._channel_media
+
+    @classmethod
+    def from_channel_media(cls, content: str, parts: list[IngressPart]) -> "SimpleMessage":
+        """Attach trusted imports without making failed-part metadata writable over HTTP."""
+        message = cls(role="human", content=content)
+        message._channel_media = [
+            part
+            for part in parts
+            if isinstance(part, MediaPartInput) or (part.status == "failed" and part.media_id is None)
+        ]
+        return message
 
 
 class AgentRunSummary(BaseModel):
@@ -42,6 +67,7 @@ class Message(BaseModel):
     session_id: str | None = None  # For linking to observability metrics
     additional_kwargs: dict[str, Any] | None = None  # Additional metadata (e.g., tool_metadata)
     message_metadata: dict[str, Any] | None = None  # Full message metadata
+    content_parts: list[ContentPart] | None = None
     trigger_runs: list[AgentRunSummary] | None = Field(
         default=None,
         description="Runs spawned by this human message (history/timeline read projection)",
@@ -192,7 +218,8 @@ class ActiveRunResponse(BaseModel):
 class SendThreadMessageRequest(BaseModel):
     """Post a human message and optionally queue agent runs."""
 
-    content: str = Field(..., min_length=1)
+    content: str
+    content_parts: list[ContentPartInput] | None = Field(default=None, max_length=MAX_CONTENT_PARTS)
     agent_ids: list[int] | None = Field(
         default=None,
         description="Agents to run; empty or omitted for message-only",

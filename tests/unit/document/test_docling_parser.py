@@ -174,6 +174,7 @@ async def test_docling_submit_uses_v1_async_endpoint_and_api_key(monkeypatch):
     parser = DoclingDocumentParser(_FakeStorage())
     parser._base_url = "http://docling.test"
     monkeypatch.setattr(EnvConfig, "DOCLING_API_KEY", "secret-key")
+    monkeypatch.setattr(EnvConfig, "DOCLING_DO_OCR", True)
     captured: dict = {}
 
     class _Response:
@@ -225,7 +226,7 @@ async def test_docling_submit_uses_v1_async_endpoint_and_api_key(monkeypatch):
         ("files", ("a.pdf", b"pdf")),
         ("to_formats", (None, "md")),
         ("to_formats", (None, "json")),
-        ("do_ocr", (None, "false")),
+        ("do_ocr", (None, "true")),
         ("include_images", (None, "true")),
         ("abort_on_error", (None, "false")),
     ]

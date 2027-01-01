@@ -6,6 +6,7 @@ from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -1489,10 +1490,11 @@ class LLMProvider(Base):
 
 
 class LLMModelProfile(Base):
-    """Tenant-configured model profile (LLM or embedding)."""
+    """Tenant-configured model profile."""
 
     __tablename__ = "llm_model_profiles"
     __table_args__ = (
+        CheckConstraint("category IN ('llm', 'embedding', 'stt', 'vision')", name="ck_llm_model_profiles_category"),
         UniqueConstraint("tenant_id", "name", name="uq_llm_model_profiles_tenant_name"),
         Index("idx_llm_model_profiles_tenant_category", "tenant_id", "category"),
         Index("idx_llm_model_profiles_provider", "provider_id"),
@@ -2898,6 +2900,58 @@ class SlackProcessedEvent(Base):
         String(32), nullable=True, comment="Inner event type (message, app_mention, …)"
     )
     slack_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="Slack user id (audit)")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
+        server_default=text("CURRENT_TIMESTAMP"),
+    )
+
+
+class MediaAsset(Base):
+    """Private chat original and its optional, lazily populated extraction cache."""
+
+    __tablename__ = "media_assets"
+    __table_args__ = (
+        Index("idx_media_assets_thread", "tenant_id", "thread_id"),
+        Index("idx_media_assets_live_thread", "active_thread_id"),
+        Index(
+            "idx_media_assets_expiring",
+            "tenant_id",
+            "expires_at",
+            "id",
+            postgresql_where=text("pinned_message_id IS NULL AND expires_at IS NOT NULL"),
+        ),
+        Index(
+            "idx_media_assets_deleted",
+            "tenant_id",
+            "cleanup_retry_at",
+            "id",
+            postgresql_where=text("active_thread_id IS NULL"),
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Keep the original scope even after thread (or tenant) deletion so the janitor can find the blob.
+    thread_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    active_thread_id: Mapped[str | None] = mapped_column(
+        String(255), ForeignKey("chat_threads.id", ondelete="SET NULL"), nullable=True
+    )
+    created_by: Mapped[int] = mapped_column(Integer, nullable=False)
+    pinned_message_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(127), nullable=False)
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    storage_ref: Mapped[str] = mapped_column(String(640), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    processing_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="pending", server_default="pending"
+    )
+    artifact: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cleanup_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

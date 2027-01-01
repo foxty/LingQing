@@ -23,7 +23,9 @@ import SettingsPage from './pages/SettingsPage'
 import SettingsAbacTab from './pages/SettingsAbacTab'
 import SettingsAppearanceTab from './pages/SettingsAppearanceTab'
 import SettingsEgressTab from './pages/SettingsEgressTab'
-import SettingsModelsRegistryTab from './pages/SettingsModelsRegistryTab'
+import SettingsModelsLayout from './pages/SettingsModelsLayout'
+import SettingsModelsDefaultsTab from './pages/SettingsModelsDefaultsTab'
+import SettingsModelsProvidersTab from './pages/SettingsModelsProvidersTab'
 import SettingsProviderDetailPage from './pages/SettingsProviderDetailPage'
 import SettingsSubscriptionTab from './pages/SettingsSubscriptionTab'
 import SettingsTagsTab from './pages/SettingsTagsTab'
@@ -327,8 +329,11 @@ function App() {
           <Route index element={<SettingsHomeRedirect />} />
           <Route path="appearance" element={<SettingsAppearanceTab />} />
           <Route path="egress" element={<SettingsEgressTab />} />
-          <Route path="models" element={<SettingsModelsRegistryTab />} />
-          <Route path="models/providers/:providerId" element={<SettingsProviderDetailPage />} />
+          <Route path="models" element={<SettingsModelsLayout />}>
+            <Route index element={<SettingsModelsDefaultsTab />} />
+            <Route path="providers" element={<SettingsModelsProvidersTab />} />
+            <Route path="providers/:providerId" element={<SettingsProviderDetailPage />} />
+          </Route>
           <Route path="embedding" element={<Navigate to="/settings/models" replace />} />
           <Route path="tags" element={<SettingsTagsTab />} />
           <Route path="abac" element={<SettingsAbacTab />} />

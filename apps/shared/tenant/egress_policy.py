@@ -1,18 +1,28 @@
-"""Tenant egress settings (control plane) for internal API connectors.
+"""Tenant egress settings (control plane) for internal destinations.
 
 Persisted on ``tenants.config.egress``. Consumed at runtime by api_connector execution
-Runtime mapping to infra: ``api_connector.outbound_url_policy.outbound_profile_for_connector`` → ``infra.egress.transport``.
+and by STT/vision ``OutboundHttpProfile`` calls.
+Runtime mapping to infra: ``outbound_profile_for_tenant_egress`` /
+``api_connector.outbound_url_policy.outbound_profile_for_connector`` → ``infra.egress.transport``.
 """
 
 from __future__ import annotations
 
+import ipaddress
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
 
 from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.egress.errors import OutboundPolicyError, OutboundPolicyErrorCode
-from apps.shared.infra.egress.profile import host_matches_allowlist
+from apps.shared.infra.egress.profile import (
+    InternalEgressGate,
+    IpPolicyTier,
+    OutboundHttpProfile,
+    host_matches_allowlist,
+)
+from apps.shared.infra.egress.ssrf_policy import validate_outbound_http_url
+from apps.shared.infra.egress.user_messages import MEDIA_LOOPBACK_ERROR, clarify_media_outbound_error
 
 _MAX_LABEL_LEN = 253
 
@@ -80,6 +90,39 @@ def normalize_egress_domain_entry(value: str) -> str:
 def host_matches_egress_allowlist(host: str, allowed: tuple[str, ...]) -> bool:
     """Alias for settings validation; matches infra ``host_matches_allowlist``."""
     return host_matches_allowlist(host, allowed)
+
+
+def outbound_profile_for_tenant_egress(egress: TenantEgressConfig | None) -> OutboundHttpProfile:
+    """Public tier unless the tenant enabled internal destinations."""
+    cfg = egress or TenantEgressConfig()
+    if not cfg.internal_connectors_enabled:
+        return OutboundHttpProfile()
+    return OutboundHttpProfile(
+        ip_policy_tier=IpPolicyTier.INTERNAL,
+        internal_gate=InternalEgressGate(enabled=True, domain_rules=cfg.allowed_destination_domains),
+    )
+
+
+def _media_url_host_is_loopback(url: str) -> bool:
+    host = (urlparse(url).hostname or "").lower().rstrip(".")
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+async def prepare_media_outbound_profile(url: str, egress: TenantEgressConfig | None) -> OutboundHttpProfile:
+    """Reject loopback/restricted media URLs, then return the tenant outbound profile."""
+    try:
+        await validate_outbound_http_url(url, ip_policy_tier=IpPolicyTier.INTERNAL)
+    except OutboundPolicyError as exc:
+        if exc.code == OutboundPolicyErrorCode.SSRF_RESTRICTED_ADDRESS and _media_url_host_is_loopback(url):
+            raise ValidationError(MEDIA_LOOPBACK_ERROR) from exc
+        if exc.code != OutboundPolicyErrorCode.DNS_RESOLUTION_FAILED:
+            raise clarify_media_outbound_error(exc) from exc
+    return outbound_profile_for_tenant_egress(egress)
 
 
 def merge_unique_egress_domains(existing: tuple[str, ...], incoming: list[str]) -> tuple[str, ...]:

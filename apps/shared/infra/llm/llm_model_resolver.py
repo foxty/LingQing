@@ -7,13 +7,14 @@ from typing import Any
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models import BaseChatModel
 
+from apps.shared.common.exceptions import ValidationError
 from apps.shared.infra.llm.thinking import (
     apply_thinking_to_chat_kwargs,
     build_thinking_request_payload,
     coerce_thinking_effort_value,
 )
 from apps.shared.infra.logging import get_logger
-from apps.shared.llm_providers.domain import ResolvedModelConfig
+from apps.shared.llm_providers.domain import ModelProfileCategory, ResolvedModelConfig
 
 logger = get_logger(__name__)
 
@@ -24,11 +25,15 @@ def create_chat_model(
     thinking_effort: str | None = None,
 ) -> BaseChatModel:
     """Create a ChatOpenAI instance from a resolved registry profile."""
-    params = resolved.params or {}
-    temperature = params.get("temperature", 0.1)
+    if resolved.category not in (ModelProfileCategory.LLM, ModelProfileCategory.VISION):
+        raise ValidationError(f"Cannot create a chat model for category '{resolved.category}'")
+
+    is_llm = resolved.category == ModelProfileCategory.LLM
+    params = (resolved.params or {}) if is_llm else {}
+    temperature = params.get("temperature", 0.1) if is_llm else None
     max_tokens = params.get("max_tokens")
     top_p = params.get("top_p")
-    effort, _supports = coerce_thinking_effort_value(thinking_effort, resolved)
+    effort = coerce_thinking_effort_value(thinking_effort, resolved)[0] if is_llm else ""
 
     logger.info(
         "Creating chat model profile=%s model_id=%s provider=%s thinking_effort=%s",
@@ -73,7 +78,7 @@ def _create_openai_compatible_chat_model(
     model_id: str,
     api_base: str,
     api_key: str,
-    temperature: float,
+    temperature: float | None,
     top_p: float | None,
     max_tokens: int | None,
     thinking_effort: str,
@@ -82,11 +87,12 @@ def _create_openai_compatible_chat_model(
 
     kwargs: dict[str, Any] = {
         "model": model_id,
-        "temperature": temperature,
         "api_key": api_key,
         "base_url": api_base,
         "stream_usage": False,
     }
+    if temperature is not None:
+        kwargs["temperature"] = temperature
     apply_thinking_to_chat_kwargs(kwargs, resolved=resolved, thinking_effort=thinking_effort)
     wire = build_thinking_request_payload(thinking_effort, resolved)
     logger.info(

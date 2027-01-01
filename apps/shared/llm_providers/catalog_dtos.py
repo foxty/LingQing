@@ -1,6 +1,7 @@
 """Platform catalog DTOs (providers.yaml presets)."""
 
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -8,10 +9,12 @@ from apps.shared.llm_providers.runtime_types import ThinkingRequestMode
 
 
 class ModelCategory(StrEnum):
-    """Model category enumeration for LLM and embedding models."""
+    """Catalog filters, including the vision view of image-capable LLMs."""
 
     LLM = "llm"
     EMBEDDING = "embedding"
+    STT = "stt"
+    VISION = "vision"
 
 
 class CatalogThinkingEffortOptionDTO(BaseModel):
@@ -31,6 +34,7 @@ class CatalogModelMetadataDTO(BaseModel):
         description="Total context tokens; copied to profile params.context_window on seed",
     )
     supports_thinking: bool | None = None
+    input_modalities: list[Literal["text", "image"]] | None = None
     thinking_effort_options: list[str | CatalogThinkingEffortOptionDTO] | None = None
     default_thinking_effort: str | None = None
     exposes_thinking_content: bool | None = None

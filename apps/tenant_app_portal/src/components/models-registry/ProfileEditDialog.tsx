@@ -1,19 +1,16 @@
-import { catalogModelHasReasoningControl } from '@/components/models-registry/utils'
 import ConnectionTestFeedback, {
   type ConnectionTestResult,
 } from '@/components/ConnectionTestFeedback'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InlineError } from '@/components/InlineError'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  ScrollableDialogBody,
+  ScrollableDialogContent,
+  ScrollableDialogFooter,
+} from '@/components/ScrollableDialogContent'
+import { Dialog, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -30,20 +27,26 @@ import {
   testRegistryProfileConnection,
   updateRegistryProfile,
   type CatalogProvider,
+  TEXT_AND_IMAGE_INPUT_MODALITIES,
+  TEXT_INPUT_MODALITIES,
   type LLMModelProfile,
   type LLMProvider,
   type ModelReasoningConfig,
 } from '@/lib/llmConfigApi'
 import { cn } from '@/lib/utils'
-import { AlertCircle, Loader2, Plus, Trash2 } from 'lucide-react'
+import { Loader2, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { modelsRegistryKey, registerModelsRegistryI18n } from './i18n'
+import { categoryLabelKey, modelsRegistryKey, registerModelsRegistryI18n } from './i18n'
+import ModelPicker from './ModelPicker'
+import { resolveModelSelection } from './modelSelection'
 import {
+  catalogModelSupportsImageInput,
   parseOptionalFloat,
   parseOptionalInt,
   profileDefaultThinkingEffort,
   profileReasoningOptionDrafts,
+  profileSupportsImageInput,
   summarizeConnectionTestMessage,
   type ReasoningOptionDraft,
 } from './utils'
@@ -89,6 +92,7 @@ export default function ProfileEditDialog({
   const [topP, setTopP] = useState('')
   const [contextWindow, setContextWindow] = useState('')
   const [supportsThinking, setSupportsThinking] = useState(false)
+  const [supportsImageInput, setSupportsImageInput] = useState(false)
   const [reasoningOptions, setReasoningOptions] = useState<ReasoningOptionDraft[]>([
     { value: '', name: '' },
   ])
@@ -107,9 +111,6 @@ export default function ProfileEditDialog({
     return catalogModelsForProvider(provider, catalog, profile.category)
   }, [profile, provider, catalog])
 
-  const useCatalogPicker = catalogModels.length > 0
-  const isCustomModel = catalogModelKey === CUSTOM_CATALOG_MODEL_KEY || !useCatalogPicker
-
   useEffect(() => {
     if (!open || !profile) {
       return
@@ -126,9 +127,17 @@ export default function ProfileEditDialog({
     const cw = params.context_window
     setContextWindow(cw != null ? String(cw) : '')
     setSupportsThinking(profile.reasoning_config?.supports_thinking === true)
+    setSupportsImageInput(profileSupportsImageInput(profile, provider, catalog))
     setReasoningOptions(profileReasoningOptionDrafts(profile))
     setDefaultThinkingEffort(profileDefaultThinkingEffort(profile))
-  }, [open, profile?.id, catalogModels])
+  }, [open, profile, catalogModels, provider, catalog])
+
+  if (!profile) {
+    return null
+  }
+
+  const isMedia = profile.category === 'vision' || profile.category === 'stt'
+  const selection = resolveModelSelection(profile.category, catalogModels, catalogModelKey, modelId)
 
   const reasoningOptionRows = reasoningOptions
     .map((row) => {
@@ -159,6 +168,11 @@ export default function ProfileEditDialog({
     if (windowTokens !== undefined) {
       params.context_window = windowTokens
     }
+    if (profile?.category === 'llm') {
+      params.input_modalities = supportsImageInput
+        ? [...TEXT_AND_IMAGE_INPUT_MODALITIES]
+        : [...TEXT_INPUT_MODALITIES]
+    }
     return params
   }
 
@@ -185,16 +199,6 @@ export default function ProfileEditDialog({
     return result
   }
 
-  const buildIdentityPayload = () => {
-    const trimmedModelId = modelId.trim()
-    const custom = isCustomModel
-    return {
-      model_id: trimmedModelId,
-      catalog_model_key: custom ? null : catalogModelKey || null,
-      source: custom ? 'custom' : 'preset',
-    }
-  }
-
   const validateReasoning = (): string | null => {
     if (profile?.category !== 'llm' || !supportsThinking) {
       return null
@@ -206,23 +210,8 @@ export default function ProfileEditDialog({
     return null
   }
 
-  const validateModelId = (): string | null => {
-    if (!modelId.trim()) {
-      return t(modelsRegistryKey('modelIdRequired'))
-    }
-    if (!isCustomModel && !catalogModelKey.trim()) {
-      return t(modelsRegistryKey('selectModel'))
-    }
-    return null
-  }
-
   const persistProfile = async (resetFromCatalog: boolean): Promise<boolean> => {
-    if (!profile) {
-      return false
-    }
-    const modelError = validateModelId()
-    if (modelError) {
-      setError(modelError)
+    if (!selection.identity) {
       return false
     }
     if (!resetFromCatalog) {
@@ -235,16 +224,16 @@ export default function ProfileEditDialog({
     setError(null)
     await updateRegistryProfile(profile.id, {
       name: name.trim(),
-      ...buildIdentityPayload(),
-      params: resetFromCatalog ? undefined : buildParams(),
-      reasoning_config: resetFromCatalog ? undefined : buildReasoningConfig(),
+      ...selection.identity,
+      params: resetFromCatalog || isMedia ? undefined : buildParams(),
+      reasoning_config: resetFromCatalog || isMedia ? undefined : buildReasoningConfig(),
       reset_runtime_from_catalog: resetFromCatalog,
     })
     return true
   }
 
   const testConnection = async () => {
-    if (!profile || testingConnection || busy) {
+    if (selection.testOnSave || testingConnection || busy) {
       return
     }
     setTestingConnection(true)
@@ -272,7 +261,7 @@ export default function ProfileEditDialog({
   }
 
   const save = async (resetFromCatalog: boolean) => {
-    if (!profile) {
+    if (testingConnection || busy) {
       return
     }
     setBusy(true)
@@ -325,339 +314,302 @@ export default function ProfileEditDialog({
     setConnectionTestResult(null)
   }
 
-  const canSave = name.trim() && modelId.trim() && !busy && !testingConnection
-
-  if (!profile) {
-    return null
-  }
+  const canSave = name.trim() && selection.identity && !busy && !testingConnection
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0 sm:w-full">
-        <DialogHeader className="space-y-1.5 px-6 py-4 text-left">
-          <DialogTitle>{t(modelsRegistryKey('editModelProfile'))}</DialogTitle>
-          <DialogDescription className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-muted-foreground">
-              {t(modelsRegistryKey('profileIdHint'), { id: profile.id })}
-            </span>
-            <Badge variant="outline" className="font-normal">
-              {profile.category === 'embedding'
-                ? t(modelsRegistryKey('categoryEmbedding'))
-                : t(modelsRegistryKey('categoryLlm'))}
-            </Badge>
-          </DialogDescription>
-        </DialogHeader>
+    <Dialog open={open} onOpenChange={busy || testingConnection ? undefined : onOpenChange}>
+      <ScrollableDialogContent className="sm:max-w-2xl">
+        <ScrollableDialogBody>
+          <DialogHeader className="space-y-1.5 px-6 pb-4 pt-6 pr-12 text-left">
+            <DialogTitle>{t(modelsRegistryKey('editModelProfile'))}</DialogTitle>
+            <DialogDescription className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-muted-foreground">
+                {t(modelsRegistryKey('profileIdHint'), { id: profile.id })}
+              </span>
+              <Badge variant="outline" className="font-normal">
+                {t(categoryLabelKey(profile.category))}
+              </Badge>
+            </DialogDescription>
+          </DialogHeader>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 pb-4">
-          {error ? (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          ) : null}
+          <fieldset
+            disabled={busy || testingConnection}
+            className="m-0 space-y-5 border-0 p-0 px-6 pb-4"
+          >
+            <InlineError message={error} />
 
-          <div className="space-y-2">
-            <Label htmlFor="profile-edit-name">{t(modelsRegistryKey('profileName'))}</Label>
-            <Input
-              id="profile-edit-name"
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value)
+            <div className="space-y-2">
+              <Label htmlFor="profile-edit-name">{t(modelsRegistryKey('profileName'))}</Label>
+              <Input
+                id="profile-edit-name"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value)
+                  clearTestOnFieldChange()
+                }}
+              />
+            </div>
+
+            <ModelPicker
+              category={profile.category}
+              models={catalogModels}
+              selection={selection}
+              modelId={modelId}
+              onChange={(key, id, model) => {
+                setError(null)
                 clearTestOnFieldChange()
+                setCatalogModelKey(key)
+                setModelId(id)
+                if (!model) return
+                const catalogWindow = model.metadata?.context_window
+                if (typeof catalogWindow === 'number' && catalogWindow > 0) {
+                  setContextWindow(String(catalogWindow))
+                } else if (typeof catalogWindow === 'string' && catalogWindow.trim()) {
+                  setContextWindow(catalogWindow.trim())
+                }
+                setSupportsImageInput(catalogModelSupportsImageInput(model))
               }}
             />
-          </div>
 
-          {useCatalogPicker ? (
-            <div className="space-y-2">
-              <Label>{t(modelsRegistryKey('selectModel'))}</Label>
-              <Select
-                value={catalogModelKey || undefined}
-                onValueChange={(value) => {
-                  if (value === CUSTOM_CATALOG_MODEL_KEY) {
-                    setCatalogModelKey(CUSTOM_CATALOG_MODEL_KEY)
-                    setModelId('')
-                    clearTestOnFieldChange()
-                    return
-                  }
-                  const model = catalogModels.find((item) => item.key === value)
-                  setCatalogModelKey(value)
-                  if (model?.model_id) {
-                    setModelId(model.model_id)
-                  }
-                  const catalogWindow = model?.metadata?.context_window
-                  if (typeof catalogWindow === 'number' && catalogWindow > 0) {
-                    setContextWindow(String(catalogWindow))
-                  } else if (typeof catalogWindow === 'string' && catalogWindow.trim()) {
-                    setContextWindow(catalogWindow.trim())
-                  }
-                  clearTestOnFieldChange()
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t(modelsRegistryKey('selectModel'))} />
-                </SelectTrigger>
-                <SelectContent>
-                  {catalogModels.map((model) => (
-                    <SelectItem key={model.key} value={model.key}>
-                      {model.name} ({model.model_id})
-                      {catalogModelHasReasoningControl(model)
-                        ? ` · ${t(modelsRegistryKey('badgeReasoningControl'))}`
-                        : ''}
-                    </SelectItem>
-                  ))}
-                  <SelectItem value={CUSTOM_CATALOG_MODEL_KEY}>
-                    {t(modelsRegistryKey('customModel'))}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
+            {!isMedia ? (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="space-y-2">
+                  <Label htmlFor="profile-edit-temperature">
+                    {t(modelsRegistryKey('paramTemperature'))}
+                  </Label>
+                  <Input
+                    id="profile-edit-temperature"
+                    inputMode="decimal"
+                    className="tabular-nums"
+                    value={temperature}
+                    onChange={(event) => {
+                      setTemperature(event.target.value)
+                      clearTestOnFieldChange()
+                    }}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="profile-edit-max-tokens">
+                    {t(modelsRegistryKey('paramMaxTokens'))}
+                  </Label>
+                  <Input
+                    id="profile-edit-max-tokens"
+                    inputMode="numeric"
+                    className="tabular-nums"
+                    value={maxTokens}
+                    onChange={(event) => {
+                      setMaxTokens(event.target.value)
+                      clearTestOnFieldChange()
+                    }}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="profile-edit-top-p">{t(modelsRegistryKey('paramTopP'))}</Label>
+                  <Input
+                    id="profile-edit-top-p"
+                    inputMode="decimal"
+                    className="tabular-nums"
+                    value={topP}
+                    onChange={(event) => {
+                      setTopP(event.target.value)
+                      clearTestOnFieldChange()
+                    }}
+                  />
+                </div>
+              </div>
+            ) : null}
 
-          {isCustomModel ? (
-            <div className="space-y-2">
-              <Label htmlFor="profile-edit-model-id">{t(modelsRegistryKey('modelId'))}</Label>
-              <Input
-                id="profile-edit-model-id"
-                className="font-mono text-sm"
-                value={modelId}
-                onChange={(event) => {
-                  setModelId(event.target.value)
-                  if (useCatalogPicker) {
-                    setCatalogModelKey(CUSTOM_CATALOG_MODEL_KEY)
-                  }
-                  clearTestOnFieldChange()
-                }}
-              />
-              <p className="text-xs text-muted-foreground">
-                {t(modelsRegistryKey('customModelHint'))}
-              </p>
-            </div>
-          ) : modelId ? (
-            <div className="space-y-1">
-              <Label>{t(modelsRegistryKey('modelId'))}</Label>
-              <p className="font-mono text-sm text-muted-foreground">{modelId}</p>
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="space-y-2">
-              <Label htmlFor="profile-edit-temperature">
-                {t(modelsRegistryKey('paramTemperature'))}
-              </Label>
-              <Input
-                id="profile-edit-temperature"
-                inputMode="decimal"
-                className="tabular-nums"
-                value={temperature}
-                onChange={(event) => {
-                  setTemperature(event.target.value)
-                  clearTestOnFieldChange()
-                }}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="profile-edit-max-tokens">
-                {t(modelsRegistryKey('paramMaxTokens'))}
-              </Label>
-              <Input
-                id="profile-edit-max-tokens"
-                inputMode="numeric"
-                className="tabular-nums"
-                value={maxTokens}
-                onChange={(event) => {
-                  setMaxTokens(event.target.value)
-                  clearTestOnFieldChange()
-                }}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="profile-edit-top-p">{t(modelsRegistryKey('paramTopP'))}</Label>
-              <Input
-                id="profile-edit-top-p"
-                inputMode="decimal"
-                className="tabular-nums"
-                value={topP}
-                onChange={(event) => {
-                  setTopP(event.target.value)
-                  clearTestOnFieldChange()
-                }}
-              />
-            </div>
-          </div>
-
-          {profile.category === 'llm' ? (
-            <div className="space-y-2">
-              <Label htmlFor="profile-edit-context-window">
-                {t(modelsRegistryKey('paramContextWindow'))}
-              </Label>
-              <Input
-                id="profile-edit-context-window"
-                inputMode="numeric"
-                className="tabular-nums"
-                placeholder="128000"
-                value={contextWindow}
-                onChange={(event) => {
-                  setContextWindow(event.target.value)
-                  clearTestOnFieldChange()
-                }}
-              />
-              <p className="text-xs text-muted-foreground">
-                {t(modelsRegistryKey('paramContextWindowHint'))}
-              </p>
-            </div>
-          ) : null}
-
-          {profile.category === 'llm' ? (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="supports-thinking"
-                  checked={supportsThinking}
-                  onCheckedChange={(checked) => {
-                    setSupportsThinking(checked === true)
+            {profile.category === 'llm' ? (
+              <div className="space-y-2">
+                <Label htmlFor="profile-edit-context-window">
+                  {t(modelsRegistryKey('paramContextWindow'))}
+                </Label>
+                <Input
+                  id="profile-edit-context-window"
+                  inputMode="numeric"
+                  className="tabular-nums"
+                  placeholder="128000"
+                  value={contextWindow}
+                  onChange={(event) => {
+                    setContextWindow(event.target.value)
                     clearTestOnFieldChange()
                   }}
                 />
-                <Label htmlFor="supports-thinking" className="font-normal">
-                  {t(modelsRegistryKey('supportsThinking'))}
-                </Label>
+                <p className="text-xs text-muted-foreground">
+                  {t(modelsRegistryKey('paramContextWindowHint'))}
+                </p>
               </div>
-              {supportsThinking ? (
-                <div className="space-y-3 pl-6">
-                  <div className="space-y-2">
-                    <Label>{t(modelsRegistryKey('reasoningOptions'))}</Label>
-                    <div className="space-y-2">
-                      {reasoningOptions.map((row, index) => (
-                        <div key={index} className="flex items-start gap-2">
-                          <div className="grid flex-1 grid-cols-2 gap-2">
-                            <Input
-                              className="font-mono text-sm"
-                              placeholder={t(modelsRegistryKey('reasoningOptionValue'))}
-                              value={row.value}
-                              onChange={(event) =>
-                                updateOption(index, { value: event.target.value })
-                              }
-                            />
-                            <Input
-                              className="text-sm"
-                              placeholder={t(modelsRegistryKey('reasoningOptionName'))}
-                              value={row.name}
-                              onChange={(event) =>
-                                updateOption(index, { name: event.target.value })
-                              }
-                            />
-                          </div>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-9 w-9 shrink-0"
-                            aria-label={t(modelsRegistryKey('removeReasoningOption'))}
-                            onClick={() => removeOption(index)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                    <Button type="button" variant="outline" size="sm" onClick={addOption}>
-                      <Plus className="mr-1 h-4 w-4" />
-                      {t(modelsRegistryKey('addReasoningOption'))}
-                    </Button>
+            ) : null}
+
+            {profile.category === 'llm' ? (
+              <div className="space-y-3">
+                <div className="flex items-start gap-2">
+                  <Checkbox
+                    id="supports-image-input"
+                    className="mt-0.5"
+                    checked={supportsImageInput}
+                    onCheckedChange={(checked) => {
+                      setSupportsImageInput(checked === true)
+                      clearTestOnFieldChange()
+                    }}
+                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="supports-image-input" className="font-normal">
+                      {t(modelsRegistryKey('supportsImageInput'))}
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      {t(modelsRegistryKey('supportsImageInputHint'))}
+                    </p>
                   </div>
-                  {reasoningOptionRows.length > 0 ? (
-                    <div className="space-y-2">
-                      <Label>{t(modelsRegistryKey('defaultThinkingEffort'))}</Label>
-                      <Select
-                        value={defaultThinkingEffort || reasoningOptionRows[0]?.value}
-                        onValueChange={(value) => {
-                          setDefaultThinkingEffort(value)
-                          clearTestOnFieldChange()
-                        }}
-                      >
-                        <SelectTrigger className="h-9">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {reasoningOptionRows.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <p className="text-xs text-muted-foreground">
-                        {t(modelsRegistryKey('reasoningOptionsHint'))}
-                      </p>
-                    </div>
-                  ) : null}
                 </div>
-              ) : null}
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="supports-thinking"
+                    checked={supportsThinking}
+                    onCheckedChange={(checked) => {
+                      setSupportsThinking(checked === true)
+                      clearTestOnFieldChange()
+                    }}
+                  />
+                  <Label htmlFor="supports-thinking" className="font-normal">
+                    {t(modelsRegistryKey('supportsThinking'))}
+                  </Label>
+                </div>
+                {supportsThinking ? (
+                  <div className="space-y-3 pl-6">
+                    <div className="space-y-2">
+                      <Label>{t(modelsRegistryKey('reasoningOptions'))}</Label>
+                      <div className="space-y-2">
+                        {reasoningOptions.map((row, index) => (
+                          <div key={index} className="flex items-start gap-2">
+                            <div className="grid flex-1 grid-cols-2 gap-2">
+                              <Input
+                                className="font-mono text-sm"
+                                placeholder={t(modelsRegistryKey('reasoningOptionValue'))}
+                                value={row.value}
+                                onChange={(event) =>
+                                  updateOption(index, { value: event.target.value })
+                                }
+                              />
+                              <Input
+                                className="text-sm"
+                                placeholder={t(modelsRegistryKey('reasoningOptionName'))}
+                                value={row.name}
+                                onChange={(event) =>
+                                  updateOption(index, { name: event.target.value })
+                                }
+                              />
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-9 w-9 shrink-0"
+                              aria-label={t(modelsRegistryKey('removeReasoningOption'))}
+                              onClick={() => removeOption(index)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                      <Button type="button" variant="outline" size="sm" onClick={addOption}>
+                        <Plus className="mr-1 h-4 w-4" />
+                        {t(modelsRegistryKey('addReasoningOption'))}
+                      </Button>
+                    </div>
+                    {reasoningOptionRows.length > 0 ? (
+                      <div className="space-y-2">
+                        <Label>{t(modelsRegistryKey('defaultThinkingEffort'))}</Label>
+                        <Select
+                          value={defaultThinkingEffort || reasoningOptionRows[0]?.value}
+                          onValueChange={(value) => {
+                            setDefaultThinkingEffort(value)
+                            clearTestOnFieldChange()
+                          }}
+                        >
+                          <SelectTrigger className="h-9">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {reasoningOptionRows.map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          {t(modelsRegistryKey('reasoningOptionsHint'))}
+                        </p>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {!isMedia ? (
+              <p className="text-xs text-muted-foreground">
+                {t(modelsRegistryKey('runtimeConfigHint'))}
+              </p>
+            ) : null}
+          </fieldset>
+
+          {connectionTestResult ? (
+            <div
+              className={cn(
+                'border-t border-border px-6 py-2.5',
+                connectionTestResult.ok ? 'bg-muted/40' : 'bg-destructive/5'
+              )}
+            >
+              <ConnectionTestFeedback
+                result={connectionTestResult}
+                className="text-sm"
+                errorOnNewLine
+              />
             </div>
           ) : null}
+        </ScrollableDialogBody>
 
-          <p className="text-xs text-muted-foreground">
-            {t(modelsRegistryKey('runtimeConfigHint'))}
-          </p>
-        </div>
-
-        {connectionTestResult ? (
-          <div
-            className={cn(
-              'border-t border-border px-6 py-2.5',
-              connectionTestResult.ok ? 'bg-muted/40' : 'bg-destructive/5'
-            )}
-          >
-            <ConnectionTestFeedback
-              result={connectionTestResult}
-              className="text-sm"
-              errorOnNewLine
-            />
-          </div>
-        ) : null}
-
-        <DialogFooter className="gap-2 border-t border-border px-6 py-4 sm:justify-between">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy || testingConnection}
-            onClick={() => void save(true)}
-          >
-            {t(modelsRegistryKey('resetFromCatalog'))}
-          </Button>
-          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {t(modelsRegistryKey('cancel'))}
-            </Button>
+        <ScrollableDialogFooter className="sm:justify-between">
+          {!isMedia ? (
             <Button
               type="button"
               variant="outline"
               disabled={!canSave}
-              onClick={() => void testConnection()}
+              onClick={() => void save(true)}
             >
-              {testingConnection ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t(modelsRegistryKey('testingConnection'))}
-                </>
-              ) : (
-                t(modelsRegistryKey('test'))
-              )}
+              {t(modelsRegistryKey('resetFromCatalog'))}
             </Button>
+          ) : null}
+          <div className="flex w-full flex-col-reverse gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:items-center">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy || testingConnection}
+              onClick={() => onOpenChange(false)}
+            >
+              {t(modelsRegistryKey('cancel'))}
+            </Button>
+            {!selection.testOnSave && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!canSave}
+                onClick={() => void testConnection()}
+              >
+                {testingConnection && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {t(modelsRegistryKey(testingConnection ? 'testingConnection' : 'test'))}
+              </Button>
+            )}
             <Button type="button" disabled={!canSave} onClick={() => void save(false)}>
-              {busy ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t(modelsRegistryKey('save'))}
-                </>
-              ) : (
-                t(modelsRegistryKey('save'))
-              )}
+              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {t(modelsRegistryKey(selection.testOnSave ? 'testAndSave' : 'save'))}
             </Button>
           </div>
-        </DialogFooter>
-      </DialogContent>
+        </ScrollableDialogFooter>
+      </ScrollableDialogContent>
     </Dialog>
   )
 }

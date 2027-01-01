@@ -20,17 +20,17 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 from apps.shared.common.exceptions import ThreadBusyError
-from apps.shared.infra.db.models import ChatMessage, ChatThread, ThreadMainMessage
+from apps.shared.infra.db.models import ChatThread, ThreadMainMessage
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.agent_ingress.slack.messages import SlackMessageKey, slack_user_message
 from apps.tenant_app_service.agent_ingress.slack.repository import SlackRepository
-from apps.tenant_app_service.chat.schemas import ChatRequest, SimpleMessage
-from apps.tenant_app_service.chat.turn_service import ChatTurnService
 from apps.tenant_app_service.chat.application.turn.admission import (
     guard_thread_turn_start,
     try_acquire_thread_turn_xact_lock,
 )
 from apps.tenant_app_service.chat.domain import AgentRunStatus
+from apps.tenant_app_service.chat.schemas import ChatRequest, SimpleMessage
+from apps.tenant_app_service.chat.turn_service import ChatTurnService
 from apps.tenant_app_service.hitl.domain import HITL_STATUS_PENDING
 from apps.tenant_app_service.server import app
 from tests.integration.helpers.committed_chat_setup import (
@@ -330,9 +330,8 @@ async def test_prepare_chat_turn_rejects_while_run_in_progress(committed_chat_se
     service._resolve_agent_id = AsyncMock(return_value=agent_id)
     agent_graph = AsyncMock()
     agent_graph.get_name = lambda: "Agent"
-    service._get_agent_graph = AsyncMock(return_value=(agent_graph, None))
+    service._get_agent_graph = AsyncMock(return_value=(agent_graph, None, None))
     service._convert_to_langchain_messages = lambda messages: messages
-    service._inject_message_attachments = AsyncMock(side_effect=lambda lc_messages, **kwargs: lc_messages)
     service.get_tenant_domain = AsyncMock(return_value=MagicMock(config=MagicMock(to_dict=lambda: {})))
     service._build_runtime_config = AsyncMock(
         return_value={"configurable": {"thread_id": thread_id}},

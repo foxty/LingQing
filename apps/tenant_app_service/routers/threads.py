@@ -4,7 +4,10 @@ Handles both thread metadata (title, timestamps) and conversation history (messa
 Previously split between threads.py and history.py, now consolidated for better API design.
 """
 
-from fastapi import APIRouter, Depends, Query
+from urllib.parse import quote
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.shared.artifact.schemas import ArtifactResponse
@@ -14,19 +17,30 @@ from apps.shared.common.exceptions import (
     AuthorizationError,
     InternalServiceError,
     ResourceNotFoundError,
+    ValidationError,
 )
-from apps.shared.core.auth import require_permission
+from apps.shared.core.auth import require_permission, require_permission_released
 from apps.shared.infra.db.session import get_db
 from apps.shared.infra.logging import get_logger
 from apps.shared.schemas.user import UserDTO
+from apps.tenant_app_service.chat.application.chat_attachments import (
+    MAX_UPLOAD_BYTES,
+    ingest_chat_media,
+    pin_chat_media,
+    read_chat_media,
+)
+from apps.tenant_app_service.chat.application.ingress_mapper import build_human_admit_payload
+from apps.tenant_app_service.chat.dtos.content_parts import MediaPart
 from apps.tenant_app_service.chat.schemas import (
     ActiveRunResponse,
     AgentRunSummary,
     CancelAgentRunResponse,
+    ChatRequest,
     ConversationHistoryResponse,
     Message,
     SendThreadMessageRequest,
     SendThreadMessageResponse,
+    SimpleMessage,
     ThreadCreate,
     ThreadResponse,
     ThreadTimelineResponse,
@@ -44,6 +58,44 @@ logger = get_logger(__name__)
 def _assert_user_owns_thread(thread, current_user: UserDTO) -> None:
     if thread.tenant_id != current_user.tenant_id or thread.user_id != current_user.id:
         raise AuthorizationError("Access denied")
+
+
+@router.post("/{thread_id}/chat-media", response_model=MediaPart, status_code=201)
+async def upload_chat_media(
+    thread_id: str,
+    file: UploadFile,
+    current_user: UserDTO = Depends(require_permission_released(Permissions.CHAT_ACCESS)),
+):
+    """Upload a private thread attachment before the user submits a message."""
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    return await ingest_chat_media(
+        tenant_id=current_user.tenant_id,
+        thread_id=thread_id,
+        user_id=current_user.id,
+        filename=file.filename or "attachment",
+        data=data,
+        mime_type=file.content_type,
+    )
+
+
+@router.get("/{thread_id}/chat-media/{media_id}")
+async def get_chat_media(
+    thread_id: str,
+    media_id: UUID,
+    current_user: UserDTO = Depends(require_permission_released(Permissions.CHAT_ACCESS)),
+):
+    """Serve inert image/audio previews and downloadable documents to the thread owner."""
+    part, data = await read_chat_media(user=current_user, thread_id=thread_id, media_id=media_id)
+    disposition = "inline" if part.type in {"image", "audio"} else "attachment"
+    return Response(
+        data,
+        media_type=part.mime_type if disposition == "inline" else "application/octet-stream",
+        headers={
+            "Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(part.filename, safe='')}",
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 # ============================================================================
@@ -282,12 +334,29 @@ async def send_thread_message(
     if body.agent_ids == []:
         agent_ids = []
 
+    if not body.content and not body.content_parts:
+        raise ValidationError("Message content or an attachment is required")
+    admitted = await build_human_admit_payload(
+        db,
+        request=ChatRequest(
+            tenant_id=current_user.tenant_id,
+            agent_id=thread.agent_id,
+            message=SimpleMessage(role="human", content=body.content, content_parts=body.content_parts),
+        ),
+        user=current_user,
+        thread_id=thread_id,
+    )
     run_service = ThreadRunService(db, current_user.tenant_id)
     message_id, runs = await run_service.send_human_and_create_runs(
         thread_id=thread_id,
-        content=body.content,
+        content=admitted.content,
         agent_ids=agent_ids,
+        **({"message_metadata": admitted.metadata} if admitted.metadata else {}),
     )
+    if admitted.media_ids:
+        await pin_chat_media(
+            db, user=current_user, thread_id=thread_id, media_ids=admitted.media_ids, message_id=message_id
+        )
     return SendThreadMessageResponse(
         message_id=message_id,
         thread_id=thread_id,

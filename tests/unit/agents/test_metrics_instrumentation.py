@@ -4,6 +4,72 @@ import pytest
 
 
 @pytest.mark.asyncio
+async def test_media_metrics_are_scoped_to_the_provider_call(runtime_context, monkeypatch):
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    from langchain_core.messages import AIMessage
+
+    from apps.tenant_app_service.agents.metrics import agent_metrics_instrumentation as metrics
+
+    storage = AsyncMock()
+    monkeypatch.setattr(metrics, "get_metrics_storage", lambda: storage)
+
+    async def invoke(operation, profile_id):
+        attribution = metrics.ModelAttribution(operation, profile_id, f"test-{profile_id}")
+        if operation == "parse_image_describe":
+            async with metrics.llm_call_tracker(
+                attribution.model_id, runtime_context, model_attribution=attribution
+            ) as tracker:
+                tracker.record_response(AIMessage(content="test"))
+            return
+        metrics.record_tool_model_call(attribution, duration_ms=12.5)
+
+    async def execute(name, operation, profile_id):
+        async with metrics.tool_call_tracker(
+            name, str(profile_id), {"file_ref": f"threads/{profile_id}"}, runtime_context
+        ) as tracker:
+            await asyncio.create_task(invoke(operation, profile_id))
+            tracker.record_result("private output")
+
+    await asyncio.gather(execute("parse_audio", "parse_audio", 1), execute("parse_image", "parse_image_describe", 2))
+    async with metrics.llm_call_tracker("test-chat", runtime_context) as tracker:
+        tracker.record_response(AIMessage(content="test"))
+    events = [call.args[0] for call in storage.save_event.await_args_list]
+    assert len(events) == 4
+    assert "operation" not in events[-1].extra_context
+    for event in events[:-1]:
+        assert "private output" not in repr(event.extra_context)
+        tags = event.extra_context.get("media_model", event.extra_context)
+        expected = 1 if event.context.tool_name == "parse_audio" else 2
+        assert tags["profile_id"] == expected
+        assert tags["model_id"] == f"test-{expected}"
+        assert tags["operation"] == ("parse_audio" if expected == 1 else "parse_image_describe")
+
+
+@pytest.mark.asyncio
+async def test_tool_metrics_store_sizes_without_payload_previews(runtime_context, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from apps.tenant_app_service.agents.metrics import agent_metrics_instrumentation as metrics
+
+    storage = AsyncMock()
+    monkeypatch.setattr(metrics, "get_metrics_storage", lambda: storage)
+
+    tool_args = {"query": "test query", "file_ref": "threads/sample.png"}
+    result = {"data": "private transcript"}
+    async with metrics.tool_call_tracker("custom_extract", "call-file", tool_args, runtime_context) as tracker:
+        tracker.record_result(result)
+
+    event = storage.save_event.await_args.args[0]
+    assert event.input_size == len(metrics._serialize_to_string(tool_args))
+    assert event.output_size == len(metrics._serialize_to_string(result))
+    assert event.extra_context == {}
+    assert "test query" not in repr(event)
+    assert "private transcript" not in repr(event)
+
+
+@pytest.mark.asyncio
 async def test_llm_tracker_persists_prompt_context_stats(runtime_context, monkeypatch):
     """LLM tracker should persist prompt-context stats into event context."""
     from langchain_core.messages import AIMessage
@@ -84,217 +150,32 @@ async def test_llm_tracker_persists_usage_details_from_usage_metadata(runtime_co
 
 
 @pytest.mark.asyncio
-async def test_tool_context_stores_preview_in_extra_context(runtime_context, monkeypatch):
-    """Test that track_tool_context stores tool input/output in extra_context."""
-    # Force instrumentation to use memory storage
+async def test_tool_sizes_use_serialized_payload_length(runtime_context, monkeypatch):
+    """Tool metrics keep serialized sizes and omit payload copies."""
     from apps.tenant_app_service.agents.metrics import agent_metrics_instrumentation
+    from apps.tenant_app_service.agents.metrics.agent_metrics_instrumentation import tool_call_tracker
     from apps.tenant_app_service.agents.metrics.agent_metrics_v3_storage import get_storage
 
     memory_storage = get_storage("memory")
     monkeypatch.setattr(agent_metrics_instrumentation, "get_metrics_storage", lambda: memory_storage)
 
-    from apps.tenant_app_service.agents.metrics.agent_metrics_instrumentation import (
-        tool_call_tracker,
-    )
-
-    tool_name = "test_tool"
-    tool_call_id = "call_123"
-    tool_args = {"query": "test query", "limit": 10}
-
-    # Use the context manager to track tool execution
-    async with tool_call_tracker(tool_name, tool_call_id, tool_args, runtime_context) as tracker:
-        result = {"data": "test result"}
-        tracker.record_result(result)
-
-    # Verify event was stored
-    session_id = runtime_context.session_id
-    events = memory_storage._events.get(session_id, [])
-
-    assert len(events) == 1
-    event = events[0]
-
-    # Verify extra_context contains tool previews
-    assert "tool_input_preview" in event.extra_context
-    assert "tool_output_preview" in event.extra_context
-    assert "tool_input_size" in event.extra_context
-    assert "tool_output_size" in event.extra_context
-
-    # Verify preview content
-    assert "test query" in event.extra_context["tool_input_preview"]
-    assert "test result" in event.extra_context["tool_output_preview"]
-
-
-@pytest.mark.asyncio
-async def test_preview_respects_max_length_config(runtime_context, monkeypatch):
-    """Test that preview truncation respects METRICS_PREVIEW_MAX_LENGTH config."""
-    # Force instrumentation to use memory storage
-    from apps.tenant_app_service.agents.metrics import agent_metrics_instrumentation
-    from apps.tenant_app_service.agents.metrics.agent_metrics_v3_storage import get_storage
-
-    memory_storage = get_storage("memory")
-    monkeypatch.setattr(agent_metrics_instrumentation, "get_metrics_storage", lambda: memory_storage)
-
-    # Mock _truncate_preview to enforce max_length=10
-    monkeypatch.setattr(
-        agent_metrics_instrumentation,
-        "_truncate_preview",
-        lambda content, max_length=None: content[:10] if len(content) > 10 else content,
-    )
-
-    from apps.tenant_app_service.agents.metrics.agent_metrics_instrumentation import (
-        tool_call_tracker,
-    )
-
-    tool_name = "test_tool"
-    tool_call_id = "call_123"
-    tool_args = {"query": "a" * 100}  # 100 characters
-
-    async with tool_call_tracker(tool_name, tool_call_id, tool_args, runtime_context) as tracker:
-        result = {"data": "b" * 100}  # 100 characters
-        tracker.record_result(result)
-
-    # Verify truncation
-    session_id = runtime_context.session_id
-    events = memory_storage._events.get(session_id, [])
-
-    event = events[0]
-    assert len(event.extra_context["tool_input_preview"]) <= 10
-    assert len(event.extra_context["tool_output_preview"]) <= 10
-    # But original sizes are stored
-    assert event.extra_context["tool_input_size"] > 10
-    assert event.extra_context["tool_output_size"] > 10
-
-
-@pytest.mark.asyncio
-async def test_preview_disabled_when_config_zero(runtime_context, monkeypatch):
-    """Test that preview is disabled when METRICS_PREVIEW_MAX_LENGTH is 0."""
-    # Force instrumentation to use memory storage
-    from apps.tenant_app_service.agents.metrics import agent_metrics_instrumentation
-    from apps.tenant_app_service.agents.metrics.agent_metrics_v3_storage import get_storage
-
-    memory_storage = get_storage("memory")
-    monkeypatch.setattr(agent_metrics_instrumentation, "get_metrics_storage", lambda: memory_storage)
-
-    # Mock _truncate_preview to return empty string (disabled)
-    monkeypatch.setattr(
-        agent_metrics_instrumentation,
-        "_truncate_preview",
-        lambda content, max_length=None: "",
-    )
-
-    from apps.tenant_app_service.agents.metrics.agent_metrics_instrumentation import (
-        tool_call_tracker,
-    )
-
-    tool_name = "test_tool"
-    tool_call_id = "call_123"
-    tool_args = {"query": "test"}
-
-    async with tool_call_tracker(tool_name, tool_call_id, tool_args, runtime_context) as tracker:
-        result = {"data": "result"}
-        tracker.record_result(result)
-
-    # Verify no preview in extra_context
-    session_id = runtime_context.session_id
-    events = memory_storage._events.get(session_id, [])
-
-    event = events[0]
-    assert "tool_input_preview" not in event.extra_context
-    assert "tool_output_preview" not in event.extra_context
-
-
-@pytest.mark.asyncio
-async def test_tool_input_serialized_as_json(runtime_context, monkeypatch):
-    """Test that tool input is serialized as JSON when possible."""
-    # Force instrumentation to use memory storage
-    from apps.tenant_app_service.agents.metrics import agent_metrics_instrumentation
-    from apps.tenant_app_service.agents.metrics.agent_metrics_v3_storage import get_storage
-
-    memory_storage = get_storage("memory")
-    monkeypatch.setattr(agent_metrics_instrumentation, "get_metrics_storage", lambda: memory_storage)
-
-    from apps.tenant_app_service.agents.metrics.agent_metrics_instrumentation import (
-        tool_call_tracker,
-    )
-
-    tool_name = "test_tool"
-    tool_call_id = "call_123"
-    # Complex nested structure
     tool_args = {
         "query": "test query",
         "filters": {"status": "active", "priority": [1, 2, 3]},
         "limit": 10,
         "nested": {"data": {"value": 123}},
     }
+    result = {"success": True, "data": [{"id": 1, "name": "test"}]}
 
-    async with tool_call_tracker(tool_name, tool_call_id, tool_args, runtime_context) as tracker:
-        result = {"success": True, "data": [{"id": 1, "name": "test"}]}
+    async with tool_call_tracker("test_tool", "call_123", tool_args, runtime_context) as tracker:
         tracker.record_result(result)
 
-    # Verify JSON serialization
-    session_id = runtime_context.session_id
-    events = memory_storage._events.get(session_id, [])
-
-    assert len(events) == 1
-    event = events[0]
-
-    # Verify input is valid JSON
-    import json
-
-    input_preview = event.extra_context["tool_input_preview"]
-    parsed_input = json.loads(input_preview)
-    assert parsed_input["query"] == "test query"
-    assert parsed_input["filters"]["status"] == "active"
-    assert parsed_input["limit"] == 10
-
-    # Verify output is valid JSON
-    output_preview = event.extra_context["tool_output_preview"]
-    parsed_output = json.loads(output_preview)
-    assert parsed_output["success"] is True
-    assert len(parsed_output["data"]) == 1
-
-
-@pytest.mark.asyncio
-async def test_tool_input_fallback_to_str(runtime_context, monkeypatch):
-    """Test that tool input falls back to str() when JSON serialization fails."""
-    # Force instrumentation to use memory storage
-    from apps.tenant_app_service.agents.metrics import agent_metrics_instrumentation
-    from apps.tenant_app_service.agents.metrics.agent_metrics_v3_storage import get_storage
-
-    memory_storage = get_storage("memory")
-    monkeypatch.setattr(agent_metrics_instrumentation, "get_metrics_storage", lambda: memory_storage)
-
-    from apps.tenant_app_service.agents.metrics.agent_metrics_instrumentation import (
-        tool_call_tracker,
-    )
-
-    # Create an object that can't be JSON serialized
-    class NonSerializable:
-        def __str__(self):
-            return "NonSerializable object"
-
-    tool_name = "test_tool"
-    tool_call_id = "call_123"
-    tool_args = {"obj": NonSerializable()}
-
-    async with tool_call_tracker(tool_name, tool_call_id, tool_args, runtime_context) as tracker:
-        result = NonSerializable()
-        tracker.record_result(result)
-
-    # Verify fallback to str()
-    session_id = runtime_context.session_id
-    events = memory_storage._events.get(session_id, [])
-
-    assert len(events) == 1
-    event = events[0]
-
-    # Input should contain the string representation
-    input_preview = event.extra_context["tool_input_preview"]
-    assert "NonSerializable object" in input_preview
-
-    # Output should also contain the string representation
-    output_preview = event.extra_context["tool_output_preview"]
-    assert "NonSerializable object" in output_preview
+    event = memory_storage._events.get(runtime_context.session_id, [])[0]
+    assert event.input_size == len(agent_metrics_instrumentation._serialize_to_string(tool_args))
+    assert event.output_size == len(agent_metrics_instrumentation._serialize_to_string(result))
+    assert "tool_input_preview" not in event.extra_context
+    assert "tool_output_preview" not in event.extra_context
+    assert "test query" not in repr(event.extra_context)
 
 
 @pytest.mark.asyncio

@@ -46,7 +46,11 @@ export default function MessageList({
     if (item.type === 'human') {
       return (
         <div key={item.key} data-message-key={item.key}>
-          <HumanMessage message={item.message} wideChatMeasure={wideChatMeasure} />
+          <HumanMessage
+            message={item.message}
+            threadId={threadId}
+            wideChatMeasure={wideChatMeasure}
+          />
         </div>
       )
     }
@@ -70,7 +74,6 @@ export default function MessageList({
 
   const groupedNodes: ReactNode[] = []
   let index = 0
-  let turnGroupIndex = 0
   while (index < renderItems.length) {
     const item = renderItems[index]
     if (item.type === 'human') {
@@ -80,8 +83,7 @@ export default function MessageList({
         groupItems.push(renderItems[index])
         index += 1
       }
-      const groupKey = `turn-group-${turnGroupIndex}-${item.key}`
-      turnGroupIndex += 1
+      const groupKey = `turn-group-${item.key}`
       groupedNodes.push(
         <section key={groupKey} className="space-y-4" aria-label="conversation turn">
           {groupItems.map((groupItem) => renderItem(groupItem))}

@@ -7,7 +7,7 @@ i18n.addResourceBundle(
   {
     settings: {
       appearance: 'Appearance',
-      models: 'LLM Models',
+      models: 'Models',
       embedding: 'Embedding',
       tags: 'Tags',
       abac: 'ABAC',
@@ -17,7 +17,7 @@ i18n.addResourceBundle(
       usage: 'Usage',
       subscription: 'Subscription',
       documentSources: 'Document Sources',
-      egress: 'Outbound / API',
+      egress: 'Outbound',
       systemJobs: 'System Jobs',
       auditLogs: 'Audit Logs',
     },
@@ -32,7 +32,7 @@ i18n.addResourceBundle(
   {
     settings: {
       appearance: '外观',
-      models: 'LLM 模型',
+      models: '模型',
       embedding: 'Embedding',
       tags: '标签',
       abac: 'ABAC',
@@ -43,7 +43,7 @@ i18n.addResourceBundle(
       usage: '用量',
       subscription: '订阅',
       documentSources: '文档来源',
-      egress: '出站 / API',
+      egress: '出站',
       systemJobs: '系统任务',
       auditLogs: '审计日志',
     },

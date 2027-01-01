@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, TypeAlias
+from typing import Any, TypeAlias, cast
+
+from apps.shared.llm_providers.input_modalities import normalize_input_modalities
+from apps.shared.llm_providers.runtime_types import ModelParams
 
 DEFAULT_CONTEXT_WINDOW_TOKENS = 128_000
 
@@ -48,18 +51,24 @@ def context_window_tokens(profile_params: ModelProfileParams | None = None) -> i
     return DEFAULT_CONTEXT_WINDOW_TOKENS
 
 
-def normalize_model_params(raw: dict[str, Any] | None) -> dict[str, Any] | None:
+def normalize_model_params(raw: dict[str, Any] | None) -> ModelParams | None:
     """Normalize persisted profile params (e.g. coerce context_window to int)."""
     if raw is None:
         return None
-    params = dict(raw)
+    params: ModelParams = dict(raw)
     if "context_window" in params:
         limit = parse_context_window(params["context_window"])
         if limit is None:
             params.pop("context_window", None)
         else:
             params["context_window"] = limit
-    return params
+    if "input_modalities" in params:
+        normalized = normalize_input_modalities(params["input_modalities"])
+        if normalized is None:
+            params.pop("input_modalities", None)
+        else:
+            params["input_modalities"] = normalized
+    return cast(ModelParams, params)
 
 
 @dataclass(frozen=True, slots=True)

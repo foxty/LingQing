@@ -36,6 +36,7 @@ from apps.shared.infra.db.models import (
 )
 from apps.shared.infra.logging import get_logger
 from apps.shared.llm_providers.service import LLMProviderConfigService
+from apps.shared.media_processing.validation import upload_accept_attribute
 from apps.shared.observability.dtos import TenantUsageStatsDTO
 from apps.shared.observability.service import ObservabilityService
 from apps.tenant_app_service.agent_catalog.adapters import (
@@ -51,6 +52,8 @@ from apps.tenant_app_service.agent_catalog.domain import (
     AgentCapabilityProfile,
     AssignableSkill,
     CustomAgent,
+    chat_media_enabled_for_effective_tools,
+    chat_media_upload_kinds_for_effective_tools,
     derive_tool_names,
 )
 from apps.tenant_app_service.agent_catalog.dtos import (
@@ -244,6 +247,24 @@ class AgentCatalogService(TenantAwareService):
         if not allowed:
             raise AuthorizationError("无权访问该智能体")
         return domain
+
+    async def require_agent_read_for_chat(
+        self,
+        *,
+        agent_id: int,
+        actor: ActorContext,
+    ) -> CustomAgent | None:
+        """Coarse ``agents.read`` plus ABAC read for custom agents (chat, Slack ingress)."""
+        if agent_id <= SYSTEM_AGENT_ONE_ID:
+            return None
+        if not await role_has_permission(
+            db=self.db_session,
+            tenant_id=self.tenant_id,
+            role_key=actor.user_role,
+            permission=TenantAppPermissions.AGENTS_READ,
+        ):
+            raise AuthorizationError("无权访问该智能体")
+        return await self.require_agent_access(agent_id=agent_id, actor=actor, action=ABAC_ACTION_READ)
 
     async def create_agent(
         self,
@@ -561,6 +582,8 @@ class AgentCatalogService(TenantAwareService):
             has_manage_permission=has_manage,
         )
         attachment_access = await self.build_attachment_access(domain.profile, actor=actor)
+        default_tools = self.derived_tool_names(domain.profile, assignable_skills=assignable_skills)
+        upload_kinds = chat_media_upload_kinds_for_effective_tools(default_tools)
         return AgentResponse(
             id=domain.id,
             name=domain.name,
@@ -568,7 +591,7 @@ class AgentCatalogService(TenantAwareService):
             system_prompt=domain.system_prompt,
             config=capability_config_dto_for_response(
                 domain.profile,
-                default_tools=self.derived_tool_names(domain.profile, assignable_skills=assignable_skills),
+                default_tools=default_tools,
             ),
             tags=domain.tags,
             example_questions=domain.example_questions,
@@ -580,6 +603,9 @@ class AgentCatalogService(TenantAwareService):
             can_write=can_write,
             can_manage=has_manage or domain.owner_id == actor.user_id,
             attachment_access=attachment_access,
+            chat_media_enabled=chat_media_enabled_for_effective_tools(default_tools),
+            chat_media_upload_kinds=list(upload_kinds),
+            chat_media_accept=upload_accept_attribute(kinds=upload_kinds),
         )
 
     def _system_agent_response(self, *, actor: ActorContext | None) -> AgentResponse:
@@ -587,11 +613,13 @@ class AgentCatalogService(TenantAwareService):
         from apps.tenant_app_service.agents.platform_tools import extract_default_tool_names
 
         tool_names = extract_default_tool_names(yaml_config.get("default_tools"))
+        upload_kinds = chat_media_upload_kinds_for_effective_tools(tool_names)
         from apps.tenant_app_service.agent_catalog.dtos import AgentMemoryConfigDTO, AgentPlatformDefaultsDTO
         from apps.tenant_app_service.agents.context.compact.in_run_budget import DEFAULT_INPUT_BUDGET_RATIO
 
         memory_raw = yaml_config.get("memory")
         memory_dto = AgentMemoryConfigDTO.model_validate(memory_raw) if isinstance(memory_raw, dict) else None
+        # System Agent One is YAML-driven; platform_capabilities are for custom agents only.
         return AgentResponse(
             id=SYSTEM_AGENT_ONE_ID,
             name=yaml_config.get("name") or SYSTEM_AGENT_ONE_NAME,
@@ -599,6 +627,7 @@ class AgentCatalogService(TenantAwareService):
             system_prompt=yaml_config.get("system_prompt") or "",
             config=AgentCapabilityConfigDTO(
                 default_tools=tool_names,
+                platform_capabilities=[],
                 max_loop_iterations=effective_max_loop_iterations(None),
                 memory=memory_dto,
             ),
@@ -612,4 +641,7 @@ class AgentCatalogService(TenantAwareService):
             is_system=True,
             can_write=False,
             can_manage=False,
+            chat_media_enabled=chat_media_enabled_for_effective_tools(tool_names),
+            chat_media_upload_kinds=list(upload_kinds),
+            chat_media_accept=upload_accept_attribute(kinds=upload_kinds),
         )

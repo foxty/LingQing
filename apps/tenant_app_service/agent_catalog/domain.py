@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from apps.shared.common.domain.base_domain_model import BaseDomainModel
+from apps.shared.media_processing.domain import MediaKind
 from apps.tenant_app_service.agent_catalog.memory import (
     CONFIG_KEY_MAX_LOOP_ITERATIONS,
     CONFIG_KEY_MEMORY,
@@ -16,6 +17,20 @@ from apps.tenant_app_service.agent_catalog.memory import (
 
 SYSTEM_AGENT_ONE_ID = -1
 SYSTEM_AGENT_ONE_NAME = "Agent One"
+
+MULTIMEDIA_TOOL_NAMES: tuple[str, ...] = (
+    "list_thread_media",
+    "parse_document",
+    "parse_image",
+    "parse_audio",
+)
+MULTIMEDIA_TOOL_NAMES_FROZEN = frozenset(MULTIMEDIA_TOOL_NAMES)
+
+KIND_PARSE_TOOLS: dict[MediaKind, str] = {
+    "file": "parse_document",
+    "image": "parse_image",
+    "audio": "parse_audio",
+}
 
 CORE_SKILL_TOOLS = ("load_skill", "unload_skill", "read_skill_file")
 KNOWLEDGE_TOOLS = ("search_documents", "retrieve_resource_context")
@@ -55,6 +70,21 @@ PLATFORM_CAPABILITY_TOOLS: dict[str, tuple[str, ...]] = {
     PLATFORM_CAPABILITY_WORKSPACE: WORKSPACE_TOOLS,
 }
 VALID_PLATFORM_CAPABILITIES = frozenset(PLATFORM_CAPABILITY_TOOLS)
+
+
+def platform_capability_tool_names(platform_capabilities: list[str] | None) -> list[str]:
+    """Expand enabled platform capabilities to their always-on tool names."""
+    names: list[str] = []
+    seen: set[str] = set()
+    for capability in platform_capabilities or []:
+        if capability not in VALID_PLATFORM_CAPABILITIES:
+            continue
+        for name in PLATFORM_CAPABILITY_TOOLS.get(capability, ()):
+            if name in seen:
+                continue
+            seen.add(name)
+            names.append(name)
+    return names
 
 
 def sorted_platform_capabilities() -> list[str]:
@@ -113,9 +143,10 @@ def derive_tool_names(
     if api_connector_ids:
         for name in API_CONNECTOR_TOOLS:
             _add(name)
-    for capability in platform_capabilities or []:
-        for name in PLATFORM_CAPABILITY_TOOLS.get(capability, ()):
-            _add(name)
+    for name in platform_capability_tool_names(platform_capabilities):
+        _add(name)
+    for name in MULTIMEDIA_TOOL_NAMES:
+        _add(name)
     return names
 
 
@@ -140,7 +171,7 @@ class AgentCapabilityProfile(BaseDomainModel):
         max_loop_raw = raw.get(CONFIG_KEY_MAX_LOOP_ITERATIONS)
         memory = AgentMemory.from_storage(raw)
         return cls(
-            default_tools=_as_str_list(raw.get("default_tools")),
+            default_tools=_default_tools_from_raw(raw),
             skills=_as_str_list(raw.get("skills")),
             knowledge_base_ids=_as_int_list(raw.get("knowledge_base_ids")),
             data_source_ids=_as_int_list(raw.get("data_source_ids")),
@@ -169,6 +200,17 @@ class AgentCapabilityProfile(BaseDomainModel):
             if nested:
                 result[CONFIG_KEY_MEMORY] = nested
         return result
+
+
+def chat_media_enabled_for_effective_tools(effective_tool_names: list[str]) -> bool:
+    """Workbench upload UI: media tools are on the agent allowlist."""
+    return bool(MULTIMEDIA_TOOL_NAMES_FROZEN.intersection(effective_tool_names))
+
+
+def chat_media_upload_kinds_for_effective_tools(effective_tool_names: list[str]) -> tuple[MediaKind, ...]:
+    """Kinds the workbench file picker may offer (one parse tool per kind)."""
+    tools = frozenset(effective_tool_names)
+    return tuple(kind for kind, tool_name in KIND_PARSE_TOOLS.items() if tool_name in tools)
 
 
 @dataclass
@@ -212,6 +254,10 @@ def _as_str_list(value: Any) -> list[str]:
     if isinstance(value, str) and value.strip():
         return [value.strip()]
     return []
+
+
+def _default_tools_from_raw(raw: dict[str, Any]) -> list[str]:
+    return _as_str_list(raw.get("default_tools"))
 
 
 def _as_int_list(value: Any) -> list[int]:

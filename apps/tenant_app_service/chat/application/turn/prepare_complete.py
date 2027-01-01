@@ -4,13 +4,17 @@ from __future__ import annotations
 
 from uuid import uuid4
 
+from apps.shared.common.exceptions import ResourceNotFoundError
 from apps.shared.schemas.user import UserDTO
 from apps.tenant_app_service.agents.context import create_thread_id, extract_runtime_context
 from apps.tenant_app_service.agents.metrics import session_tracker
+from apps.tenant_app_service.chat.application.chat_attachments import pin_chat_media
+from apps.tenant_app_service.chat.application.ingress_mapper import build_human_admit_payload
 from apps.tenant_app_service.chat.application.turn.admission import guard_thread_turn_start
 from apps.tenant_app_service.chat.application.turn.reconcile_before_turn_flow import (
     execute_reconcile_before_new_turn,
 )
+from apps.tenant_app_service.chat.dtos.content_parts import ArtifactPart, stored_content_parts
 from apps.tenant_app_service.chat.schemas import ChatRequest, ChatResponse, Message
 from apps.tenant_app_service.chat.streaming import (
     PreparedChatStream,
@@ -54,14 +58,8 @@ class ChatTurnPrepareCompleteMixin:
         session_id = str(uuid4())
         thread_title: str | None = None
 
-        agent_graph, capability_profile = await self._get_agent_graph(agent_id, current_user)
+        agent_graph, capability_profile, bound_model_profile_id = await self._get_agent_graph(agent_id, current_user)
         lc_messages = self._convert_to_langchain_messages([request.message])
-        lc_messages = await self._inject_message_attachments(
-            lc_messages,
-            selected_artifact_ids=request.selected_artifact_ids,
-            selected_artifact_id=request.selected_artifact_id,
-            current_user=current_user,
-        )
 
         tenant = await self.get_tenant_domain()
         config = await self._build_runtime_config(
@@ -73,6 +71,7 @@ class ChatTurnPrepareCompleteMixin:
             session_id=session_id,
             access_token=access_token,
             capability_profile=capability_profile,
+            bound_model_profile_id=bound_model_profile_id,
         )
 
         effective_thread_id = request.thread_id or config["configurable"]["thread_id"]
@@ -95,9 +94,7 @@ class ChatTurnPrepareCompleteMixin:
         if request.run_id:
             run_service = self._thread_runs()
             existing_run = await run_service.get_run(request.run_id)
-            if not existing_run:
-                from apps.shared.common.exceptions import ResourceNotFoundError
-
+            if not existing_run or existing_run.thread_id != effective_thread_id:
                 raise ResourceNotFoundError(f"Agent run {request.run_id} not found")
             run_id = existing_run.id
             run_created_at = existing_run.created_at
@@ -105,12 +102,26 @@ class ChatTurnPrepareCompleteMixin:
             invoke_index = existing_run.invoke_index
             session_id = existing_run.session_id
             agent_id = existing_run.agent_id
+            trigger = await run_service.get_trigger_human_message(effective_thread_id, trigger_message_id)
+            artifacts = [
+                part.artifact_id
+                for part in (stored_content_parts(trigger.message_metadata if trigger else None) or [])
+                if isinstance(part, ArtifactPart)
+            ]
+            lc_messages = await self._inject_selected_artifacts(lc_messages, artifacts, current_user=current_user)
             await run_service.mark_run_running(run_id)
         elif effective_thread_id:
             run_service = self._thread_runs()
+            admitted = await build_human_admit_payload(
+                self.db,
+                request=request,
+                user=current_user,
+                thread_id=effective_thread_id,
+            )
+            lc_messages = self._apply_artifact_context(lc_messages, admitted.artifacts)
             agent_ids = request.agent_ids if request.agent_ids is not None else [agent_id]
             thread_title = await self.maybe_auto_generate_thread_title(
-                request.message.content,
+                request.message.content.strip() or admitted.content,
                 effective_thread_id,
                 session_id,
             )
@@ -120,11 +131,20 @@ class ChatTurnPrepareCompleteMixin:
                     thread_title,
                     effective_thread_id,
                 )
-            _, runs = await run_service.send_human_and_create_runs(
+            message_id, runs = await run_service.send_human_and_create_runs(
                 thread_id=effective_thread_id,
-                content=request.message.content,
+                content=admitted.content,
                 agent_ids=agent_ids,
+                **({"message_metadata": admitted.metadata} if admitted.metadata else {}),
             )
+            if admitted.media_ids:
+                await pin_chat_media(
+                    self.db,
+                    user=current_user,
+                    thread_id=effective_thread_id,
+                    media_ids=admitted.media_ids,
+                    message_id=message_id,
+                )
             matching = next((r for r in runs if r.agent_id == agent_id), runs[0] if runs else None)
             if matching:
                 run_id = matching.id
@@ -147,6 +167,7 @@ class ChatTurnPrepareCompleteMixin:
                 run_id=run_id,
                 trigger_message_id=trigger_message_id,
                 invoke_index=invoke_index,
+                bound_model_profile_id=bound_model_profile_id,
             )
 
         return PreparedChatStream(
@@ -159,6 +180,7 @@ class ChatTurnPrepareCompleteMixin:
             run_created_at=run_created_at,
             trigger_message_id=trigger_message_id,
             invoke_index=invoke_index,
+            bound_model_profile_id=bound_model_profile_id,
         )
 
     async def prepare_chat_stream(
@@ -188,7 +210,9 @@ class ChatTurnPrepareCompleteMixin:
         agent_id = prepared.agent_id
         session_id = prepared.session_id
         tenant = await self.get_tenant_domain()
-        agent_graph, capability_profile = await self._get_agent_graph(agent_id, current_user)
+        agent_graph, capability_profile, bound_model_profile_id = await self._get_agent_graph(agent_id, current_user)
+        if prepared.bound_model_profile_id is not None:
+            bound_model_profile_id = prepared.bound_model_profile_id
 
         config = await self._build_runtime_config(
             tenant=tenant,
@@ -202,6 +226,7 @@ class ChatTurnPrepareCompleteMixin:
             run_id=prepared.run_id,
             trigger_message_id=prepared.trigger_message_id,
             invoke_index=prepared.invoke_index,
+            bound_model_profile_id=bound_model_profile_id,
         )
         runtime_ctx = extract_runtime_context(config)
 

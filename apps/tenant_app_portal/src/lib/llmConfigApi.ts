@@ -1,6 +1,12 @@
 import api from './api'
 
-export type ModelProfileCategory = 'llm' | 'embedding'
+export const MODEL_CATEGORIES = ['llm', 'embedding', 'stt', 'vision'] as const
+export type ModelProfileCategory = (typeof MODEL_CATEGORIES)[number]
+
+export type InputModality = 'text' | 'image'
+
+export const TEXT_INPUT_MODALITIES: InputModality[] = ['text']
+export const TEXT_AND_IMAGE_INPUT_MODALITIES: InputModality[] = ['text', 'image']
 
 export interface CatalogModel {
   key: string
@@ -8,7 +14,7 @@ export interface CatalogModel {
   model_id: string
   default_params?: Record<string, unknown> | null
   metadata?: Record<string, unknown> | null
-  category?: string | null
+  category?: ModelProfileCategory | null
 }
 
 export interface CatalogProvider {
@@ -62,6 +68,16 @@ export interface LLMDefaults {
   agent_profile_id: number | null
   mini_agent_profile_id: number | null
   embedding_profile_id: number | null
+  stt_profile_id: number | null
+  vision_profile_id: number | null
+}
+
+export const EMPTY_DEFAULTS: LLMDefaults = {
+  agent_profile_id: null,
+  mini_agent_profile_id: null,
+  embedding_profile_id: null,
+  stt_profile_id: null,
+  vision_profile_id: null,
 }
 
 export interface CreateLLMProviderRequest {
@@ -103,11 +119,7 @@ export interface UpdateLLMModelProfileRequest {
   reset_runtime_from_catalog?: boolean
 }
 
-export interface UpdateLLMDefaultsRequest {
-  agent_profile_id?: number | null
-  mini_agent_profile_id?: number | null
-  embedding_profile_id?: number | null
-}
+export type UpdateLLMDefaultsRequest = Partial<LLMDefaults>
 
 export const CUSTOM_CATALOG_MODEL_KEY = '__custom__'
 
@@ -137,14 +149,27 @@ export function catalogModelsForProvider(
   if (!preset) {
     return []
   }
-  return preset.models.filter((model) =>
-    category === 'embedding' ? model.category === 'embedding' : model.category !== 'embedding'
-  )
+  return preset.models.filter((model) => (model.category ?? 'llm') === category)
 }
 
 export async function listCatalogProviders(): Promise<CatalogProvider[]> {
-  const response = await api.get<CatalogProvider[]>('/llm-config/providers')
-  return response.data
+  // The unfiltered endpoint includes every provider, but only its chat models.
+  const [base, ...categories] = await Promise.all([
+    api.get<CatalogProvider[]>('/llm-config/providers'),
+    ...MODEL_CATEGORIES.filter((category) => category !== 'llm').map((category) =>
+      api.get<CatalogProvider[]>(`/llm-config/providers/by-category?category=${category}`)
+    ),
+  ])
+  const additional = categories.flatMap(({ data }) => data)
+  return base.data.map((preset) => ({
+    ...preset,
+    models: [
+      ...preset.models,
+      ...additional
+        .filter((item) => item.provider === preset.provider)
+        .flatMap((item) => item.models),
+    ],
+  }))
 }
 
 export async function listCatalogModels(

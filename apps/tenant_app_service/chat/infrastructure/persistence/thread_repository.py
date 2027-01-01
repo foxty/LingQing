@@ -34,6 +34,14 @@ class ThreadRepository(BaseRepository[ChatThread]):
         db_thread = result.scalar_one_or_none()
         return db_thread_to_domain(db_thread) if db_thread else None
 
+    async def is_owned_by(self, thread_id: str, *, tenant_id: int, user_id: int, lock: bool = False) -> bool:
+        statement = select(ChatThread.id).where(
+            ChatThread.id == thread_id, ChatThread.tenant_id == tenant_id, ChatThread.user_id == user_id
+        )
+        if lock:
+            statement = statement.with_for_update(read=True, key_share=True)
+        return (await self.db.scalar(statement)) is not None
+
     async def list_by_user(
         self, tenant_id: int, user_id: int, limit: int = 20, agent_id: int | None = None
     ) -> list[ThreadDomain]:

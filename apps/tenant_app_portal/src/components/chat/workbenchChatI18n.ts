@@ -1,5 +1,16 @@
 import i18n from '@/i18n/config'
 
+export function toolCallLabel(
+  tool: { name: string; args: Record<string, unknown> },
+  t: (key: string) => string
+) {
+  if (tool.name === 'parse_audio') return t('workbench.transcribeAudio')
+  if (tool.name === 'parse_image') {
+    return t(tool.args.mode === 'ocr' ? 'workbench.readImageText' : 'workbench.describeImage')
+  }
+  return tool.name
+}
+
 i18n.addResourceBundle(
   'en',
   'translation',
@@ -22,6 +33,35 @@ i18n.addResourceBundle(
         'This conversation is no longer listed. Start a new one with an agent you can use.',
       messagePlaceholder: 'Message… (@ to attach)',
       composerAttachHint: '@ to attach artifacts',
+      attachMedia: 'Attach files, images or audio',
+      recordAudio: 'Record audio',
+      stopRecording: 'Stop recording',
+      recordingAudio: 'Recording…',
+      recordAudioUnsupported: 'This browser cannot record audio.',
+      recordAudioDenied: 'Microphone access was denied.',
+      recordAudioFailed: 'Could not record audio.',
+      transcribeAudio: 'Transcribe audio',
+      describeImage: 'Describe image',
+      readImageText: 'Read text from image',
+      mediaUploading: 'Uploading…',
+      mediaUploadFailed: 'Could not upload this attachment.',
+      mediaUploadUnsupportedType: 'This file type is not supported. Allowed: {{extensions}}.',
+      mediaUploadTooLarge:
+        'This {{kind}} exceeds the upload limit (max {{maxBytes, number}} bytes).',
+      retryMedia: 'Retry upload for {{filename}}',
+      removeMedia: 'Remove {{filename}}',
+      downloadMedia: 'Download {{filename}}',
+      mediaDownloading: 'Preparing download…',
+      mediaDownloadFailed: 'Could not download this attachment. Try again.',
+      mediaLoading: 'Loading preview…',
+      mediaPreviewFailed: 'Could not load preview.',
+      mediaUnavailable: 'Attachment unavailable',
+      playAudio: 'Play {{filename}}',
+      audioPlaybackFailed: 'Could not play this audio.',
+      audioTranscript: 'Transcript',
+      artifactUnavailable: 'Artifact unavailable',
+      attachmentArtifact: 'Artifact',
+      messageAttachments: 'Message attachments',
       composerSendHintEnter: 'Enter to send · Shift+Enter for new line',
       composerSendHintCtrlEnter: 'Ctrl+Enter to send · Shift+Enter for new line',
       composerSettings: 'Composer settings',
@@ -72,6 +112,34 @@ i18n.addResourceBundle(
       agentAccessRevokedDesc: '此对话已不再列出。请改用你仍可访问的智能体开始新对话。',
       messagePlaceholder: '输入消息…（@ 附加产物）',
       composerAttachHint: '@ 附加产物',
+      attachMedia: '附加文件、图片或音频',
+      recordAudio: '录制音频',
+      stopRecording: '停止录音',
+      recordingAudio: '正在录音…',
+      recordAudioUnsupported: '此浏览器无法录音。',
+      recordAudioDenied: '麦克风权限被拒绝。',
+      recordAudioFailed: '无法录制音频。',
+      transcribeAudio: '转录音频',
+      describeImage: '描述图像',
+      readImageText: '识别图中文字',
+      mediaUploading: '正在上传…',
+      mediaUploadFailed: '无法上传此附件。',
+      mediaUploadUnsupportedType: '不支持此文件类型。允许的类型：{{extensions}}。',
+      mediaUploadTooLarge: '此{{kind}}超过上传大小限制（最多 {{maxBytes, number}} 字节）。',
+      retryMedia: '重试上传 {{filename}}',
+      removeMedia: '移除 {{filename}}',
+      downloadMedia: '下载 {{filename}}',
+      mediaDownloading: '正在准备下载…',
+      mediaDownloadFailed: '无法下载此附件，请重试。',
+      mediaLoading: '正在加载预览…',
+      mediaPreviewFailed: '无法加载预览。',
+      mediaUnavailable: '附件不可用',
+      playAudio: '播放 {{filename}}',
+      audioPlaybackFailed: '无法播放此音频。',
+      audioTranscript: '转录文本',
+      artifactUnavailable: '产物不可用',
+      attachmentArtifact: '产物',
+      messageAttachments: '消息附件',
       composerSendHintEnter: 'Enter 发送 · Shift+Enter 换行',
       composerSendHintCtrlEnter: 'Ctrl+Enter 发送 · Shift+Enter 换行',
       composerSettings: '输入区设置',

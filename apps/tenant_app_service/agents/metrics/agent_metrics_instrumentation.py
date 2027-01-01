@@ -28,13 +28,13 @@ Usage:
 import json
 import time
 from contextlib import asynccontextmanager
-from dataclasses import asdict
+from contextvars import ContextVar
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import Any
 
 from langchain_core.messages import AIMessage
 
-from apps.config import EnvConfig
 from apps.shared.infra.logging import get_logger
 from apps.shared.observability.domain import format_model_label
 from apps.shared.observability.token_breakdown import parse_usage_breakdown
@@ -99,27 +99,6 @@ def _serialize_to_string(obj: Any) -> str:
             return "<unable to serialize>"
 
 
-def _truncate_preview(content: str, max_length: int | None = None) -> str:
-    """Truncate content for preview based on configuration.
-
-    Args:
-        content: Content to truncate
-        max_length: Maximum length (None = use env config, 0 = disabled, -1 = unlimited)
-
-    Returns:
-        Truncated content or empty string if disabled
-    """
-    if max_length is None:
-        max_length = EnvConfig.METRICS_PREVIEW_MAX_LENGTH
-
-    if max_length == 0:
-        return ""  # Disabled
-    if max_length == -1:
-        return content  # Unlimited
-
-    return content[:max_length] if len(content) > max_length else content
-
-
 def _extract_metrics_context(context: AgentRuntimeContext) -> MetricsContext:
     """Extract MetricsContext from AgentRuntimeContext.
 
@@ -144,6 +123,26 @@ def _extract_metrics_context(context: AgentRuntimeContext) -> MetricsContext:
 # ============ Context Managers for Metrics Tracking ============
 
 
+@dataclass(frozen=True)
+class ModelAttribution:
+    """Only non-sensitive identifiers, never the resolved provider configuration."""
+
+    operation: str
+    profile_id: int
+    model_id: str
+
+
+# LangChain can invoke a tool in a child task. Share only the current tool event metadata.
+_tool_extra_context: ContextVar[dict[str, Any] | None] = ContextVar("tool_extra_context", default=None)
+
+
+def record_tool_model_call(attribution: ModelAttribution, *, duration_ms: float) -> None:
+    """Enrich the enclosing tool event without emitting another model event."""
+    extra_context = _tool_extra_context.get()
+    if extra_context is not None:
+        extra_context["media_model"] = {**asdict(attribution), "duration_ms": duration_ms}
+
+
 @asynccontextmanager
 async def llm_call_tracker(
     model_key: str,
@@ -152,6 +151,7 @@ async def llm_call_tracker(
     configured_model_id: str | None = None,
     max_output_tokens: int | None = None,
     thinking_context: dict[str, Any] | None = None,
+    model_attribution: ModelAttribution | None = None,
 ):
     """Context manager for tracking LLM calls.
 
@@ -174,7 +174,7 @@ async def llm_call_tracker(
     """
     metrics_context = _extract_metrics_context(context)
     metrics_context.model_key = configured_model_id or model_key
-    extra_context = {}
+    extra_context = asdict(model_attribution) if model_attribution else {}
     if configured_model_id:
         extra_context["configured_model_id"] = configured_model_id
     if prompt_context_stats is not None:
@@ -184,6 +184,9 @@ async def llm_call_tracker(
         extra_context["thinking"] = thinking_context
     start_timestamp = time.time()
     start_dt = _naive_utc_from_ts(start_timestamp)
+    end_timestamp = start_timestamp
+    end_dt = start_dt
+    duration_ms = 0.0
 
     class Tracker:
         def __init__(self):
@@ -195,12 +198,14 @@ async def llm_call_tracker(
     tracker = Tracker()
 
     try:
-        yield tracker
-
-        # Calculate end time
-        end_timestamp = time.time()
-        end_dt = _naive_utc_from_ts(end_timestamp)
-        duration_ms = (end_timestamp - start_timestamp) * 1000
+        try:
+            yield tracker
+        finally:
+            end_timestamp = time.time()
+            end_dt = _naive_utc_from_ts(end_timestamp)
+            duration_ms = (end_timestamp - start_timestamp) * 1000
+            if model_attribution:
+                record_tool_model_call(model_attribution, duration_ms=duration_ms)
 
         # Create success event (response is the AIMessage)
         if tracker.response:
@@ -245,16 +250,12 @@ async def llm_call_tracker(
 
     except Exception as e:
         # Record failure metrics only; callers (executor, mini-agent retries) own handling.
-        end_timestamp = time.time()
-        end_dt = _naive_utc_from_ts(end_timestamp)
-        duration_ms = (end_timestamp - start_timestamp) * 1000
-
-        # Create error event (same event type, different status)
         event = MetricsEvent(
             event_type=EventType.LLM_CALL,
             context=metrics_context,
             start_time=start_dt,
             end_time=end_dt,
+            extra_context=extra_context,
             status=CallStatus.ERROR,
             error_message=str(e),
             duration_ms=duration_ms,
@@ -291,10 +292,6 @@ async def tool_call_tracker(
     metrics_context.tool_name = tool_name
 
     input_str = _serialize_to_string(tool_args)
-    input_preview = _truncate_preview(input_str)
-    if input_preview:  # Only add if not empty (i.e., not disabled)
-        extra_context["tool_input_preview"] = input_preview
-        extra_context["tool_input_size"] = len(input_str)
 
     start_timestamp = time.time()
     start_dt = _naive_utc_from_ts(start_timestamp)
@@ -315,7 +312,11 @@ async def tool_call_tracker(
     tracker = Tracker()
 
     try:
-        yield tracker
+        token = _tool_extra_context.set(extra_context)
+        try:
+            yield tracker
+        finally:
+            _tool_extra_context.reset(token)
 
         # Calculate end time
         end_timestamp = time.time()
@@ -324,12 +325,7 @@ async def tool_call_tracker(
 
         output_size = None
         if tracker.result is not None:
-            output_str = _serialize_to_string(tracker.result)
-            output_preview = _truncate_preview(output_str)
-            if output_preview:  # Only add if not empty
-                extra_context["tool_output_preview"] = output_preview
-                extra_context["tool_output_size"] = len(output_str)
-            output_size = len(output_str)
+            output_size = len(_serialize_to_string(tracker.result))
 
         if tracker.error is not None:
             event = MetricsEvent(
@@ -372,6 +368,7 @@ async def tool_call_tracker(
             context=metrics_context,
             start_time=start_dt,
             end_time=end_dt,
+            extra_context=extra_context if "media_model" in extra_context else {},
             status=CallStatus.ERROR,
             error_message=str(e),
             duration_ms=duration_ms,
@@ -636,6 +633,8 @@ async def session_tracker(context: AgentRuntimeContext):
 
 
 __all__ = [
+    "ModelAttribution",
+    "record_tool_model_call",
     "llm_call_tracker",
     "tool_call_tracker",
     "session_tracker",

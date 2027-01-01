@@ -7,7 +7,8 @@ import asyncio
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from apps.shared.schemas.user import UserDTO
-from apps.tenant_app_service.chat.adapters import db_artifact_to_domain
+from apps.tenant_app_service.chat.application.ingress_mapper import artifact_chips, resolve_artifacts
+from apps.tenant_app_service.chat.dtos.content_parts import ArtifactPart
 from apps.tenant_app_service.chat.thread_memory_rollup_manager import ThreadMemoryRollupManager
 
 
@@ -70,28 +71,6 @@ class ChatTurnSessionMixin:
                 exc_info=True,
             )
 
-    async def _inject_message_attachments(
-        self,
-        lc_messages: list,
-        *,
-        selected_artifact_ids: list[int] | None = None,
-        selected_artifact_id: int | None = None,
-        current_user: UserDTO | None = None,
-    ) -> list:
-        """Inject @mention artifact context for the agent."""
-        ids: list[int] = []
-        if selected_artifact_ids:
-            ids.extend(selected_artifact_ids)
-        elif selected_artifact_id is not None:
-            ids.append(selected_artifact_id)
-        if not ids:
-            return lc_messages
-        return await self._inject_selected_artifacts(
-            lc_messages,
-            ids,
-            current_user=current_user,
-        )
-
     async def _inject_selected_artifacts(
         self,
         lc_messages: list,
@@ -102,81 +81,38 @@ class ChatTurnSessionMixin:
         """Inject artifact continuity context from artifact record ids (not thread-scoped)."""
         if not artifact_ids or current_user is None:
             return lc_messages
+        artifacts = await resolve_artifacts(self.db, current_user, artifact_ids)
+        return self._apply_artifact_context(lc_messages, artifacts)
 
-        from apps.shared.artifact.access import require_artifact_record_read
-
+    @staticmethod
+    def _apply_artifact_context(lc_messages: list, artifacts: dict[int, tuple[ArtifactPart, str | None]]) -> list:
+        if not artifacts:
+            return lc_messages
         context_lines = [
             "[Context] The user attached the following artifacts to continue working on:",
         ]
-        metadata: list[dict] = []
-
-        for artifact_id in artifact_ids:
-            try:
-                record = await require_artifact_record_read(
-                    db=self.db,
-                    tenant_id=self.tenant_id,
-                    user_id=current_user.id,
-                    user_role=current_user.role,
-                    artifact_id=artifact_id,
-                )
-                artifact = db_artifact_to_domain(record)
+        for artifact, url in artifacts.values():
+            if artifact.inaccessible:
+                context_lines.append(f"- artifact id={artifact.artifact_id}: not accessible")
+            else:
                 context_lines.append(
                     f"- Type: {artifact.artifact_type}, Title: {artifact.title}, "
-                    f"Artifact id: {artifact.id}, Resource id: {artifact.resource_id}, "
-                    f"URL: {artifact.url or 'n/a'}"
-                )
-                metadata.append(
-                    {
-                        "artifact_id": artifact.id,
-                        "artifact_type": artifact.artifact_type,
-                        "title": artifact.title or "Untitled",
-                        "resource_id": artifact.resource_id,
-                    }
-                )
-            except Exception as exc:
-                self.logger.warning(
-                    "Skipping inaccessible artifact %s for user %s: %s",
-                    artifact_id,
-                    current_user.id,
-                    exc,
-                )
-                context_lines.append(f"- artifact id={artifact_id}: not accessible")
-                metadata.append(
-                    {
-                        "artifact_id": artifact_id,
-                        "artifact_type": "unknown",
-                        "title": f"Artifact #{artifact_id}",
-                        "inaccessible": True,
-                    }
+                    f"Artifact id: {artifact.artifact_id}, Resource id: {artifact.resource_id}, "
+                    f"URL: {url or 'n/a'}"
                 )
 
         context_lines.append(
             "Use the tools appropriate to each artifact type to inspect or update the underlying resource."
         )
         lc_messages.insert(0, SystemMessage(content="\n".join(context_lines)))
-        self._stamp_attached_artifacts(lc_messages, metadata)
-        return lc_messages
-
-    @staticmethod
-    def _stamp_attached_artifacts(lc_messages: list, items: list[dict]) -> None:
-        if not items:
-            return
-        chip_payload = [
-            {
-                "artifact_id": item["artifact_id"],
-                "artifact_type": item.get("artifact_type", "unknown"),
-                "title": item.get("title", "Untitled"),
-                "resource_type": item.get("artifact_type", "unknown"),
-                "resource_id": item["artifact_id"],
-            }
-            for item in items
-        ]
         for msg in reversed(lc_messages):
             if isinstance(msg, HumanMessage):
-                kwargs = dict(msg.additional_kwargs or {})
-                kwargs["attached_artifacts"] = chip_payload
-                msg.additional_kwargs = kwargs
-                return
+                msg.additional_kwargs = {
+                    **msg.additional_kwargs,
+                    "attached_artifacts": artifact_chips([part for part, _ in artifacts.values()]),
+                }
+                break
+        return lc_messages
 
     def schedule_session_end(
         self,

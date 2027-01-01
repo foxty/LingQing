@@ -164,7 +164,7 @@ async def test_get_agent_graph_custom_agent_passes_spec_tool_limits(async_db_ses
         tenant_id=tenant.id,
         tenant_name=tenant.name,
     )
-    _graph, capability = await service._get_agent_graph(agent.id, current_user=current_user)
+    _graph, capability, _bound = await service._get_agent_graph(agent.id, current_user=current_user)
 
     assert capability is not None
     assert "search_documents" in capability.allowed_tool_names

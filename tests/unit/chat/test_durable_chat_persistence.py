@@ -14,9 +14,20 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from apps.shared.common.exceptions import ValidationError
 from apps.shared.schemas.user import UserDTO
-from apps.tenant_app_service.chat.domain import AgentRunDomain, AgentRunStatus
 from apps.tenant_app_service.chat.application import iter_prepared_chat_stream_committed
+from apps.tenant_app_service.chat.domain import AgentRunDomain, AgentRunStatus
 from apps.tenant_app_service.chat.schemas import ChatRequest, SimpleMessage
+from apps.tenant_app_service.chat.streaming import (
+    SSE_HEARTBEAT_PAYLOAD,
+    STREAM_ERROR_KIND_DOMAIN,
+    STREAM_ERROR_KIND_RATE_LIMIT,
+    STREAM_ERROR_KIND_TIMEOUT,
+    PreparedChatStream,
+    format_user_stream_error,
+    is_transient_postgres_connection_error,
+    stream_error_kind,
+    user_stream_error_sse_payload,
+)
 from apps.tenant_app_service.chat.thread_service import ThreadService
 from apps.tenant_app_service.chat.turn_service import ChatTurnService
 
@@ -51,18 +62,6 @@ def _mock_send_human_and_runs(agent_id: int = -1, thread_id: str = "thread-1"):
             updated_at=datetime.now(UTC),
         )
     ]
-
-from apps.tenant_app_service.chat.streaming import (
-    SSE_HEARTBEAT_PAYLOAD,
-    STREAM_ERROR_KIND_DOMAIN,
-    STREAM_ERROR_KIND_RATE_LIMIT,
-    STREAM_ERROR_KIND_TIMEOUT,
-    PreparedChatStream,
-    format_user_stream_error,
-    is_transient_postgres_connection_error,
-    stream_error_kind,
-    user_stream_error_sse_payload,
-)
 
 
 def _parse_sse_data_payloads(chunks: list[str]) -> list[dict]:
@@ -152,11 +151,6 @@ async def test_chat_stream_persists_before_session_started(chat_service, chat_re
         patch.object(chat_service, "_get_system_agent_graph", AsyncMock(return_value=MagicMock(get_name=lambda: "A"))),
         patch.object(
             chat_service,
-            "_inject_message_attachments",
-            AsyncMock(side_effect=lambda msgs, *a, **k: msgs),
-        ),
-        patch.object(
-            chat_service,
             "get_tenant_domain",
             AsyncMock(return_value=MagicMock(config=MagicMock(to_dict=lambda: {}))),
         ),
@@ -203,11 +197,6 @@ async def test_chat_stream_sse_disconnect_leaves_background_running(chat_service
 
     with (
         patch.object(chat_service, "_get_system_agent_graph", AsyncMock(return_value=MagicMock(get_name=lambda: "A"))),
-        patch.object(
-            chat_service,
-            "_inject_message_attachments",
-            AsyncMock(side_effect=lambda msgs, *a, **k: msgs),
-        ),
         patch.object(
             chat_service,
             "get_tenant_domain",
@@ -264,11 +253,6 @@ async def test_chat_stream_delivers_background_events(chat_service, chat_request
 
     with (
         patch.object(chat_service, "_get_system_agent_graph", AsyncMock(return_value=agent_graph)),
-        patch.object(
-            chat_service,
-            "_inject_message_attachments",
-            AsyncMock(side_effect=lambda msgs, *a, **k: msgs),
-        ),
         patch.object(
             chat_service,
             "get_tenant_domain",

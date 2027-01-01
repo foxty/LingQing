@@ -2,7 +2,7 @@ import i18n from '@/i18n/config'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ConnectionTestFeedback from '@/components/ConnectionTestFeedback'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InlineError } from '@/components/InlineError'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -512,11 +512,7 @@ export default function AgentSlackIntegrationSection({
               {t('agents.slackIntegration.emptyTokenKeepsPrevious')}
             </p>
           ) : null}
-          {saveError ? (
-            <Alert variant="destructive">
-              <AlertDescription>{saveError}</AlertDescription>
-            </Alert>
-          ) : null}
+          <InlineError message={saveError} />
           <div>
             <Button type="button" onClick={() => void save()} disabled={saving}>
               {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -532,9 +528,9 @@ export default function AgentSlackIntegrationSection({
       >
         <div className="space-y-4">
           {!controlsLocked && !ingressOn ? (
-            <Alert>
-              <AlertDescription>{t('agents.slackIntegration.disabledNotice')}</AlertDescription>
-            </Alert>
+            <p className="text-sm text-muted-foreground">
+              {t('agents.slackIntegration.disabledNotice')}
+            </p>
           ) : null}
 
           <PolicyRow

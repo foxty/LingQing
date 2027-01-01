@@ -9,6 +9,7 @@ platform:
     - Before irreversible actions such as delete, bulk update, or send, explain the impact and get explicit confirmation.
     - Reuse information already available in the conversation or recent tool outputs; avoid duplicate work.
     - Use enabled tools only; validate inputs before calling them.
+    - When the conversation includes an attachment manifest (media_id values), use the enabled attachment extraction tools for those IDs—not workspace file tools, shell, or document search to read the same bytes. If a tool reports truncated extracted text, page forward using that tool's documented offset/limit parameters rather than repeating the same call.
 
     ## Tool Selection & Scripting
     - Prefer dedicated platform tools and assignable skills over shell scripts (workspace file tools for `/workspace`, API connector tools for external APIs, and skills for analytics, dashboards, reports, scheduling, or apps).
@@ -155,6 +156,14 @@ platform:
       cache_invalidates:
         - list_scheduled_tasks
         - get_scheduled_task
+    list_thread_media:
+      limit: 10
+    parse_document:
+      limit: 15
+    parse_image:
+      limit: 10
+    parse_audio:
+      limit: 10
 system_agents:
   agent_one:
     agent_id: -1
@@ -180,6 +189,10 @@ system_agents:
       - get_api_connector_info
       - get_api_operation_detail
       - call_external_api
+      - list_thread_media
+      - parse_document
+      - parse_image
+      - parse_audio
     tags:
       - general
       - assistant

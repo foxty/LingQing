@@ -118,7 +118,7 @@ def test_rich_text_from_message_blocks():
     assert "from blocks" in assembly.content
 
 
-def test_file_only_forward_marks_incomplete():
+def test_file_only_forward_does_not_create_placeholder_prompt():
     event = {
         "type": "message",
         "channel": "D123",
@@ -131,11 +131,12 @@ def test_file_only_forward_marks_incomplete():
     parsed = parse_message_event(event, event_id="EvFile")
     assert parsed is not None
     assert parsed.incomplete_forward_context is True
-    assert "file/image content is not included" in parsed.text
+    assert parsed.text == ""
+    assert [ref.slack_file_id for ref in parsed.media_refs] == ["F1"]
 
 
 def test_plain_file_upload_dm_is_not_treated_as_forward():
-    """Direct file upload to DM (top-level files) must stay pre-PR behavior: ignored."""
+    """Direct file-only DMs are admitted without adding forwarded text."""
     event = {
         "type": "message",
         "channel": "D123",
@@ -145,9 +146,12 @@ def test_plain_file_upload_dm_is_not_treated_as_forward():
         "channel_type": "im",
         "files": [{"id": "F9", "name": "report.pdf"}],
     }
-    assert is_processable_message_event(event) is False
+    assert is_processable_message_event(event) is True
     assert assemble_slack_inbound_message(event).is_processable is False
-    assert parse_message_event(event, event_id="EvUpload") is None
+    parsed = parse_message_event(event, event_id="EvUpload")
+    assert parsed is not None
+    assert parsed.text == ""
+    assert [ref.slack_file_id for ref in parsed.media_refs] == ["F9"]
 
 
 def test_fallback_marks_incomplete_but_still_processable():
@@ -271,7 +275,8 @@ def test_forward_image_url_without_body_marks_incomplete_case_b():
     }
     assembly = assemble_slack_inbound_message(event)
     assert assembly.incomplete_context is True
-    assert "file/image content is not included" in assembly.content
+    assert assembly.content == ""
+    assert parse_message_event(event, event_id="EvPreview") is None
 
 
 def test_forward_message_text_fallback_when_blocks_missing_case_c():
@@ -498,19 +503,22 @@ def test_forward_with_table_blocks_in_message_blocks():
                                     "rows": [
                                         [
                                             {"type": "raw_text", "text": "Col1"},
-                                            {"type": "rich_text", "elements": [
-                                                {
-                                                    "type": "rich_text_section",
-                                                    "elements": [
-                                                        {"type": "text", "text": "Col2"},
-                                                        {
-                                                            "type": "link",
-                                                            "url": "https://example.com",
-                                                            "text": "link",
-                                                        },
-                                                    ],
-                                                }
-                                            ]},
+                                            {
+                                                "type": "rich_text",
+                                                "elements": [
+                                                    {
+                                                        "type": "rich_text_section",
+                                                        "elements": [
+                                                            {"type": "text", "text": "Col2"},
+                                                            {
+                                                                "type": "link",
+                                                                "url": "https://example.com",
+                                                                "text": "link",
+                                                            },
+                                                        ],
+                                                    }
+                                                ],
+                                            },
                                         ]
                                     ],
                                 }

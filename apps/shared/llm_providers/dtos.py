@@ -77,12 +77,16 @@ class LLMDefaultsResponseDTO(BaseModel):
     agent_profile_id: int | None = None
     mini_agent_profile_id: int | None = None
     embedding_profile_id: int | None = None
+    stt_profile_id: int | None = None
+    vision_profile_id: int | None = None
 
 
 class UpdateLLMDefaultsRequest(BaseModel):
     agent_profile_id: int | None = None
     mini_agent_profile_id: int | None = None
     embedding_profile_id: int | None = None
+    stt_profile_id: int | None = Field(None, gt=0, description="Omit to preserve; null clears speech transcription.")
+    vision_profile_id: int | None = Field(None, gt=0, description="Omit to preserve; null clears image processing.")
 
 
 class TestModelProfileRequest(BaseModel):
