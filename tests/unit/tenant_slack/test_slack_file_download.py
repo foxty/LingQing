@@ -40,6 +40,96 @@ async def test_resolves_registered_file_and_downloads_only_api_supplied_url(monk
 
 
 @pytest.mark.asyncio
+async def test_rewrites_slack_audio_clip_mime_for_chat_ingest(monkeypatch):
+    clip = {
+        "id": "FSYNTH",
+        "name": "audio_message.mp4",
+        "mimetype": "video/mp4",
+        "subtype": "slack_audio",
+        "filetype": "mp4",
+        "ims": ["DSYNTH"],
+        "size": 8,
+        "url_private_download": "https://files.slack.com/files-pri/TSYNTH-FSYNTH/download/audio_message.mp4",
+    }
+    fetch = AsyncMock(
+        side_effect=[
+            (json.dumps({"ok": True, "file": clip}).encode(), "application/json"),
+            (b"ftypclip", "video/mp4"),
+        ]
+    )
+    monkeypatch.setattr(download, "_bounded_get", fetch)
+    result = await download.download_slack_file(
+        bot_token="xoxb-test", file_id="FSYNTH", channel_id="DSYNTH", max_bytes=8
+    )
+    assert result == download.SlackDownloadedFile("audio_message.mp4", "audio/mp4", b"ftypclip")
+
+
+@pytest.mark.asyncio
+async def test_downloads_original_slack_audio_when_metadata_only_lists_thumbnail_url(monkeypatch):
+    clip = {
+        "id": "FSYNTH",
+        "name": "audio_message.m4a",
+        "mimetype": "audio/mp4",
+        "subtype": "slack_audio",
+        "filetype": "m4a",
+        "ims": ["DSYNTH"],
+        "size": 8,
+        "url_private_download": (
+            "https://files.slack.com/files-tmb/TSYNTH-FSYNTH-abc123/download/audio_message_audio.mp4"
+        ),
+    }
+    original = "https://files.slack.com/files-pri/TSYNTH-FSYNTH/audio_message.m4a"
+    fetch = AsyncMock(
+        side_effect=[
+            (json.dumps({"ok": True, "file": clip}).encode(), "application/json"),
+            (b"ftypclip", "audio/mp4"),
+        ]
+    )
+    monkeypatch.setattr(download, "_bounded_get", fetch)
+    result = await download.download_slack_file(
+        bot_token="xoxb-test", file_id="FSYNTH", channel_id="DSYNTH", max_bytes=8
+    )
+    assert result == download.SlackDownloadedFile("audio_message.m4a", "audio/mp4", b"ftypclip")
+    assert fetch.await_args_list[1] == call(original, bot_token="xoxb-test", max_bytes=8)
+
+
+@pytest.mark.asyncio
+async def test_falls_back_to_thumbnail_audio_url_when_original_download_fails(monkeypatch):
+    thumbnail = "https://files.slack.com/files-tmb/TSYNTH-FSYNTH-abc123/download/audio_message_audio.mp4"
+    clip = {
+        "id": "FSYNTH",
+        "name": "audio_message.m4a",
+        "mimetype": "audio/mp4",
+        "subtype": "slack_audio",
+        "filetype": "m4a",
+        "ims": ["DSYNTH"],
+        "size": 8,
+        "url_private_download": thumbnail,
+    }
+    fetch = AsyncMock(
+        side_effect=[
+            (json.dumps({"ok": True, "file": clip}).encode(), "application/json"),
+            download.SlackFileDownloadError("Slack file request did not return HTTP 200 (status 404)"),
+            (b"ftypclip", "video/mp4"),
+        ]
+    )
+    monkeypatch.setattr(download, "_bounded_get", fetch)
+    result = await download.download_slack_file(
+        bot_token="xoxb-test", file_id="FSYNTH", channel_id="DSYNTH", max_bytes=8
+    )
+    assert result.data == b"ftypclip"
+    assert fetch.await_args_list[2] == call(thumbnail, bot_token="xoxb-test", max_bytes=8)
+
+
+@pytest.mark.asyncio
+async def test_metadata_unavailable_includes_slack_api_error(monkeypatch):
+    fetch = AsyncMock(return_value=(json.dumps({"ok": False, "error": "file_not_found"}).encode(), "application/json"))
+    monkeypatch.setattr(download, "_bounded_get", fetch)
+    with pytest.raises(download.SlackFileDownloadError, match="file_not_found"):
+        await download.download_slack_file(**_REQUEST)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "overrides",
     [
@@ -51,6 +141,8 @@ async def test_resolves_registered_file_and_downloads_only_api_supplied_url(monk
         {"url_private_download": "https://files.slack.com/files-pri/TSYNTH-FOTHER/test.pdf"},
         {"url_private_download": "https://files.slack.com/files-pri/TSYNTH-FSYNTH/../../api/test"},
         {"url_private_download": "https://files.slack.com/files-pri/TSYNTH-FSYNTH/%2E%2E/%2E%2E/api/test"},
+        {"url_private_download": "https://files.slack.com/files-tmb/TSYNTH-FOTHER-abc123/download/test.pdf"},
+        {"url_private_download": "https://evil.example.test/files-tmb/TSYNTH-FSYNTH-abc123/download/test.pdf"},
         {"id": "FOTHER"},
         {"is_external": True},
         {"mode": "external"},

@@ -80,6 +80,10 @@ _FORMATS = {
     ".mp3": MediaFormat("audio", "audio/mpeg", ".mp3", ("audio/mp3",)),
     ".flac": MediaFormat("audio", "audio/flac", ".flac", ("audio/x-flac",)),
     ".m4a": MediaFormat("audio", "audio/mp4", ".m4a", ("audio/x-m4a", "audio/m4a")),
+    ".mp4": MediaFormat("audio", "audio/mp4", ".mp4", ("video/mp4", "audio/x-m4a", "audio/m4a")),
+    ".webm": MediaFormat("audio", "audio/webm", ".webm", ("video/webm",)),
+    ".ogg": MediaFormat("audio", "audio/ogg", ".ogg", ("application/ogg", "audio/opus")),
+    ".oga": MediaFormat("audio", "audio/ogg", ".oga", ("application/ogg", "audio/opus", "audio/ogg")),
 }
 _OFFICE_PARTS = {".docx": "word/document.xml", ".pptx": "ppt/presentation.xml", ".xlsx": "xl/workbook.xml"}
 _BINARY_FILE_EXTENSIONS = frozenset({".pdf", *_OFFICE_PARTS})
@@ -315,8 +319,8 @@ def _content_format_hint(data: bytes, suffix: str) -> str | None:
             return "This looks like HEIC/HEIF; convert to JPEG or PNG before uploading."
         if brand.startswith("avif"):
             return "AVIF images are not supported; export as JPEG, PNG, or WebP."
-        if suffix == ".m4a" and not brand.startswith("m4a"):
-            return "Audio container does not look like M4A; re-export or rename to match the real format."
+        if suffix in {".m4a", ".mp4"}:
+            return "This MP4/M4A file is not a readable audio container."
     head = data[:64].lstrip()
     if head.startswith((b"<svg", b"<?xml")):
         return "This looks like SVG/XML, which is not supported for chat attachments."
@@ -366,9 +370,21 @@ def _matches_format(data: bytes, media_format: MediaFormat) -> bool:
         return len(data) >= 4 and data[0] == 0xFF and data[1] & 0xE6 == 0xE2 and data[2] >> 4 not in (0, 15)
     if ext == ".flac":
         return data.startswith(b"fLaC") and len(data) >= 42 and data[4] & 0x7F == 0 and data[5:8] == b"\x00\x00\x22"
-    if ext == ".m4a":
-        return len(data) >= 20 and data[4:12] == b"ftypM4A " and 20 <= int.from_bytes(data[:4], "big") <= len(data)
+    if ext in {".m4a", ".mp4"}:
+        return _valid_mp4(data)
+    if ext == ".webm":
+        return data.startswith(b"\x1a\x45\xdf\xa3") and len(data) >= 4
+    if ext in {".ogg", ".oga"}:
+        return data.startswith(b"OggS") and len(data) >= 4
     return _utf8_text(data)
+
+
+def _valid_mp4(data: bytes) -> bool:
+    """Accept ISO BMFF audio containers, including Slack clips labeled as MP4 or M4A."""
+    if len(data) < 12 or data[4:8] != b"ftyp":
+        return False
+    box_size = int.from_bytes(data[:4], "big")
+    return 12 <= box_size <= len(data)
 
 
 def _valid_png(data: bytes) -> bool:

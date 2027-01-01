@@ -113,6 +113,35 @@ def test_unsupported_extension_lists_allowed_types():
     assert err.details.get("allowed_extensions")
 
 
+_MP4 = b"\x00\x00\x00\x18ftypisom" + b"\x00" * 16
+_WEBM = b"\x1a\x45\xdf\xa3" + b"\x00" * 16
+_OGG = b"OggS" + b"\x00" * 16
+
+
+@pytest.mark.parametrize(
+    ("name", "mime", "data"),
+    [
+        ("audio_message.mp4", "audio/mp4", _MP4),
+        ("audio_message.mp4", "video/mp4", _MP4),
+        ("audio_message.m4a", "audio/mp4", _MP4),
+        ("clip.webm", "audio/webm", _WEBM),
+        ("clip.webm", "video/webm", _WEBM),
+        ("note.ogg", "audio/ogg", _OGG),
+        ("note.oga", "application/ogg", _OGG),
+    ],
+)
+def test_accepts_slack_and_browser_audio_containers(name, mime, data):
+    filename, media_format = validate_upload(name, data, mime)
+    assert filename == name
+    assert media_format.kind == "audio"
+
+
+def test_rejects_truncated_mp4_audio_container():
+    with pytest.raises(ValidationError) as exc_info:
+        validate_upload("audio_message.mp4", b"not-an-mp4", "audio/mp4")
+    assert exc_info.value.details.get("code") == "chat_media_content_mismatch"
+
+
 def test_known_extension_canonicalizes_generic_mime_and_respects_kind_limit(monkeypatch):
     monkeypatch.setattr(EnvConfig, "CHAT_MEDIA_MAX_IMAGE_BYTES", len(_JPG))
     original, media_format = validate_upload("Test.JPEG", _JPG, "application/octet-stream")

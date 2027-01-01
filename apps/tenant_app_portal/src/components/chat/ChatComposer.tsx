@@ -5,8 +5,10 @@ import ChatComposerToolbar from './ChatComposerToolbar'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import type { ThreadLoadError } from '@/hooks/useChatHistory'
+import { useComposerAudioRecorder } from '@/hooks/useComposerAudioRecorder'
 import { useWorkbenchDraft } from '@/hooks/useWorkbenchDraft'
 import type { SendWorkbenchMessage } from '@/hooks/useWorkbenchChat'
+import { chatMediaAcceptAllowsAudio } from '@/lib/chatAudioRecorder'
 import type { ThinkingEffortOption, WorkbenchModelOption } from '@/lib/chatApi'
 import {
   mentionResourceChipId,
@@ -15,7 +17,7 @@ import {
 } from '@/lib/chatMention'
 import type { ArtifactsAutoOpenPreference, ThinkingEffort } from '@/lib/workbenchClientSettings'
 import type { AttachedArtifact } from '@/types'
-import { Paperclip, Send, Square } from 'lucide-react'
+import { Mic, Paperclip, Send, Square } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -86,6 +88,8 @@ export default function ChatComposer({
   })
   const { input, resources: selectedResources, attachments, submitting } = draft
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [recordError, setRecordError] = useState<string | null>(null)
+  const audioUploadEnabled = chatMediaUploadEnabled && chatMediaAcceptAllowsAudio(chatMediaAccept)
   const resourcePickerRef = useRef<ResourcePickerPopoverHandle>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -115,8 +119,18 @@ export default function ChatComposer({
     Boolean(threadLoadError) ||
     agentAccessRevoked ||
     (isLoadingHistory && Boolean(threadId))
+  const { recording, requesting, toggleRecording } = useComposerAudioRecorder({
+    draftKey,
+    disabled: inputDisabled || !audioUploadEnabled,
+    onRecorded: (file) => {
+      setRecordError(null)
+      upload(file)
+    },
+    onError: (messageKey) => setRecordError(t(messageKey)),
+  })
   const canSend =
     !inputDisabled &&
+    !recording &&
     (Boolean(input.trim()) || selectedResources.length > 0 || attachments.length > 0) &&
     attachments.every((attachment) => attachment.state === 'ready')
 
@@ -219,6 +233,16 @@ export default function ChatComposer({
       {showAgentAccessRevokedNotice ? (
         <p className="mb-2 text-xs text-muted-foreground">{t('workbench.agentAccessRevoked')}</p>
       ) : null}
+      {recording ? (
+        <p className="text-xs text-muted-foreground" role="status">
+          {t('workbench.recordingAudio')}
+        </p>
+      ) : null}
+      {recordError ? (
+        <p className="text-xs text-destructive" role="alert">
+          {recordError}
+        </p>
+      ) : null}
       <div className="rounded-[var(--radius-pane)] border border-border bg-card">
         <div className="relative z-10">
           <ContextChipsBar
@@ -273,13 +297,35 @@ export default function ChatComposer({
               variant="ghost"
               size="icon"
               className="h-11 w-11 shrink-0"
-              disabled={inputDisabled || !chatMediaUploadEnabled}
+              disabled={inputDisabled || !chatMediaUploadEnabled || recording}
               title={t('workbench.attachMedia')}
               aria-label={t('workbench.attachMedia')}
               onClick={() => fileInputRef.current?.click()}
             >
               <Paperclip className="h-4 w-4" />
             </Button>
+            {audioUploadEnabled ? (
+              <Button
+                type="button"
+                variant={recording ? 'destructive' : 'ghost'}
+                size="icon"
+                className="h-11 w-11 shrink-0"
+                disabled={inputDisabled || requesting}
+                title={t(recording ? 'workbench.stopRecording' : 'workbench.recordAudio')}
+                aria-label={t(recording ? 'workbench.stopRecording' : 'workbench.recordAudio')}
+                aria-pressed={recording}
+                onClick={() => {
+                  setRecordError(null)
+                  toggleRecording()
+                }}
+              >
+                {recording ? (
+                  <Square className="h-4 w-4 fill-current" />
+                ) : (
+                  <Mic className="h-4 w-4" />
+                )}
+              </Button>
+            ) : null}
             {showStop && onStopGeneration ? (
               <Button
                 type="button"

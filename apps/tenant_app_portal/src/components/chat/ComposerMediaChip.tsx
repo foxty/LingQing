@@ -4,6 +4,7 @@ import MediaChipThumbnail from './MediaChipThumbnail'
 import MediaKindIcon from './MediaKindIcon'
 import { Button } from '@/components/ui/button'
 import type { DraftAttachment } from '@/hooks/useWorkbenchDraft'
+import { isAudioAttachment } from '@/lib/chatAudioRecorder'
 import { useChatMediaObjectUrl } from '@/hooks/useChatMedia'
 import { useLocalFileObjectUrl } from '@/hooks/useLocalFileObjectUrl'
 import { AlertCircle, Loader2, RotateCw, X } from 'lucide-react'
@@ -26,7 +27,7 @@ function ReadyImageThumb({
 function inferKind(item: DraftAttachment): 'image' | 'file' | 'audio' {
   if (item.state === 'ready') return item.media.type
   if (item.file.type.startsWith('image/')) return 'image'
-  if (item.file.type.startsWith('audio/')) return 'audio'
+  if (isAudioAttachment(item.file)) return 'audio'
   return 'file'
 }
 

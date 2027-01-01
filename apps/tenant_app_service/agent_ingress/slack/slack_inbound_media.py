@@ -11,6 +11,12 @@ from typing import Any
 from apps.tenant_app_service.agent_ingress.slack.slack_inbound_canvas import slack_file_is_canvas
 
 _FILE_ID = re.compile(r"F[A-Z0-9]{1,63}")
+_AUDIO_FILETYPES = frozenset({"mp3", "wav", "m4a", "mp4", "webm", "ogg", "oga", "flac", "aac"})
+_AUDIO_MIME_ALIASES = {
+    "video/mp4": "audio/mp4",
+    "video/webm": "audio/webm",
+    "application/ogg": "audio/ogg",
+}
 
 
 class SlackInboundMediaKind(enum.StrEnum):
@@ -76,13 +82,13 @@ def _collect_files(files: Any, add: Callable[[SlackInboundMediaRef], None]) -> N
         if not is_slack_file_id(file_id) or slack_file_is_canvas(file):
             continue
         mime_type = _str_field(file.get("mimetype"))
-        prefix = (mime_type or "").lower().split("/", 1)[0]
-        kind = SlackInboundMediaKind(prefix) if prefix in {"image", "audio"} else SlackInboundMediaKind.FILE
+        filename = _str_field(file.get("name")) or _str_field(file.get("title"))
+        kind = _media_kind(file, mime_type=mime_type, filename=filename)
         add(
             SlackInboundMediaRef(
                 kind=kind,
                 slack_file_id=file_id,
-                filename=_str_field(file.get("name")) or _str_field(file.get("title")),
+                filename=filename,
                 mime_type=mime_type,
             )
         )
@@ -97,6 +103,50 @@ def _collect_from_blocks(blocks: Any, add: Callable[[SlackInboundMediaRef], None
             file = node.get("slack_file")
             if isinstance(file, dict) and is_slack_file_id(file.get("id")):
                 add(SlackInboundMediaRef(SlackInboundMediaKind.IMAGE, file["id"], _str_field(node.get("alt_text"))))
+
+
+def slack_file_is_audio(file: dict[str, Any]) -> bool:
+    """True for Slack audio clips and uploaded audio, including video/mp4 mislabels."""
+    return (
+        _media_kind(
+            file,
+            mime_type=_str_field(file.get("mimetype")),
+            filename=_str_field(file.get("name")) or _str_field(file.get("title")),
+        )
+        is SlackInboundMediaKind.AUDIO
+    )
+
+
+def normalize_slack_audio_download(
+    *,
+    filename: str,
+    mime_type: str | None,
+    file: dict[str, Any] | None = None,
+) -> tuple[str, str | None]:
+    """Rewrite Slack clip names and mislabeled MIME types onto the chat audio allowlist."""
+    meta = file or {}
+    if not slack_file_is_audio({**meta, "name": filename, "mimetype": mime_type or meta.get("mimetype")}):
+        return filename, mime_type
+    normalized_mime = _AUDIO_MIME_ALIASES.get((mime_type or "").lower(), mime_type)
+    suffix = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if suffix in _AUDIO_FILETYPES:
+        return filename, normalized_mime
+    filetype = (_str_field(meta.get("filetype")) or "").lower()
+    extension = filetype if filetype in _AUDIO_FILETYPES else "mp4"
+    stem = filename.rsplit(".", 1)[0] if "." in filename else filename
+    return f"{stem or 'audio_message'}.{extension}", normalized_mime or "audio/mp4"
+
+
+def _media_kind(file: dict[str, Any], *, mime_type: str | None, filename: str | None) -> SlackInboundMediaKind:
+    mime = (mime_type or "").lower()
+    prefix = mime.split("/", 1)[0]
+    if prefix in {"image", "audio"}:
+        return SlackInboundMediaKind(prefix)
+    subtype = (_str_field(file.get("subtype")) or "").lower()
+    name = (filename or "").lower()
+    if subtype == "slack_audio" or name.startswith("audio_message"):
+        return SlackInboundMediaKind.AUDIO
+    return SlackInboundMediaKind.FILE
 
 
 def _str_field(value: Any) -> str | None:

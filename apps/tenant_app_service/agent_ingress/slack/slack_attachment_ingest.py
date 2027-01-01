@@ -1,9 +1,11 @@
 """Import Slack files into the shared chat attachment store."""
 
+import re
 from dataclasses import dataclass
 
+from apps.shared.common.exceptions import DomainException
 from apps.shared.infra.logging import get_logger
-from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort
+from apps.tenant_app_service.agent_ingress.slack.client import SlackClientPort, SlackFileDownloadError
 from apps.tenant_app_service.agent_ingress.slack.slack_inbound_media import SlackInboundMediaRef
 from apps.tenant_app_service.chat.application.chat_attachments import MAX_UPLOAD_BYTES, ingest_chat_media
 from apps.tenant_app_service.chat.dtos.content_parts import MAX_CONTENT_PARTS, MediaPart, MediaPartInput
@@ -62,10 +64,11 @@ async def ingest_slack_attachments(
             except Exception as exc:
                 # Keep partial imports usable, and do not log error bodies or signed download URLs.
                 logger.warning(
-                    "Slack attachment import failed tenant=%s file_id=%s error_type=%s",
+                    "Slack attachment import failed tenant=%s file_id=%s error_type=%s reason=%s",
                     tenant_id,
                     ref.slack_file_id,
                     type(exc).__name__,
+                    _import_failure_reason(exc),
                 )
         incomplete = True
         parts.append(
@@ -77,3 +80,14 @@ async def ingest_slack_attachments(
             )
         )
     return SlackAttachmentImport(parts, has_ready, incomplete or len(refs) > max_files)
+
+
+def _import_failure_reason(exc: Exception) -> str:
+    if isinstance(exc, SlackFileDownloadError):
+        return str(exc)
+    if isinstance(exc, DomainException):
+        # Validation messages may quote untrusted filenames and MIME types.
+        code = exc.details.get("code")
+        if isinstance(code, str) and re.fullmatch(r"chat_media_[a-z_]{1,64}", code):
+            return code
+    return type(exc).__name__

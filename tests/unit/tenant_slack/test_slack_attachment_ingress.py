@@ -8,9 +8,14 @@ import pytest
 
 from apps.shared.common.exceptions import AuthorizationError, ResourceNotFoundError, ValidationError
 from apps.tenant_app_service.agent_ingress.slack import ingress_service, slack_attachment_ingest
+from apps.tenant_app_service.agent_ingress.slack.client import (
+    SlackDownloadedFile,
+    SlackFileDownloadError,
+    download_slack_file,
+    file_download,
+)
 from apps.tenant_app_service.agent_ingress.slack.domain import SlackIngressAdmissionOutcome, parse_message_event
 from apps.tenant_app_service.agent_ingress.slack.messages import SlackMessageKey, slack_user_message
-from apps.tenant_app_service.agent_ingress.slack.client import SlackDownloadedFile, SlackFileDownloadError
 from apps.tenant_app_service.agent_ingress.slack.webhook_auth import SlackWebhookAuthFailure
 
 _EVENT = {"type": "message", "channel": "DSYNTH", "channel_type": "im", "user": "USYNTH", "ts": "1.0", "team": "TSYNTH"}
@@ -114,15 +119,43 @@ async def test_ingests_files_in_authorized_thread_before_turn(ingress, monkeypat
 
 
 @pytest.mark.asyncio
-async def test_file_only_failure_notifies_without_starting_turn(ingress):
+async def test_file_only_failure_notifies_without_starting_turn(ingress, caplog):
     service, endpoint = ingress
-    service.client.download_file.side_effect = SlackFileDownloadError("Synthetic failure")
-    await service.handle_message(_file_event("FBAD"), endpoint.id)
+    service.client.download_file.side_effect = SlackFileDownloadError(
+        "Slack file download host or path is not approved"
+    )
+    with caplog.at_level("WARNING"):
+        await service.handle_message(_file_event("FBAD"), endpoint.id)
     ingress_service.run_slack_chat_turn.assert_not_awaited()
     service.client.download_file.assert_awaited_once()
     assert service.client.chat_post_ephemeral.await_args.kwargs["text"] == slack_user_message(
         SlackMessageKey.ATTACHMENT_IMPORT_FAILED
     )
+    assert "reason=Slack file download host or path is not approved" in caplog.text
+    assert "https://" not in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("payload", "reason"),
+    [
+        (b'{"ok":false,"error":"missing_scope","response_metadata":"xoxb-test"}', " (missing_scope)"),
+        (b'{"ok":false,"error":"https://example.test/?token=xoxb-test"}', ""),
+    ],
+)
+async def test_download_log_excludes_raw_slack_response_and_token(ingress, monkeypatch, caplog, payload, reason):
+    service, endpoint = ingress
+    service.client.download_file = download_slack_file
+    monkeypatch.setattr(file_download, "_bounded_get", AsyncMock(return_value=(payload, "application/json")))
+
+    await service.handle_message(_file_event("FBAD"), endpoint.id)
+
+    assert (
+        f"file_id=FBAD error_type=SlackFileDownloadError reason=Slack file metadata unavailable{reason}" in caplog.text
+    )
+    assert "xoxb-test" not in caplog.text
+    assert "https://" not in caplog.text
+    ingress_service.run_slack_chat_turn.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -141,15 +174,23 @@ async def test_file_only_with_denied_thread_shows_resource_error(ingress):
 
 
 @pytest.mark.asyncio
-async def test_storage_validation_failure_keeps_caption_and_reports_failed_part(ingress, monkeypatch):
+async def test_storage_validation_failure_keeps_caption_and_reports_failed_part(ingress, monkeypatch, caplog):
     service, endpoint = ingress
     service.client.download_file.return_value = SlackDownloadedFile("test.pdf", "application/pdf", b"invalid")
-    ingest = AsyncMock(side_effect=ValidationError("Synthetic invalid bytes"))
+    ingest = AsyncMock(
+        side_effect=ValidationError(
+            "Invalid content type: https://example.test/?token=private-value",
+            details={"code": "chat_media_mime_mismatch", "filename": "private-name"},
+        )
+    )
     monkeypatch.setattr(slack_attachment_ingest, "ingest_chat_media", ingest)
 
     await service.handle_message(_file_event("FTEST", caption="Open this"), endpoint.id)
 
     ingest.assert_awaited_once()
+    assert "reason=chat_media_mime_mismatch" in caplog.text
+    assert "private-value" not in caplog.text
+    assert "private-name" not in caplog.text
     request = ingress_service.run_slack_chat_turn.await_args.args[1]
     assert request.message.content == "Open this"
     (part,) = request.message.channel_media

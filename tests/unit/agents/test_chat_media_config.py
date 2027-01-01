@@ -4,13 +4,13 @@ from apps.shared.llm_providers.domain import ModelProfileCategory, ResolvedModel
 from apps.shared.llm_providers.input_modalities import model_input_modalities
 from apps.shared.media_processing.validation import upload_accept_attribute
 from apps.tenant_app_service.agent_catalog.domain import (
+    MULTIMEDIA_TOOL_NAMES,
     chat_media_enabled_for_effective_tools,
     chat_media_upload_kinds_for_effective_tools,
     derive_tool_names,
 )
 from apps.tenant_app_service.agents.agent_config import AgentConfig
 from apps.tenant_app_service.agents.system_agent_config import get_config_loader
-from apps.tenant_app_service.agent_catalog.domain import MULTIMEDIA_TOOL_NAMES
 
 _MEDIA_TOOLS = [{"name": name} for name in MULTIMEDIA_TOOL_NAMES]
 
@@ -37,6 +37,10 @@ def test_chat_media_upload_kinds_follow_parse_tools_only():
     accept = upload_accept_attribute(kinds=kinds)
     assert ".pdf" in accept
     assert "image/png" not in accept
+    audio_accept = upload_accept_attribute(kinds=("audio",))
+    assert ".mp4" in audio_accept
+    assert ".webm" in audio_accept
+    assert "video/mp4" in audio_accept
 
 
 def test_system_agent_one_materializes_media_tools_from_default_tools():

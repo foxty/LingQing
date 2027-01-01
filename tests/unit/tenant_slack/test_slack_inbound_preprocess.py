@@ -67,6 +67,23 @@ def test_only_registered_ids_are_collected_and_deduped_in_event_order():
     ]
 
 
+def test_slack_audio_clip_mislabeled_as_video_is_classified_as_audio():
+    event = {
+        "files": [
+            {
+                "id": "FCLIP01",
+                "name": "audio_message.mp4",
+                "mimetype": "video/mp4",
+                "subtype": "slack_audio",
+                "filetype": "mp4",
+            }
+        ]
+    }
+    ref = collect_slack_media_refs(event)[0]
+    assert ref.kind == SlackInboundMediaKind.AUDIO
+    assert ref.filename == "audio_message.mp4"
+
+
 @pytest.mark.parametrize("event_type", ["message", "app_mention"])
 def test_channel_mention_preserves_files_when_caption_is_empty(event_type):
     event = {
