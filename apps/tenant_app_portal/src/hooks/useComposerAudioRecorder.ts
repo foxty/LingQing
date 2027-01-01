@@ -101,15 +101,26 @@ export function useComposerAudioRecorder({
     }
   }
 
-  function toggleRecording() {
+  function cancelRecording() {
     const session = active.current
-    if (!session) {
-      void startRecording()
-    } else if (session.recorder?.state === 'recording') {
+    active.current = null
+    if (session) release(session)
+    setPhase('idle')
+  }
+
+  function finishRecording() {
+    const session = active.current
+    if (session?.recorder?.state === 'recording') {
       session.save = true
       session.recorder.stop()
     }
   }
 
-  return { recording: phase === 'recording', requesting: phase === 'requesting', toggleRecording }
+  return {
+    recording: phase === 'recording',
+    requesting: phase === 'requesting',
+    startRecording,
+    finishRecording,
+    cancelRecording,
+  }
 }

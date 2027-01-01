@@ -84,6 +84,7 @@ def _create_openai_compatible_chat_model(
     thinking_effort: str,
 ) -> BaseChatModel:
     from langchain_openai import ChatOpenAI
+    from openai import Timeout
 
     kwargs: dict[str, Any] = {
         "model": model_id,
@@ -91,6 +92,10 @@ def _create_openai_compatible_chat_model(
         "base_url": api_base,
         "stream_usage": False,
     }
+    if resolved.category == ModelProfileCategory.LLM:
+        # Fail fast on unreachable hosts, but allow long pauses while the model reasons.
+        kwargs["timeout"] = Timeout(180.0, connect=5.0)
+        kwargs["max_retries"] = 1
     if temperature is not None:
         kwargs["temperature"] = temperature
     apply_thinking_to_chat_kwargs(kwargs, resolved=resolved, thinking_effort=thinking_effort)
