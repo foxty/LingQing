@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/table'
 import { Checkbox } from '@/components/ui/checkbox'
 import PaginationBar from '@/components/shared/PaginationBar'
-import PipelineStatusBadge from '@/components/PipelineStatusBadge'
+import PipelineStatusBadge from '@/components/knowledge-base/PipelineStatusBadge'
 import { getIndexPipelineStatus, getParsePipelineStatus } from '@/lib/documentPipelineStatus'
 import type { Document } from '@/types'
 import type { PaginatedResponse } from '@/lib/documentsApi'
@@ -109,7 +109,7 @@ i18n.addResourceBundle(
   true,
   true
 )
-import { DocumentParsedPreview } from '@/components/DocumentParsedPreview'
+import { DocumentParsedPreview } from '@/components/knowledge-base/DocumentParsedPreview'
 import { useDeleteDocuments, useReindexDocument, useReparseDocument } from '@/hooks/useDocuments'
 import { useConfirmation } from '@/hooks/useConfirmation'
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'

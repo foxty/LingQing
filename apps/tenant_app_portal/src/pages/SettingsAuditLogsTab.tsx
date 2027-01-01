@@ -1,8 +1,8 @@
 import PaginationBar from '@/components/shared/PaginationBar'
-import SettingsPageShell from '@/components/SettingsPageShell'
-import SettingsSection from '@/components/SettingsSection'
+import SettingsPageShell from '@/components/settings/SettingsPageShell'
+import SettingsSection from '@/components/settings/SettingsSection'
 import SearchableCombobox from '@/components/shared/SearchableCombobox'
-import TenantUserFilterCombobox from '@/components/TenantUserFilterCombobox'
+import TenantUserFilterCombobox from '@/components/shared/TenantUserFilterCombobox'
 import TimeRangePicker, { type TimeRangeValue } from '@/components/shared/TimeRangePicker'
 import { Button } from '@/components/ui/button'
 import {

@@ -1,4 +1,4 @@
-import TagChips from '@/components/TagChips'
+import TagChips from '@/components/shared/TagChips'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatInstant, type FormatInstantOptions } from '@/lib/dateTime'
 import type { ProfileResponse } from '@/lib/authApi'

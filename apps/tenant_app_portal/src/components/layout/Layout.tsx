@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { navRules } from '@/lib/permissionRules'
-import IntegrationOAuthCallbackHost from '@/components/IntegrationOAuthCallbackHost'
+import IntegrationOAuthCallbackHost from '@/components/integration/IntegrationOAuthCallbackHost'
 import Sidebar from './Sidebar'
 import LanguageSwitcher from './LanguageSwitcher'
 

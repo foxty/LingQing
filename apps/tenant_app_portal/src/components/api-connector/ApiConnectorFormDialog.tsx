@@ -21,7 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { InlineError } from '@/components/InlineError'
+import { InlineError } from '@/components/shared/InlineError'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Dialog,

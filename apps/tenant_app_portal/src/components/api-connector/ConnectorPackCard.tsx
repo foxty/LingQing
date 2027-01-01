@@ -1,5 +1,5 @@
 import type { ApiConnectorPackSummary } from '@/lib/apiConnectorApi'
-import { PackIcon } from '@/components/PackIcon'
+import { PackIcon } from '@/components/api-connector/PackIcon'
 import { cn } from '@/lib/utils'
 
 interface ConnectorPackCardProps {

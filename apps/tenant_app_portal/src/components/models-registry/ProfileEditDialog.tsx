@@ -1,7 +1,7 @@
 import ConnectionTestFeedback, {
   type ConnectionTestResult,
-} from '@/components/ConnectionTestFeedback'
-import { InlineError } from '@/components/InlineError'
+} from '@/components/shared/ConnectionTestFeedback'
+import { InlineError } from '@/components/shared/InlineError'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -9,7 +9,7 @@ import {
   ScrollableDialogBody,
   ScrollableDialogContent,
   ScrollableDialogFooter,
-} from '@/components/ScrollableDialogContent'
+} from '@/components/shared/ScrollableDialogContent'
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'

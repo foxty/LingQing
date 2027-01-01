@@ -80,11 +80,11 @@ i18n.addResourceBundle(
   true
 )
 
-import ResourceWhitelistConfigSection from '@/components/ResourceWhitelistConfigSection'
-import SettingsPageShell from '@/components/SettingsPageShell'
-import SettingsRowActions from '@/components/SettingsRowActions'
-import SettingsSection from '@/components/SettingsSection'
-import TagKeyEditorDialog from '@/components/TagKeyEditorDialog'
+import ResourceWhitelistConfigSection from '@/components/settings/ResourceWhitelistConfigSection'
+import SettingsPageShell from '@/components/settings/SettingsPageShell'
+import SettingsRowActions from '@/components/settings/SettingsRowActions'
+import SettingsSection from '@/components/settings/SettingsSection'
+import TagKeyEditorDialog from '@/components/settings/TagKeyEditorDialog'
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'

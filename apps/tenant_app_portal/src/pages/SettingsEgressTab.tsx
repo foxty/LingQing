@@ -1,8 +1,8 @@
 import i18n from '@/i18n/config'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import SettingsPageShell from '@/components/SettingsPageShell'
-import SettingsSection from '@/components/SettingsSection'
+import SettingsPageShell from '@/components/settings/SettingsPageShell'
+import SettingsSection from '@/components/settings/SettingsSection'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

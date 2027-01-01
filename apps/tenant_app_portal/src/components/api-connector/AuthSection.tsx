@@ -5,7 +5,7 @@ import {
   BearerAuthConfig,
   CustomAuthConfig,
   OAuth2AuthConfig,
-} from '@/components/auth-configs'
+} from '@/components/api-connector/auth-configs'
 import { FormField, ReadOnlyFieldValue } from '@/components/shared/FormField'
 import { FormSection } from '@/components/shared/FormSection'
 import { LabeledChoice } from '@/components/shared/LabeledChoice'

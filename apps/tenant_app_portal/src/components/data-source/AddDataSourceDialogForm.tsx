@@ -17,7 +17,7 @@ import {
   dsFieldRowStartClass,
   resolveConnectionFieldError,
 } from '@/components/data-source/formLayout'
-import { SensitiveCredentialField } from '@/components/SensitiveCredentialField'
+import { SensitiveCredentialField } from '@/components/shared/SensitiveCredentialField'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { DataSource } from '@/lib/dataSourceApi'

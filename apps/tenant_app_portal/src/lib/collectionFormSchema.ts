@@ -23,3 +23,6 @@ export function buildCollectionFormSchema(messages: {
 }
 
 export type CollectionFormSchema = z.infer<ReturnType<typeof buildCollectionFormSchema>>
+
+/** Shape of collection create/edit form values (hooks and dialogs). */
+export type CollectionFormValues = CollectionFormSchema

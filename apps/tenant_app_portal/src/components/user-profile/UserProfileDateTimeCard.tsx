@@ -1,4 +1,4 @@
-import { InlineError } from '@/components/InlineError'
+import { InlineError } from '@/components/shared/InlineError'
 import TimezonePicker from '@/components/shared/TimezonePicker'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'

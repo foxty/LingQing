@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useMemo } from 'react'
 import ReactECharts from 'echarts-for-react'
 import type { EChartsOption } from 'echarts'
-import SettingsSection from '@/components/SettingsSection'
+import SettingsSection from '@/components/settings/SettingsSection'
 import type { TokenUsageDailyPoint } from '@/lib/tenantApi'
 
 i18n.addResourceBundle(

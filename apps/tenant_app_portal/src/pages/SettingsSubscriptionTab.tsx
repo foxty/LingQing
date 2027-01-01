@@ -1,6 +1,6 @@
 import i18n from '@/i18n/config'
 import { useTranslation } from 'react-i18next'
-import SettingsSection from '@/components/SettingsSection'
+import SettingsSection from '@/components/settings/SettingsSection'
 
 i18n.addResourceBundle(
   'en',

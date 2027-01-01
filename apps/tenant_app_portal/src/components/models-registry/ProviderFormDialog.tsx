@@ -1,10 +1,10 @@
-import { InlineError } from '@/components/InlineError'
+import { InlineError } from '@/components/shared/InlineError'
 import { Button } from '@/components/ui/button'
 import {
   ScrollableDialogBody,
   ScrollableDialogContent,
   ScrollableDialogFooter,
-} from '@/components/ScrollableDialogContent'
+} from '@/components/shared/ScrollableDialogContent'
 import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'

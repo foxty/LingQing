@@ -1,4 +1,4 @@
-import ReportHtmlContent from '@/components/ReportHtmlContent'
+import ReportHtmlContent from '@/components/reports/ReportHtmlContent'
 import MarkdownDocument from '@/components/markdown/MarkdownDocument'
 import { MarkdownImage } from '@/components/markdown/MarkdownImage'
 import { sanitizeReportHtml } from '@/lib/reportHtmlSanitize'

@@ -6,7 +6,7 @@ import {
   dsFieldRowClass,
   dsFieldRowStartClass,
 } from '@/components/data-source/formLayout'
-import { SensitiveCredentialField } from '@/components/SensitiveCredentialField'
+import { SensitiveCredentialField } from '@/components/shared/SensitiveCredentialField'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'

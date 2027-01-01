@@ -3,8 +3,8 @@ import RuntimeDefaultsPanel, {
   defaultsFormHasInvalid,
 } from '@/components/models-registry/RuntimeDefaultsPanel'
 import { defaultsEqual } from '@/components/models-registry/utils'
-import { InlineError } from '@/components/InlineError'
-import SettingsSection from '@/components/SettingsSection'
+import { InlineError } from '@/components/shared/InlineError'
+import SettingsSection from '@/components/settings/SettingsSection'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'

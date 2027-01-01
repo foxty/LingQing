@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge'
-import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
+import ResourceAclShareDialog from '@/components/shared/ResourceAclShareDialog'
 import { Button } from '@/components/ui/button'
 import {
   Table,

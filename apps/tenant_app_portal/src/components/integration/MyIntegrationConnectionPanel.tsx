@@ -1,4 +1,4 @@
-import ConnectionTestFeedback from '@/components/ConnectionTestFeedback'
+import ConnectionTestFeedback from '@/components/shared/ConnectionTestFeedback'
 import { IntegrationSecretField } from '@/components/integration/IntegrationSecretField'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'

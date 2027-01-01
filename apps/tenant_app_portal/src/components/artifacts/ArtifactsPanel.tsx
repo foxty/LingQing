@@ -47,7 +47,7 @@ i18n.addResourceBundle(
   true,
   true
 )
-import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
+import ResourceAclShareDialog from '@/components/shared/ResourceAclShareDialog'
 import { Button } from '@/components/ui/button'
 import { ResizeHandle, useResizablePane } from '@/components/resizable'
 import type { AclShareResourceType } from '@/lib/aclSharesApi'

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import AgentCreateDrawer from '@/components/agents/AgentCreateDrawer'
-import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
+import ResourceAclShareDialog from '@/components/shared/ResourceAclShareDialog'
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import EmptyState from '@/components/shared/EmptyState'
 import { useConfirmation } from '@/hooks/useConfirmation'

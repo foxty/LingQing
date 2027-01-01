@@ -11,13 +11,13 @@ import {
   TENANT_USERS_SEARCH_DEBOUNCE_MS,
   useTenantUsersListView,
 } from '@/components/settings-users/tenantUsersListModel'
-import SettingsListToolbar from '@/components/SettingsListToolbar'
+import SettingsListToolbar from '@/components/settings/SettingsListToolbar'
 import {
   EMAIL_RE,
   validateNewUserPasswordComplexity,
 } from '@/components/settings-users/userFormValidation'
-import SettingsPageShell from '@/components/SettingsPageShell'
-import SettingsSection from '@/components/SettingsSection'
+import SettingsPageShell from '@/components/settings/SettingsPageShell'
+import SettingsSection from '@/components/settings/SettingsSection'
 import { useAuth } from '@/hooks/useAuth'
 import { useNotification } from '@/hooks/useNotification'
 import { useTenantUsers } from '@/hooks/useTenantUsers'

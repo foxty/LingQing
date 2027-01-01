@@ -60,7 +60,7 @@ i18n.addResourceBundle(
   true,
   true
 )
-import SyncStatusIndicator from '@/components/SyncStatusIndicator'
+import SyncStatusIndicator from '@/components/data-assets/SyncStatusIndicator'
 import {
   AlertDialog,
   AlertDialogAction,

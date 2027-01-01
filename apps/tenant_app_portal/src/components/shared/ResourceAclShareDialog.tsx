@@ -131,7 +131,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import AclShareUserCombobox from '@/components/AclShareUserCombobox'
+import AclShareUserCombobox from '@/components/shared/AclShareUserCombobox'
 import {
   Select,
   SelectContent,
