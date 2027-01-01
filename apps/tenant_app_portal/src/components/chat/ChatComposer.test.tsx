@@ -8,6 +8,9 @@ import ChatComposer from './ChatComposer'
 vi.mock('./workbenchChatI18n', () => ({}))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock('@/lib/chatMediaApi', () => ({ uploadChatMedia: vi.fn() }))
+vi.mock('@/lib/artifactContextApi', () => ({
+  searchArtifactsForMention: async () => [{ id: 1, title: 'Test report', artifact_type: 'report' }],
+}))
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -65,6 +68,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.resetAllMocks()
 })
@@ -114,7 +118,116 @@ async function startRecording() {
   return FakeRecorder.instances[0]
 }
 
+describe('composer controls', () => {
+  it.each([519, 256])('keeps model and reasoning choices accessible at %ipx', (width) => {
+    let resize!: () => void
+    let pane!: HTMLElement
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resize = callback
+        }
+        observe(element: HTMLElement) {
+          pane = element
+        }
+        disconnect() {}
+      }
+    )
+    const { props } = mount({
+      modelOptions: [
+        { profile_id: 1, name: 'Test model', model_id: 'test' },
+        { profile_id: 2, name: 'Other model', model_id: 'other' },
+      ],
+      selectedModelProfileId: 1,
+      thinkingEffortControlEnabled: true,
+      thinkingEffort: 'medium',
+      thinkingEffortOptions: [
+        { value: 'medium', name: 'Medium' },
+        { value: 'high', name: 'High' },
+      ],
+    })
+    function resizePane(width: number) {
+      Object.defineProperty(pane, 'clientWidth', { value: width, configurable: true })
+      act(resize)
+    }
+    resizePane(520)
+    expect(screen.getByRole('button', { name: /workbench.reasoning: Medium/ })).toBeTruthy()
+    resizePane(width)
+    expect(screen.queryByRole('button', { name: /workbench.reasoning: Medium/ })).toBeNull()
+    const model = screen.queryByRole('button', { name: /Test model/ })
+    expect(Boolean(model)).toBe(width === 519)
+    fireEvent.keyDown(model ?? button('composerSettings'), { key: 'Enter' })
+    expect(screen.getByRole('menuitemradio', { name: 'Medium' }).getAttribute('aria-checked')).toBe(
+      'true'
+    )
+    const otherModel = screen.getByRole('menuitemradio', { name: 'Other model' })
+    if (width === 256) {
+      fireEvent.click(otherModel)
+      expect(props.onModelProfileChange).toHaveBeenCalledWith(2)
+      return
+    }
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'High' }))
+    expect(props.onThinkingEffortChange).toHaveBeenCalledWith('high')
+    expect(props.onModelProfileChange).not.toHaveBeenCalled()
+  })
+
+  it('opens artifact search without enabling uploads or leaving a stray @ on escape', async () => {
+    const { input } = mount({ chatMediaUploadEnabled: false })
+    fireEvent.change(input, { target: { value: 'draft' } })
+    fireEvent.keyDown(button('addContext'), { key: 'Enter' })
+    expect(screen.queryByRole('menuitem', { name: 'workbench.attachMedia' })).toBeNull()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'workbench.attachArtifact' }))
+    await screen.findByRole('option')
+    expect(document.activeElement).toBe(input)
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(input.value).toBe('draft')
+  })
+
+  it('opens the multiple-file chooser from Add', () => {
+    const { container } = mount()
+    const chooser = container.querySelector<HTMLInputElement>('input[type=file]')!
+    const click = vi.spyOn(chooser, 'click')
+    fireEvent.keyDown(button('addContext'), { key: 'Enter' })
+    fireEvent.click(screen.getByRole('menuitem', { name: 'workbench.attachMedia' }))
+    expect(chooser.multiple).toBe(true)
+    expect(click).toHaveBeenCalledOnce()
+  })
+})
+
 describe('composer recording lifecycle', () => {
+  it('shows elapsed time, then discards a cancelled recording without changing the draft', async () => {
+    vi.useFakeTimers()
+    const { input } = mount()
+    fireEvent.change(input, { target: { value: 'draft' } })
+    const recorder = await startRecording()
+    act(() => vi.advanceTimersByTime(65000))
+    expect(screen.getByRole('timer').textContent).toBe('01:05')
+    fireEvent.click(button('cancelRecording'))
+    act(() => recorder.finish())
+    expect(screen.queryByRole('timer')).toBeNull()
+    expect(input.value).toBe('draft')
+    expect(stopTrack).toHaveBeenCalledTimes(1)
+    expect(uploadChatMedia).not.toHaveBeenCalled()
+    expect(button('send').disabled).toBe(false)
+  })
+
+  it('can cancel a pending permission request and releases the stream if it arrives late', async () => {
+    const permission = deferred<typeof stream>()
+    getUserMedia.mockReturnValue(permission.promise)
+    const { input, props } = mount()
+    fireEvent.change(input, { target: { value: 'draft' } })
+    fireEvent.click(button('recordAudio'))
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(props.onSendMessage).not.toHaveBeenCalled()
+    fireEvent.click(button('cancelRecording'))
+    await act(async () => permission.resolve(stream))
+    expect(FakeRecorder.instances).toHaveLength(0)
+    expect(stopTrack).toHaveBeenCalledTimes(1)
+    expect(button('send').disabled).toBe(false)
+  })
+
   it.each([{ chatMediaAccept: '.pdf' }, { chatMediaUploadEnabled: false }])(
     'hides recording when audio is unavailable: %o',
     (options) => {
@@ -193,7 +306,7 @@ describe('composer submission', () => {
     fireEvent.change(input, { target: { value: 'caption' } })
     expect(button('send').disabled).toBe(false)
     const recorder = await startRecording()
-    expect(button('send').disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'workbench.send' })).toBeNull()
     fireEvent.keyDown(input, { key: 'Enter' })
     fireEvent.click(button('stopRecording'))
     expect(recorder.state).toBe('inactive')

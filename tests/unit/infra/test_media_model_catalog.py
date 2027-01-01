@@ -89,6 +89,14 @@ def test_only_llm_forwards_chat_params(vision_model):
         assert chat.call_args.kwargs["max_tokens"] == 1024
 
 
+def test_llm_client_has_short_connect_timeout_and_separate_read_budget(vision_model):
+    model = create_chat_model(replace(vision_model, category=ModelProfileCategory.LLM, api_key="test-only"))
+    client = model.root_async_client
+    assert client.timeout.connect == 5.0
+    assert client.timeout.read == 180.0
+    assert client.max_retries == 1
+
+
 @pytest.mark.parametrize("category", [ModelProfileCategory.STT, ModelProfileCategory.EMBEDDING])
 def test_reject_non_chat_models(vision_model, category):
     with pytest.raises(ValidationError, match=category.value):

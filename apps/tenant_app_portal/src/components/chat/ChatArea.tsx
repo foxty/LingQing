@@ -129,10 +129,10 @@ export default function ChatArea({
   )
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col [--chat-column:60rem]">
       <div
         ref={containerRef}
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto p-6"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-6"
         onScroll={onScroll}
       >
         {hasMore ? (
@@ -153,16 +153,18 @@ export default function ChatArea({
             onStartNewConversation={onStartNewConversation}
             onOpenRecentConversation={onOpenRecentConversation}
           />
-        ) : null}
-
-        <MessageList
-          messages={messages}
-          threadId={threadId}
-          streamingTurn={streamingTurn}
-          wideChatMeasure={wideChatMeasure}
-          onHitlApprovedContinue={onHitlApprovedContinue}
-          onHitlRejected={onHitlRejected}
-        />
+        ) : (
+          <div className="mx-auto max-w-[var(--chat-column)] space-y-4">
+            <MessageList
+              messages={messages}
+              threadId={threadId}
+              streamingTurn={streamingTurn}
+              wideChatMeasure={wideChatMeasure}
+              onHitlApprovedContinue={onHitlApprovedContinue}
+              onHitlRejected={onHitlRejected}
+            />
+          </div>
+        )}
       </div>
 
       <ChatComposer
