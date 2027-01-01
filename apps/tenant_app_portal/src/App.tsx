@@ -1,6 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import Layout from './components/Layout'
+import Layout from './components/layout/Layout'
 import { Toaster } from './components/ui/sonner'
 import { useAuth } from './hooks/useAuth'
 import { stashAuthReturnPath } from '@/lib/authReturnPath'

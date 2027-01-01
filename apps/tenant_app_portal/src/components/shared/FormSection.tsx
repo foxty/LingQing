@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { FormSectionHeader } from '@/components/FormSectionHeader'
+import { FormSectionHeader } from '@/components/shared/FormSectionHeader'
 import { cn } from '@/lib/utils'
 
 export type FormSectionProps = {

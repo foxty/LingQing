@@ -1,6 +1,6 @@
 import TagBindingsDialog from '@/components/TagBindingsDialog'
 import TagChips from '@/components/TagChips'
-import PaginationBar from '@/components/PaginationBar'
+import PaginationBar from '@/components/shared/PaginationBar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {

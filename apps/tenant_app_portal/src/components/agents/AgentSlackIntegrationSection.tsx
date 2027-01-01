@@ -25,7 +25,7 @@ import {
   type SlackTestConnectionResponse,
 } from '@/lib/slackApi'
 import SettingsSection from '@/components/SettingsSection'
-import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import { useConfirmation } from '@/hooks/useConfirmation'
 
 i18n.addResourceBundle(

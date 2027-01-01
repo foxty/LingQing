@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef } from 'react'
-import { FieldLabel } from '@/components/FieldLabel'
+import { FieldLabel } from '@/components/shared/FieldLabel'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 

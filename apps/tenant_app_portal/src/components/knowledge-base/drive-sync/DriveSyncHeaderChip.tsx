@@ -1,4 +1,4 @@
-import { StatusChip } from '@/components/StatusChip'
+import { StatusChip } from '@/components/shared/StatusChip'
 import { driveSyncHeaderChip } from '@/lib/driveSyncDisplay'
 import type { TFunction } from 'i18next'
 import { Cloud, Loader2 } from 'lucide-react'

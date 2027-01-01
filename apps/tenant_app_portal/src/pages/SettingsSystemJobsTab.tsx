@@ -18,8 +18,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { ConfirmationDialog } from '@/components/ConfirmationDialog'
-import PaginationBar from '@/components/PaginationBar'
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
+import PaginationBar from '@/components/shared/PaginationBar'
 import {
   usePauseSystemTask,
   useResumeSystemTask,

@@ -1,4 +1,4 @@
-import EntityAvatar from '@/components/EntityAvatar'
+import EntityAvatar from '@/components/shared/EntityAvatar'
 import { formatUserInitials } from '@/lib/userDisplay'
 import { useAuth } from '@/hooks/useAuth'
 import { Paperclip } from 'lucide-react'
@@ -15,7 +15,7 @@ import {
   HUMAN_MESSAGE_ATTACHMENT_LIST_CLASS,
   HUMAN_MESSAGE_ATTACHMENT_TRAY_CLASS,
 } from './attachmentChipStyles'
-import CopyIconButton, { useCopyToClipboard } from '@/components/CopyIconButton'
+import CopyIconButton, { useCopyToClipboard } from '@/components/shared/CopyIconButton'
 import { cn } from '@/lib/utils'
 import { getHumanMessageBubbleWidthClass } from './aiTurnMessageUtils'
 import {

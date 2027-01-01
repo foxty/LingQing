@@ -1,6 +1,6 @@
 import { Bot } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import PortalLogoImage from '@/components/PortalLogoImage'
+import PortalLogoImage from '@/components/layout/PortalLogoImage'
 import { resolvePortalBrandDisplay } from '@/lib/portalBrandingDisplay'
 import type { PortalBranding } from '@/lib/portalBrandingApi'
 import { cn } from '@/lib/utils'

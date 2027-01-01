@@ -66,7 +66,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import TimeRangePicker from '@/components/TimeRangePicker'
+import TimeRangePicker from '@/components/shared/TimeRangePicker'
 
 import {
   type DashboardFilter,

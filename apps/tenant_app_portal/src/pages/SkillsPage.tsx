@@ -126,10 +126,10 @@ import {
   useUpdateEnvVars,
 } from '@/hooks/useSkills'
 import ImportSkillDialog from '@/components/ImportSkillDialog'
-import { ConfirmationDialog } from '@/components/ConfirmationDialog'
-import EmptyState from '@/components/EmptyState'
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
+import EmptyState from '@/components/shared/EmptyState'
 import { useConfirmation } from '@/hooks/useConfirmation'
-import { Can } from '@/components/Can'
+import { Can } from '@/components/shared/Can'
 import { useAuth } from '@/hooks/useAuth'
 import { useFormatUserDateTime } from '@/hooks/useUserDateTimeFormat'
 import { actionRules } from '@/lib/permissionRules'

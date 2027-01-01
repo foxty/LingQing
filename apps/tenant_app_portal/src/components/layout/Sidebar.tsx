@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Can } from '@/components/Can'
+import { Can } from '@/components/shared/Can'
 import { Button } from '@/components/ui/button'
 import SidebarNavGroup, {
   getArtifactNavItems,
   getIntegrationNavItems,
   getSettingsNavItems,
-} from '@/components/SidebarNavGroup'
+} from '@/components/layout/SidebarNavGroup'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
 import { actionRules, navRules, PERMISSIONS } from '@/lib/permissionRules'

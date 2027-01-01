@@ -1,6 +1,6 @@
 import './aiTurnMessageI18n'
 import CollapsibleMessageBody from './CollapsibleMessageBody'
-import EntityAvatar from '@/components/EntityAvatar'
+import EntityAvatar from '@/components/shared/EntityAvatar'
 import { AlertCircle, Bot, CircleStop, Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +12,7 @@ import type { MessageFeedback } from '@/types'
 import AiTurnExecutionDetails from './AiTurnExecutionDetails'
 import AiTurnMessageFooter from './AiTurnMessageFooter'
 import AiTurnSessionMetricsPanel from './AiTurnSessionMetricsPanel'
-import { useCopyToClipboard } from '@/components/CopyIconButton'
+import { useCopyToClipboard } from '@/components/shared/CopyIconButton'
 import { cn } from '@/lib/utils'
 import {
   AI_TURN_CANVAS_CLASS,

@@ -6,9 +6,9 @@ import {
   CustomAuthConfig,
   OAuth2AuthConfig,
 } from '@/components/auth-configs'
-import { FormField, ReadOnlyFieldValue } from '@/components/FormField'
-import { FormSection } from '@/components/FormSection'
-import { LabeledChoice } from '@/components/LabeledChoice'
+import { FormField, ReadOnlyFieldValue } from '@/components/shared/FormField'
+import { FormSection } from '@/components/shared/FormSection'
+import { LabeledChoice } from '@/components/shared/LabeledChoice'
 import {
   Select,
   SelectContent,

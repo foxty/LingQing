@@ -1,5 +1,5 @@
 import CollectionFormDialog, { type CollectionFormValues } from '@/components/CollectionFormDialog'
-import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
 import TagBindingsDialog from '@/components/TagBindingsDialog'
 import type { CollectionsDeleteConfirm } from '@/hooks/useCollectionsPage'

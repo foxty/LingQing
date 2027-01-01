@@ -1,7 +1,7 @@
 import SettingsListToolbar from '@/components/SettingsListToolbar'
 import SettingsRowActions from '@/components/SettingsRowActions'
 import SettingsSection from '@/components/SettingsSection'
-import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import { modelsRegistryKey, registerModelsRegistryI18n } from '@/components/models-registry/i18n'
 import ProviderFormDialog from '@/components/models-registry/ProviderFormDialog'
 import { modelCountLabel, presetDisplayName } from '@/components/models-registry/utils'

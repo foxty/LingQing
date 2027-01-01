@@ -12,11 +12,11 @@ import {
   ThumbsUp,
   Trash2,
 } from 'lucide-react'
-import { Can } from '@/components/Can'
+import { Can } from '@/components/shared/Can'
 import AgentCreateDrawer from '@/components/agents/AgentCreateDrawer'
 import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
-import { ConfirmationDialog } from '@/components/ConfirmationDialog'
-import EmptyState from '@/components/EmptyState'
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
+import EmptyState from '@/components/shared/EmptyState'
 import { useConfirmation } from '@/hooks/useConfirmation'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'

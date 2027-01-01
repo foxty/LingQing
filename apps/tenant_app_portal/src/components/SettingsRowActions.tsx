@@ -1,4 +1,4 @@
-import ContainerRowActions from '@/components/ContainerRowActions'
+import ContainerRowActions from '@/components/shared/ContainerRowActions'
 
 export interface SettingsRowActionsProps {
   onEdit?: () => void

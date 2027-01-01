@@ -1,4 +1,4 @@
-import EmptyState from '@/components/EmptyState'
+import EmptyState from '@/components/shared/EmptyState'
 import ReportContent from '@/components/reports/ReportContent'
 import ReportProvenanceFooter from '@/components/reports/ReportProvenanceFooter'
 import ReportViewActions from '@/components/reports/ReportViewActions'

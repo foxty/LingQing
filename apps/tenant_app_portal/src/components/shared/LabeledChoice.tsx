@@ -6,7 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { FieldLabel } from '@/components/FieldLabel'
+import { FieldLabel } from '@/components/shared/FieldLabel'
 import { cn } from '@/lib/utils'
 
 export type LabeledChoiceOption<T extends string = string> = {

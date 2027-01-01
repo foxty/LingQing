@@ -1,5 +1,5 @@
 import { InlineError } from '@/components/InlineError'
-import TimezonePicker from '@/components/TimezonePicker'
+import TimezonePicker from '@/components/shared/TimezonePicker'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'

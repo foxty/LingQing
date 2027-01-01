@@ -105,8 +105,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Textarea } from '@/components/ui/textarea'
-import TimeRangePicker from '@/components/TimeRangePicker'
-import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import TimeRangePicker from '@/components/shared/TimeRangePicker'
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import { cn } from '@/lib/utils'
 import { normalizeTimeRangeValue } from '@/lib/timeRangeUtils'
 import { useConfirmation } from '@/hooks/useConfirmation'

@@ -1,4 +1,4 @@
-import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import type {
   CollectionDocumentsDeleteBatchConfirm,
   CollectionDocumentsData,

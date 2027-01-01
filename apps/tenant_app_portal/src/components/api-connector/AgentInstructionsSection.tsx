@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { FormSection } from '@/components/FormSection'
+import { FormSection } from '@/components/shared/FormSection'
 
 interface AgentInstructionsSectionProps {
   agentInstructions: string | null | undefined
