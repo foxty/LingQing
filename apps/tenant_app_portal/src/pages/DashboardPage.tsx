@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
-import EmptyState from '@/components/EmptyState'
+import EmptyState from '@/components/shared/EmptyState'
 import DashboardGrid from '@/components/dashboard/DashboardGrid'
 import DashboardHeader from '@/components/dashboard/DashboardHeader'
 import FilterBar from '@/components/dashboard/FilterBar'

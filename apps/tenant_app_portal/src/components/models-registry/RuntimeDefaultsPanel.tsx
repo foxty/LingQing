@@ -1,5 +1,5 @@
-import { FormField } from '@/components/FormField'
-import SearchableCombobox from '@/components/SearchableCombobox'
+import { FormField } from '@/components/shared/FormField'
+import SearchableCombobox from '@/components/shared/SearchableCombobox'
 import { Button } from '@/components/ui/button'
 import type {
   CatalogProvider,

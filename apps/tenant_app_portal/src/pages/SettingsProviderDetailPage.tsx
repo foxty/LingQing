@@ -1,5 +1,5 @@
-import { ConfirmationDialog } from '@/components/ConfirmationDialog'
-import ContainerDetailHeader from '@/components/ContainerDetailHeader'
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
+import ContainerDetailHeader from '@/components/shared/ContainerDetailHeader'
 import SettingsListToolbar from '@/components/SettingsListToolbar'
 import SettingsSection from '@/components/SettingsSection'
 import ConnectionTestFeedback, {

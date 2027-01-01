@@ -1,9 +1,9 @@
-import ContainerRowActions from '@/components/ContainerRowActions'
-import TruncatedTextPopover from '@/components/TruncatedTextPopover'
+import ContainerRowActions from '@/components/shared/ContainerRowActions'
+import TruncatedTextPopover from '@/components/shared/TruncatedTextPopover'
 import CollectionsDialogs from '@/components/knowledge-base/CollectionsDialogs'
 import CollectionDriveSyncListCell from '@/components/knowledge-base/CollectionDriveSyncListCell'
-import ListIndexToolbar from '@/components/ListIndexToolbar'
-import PaginationBar from '@/components/PaginationBar'
+import ListIndexToolbar from '@/components/shared/ListIndexToolbar'
+import PaginationBar from '@/components/shared/PaginationBar'
 import TagChips from '@/components/TagChips'
 import { Button } from '@/components/ui/button'
 import {

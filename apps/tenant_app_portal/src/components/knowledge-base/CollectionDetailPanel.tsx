@@ -1,6 +1,8 @@
 import { DocumentTable } from '@/components/DocumentTable'
-import EmptyState from '@/components/EmptyState'
-import ListDetailToolbar, { type ListDetailOverflowItem } from '@/components/ListDetailToolbar'
+import EmptyState from '@/components/shared/EmptyState'
+import ListDetailToolbar, {
+  type ListDetailOverflowItem,
+} from '@/components/shared/ListDetailToolbar'
 import { Button } from '@/components/ui/button'
 import { UploadProgressNotifications } from '@/components/UploadProgressNotifications'
 import { ACCEPT_FILE_TYPES } from '@/constants/documents'

@@ -1,5 +1,5 @@
 import '@/components/knowledge-base/collectionSyncI18n'
-import { StatusChip } from '@/components/StatusChip'
+import { StatusChip } from '@/components/shared/StatusChip'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useFormatUserDateTime } from '@/hooks/useUserDateTimeFormat'

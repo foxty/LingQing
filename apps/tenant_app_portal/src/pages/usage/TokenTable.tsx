@@ -1,7 +1,7 @@
 import i18n from '@/i18n/config'
 import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
-import PaginationBar from '@/components/PaginationBar'
+import PaginationBar from '@/components/shared/PaginationBar'
 import SettingsSection from '@/components/SettingsSection'
 import {
   Table,

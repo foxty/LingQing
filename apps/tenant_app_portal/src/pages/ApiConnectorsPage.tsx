@@ -1,22 +1,22 @@
 import { useCallback, useEffect, useState, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import IntegrationCredentialsCell, {
   integrationConnectionActionLabel,
   showPerUserConnectionAction,
 } from '@/components/IntegrationCredentialsCell'
 import MyIntegrationConnectionDialog from '@/components/MyIntegrationConnectionDialog'
 import { useConfirmation } from '@/hooks/useConfirmation'
-import { InlineErrorAlert } from '@/components/InlineErrorAlert'
+import { InlineErrorAlert } from '@/components/shared/InlineErrorAlert'
 import { ApiConnectorPackUpdateConfirmDialog } from '@/components/api-connector/ApiConnectorPackUpdateConfirmDialog'
 import { canApplyPackUpdate } from '@/components/api-connector/packUpdate'
 import { useApiConnectorPackUpdate } from '@/components/api-connector/useApiConnectorPackUpdate'
 import AddApiConnectorDialog from '@/components/AddApiConnectorDialog'
 import InstallApiConnectorPackDialog from '@/components/InstallApiConnectorPackDialog'
-import ContainerRowActions from '@/components/ContainerRowActions'
-import ListIndexToolbar from '@/components/ListIndexToolbar'
-import PaginationBar from '@/components/PaginationBar'
+import ContainerRowActions from '@/components/shared/ContainerRowActions'
+import ListIndexToolbar from '@/components/shared/ListIndexToolbar'
+import PaginationBar from '@/components/shared/PaginationBar'
 import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
 import TagChips from '@/components/TagChips'
 import { Badge, badgeVariants } from '@/components/ui/badge'

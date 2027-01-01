@@ -9,7 +9,7 @@ import {
   useAgentUsageSummary,
 } from '@/hooks/useAgentUsage'
 import TenantUserFilterCombobox from '@/components/TenantUserFilterCombobox'
-import TimeRangePicker from '@/components/TimeRangePicker'
+import TimeRangePicker from '@/components/shared/TimeRangePicker'
 import { USAGE_TOKEN_TIME_RANGE_PRESET_VALUES } from '@/lib/timeRangeUtils'
 import { useTokenUsageTimeRange } from '@/hooks/useTokenUsageTimeRange'
 import TokenTrendChart from '@/pages/usage/TokenTrendChart'

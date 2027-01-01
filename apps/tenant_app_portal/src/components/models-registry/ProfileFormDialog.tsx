@@ -1,5 +1,5 @@
-import { FormField } from '@/components/FormField'
-import { LabeledChoice } from '@/components/LabeledChoice'
+import { FormField } from '@/components/shared/FormField'
+import { LabeledChoice } from '@/components/shared/LabeledChoice'
 import { InlineError } from '@/components/InlineError'
 import { Button } from '@/components/ui/button'
 import {

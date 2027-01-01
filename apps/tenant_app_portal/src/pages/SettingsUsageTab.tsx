@@ -7,7 +7,7 @@ import SettingsPageShell from '@/components/SettingsPageShell'
 import SettingsSection from '@/components/SettingsSection'
 import { Card, CardContent } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import TimeRangePicker from '@/components/TimeRangePicker'
+import TimeRangePicker from '@/components/shared/TimeRangePicker'
 import { USAGE_TOKEN_TIME_RANGE_PRESET_VALUES } from '@/lib/timeRangeUtils'
 import { useTenantStats } from '@/hooks/useTenantStats'
 import {

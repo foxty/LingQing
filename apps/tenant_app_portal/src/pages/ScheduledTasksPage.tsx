@@ -22,7 +22,7 @@ import type { LiveAppJobTaskConfig, ScheduledTask } from '@/lib/scheduledTasksAp
 import { getScheduledTaskStatusClass } from '@/lib/scheduledTaskUi'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
-import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import { useConfirmation } from '@/hooks/useConfirmation'
 import { CalendarClock, LayoutGrid, Pause, Play, Share2, Trash2, XCircle } from 'lucide-react'
 import { useMemo, useState } from 'react'

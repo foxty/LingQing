@@ -1,7 +1,7 @@
 import i18n from '@/i18n/config'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import PortalLogoImage from '@/components/PortalLogoImage'
+import PortalLogoImage from '@/components/layout/PortalLogoImage'
 import SettingsPageShell from '@/components/SettingsPageShell'
 import SettingsSection from '@/components/SettingsSection'
 import { Button } from '@/components/ui/button'

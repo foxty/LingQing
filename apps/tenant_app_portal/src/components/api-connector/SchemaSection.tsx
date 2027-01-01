@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { FormField } from '@/components/FormField'
-import { FormSection } from '@/components/FormSection'
+import { FormField } from '@/components/shared/FormField'
+import { FormSection } from '@/components/shared/FormSection'
 import { Input } from '@/components/ui/input'
 import {
   Select,

@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import AppBrandHeader from '@/components/AppBrandHeader'
+import AppBrandHeader from '@/components/layout/AppBrandHeader'
 import { useAuth } from '@/hooks/useAuth'
 import { usePortalBranding } from '@/hooks/usePortalBranding'
 import { resolvePortalBrandDisplay } from '@/lib/portalBrandingDisplay'

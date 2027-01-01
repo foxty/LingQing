@@ -32,7 +32,7 @@ import {
   type LoginDomain,
   type PendingIdentity,
 } from '@/lib/identityApi'
-import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import { useConfirmation } from '@/hooks/useConfirmation'
 import ProviderForm from '@/components/sso/ProviderForm'
 import IdentitySourcesPanel from '@/components/identity/IdentitySourcesPanel'

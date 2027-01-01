@@ -4,7 +4,7 @@ import type { DateTimeFormatId } from '@/lib/datetimeFormats'
 import { SessionMetrics } from '@/types'
 import MessageFeedbackButtons from './MessageFeedbackButtons'
 import type { MessageFeedback } from '@/types'
-import CopyIconButton, { type CopyIconStatus } from '@/components/CopyIconButton'
+import CopyIconButton, { type CopyIconStatus } from '@/components/shared/CopyIconButton'
 
 interface AiTurnMessageFooterProps {
   timestamp?: string

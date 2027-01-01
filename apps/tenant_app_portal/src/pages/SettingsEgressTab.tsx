@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { LabeledSwitch } from '@/components/LabeledSwitch'
+import { LabeledSwitch } from '@/components/shared/LabeledSwitch'
 import { useAuth } from '@/hooks/useAuth'
 import { useNotification } from '@/hooks/useNotification'
 import {

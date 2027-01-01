@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import SearchableCombobox from '@/components/SearchableCombobox'
+import SearchableCombobox from '@/components/shared/SearchableCombobox'
 
 export interface UserSearchResult {
   id: number

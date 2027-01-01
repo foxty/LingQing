@@ -1,9 +1,9 @@
 import AddDataSourceDialog from '@/components/AddDataSourceDialog'
-import ContainerRowActions from '@/components/ContainerRowActions'
+import ContainerRowActions from '@/components/shared/ContainerRowActions'
 import DataSourceTypeIcon from '@/components/data-source/DataSourceTypeIcon'
-import TruncatedTextPopover from '@/components/TruncatedTextPopover'
-import ListIndexToolbar from '@/components/ListIndexToolbar'
-import PaginationBar from '@/components/PaginationBar'
+import TruncatedTextPopover from '@/components/shared/TruncatedTextPopover'
+import ListIndexToolbar from '@/components/shared/ListIndexToolbar'
+import PaginationBar from '@/components/shared/PaginationBar'
 import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
 import TagChips from '@/components/TagChips'
 import {

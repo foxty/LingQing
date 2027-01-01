@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { FormSectionHeader } from '@/components/FormSectionHeader'
+import { FormSectionHeader } from '@/components/shared/FormSectionHeader'
 
 interface DataSourceFormSectionHeaderProps {
   icon?: LucideIcon

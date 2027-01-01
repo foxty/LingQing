@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
-import PaginationBar from '@/components/PaginationBar'
+import PaginationBar from '@/components/shared/PaginationBar'
 
 i18n.addResourceBundle(
   'en',

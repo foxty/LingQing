@@ -243,7 +243,7 @@ API errors: **`getApiErrorMessage` only** — no ad-hoc `response.data.detail`. 
 
 ### §6.1 Controls — buttons, icon buttons, status chips (locked)
 
-**Code mirror:** `src/lib/uiControlPatterns.ts` (class recipes), `src/components/StatusChip.tsx` (chips). Reference surface: Drive sync (`drive-sync/*`, `CollectionDriveSyncListCell`, `driveSyncDisplay.ts`).
+**Code mirror:** `src/lib/uiControlPatterns.ts` (class recipes), `src/components/shared/StatusChip.tsx` (chips). Reference surface: Drive sync (`drive-sync/*`, `CollectionDriveSyncListCell`, `driveSyncDisplay.ts`).
 
 #### Text buttons
 

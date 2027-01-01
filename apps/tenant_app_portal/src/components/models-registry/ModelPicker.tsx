@@ -1,4 +1,4 @@
-import SearchableCombobox from '@/components/SearchableCombobox'
+import SearchableCombobox from '@/components/shared/SearchableCombobox'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'

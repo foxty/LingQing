@@ -16,8 +16,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import PaginationBar from '@/components/PaginationBar'
-import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import PaginationBar from '@/components/shared/PaginationBar'
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
 import {
   useCancelScheduledTask,
