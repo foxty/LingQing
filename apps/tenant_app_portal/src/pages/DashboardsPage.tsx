@@ -1,5 +1,5 @@
 import EmptyState from '@/components/shared/EmptyState'
-import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
+import ResourceAclShareDialog from '@/components/shared/ResourceAclShareDialog'
 import { Button } from '@/components/ui/button'
 import {
   Table,

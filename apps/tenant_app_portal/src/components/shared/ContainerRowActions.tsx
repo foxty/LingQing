@@ -1,6 +1,5 @@
-import TagBindingsDialog from '@/components/TagBindingsDialog'
-import { connectionActionLabelKey } from '@/components/IntegrationCredentialsCell'
-import type { UserConnectionStatus } from '@/components/IntegrationCredentialsCell'
+import TagBindingsDialog from '@/components/shared/TagBindingsDialog'
+import { connectionActionLabelKey, type UserConnectionStatus } from '@/lib/integrationCredentialsUi'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,

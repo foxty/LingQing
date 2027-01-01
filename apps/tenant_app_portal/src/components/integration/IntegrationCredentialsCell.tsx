@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import i18n from '@/i18n/config'
-import { isByotConnectorAuthType } from '@/lib/integrationConnectionFields'
+import type { UserConnectionStatus } from '@/lib/integrationCredentialsUi'
 import { cn } from '@/lib/utils'
 import { AlertCircle, Building2, CheckCircle2, CircleDashed, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -46,37 +46,6 @@ i18n.addResourceBundle(
   true,
   true
 )
-
-export type UserConnectionStatus = 'not_connected' | 'connected' | 'expired'
-
-export function connectionActionLabelKey(
-  status: UserConnectionStatus | null | undefined
-): 'actionConnect' | 'actionManage' | 'actionReconnect' {
-  if (status === 'connected') {
-    return 'actionManage'
-  }
-  if (status === 'expired') {
-    return 'actionReconnect'
-  }
-  return 'actionConnect'
-}
-
-export function showPerUserConnectionAction(
-  credentialMode: 'shared' | 'user' | undefined,
-  managed?: boolean,
-  connectorAuthType?: string | null
-): boolean {
-  if (managed) {
-    return false
-  }
-  if ((credentialMode ?? 'shared') !== 'user') {
-    return false
-  }
-  if (connectorAuthType === undefined || connectorAuthType === null) {
-    return true
-  }
-  return isByotConnectorAuthType(connectorAuthType)
-}
 
 function perUserStatusStyles(status: UserConnectionStatus) {
   if (status === 'connected') {
@@ -159,11 +128,4 @@ export default function IntegrationCredentialsCell({
       </Badge>
     </div>
   )
-}
-
-export function integrationConnectionActionLabel(
-  t: (key: string) => string,
-  status: UserConnectionStatus | null | undefined
-): string {
-  return t(`integrationCredentials.${connectionActionLabelKey(status)}`)
 }

@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import UserSearchCombobox from '@/components/UserSearchCombobox'
+import UserSearchCombobox from '@/components/shared/UserSearchCombobox'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/hooks/useAuth'
 import { listTenantUsers } from '@/lib/tenantUsersApi'

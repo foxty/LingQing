@@ -1,10 +1,10 @@
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import ContainerDetailHeader from '@/components/shared/ContainerDetailHeader'
-import SettingsListToolbar from '@/components/SettingsListToolbar'
-import SettingsSection from '@/components/SettingsSection'
+import SettingsListToolbar from '@/components/settings/SettingsListToolbar'
+import SettingsSection from '@/components/settings/SettingsSection'
 import ConnectionTestFeedback, {
   type ConnectionTestResult,
-} from '@/components/ConnectionTestFeedback'
+} from '@/components/shared/ConnectionTestFeedback'
 import {
   categoryLabelKey,
   modelsRegistryKey,

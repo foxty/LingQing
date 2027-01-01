@@ -1,4 +1,4 @@
-import type { CollectionFormValues } from '@/components/CollectionFormDialog'
+import type { CollectionFormValues } from '@/lib/collectionFormSchema'
 import { useAuth } from '@/hooks/useAuth'
 import { useConfirmation, type UseConfirmationReturn } from '@/hooks/useConfirmation'
 import {

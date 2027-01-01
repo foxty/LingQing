@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea'
 import type { DocumentCollection } from '@/lib/documentCollectionsApi'
 import {
   buildCollectionFormSchema,
+  type CollectionFormValues,
   DOCUMENT_COLLECTION_DESCRIPTION_MAX_LENGTH,
   DOCUMENT_COLLECTION_NAME_MAX_LENGTH,
 } from '@/lib/collectionFormSchema'
@@ -77,11 +78,6 @@ i18n.addResourceBundle(
   true,
   true
 )
-
-export interface CollectionFormValues {
-  name: string
-  description: string
-}
 
 interface CollectionFormDialogProps {
   open: boolean

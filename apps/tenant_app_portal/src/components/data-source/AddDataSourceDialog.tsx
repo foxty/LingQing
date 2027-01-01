@@ -1,7 +1,7 @@
 import '@/components/data-source/addDataSourceDialogI18n'
 import AddDataSourceDialogForm from '@/components/data-source/AddDataSourceDialogForm'
 import { useAddDataSourceDialog } from '@/components/data-source/useAddDataSourceDialog'
-import SelectAssetsDialog from '@/components/SelectAssetsDialog'
+import SelectAssetsDialog from '@/components/data-assets/SelectAssetsDialog'
 import {
   AlertDialog,
   AlertDialogAction,

@@ -1,4 +1,4 @@
-import { SensitiveCredentialField } from '@/components/SensitiveCredentialField'
+import { SensitiveCredentialField } from '@/components/shared/SensitiveCredentialField'
 import type { SecretCredentialFieldHandle } from '@/hooks/useSecretCredentialField'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'

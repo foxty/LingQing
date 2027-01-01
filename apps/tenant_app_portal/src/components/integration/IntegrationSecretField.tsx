@@ -1,4 +1,4 @@
-import { SensitiveCredentialField } from '@/components/SensitiveCredentialField'
+import { SensitiveCredentialField } from '@/components/shared/SensitiveCredentialField'
 import { useSecretCredentialField } from '@/hooks/useSecretCredentialField'
 import type { SecretFieldBinding, SecretFieldMode } from '@/lib/sensitiveCredential'
 import { getSecretMaskedPreview } from '@/lib/maskedFields'

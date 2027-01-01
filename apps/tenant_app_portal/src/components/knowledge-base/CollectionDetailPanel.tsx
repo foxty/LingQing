@@ -1,10 +1,10 @@
-import { DocumentTable } from '@/components/DocumentTable'
+import { DocumentTable } from '@/components/knowledge-base/DocumentTable'
 import EmptyState from '@/components/shared/EmptyState'
 import ListDetailToolbar, {
   type ListDetailOverflowItem,
 } from '@/components/shared/ListDetailToolbar'
 import { Button } from '@/components/ui/button'
-import { UploadProgressNotifications } from '@/components/UploadProgressNotifications'
+import { UploadProgressNotifications } from '@/components/shared/UploadProgressNotifications'
 import { ACCEPT_FILE_TYPES } from '@/constants/documents'
 import type { CollectionDocumentsData } from '@/hooks/useCollectionDocumentsPage'
 import type { UploadProgress } from '@/hooks/useFileUpload'

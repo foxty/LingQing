@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
-import { ConnectorPackCard } from '@/components/ConnectorPackCard'
+import { ConnectorPackCard } from '@/components/api-connector/ConnectorPackCard'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -17,7 +17,7 @@ import { useApiConnectorPacks } from '@/hooks/useApiConnectorPacks'
 import type { ApiConnector } from '@/lib/apiConnectorApi'
 import { getDefaultIntegrationOAuthRedirectUri } from '@/lib/integrationOAuth'
 import { getApiErrorMessage } from '@/lib/api'
-import { PackIcon } from '@/components/PackIcon'
+import { PackIcon } from '@/components/api-connector/PackIcon'
 import {
   type PackInstallFieldErrors,
   type PackInstallFieldKey,

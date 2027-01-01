@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
-import ConnectionTestFeedback from '@/components/ConnectionTestFeedback'
+import ConnectionTestFeedback from '@/components/shared/ConnectionTestFeedback'
 
 i18n.addResourceBundle(
   'en',
@@ -80,7 +80,7 @@ export const databricksUserTemplateSchema = z.object({
   http_path: z.string().optional(),
 })
 
-import { SensitiveCredentialField } from '@/components/SensitiveCredentialField'
+import { SensitiveCredentialField } from '@/components/shared/SensitiveCredentialField'
 import type { SecretCredentialFieldHandle } from '@/hooks/useSecretCredentialField'
 import type { SecretFieldBinding } from '@/lib/sensitiveCredential'
 import { applySecretKey, isSecretSatisfiedForTest } from '@/lib/sensitiveCredential'

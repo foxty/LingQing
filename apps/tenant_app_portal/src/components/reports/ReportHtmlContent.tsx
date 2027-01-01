@@ -1,4 +1,4 @@
-import DocumentProse from '@/components/DocumentProse'
+import DocumentProse from '@/components/shared/DocumentProse'
 import { MarkdownImage } from '@/components/markdown/MarkdownImage'
 import { createElement, type ReactNode } from 'react'
 

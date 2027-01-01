@@ -74,10 +74,10 @@ i18n.addResourceBundle(
   true
 )
 
-import AbacPolicyFormModal from '@/components/AbacPolicyFormModal'
-import SettingsPageShell from '@/components/SettingsPageShell'
-import SettingsRowActions from '@/components/SettingsRowActions'
-import SettingsSection from '@/components/SettingsSection'
+import AbacPolicyFormModal from '@/components/settings/AbacPolicyFormModal'
+import SettingsPageShell from '@/components/settings/SettingsPageShell'
+import SettingsRowActions from '@/components/settings/SettingsRowActions'
+import SettingsSection from '@/components/settings/SettingsSection'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'

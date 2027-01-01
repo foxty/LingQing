@@ -1,5 +1,5 @@
-import MyIntegrationConnectionPanel from '@/components/MyIntegrationConnectionPanel'
-import TenantUserFilterCombobox from '@/components/TenantUserFilterCombobox'
+import MyIntegrationConnectionPanel from '@/components/integration/MyIntegrationConnectionPanel'
+import TenantUserFilterCombobox from '@/components/shared/TenantUserFilterCombobox'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {

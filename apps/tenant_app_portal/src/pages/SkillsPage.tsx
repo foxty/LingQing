@@ -125,7 +125,7 @@ import {
   useSkillEnvVars,
   useUpdateEnvVars,
 } from '@/hooks/useSkills'
-import ImportSkillDialog from '@/components/ImportSkillDialog'
+import ImportSkillDialog from '@/components/skills/ImportSkillDialog'
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import EmptyState from '@/components/shared/EmptyState'
 import { useConfirmation } from '@/hooks/useConfirmation'

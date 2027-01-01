@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/config'
-import ConnectionTestFeedback from '@/components/ConnectionTestFeedback'
+import ConnectionTestFeedback from '@/components/shared/ConnectionTestFeedback'
 
 i18n.addResourceBundle(
   'en',
@@ -57,7 +57,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { SensitiveCredentialField } from '@/components/SensitiveCredentialField'
+import { SensitiveCredentialField } from '@/components/shared/SensitiveCredentialField'
 import type { SecretCredentialFieldHandle } from '@/hooks/useSecretCredentialField'
 import { testConnection } from '@/lib/dataSourceApi'
 import { isSecretSatisfiedForTest } from '@/lib/sensitiveCredential'

@@ -9,10 +9,10 @@ import {
 import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
-import { InlineError } from '@/components/InlineError'
+import { InlineError } from '@/components/shared/InlineError'
 import { InlineErrorAlert } from '@/components/shared/InlineErrorAlert'
 import PaginationBar from '@/components/shared/PaginationBar'
-import SettingsRowActions from '@/components/SettingsRowActions'
+import ContainerRowActions from '@/components/shared/ContainerRowActions'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -198,7 +198,7 @@ export default function UserProfileMemoriesCard({ tenantId, userId, displayForma
                     actionTrigger.current = event.target
                 }}
               >
-                <SettingsRowActions
+                <ContainerRowActions
                   editTitle={t('userProfile.memoryEdit')}
                   deleteTitle={t('userProfile.memoryDelete')}
                   onEdit={() => {

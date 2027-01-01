@@ -1,5 +1,5 @@
 import OAuthScopeChipField from '@/components/data-source/OAuthScopeChipField'
-import { SensitiveCredentialField } from '@/components/SensitiveCredentialField'
+import { SensitiveCredentialField } from '@/components/shared/SensitiveCredentialField'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {

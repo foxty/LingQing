@@ -44,7 +44,7 @@ i18n.addResourceBundle(
   true,
   true
 )
-import ManualOperationForm from '@/components/ManualOperationForm'
+import ManualOperationForm from '@/components/api-connector/ManualOperationForm'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

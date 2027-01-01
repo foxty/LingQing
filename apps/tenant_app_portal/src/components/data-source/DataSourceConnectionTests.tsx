@@ -1,6 +1,6 @@
 import ConnectionTestFeedback, {
   type ConnectionTestResult,
-} from '@/components/ConnectionTestFeedback'
+} from '@/components/shared/ConnectionTestFeedback'
 import { Button } from '@/components/ui/button'
 import type { SecretCredentialFieldHandle } from '@/hooks/useSecretCredentialField'
 import { testConnection, testSavedDataSourceConnection } from '@/lib/dataSourceApi'

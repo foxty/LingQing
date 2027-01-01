@@ -1,11 +1,11 @@
-import AddDataSourceDialog from '@/components/AddDataSourceDialog'
+import AddDataSourceDialog from '@/components/data-source/AddDataSourceDialog'
 import ContainerRowActions from '@/components/shared/ContainerRowActions'
 import DataSourceTypeIcon from '@/components/data-source/DataSourceTypeIcon'
 import TruncatedTextPopover from '@/components/shared/TruncatedTextPopover'
 import ListIndexToolbar from '@/components/shared/ListIndexToolbar'
 import PaginationBar from '@/components/shared/PaginationBar'
-import ResourceAclShareDialog from '@/components/ResourceAclShareDialog'
-import TagChips from '@/components/TagChips'
+import ResourceAclShareDialog from '@/components/shared/ResourceAclShareDialog'
+import TagChips from '@/components/shared/TagChips'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,11 +16,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import IntegrationCredentialsCell, {
+import IntegrationCredentialsCell from '@/components/integration/IntegrationCredentialsCell'
+import {
   integrationConnectionActionLabel,
   showPerUserConnectionAction,
-} from '@/components/IntegrationCredentialsCell'
-import MyIntegrationConnectionDialog from '@/components/MyIntegrationConnectionDialog'
+} from '@/lib/integrationCredentialsUi'
+import MyIntegrationConnectionDialog from '@/components/integration/MyIntegrationConnectionDialog'
 import { buttonVariants } from '@/components/ui/button'
 import {
   Table,

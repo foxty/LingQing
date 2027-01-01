@@ -78,7 +78,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import TagChips from '@/components/TagChips'
+import TagChips from '@/components/shared/TagChips'
 import { useAuth } from '@/hooks/useAuth'
 import { useSearchQuality } from '@/hooks/useSearchQuality'
 import { actionRules } from '@/lib/permissionRules'

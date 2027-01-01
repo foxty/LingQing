@@ -1,5 +1,5 @@
-import SettingsPageShell from '@/components/SettingsPageShell'
-import SettingsSection from '@/components/SettingsSection'
+import SettingsPageShell from '@/components/settings/SettingsPageShell'
+import SettingsSection from '@/components/settings/SettingsSection'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {

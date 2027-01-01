@@ -1,4 +1,4 @@
-import MyIntegrationConnectionPanel from '@/components/MyIntegrationConnectionPanel'
+import MyIntegrationConnectionPanel from '@/components/integration/MyIntegrationConnectionPanel'
 import {
   Dialog,
   DialogContent,

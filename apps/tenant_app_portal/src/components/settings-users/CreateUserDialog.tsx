@@ -1,4 +1,4 @@
-import { InlineError } from '@/components/InlineError'
+import { InlineError } from '@/components/shared/InlineError'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

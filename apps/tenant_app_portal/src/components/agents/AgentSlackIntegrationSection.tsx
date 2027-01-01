@@ -1,8 +1,8 @@
 import i18n from '@/i18n/config'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import ConnectionTestFeedback from '@/components/ConnectionTestFeedback'
-import { InlineError } from '@/components/InlineError'
+import ConnectionTestFeedback from '@/components/shared/ConnectionTestFeedback'
+import { InlineError } from '@/components/shared/InlineError'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,7 +24,7 @@ import {
   type SlackIntegration,
   type SlackTestConnectionResponse,
 } from '@/lib/slackApi'
-import SettingsSection from '@/components/SettingsSection'
+import SettingsSection from '@/components/settings/SettingsSection'
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import { useConfirmation } from '@/hooks/useConfirmation'
 

@@ -1,4 +1,4 @@
-import DocumentProse from '@/components/DocumentProse'
+import DocumentProse from '@/components/shared/DocumentProse'
 import { mergeMarkdownComponents } from '@/components/markdown/markdownComponents'
 import { preprocessMarkdown } from '@/lib/utils'
 import { cn } from '@/lib/utils'

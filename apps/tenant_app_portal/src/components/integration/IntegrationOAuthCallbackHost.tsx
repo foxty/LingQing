@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import IntegrationOAuthResultDialog from '@/components/IntegrationOAuthResultDialog'
+import IntegrationOAuthResultDialog from '@/components/integration/IntegrationOAuthResultDialog'
 import {
   buildIntegrationOAuthDialogState,
   consumeIntegrationOAuthResultOnce,

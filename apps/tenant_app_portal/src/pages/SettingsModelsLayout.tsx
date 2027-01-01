@@ -1,5 +1,5 @@
 import { modelsRegistryKey, registerModelsRegistryI18n } from '@/components/models-registry/i18n'
-import SettingsPageShell from '@/components/SettingsPageShell'
+import SettingsPageShell from '@/components/settings/SettingsPageShell'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'

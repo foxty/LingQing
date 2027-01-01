@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'react'
-import { buildDocumentProseClassName } from '@/components/documentProseClassName'
+import { buildDocumentProseClassName } from '@/components/shared/documentProseClassName'
 
 type DocumentProseProps = HTMLAttributes<HTMLDivElement> & {
   /** Workbench assistant answers — readable measure and chat spacing. */

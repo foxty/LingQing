@@ -4,7 +4,7 @@ import CollectionsDialogs from '@/components/knowledge-base/CollectionsDialogs'
 import CollectionDriveSyncListCell from '@/components/knowledge-base/CollectionDriveSyncListCell'
 import ListIndexToolbar from '@/components/shared/ListIndexToolbar'
 import PaginationBar from '@/components/shared/PaginationBar'
-import TagChips from '@/components/TagChips'
+import TagChips from '@/components/shared/TagChips'
 import { Button } from '@/components/ui/button'
 import {
   Table,
