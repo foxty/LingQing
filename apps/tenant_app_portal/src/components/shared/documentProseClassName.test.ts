@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildDocumentProseClassName } from '@/components/knowledge-base/documentProseClassName'
+import { buildDocumentProseClassName } from '@/components/shared/documentProseClassName'
 
 describe('buildDocumentProseClassName', () => {
   it('includes document prose tokens by default', () => {
