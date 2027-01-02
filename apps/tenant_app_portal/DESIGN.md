@@ -3,7 +3,7 @@
 **Product:** LingQing (tenant app portal)  
 **Operator:** Analyst and agent user — business operator, data analyst, leadership asking questions of data.  
 **Direction:** `tech-utility` (cool paper, ink, one green accent). Tokens bound verbatim.  
-**Stack:** React + Tailwind + shadcn/ui. Do not introduce Ant Design.
+**Stack:** React + Tailwind + shadcn/ui. Do not introduce Ant Design. **Code layout:** `src/components/README.md` (`ui/`, `layout/`, `shared/`, feature folders); settings routes under `src/pages/settings/`.
 
 Agent **contract**: classify the job → pick layout surface → pick feedback channels → compose from §6 → pass §8 lint. No route inventory. Map to a layout surface — not a product noun.
 
@@ -171,7 +171,7 @@ In-page section nav only (tabs/compact list). Policy row: title, consequence, co
 | Multi-domain | tabs + sections/tab | one primary/section | dialog |
 | Metrics section | section + Detail metrics modifier | filters in header | — |
 
-**Forbidden on `/settings/*`:** loose `text-2xl` page titles; page-level `ListIndexToolbar`; inline create form below list; bare tables. Table rows: `SettingsRowActions`; status = `Switch` only (+ label in header/`aria-label`).
+**Forbidden on `/settings/*`:** loose `text-2xl` page titles; page-level `ListIndexToolbar`; inline create form below list; bare tables. Table rows: `ContainerRowActions`; status = `Switch` only (+ label in header/`aria-label`).
 
 ### Detail view
 
@@ -225,7 +225,7 @@ API errors: **`getApiErrorMessage` only** — no ad-hoc `response.data.detail`. 
 | `Card` | forms, metrics tiles | not every table row |
 | `SettingsSection` / `SettingsPageShell` | §4 Settings | section chrome; `space-y-6` shell |
 | `SettingsListToolbar` | settings searchable lists | in-card; not page-level `ListIndexToolbar` |
-| `SettingsRowActions` | settings table rows | ghost edit/delete |
+| `ContainerRowActions` | settings table rows | ghost edit/delete |
 | `ListIndexToolbar` / `ListDetailToolbar` | §4 Table layouts | shared toolbar components |
 | `ContainerDetailHeader` | list detail | identity only |
 | `ContainerRowActions` | list index rows | Share/Tags/Edit/Delete |

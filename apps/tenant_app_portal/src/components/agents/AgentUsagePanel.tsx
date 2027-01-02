@@ -12,9 +12,9 @@ import TenantUserFilterCombobox from '@/components/shared/TenantUserFilterCombob
 import TimeRangePicker from '@/components/shared/TimeRangePicker'
 import { USAGE_TOKEN_TIME_RANGE_PRESET_VALUES } from '@/lib/timeRangeUtils'
 import { useTokenUsageTimeRange } from '@/hooks/useTokenUsageTimeRange'
-import TokenTrendChart from '@/pages/usage/TokenTrendChart'
-import TokenTable from '@/pages/usage/TokenTable'
-import UsageSummaryMetrics from '@/pages/usage/UsageSummaryMetrics'
+import TokenTrendChart from '@/components/settings/usage/TokenTrendChart'
+import TokenTable from '@/components/settings/usage/TokenTable'
+import UsageSummaryMetrics from '@/components/settings/usage/UsageSummaryMetrics'
 
 type AgentUsagePanelProps = {
   agentId: number

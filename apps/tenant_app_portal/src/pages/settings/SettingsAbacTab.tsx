@@ -76,7 +76,7 @@ i18n.addResourceBundle(
 
 import AbacPolicyFormModal from '@/components/settings/AbacPolicyFormModal'
 import SettingsPageShell from '@/components/settings/SettingsPageShell'
-import SettingsRowActions from '@/components/settings/SettingsRowActions'
+import ContainerRowActions from '@/components/shared/ContainerRowActions'
 import SettingsSection from '@/components/settings/SettingsSection'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -262,7 +262,7 @@ export default function SettingsAbacTab() {
                     />
                   </TableCell>
                   <TableCell className="text-right">
-                    <SettingsRowActions
+                    <ContainerRowActions
                       onEdit={() => {
                         setEditTarget(policy)
                         setModalOpen(true)
