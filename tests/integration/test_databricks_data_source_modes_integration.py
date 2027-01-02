@@ -12,8 +12,6 @@ import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from apps.shared.infra.db.models import Tenant, TenantMembership, User
-from apps.shared.infra.db.session import get_db
 from apps.shared.external_systems.data_source.config_secrets_policy import prepare_data_source_config_for_storage
 from apps.shared.external_systems.data_source.user_oauth import (
     USER_CREDENTIAL_AUTH_OAUTH2,
@@ -21,6 +19,8 @@ from apps.shared.external_systems.data_source.user_oauth import (
     databricks_oidc_urls,
 )
 from apps.shared.infra.crypto.field_cipher import FieldCipher
+from apps.shared.infra.db.models import Tenant, TenantMembership, User
+from apps.shared.infra.db.session import get_db
 from apps.tenant_app_service.server import app
 from tests.helpers.data_source_fixtures import seed_data_source_owner_policies
 from tests.integration.conftest import TEST_SECRET_KEY
@@ -143,9 +143,7 @@ async def dbx_modes_http_env(async_db_session: AsyncSession, monkeypatch):
         seed_session.add(user)
         await seed_session.flush()
         seed_session.add(TenantMembership(tenant_id=tenant.id, user_id=user.id, status="active"))
-        await seed_data_source_owner_policies(
-            seed_session, tenant.id, base_id=6200 + int(suffix[:4], 16) % 500
-        )
+        await seed_data_source_owner_policies(seed_session, tenant.id, base_id=None)
         await seed_session.commit()
 
     async def override_get_db():
