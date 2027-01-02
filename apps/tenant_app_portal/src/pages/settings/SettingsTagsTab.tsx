@@ -82,7 +82,7 @@ i18n.addResourceBundle(
 
 import ResourceWhitelistConfigSection from '@/components/settings/ResourceWhitelistConfigSection'
 import SettingsPageShell from '@/components/settings/SettingsPageShell'
-import SettingsRowActions from '@/components/settings/SettingsRowActions'
+import ContainerRowActions from '@/components/shared/ContainerRowActions'
 import SettingsSection from '@/components/settings/SettingsSection'
 import TagKeyEditorDialog from '@/components/settings/TagKeyEditorDialog'
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
@@ -357,7 +357,7 @@ export default function SettingsTagsTab() {
                     {(tagValuesByKey.get(key.id) || []).length > 4 && '…'}
                   </TableCell>
                   <TableCell className="text-right">
-                    <SettingsRowActions
+                    <ContainerRowActions
                       onEdit={() => {
                         setEditKey(key)
                         setKeyForm({

@@ -20,8 +20,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { DeactivateUserButton } from '@/components/settings-users/DeactivateUserButton'
-import { TENANT_USERS_PAGE_SIZE } from '@/components/settings-users/tenantUsersListModel'
+import { DeactivateUserButton } from '@/components/settings/users/DeactivateUserButton'
+import { TENANT_USERS_PAGE_SIZE } from '@/components/settings/users/tenantUsersListModel'
 import { TAG_RESOURCE_TYPES, type TagKeyDTO, type TagValueDTO } from '@/lib/tagsApi'
 import type { TenantUser, TenantUserRole } from '@/lib/tenantUsersApi'
 import { Info, Tag } from 'lucide-react'

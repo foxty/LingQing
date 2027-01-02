@@ -33,4 +33,29 @@ export default [
       '@typescript-eslint/no-explicit-any': 'warn',
     },
   },
+  {
+    files: ['src/components/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Program',
+          message:
+            'Do not add modules under src/components/ root. Use ui/, layout/, shared/, or a feature folder (see src/components/README.md).',
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/pages/Settings*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Program',
+          message: 'Settings route modules belong in src/pages/settings/ (not src/pages/ root).',
+        },
+      ],
+    },
+  },
 ]

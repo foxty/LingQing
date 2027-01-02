@@ -1,21 +1,21 @@
-import '@/components/settings-users/settingsUsersTabI18n'
+import '@/components/settings/users/settingsUsersTabI18n'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import CreateUserDialog from '@/components/settings-users/CreateUserDialog'
-import DeactivateUserDialog from '@/components/settings-users/DeactivateUserDialog'
-import ReactivateUserDialog from '@/components/settings-users/ReactivateUserDialog'
-import ResetUserPasswordDialog from '@/components/settings-users/ResetUserPasswordDialog'
-import TenantUsersTable from '@/components/settings-users/TenantUsersTable'
+import CreateUserDialog from '@/components/settings/users/CreateUserDialog'
+import DeactivateUserDialog from '@/components/settings/users/DeactivateUserDialog'
+import ReactivateUserDialog from '@/components/settings/users/ReactivateUserDialog'
+import ResetUserPasswordDialog from '@/components/settings/users/ResetUserPasswordDialog'
+import TenantUsersTable from '@/components/settings/users/TenantUsersTable'
 import {
   TENANT_USERS_PAGE_SIZE,
   TENANT_USERS_SEARCH_DEBOUNCE_MS,
   useTenantUsersListView,
-} from '@/components/settings-users/tenantUsersListModel'
+} from '@/components/settings/users/tenantUsersListModel'
 import SettingsListToolbar from '@/components/settings/SettingsListToolbar'
 import {
   EMAIL_RE,
   validateNewUserPasswordComplexity,
-} from '@/components/settings-users/userFormValidation'
+} from '@/components/settings/users/userFormValidation'
 import SettingsPageShell from '@/components/settings/SettingsPageShell'
 import SettingsSection from '@/components/settings/SettingsSection'
 import { useAuth } from '@/hooks/useAuth'

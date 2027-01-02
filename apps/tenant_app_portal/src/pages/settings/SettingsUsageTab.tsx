@@ -17,10 +17,10 @@ import {
 } from '@/hooks/useTenantUsage'
 import TenantUserFilterCombobox from '@/components/shared/TenantUserFilterCombobox'
 import { useTokenUsageTimeRange } from '@/hooks/useTokenUsageTimeRange'
-import TokenTrendChart from '@/pages/usage/TokenTrendChart'
-import StorageSnapshotCard from '@/pages/usage/StorageSnapshotCard'
-import TokenTable from '@/pages/usage/TokenTable'
-import UsageSummaryMetrics from '@/pages/usage/UsageSummaryMetrics'
+import TokenTrendChart from '@/components/settings/usage/TokenTrendChart'
+import StorageSnapshotCard from '@/components/settings/usage/StorageSnapshotCard'
+import TokenTable from '@/components/settings/usage/TokenTable'
+import UsageSummaryMetrics from '@/components/settings/usage/UsageSummaryMetrics'
 
 i18n.addResourceBundle(
   'en',

@@ -1,5 +1,5 @@
 import SettingsListToolbar from '@/components/settings/SettingsListToolbar'
-import SettingsRowActions from '@/components/settings/SettingsRowActions'
+import ContainerRowActions from '@/components/shared/ContainerRowActions'
 import SettingsSection from '@/components/settings/SettingsSection'
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog'
 import { modelsRegistryKey, registerModelsRegistryI18n } from '@/components/models-registry/i18n'
@@ -166,7 +166,7 @@ export default function SettingsModelsProvidersTab() {
                     </TableCell>
                     {canWrite && (
                       <TableCell className="py-2.5 text-right">
-                        <SettingsRowActions
+                        <ContainerRowActions
                           onEdit={() => openEditProvider(provider)}
                           onDelete={() => setRemovingProvider(provider)}
                         />
