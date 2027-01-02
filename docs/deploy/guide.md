@@ -111,7 +111,7 @@ The remote stack does **not** include PostgreSQL. Provision it and run `./init_d
 cp deploy/env/.env.production.template .env.prod
 ```
 
-Or use `.env.template` from the release bundle. Fill secrets, PostgreSQL (`TENANT_APP_DB_*`, `TENANT_MANAGER_DB_*`), `DATA_ROOT_HOST_PATH`, and public URLs.
+Or use `.env.template` from the release bundle. Fill secrets, including `SENSEVOICE_API_KEY`, PostgreSQL (`TENANT_APP_DB_*`, `TENANT_MANAGER_DB_*`), `DATA_ROOT_HOST_PATH`, and public URLs.
 
 `bootstrap.sh` fills `CORS_ORIGINS`, `PORTAL_ORIGIN`, and `TENANT_APP_API_ORIGIN` from `APP_PUBLIC_URL` and `MANAGER_PUBLIC_URL` **only when those keys are unset** (explicit values in `.env` are kept). Defaults: portal origin = `APP_PUBLIC_URL`; API origin = `{APP_PUBLIC_URL}/api` (gateway `/api` proxy — required for SSO/webhooks). Register `{TENANT_APP_API_ORIGIN}/auth/sso/callback` at the IdP (Settings → Identity).
 
@@ -213,6 +213,7 @@ Login: `admin@demo` / `admin` — change immediately in production.
 
 - [ ] PostgreSQL reachable from app VM; `init_db.sh` completed
 - [ ] Unique `SECRET_KEY`
+- [ ] Unique `SENSEVOICE_API_KEY`; tenant STT model uses the same key and API base `http://sensevoice:8000/v1`
 - [ ] `TENANT_APP_DB_SSL_MODE=require` (and manager DB if separate)
 - [ ] `APP_PUBLIC_URL` and `MANAGER_PUBLIC_URL` set in `.env`
 - [ ] Change default `admin@<slug>` / `admin` password

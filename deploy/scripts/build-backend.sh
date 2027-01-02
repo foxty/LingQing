@@ -154,6 +154,8 @@ SANDBOX_CONTROLLER_IMAGE="${REGISTRY_URL}/sandbox-controller:${APP_VERSION}"
 SANDBOX_CONTROLLER_IMAGE_LATEST="${REGISTRY_URL}/sandbox-controller:latest"
 EGRESS_PROXY_IMAGE="${REGISTRY_URL}/egress-proxy:${APP_VERSION}"
 EGRESS_PROXY_IMAGE_LATEST="${REGISTRY_URL}/egress-proxy:latest"
+SENSEVOICE_IMAGE="${REGISTRY_URL}/sensevoice:${APP_VERSION}"
+SENSEVOICE_IMAGE_LATEST="${REGISTRY_URL}/sensevoice:latest"
 
 echo ""
 echo -e "${YELLOW}========================================${NC}"
@@ -399,6 +401,42 @@ else
 fi
 
 echo ""
+echo -e "${BLUE}Building sensevoice image...${NC}"
+
+if docker build \
+    -f "${DOCKER_DIR}/Dockerfile.sensevoice" \
+    -t "$SENSEVOICE_IMAGE" \
+    -t "$SENSEVOICE_IMAGE_LATEST" \
+    "$DOCKER_DIR"; then
+    echo -e "${GREEN}✓ SenseVoice image built successfully${NC}"
+
+    if [[ "$SKIP_PUSH" != true ]]; then
+        if [[ "$CI_MODE" == true ]]; then
+            echo -e "${BLUE}Pushing sensevoice images...${NC}"
+            docker push "$SENSEVOICE_IMAGE"
+            if [[ "$TAG_ONLY" != true ]]; then
+                docker push "$SENSEVOICE_IMAGE_LATEST"
+            fi
+            echo -e "${GREEN}✓ SenseVoice images pushed${NC}"
+        else
+            read -p "Push sensevoice image to registry? (y/n) " -n 1 -r
+            echo ""
+            if [[ $REPLY =~ ^[Yy]$ ]]; then
+                echo -e "${BLUE}Pushing sensevoice images...${NC}"
+                docker push "$SENSEVOICE_IMAGE"
+                if [[ "$TAG_ONLY" != true ]]; then
+                    docker push "$SENSEVOICE_IMAGE_LATEST"
+                fi
+                echo -e "${GREEN}✓ SenseVoice images pushed${NC}"
+            fi
+        fi
+    fi
+else
+    echo -e "${RED}✗ SenseVoice image build failed${NC}"
+    exit 1
+fi
+
+echo ""
 echo -e "${GREEN}========================================${NC}"
 echo -e "${GREEN}Build Complete! 🎉${NC}"
 echo -e "${GREEN}========================================${NC}"
@@ -408,4 +446,5 @@ echo "Latest: $APP_IMAGE_LATEST"
 echo "Runner: $SANDBOX_RUNNER_IMAGE"
 echo "Ctrl:   $SANDBOX_CONTROLLER_IMAGE"
 echo "Egress: $EGRESS_PROXY_IMAGE"
+echo "STT:    $SENSEVOICE_IMAGE"
 echo ""

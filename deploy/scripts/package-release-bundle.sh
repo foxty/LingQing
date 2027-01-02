@@ -116,6 +116,7 @@ cd lingqing-deploy-${VERSION}
 | \`${REGISTRY_URL}/frontend\` | \`${VERSION}\` |
 | \`${REGISTRY_URL}/sandbox-controller\` | \`${VERSION}\` |
 | \`${REGISTRY_URL}/sandbox-runner\` | \`${VERSION}\` |
+| \`${REGISTRY_URL}/sensevoice\` | \`${VERSION}\` |
 
 ## First tenant
 

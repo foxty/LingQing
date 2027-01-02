@@ -423,7 +423,7 @@ echo ""
 
 if [[ "$SKIP_PULL" != "true" ]]; then
     echo -e "${YELLOW}Pulling images...${NC}"
-    for image in backend-app frontend sandbox-controller sandbox-runner; do
+    for image in backend-app frontend sandbox-controller sandbox-runner sensevoice; do
         echo "  ${REGISTRY_URL}/${image}:${VERSION}"
         docker pull "${REGISTRY_URL}/${image}:${VERSION}"
     done

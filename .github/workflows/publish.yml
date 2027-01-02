@@ -107,7 +107,7 @@ jobs:
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "| Image | Tag |" >> "$GITHUB_STEP_SUMMARY"
           echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
-          for image in backend-app frontend sandbox-controller sandbox-runner egress-proxy; do
+          for image in backend-app frontend sandbox-controller sandbox-runner egress-proxy sensevoice; do
             echo "| \`${REGISTRY_URL}/${image}\` | \`${VERSION}\` |" >> "$GITHUB_STEP_SUMMARY"
           done
           echo "" >> "$GITHUB_STEP_SUMMARY"
