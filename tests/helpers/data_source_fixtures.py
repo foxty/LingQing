@@ -1,7 +1,7 @@
 """Test helpers for data source and asset fixtures."""
 
-from apps.shared.infra.db.models import AbacPolicy, AssetMetadata, DataSource
 from apps.shared.common.domain.types import ABAC_ACTION_READ, ABAC_ACTION_WRITE, RESOURCE_TYPE_DATA_SOURCE
+from apps.shared.infra.db.models import AbacPolicy, AssetMetadata, DataSource
 from tests.helpers.document_fixtures import create_tenant_user
 
 __all__ = [
@@ -12,20 +12,20 @@ __all__ = [
 ]
 
 
-async def seed_data_source_owner_policies(session, tenant_id: int, *, base_id: int = 8000) -> None:
+async def seed_data_source_owner_policies(session, tenant_id: int, *, base_id: int | None = 8000) -> None:
     for offset, action in enumerate((ABAC_ACTION_READ, ABAC_ACTION_WRITE)):
-        session.add(
-            AbacPolicy(
-                id=base_id + offset,
-                tenant_id=tenant_id,
-                name=f"data-source-owner-{action}",
-                description=None,
-                resource_type=RESOURCE_TYPE_DATA_SOURCE,
-                action=action,
-                expression=':user.role equals "admin" or :user.id equals :resource.owner_id',
-                status="active",
-            )
-        )
+        policy_kwargs = {
+            "tenant_id": tenant_id,
+            "name": f"data-source-owner-{action}",
+            "description": None,
+            "resource_type": RESOURCE_TYPE_DATA_SOURCE,
+            "action": action,
+            "expression": ':user.role equals "admin" or :user.id equals :resource.owner_id',
+            "status": "active",
+        }
+        if base_id is not None:
+            policy_kwargs["id"] = base_id + offset
+        session.add(AbacPolicy(**policy_kwargs))
     await session.commit()
 
 

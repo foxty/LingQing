@@ -21,6 +21,7 @@ Internet
      - tenant-manager-service  (APP_MODULE=tenant_manager_service)
      - scheduler-service       (APP_MODULE=scheduler_service)
      - sandbox-controller + egress-proxy (Squid allowlist) + chroma (+ optional docling-serve)
+     - sensevoice (internal STT, `http://sensevoice:8000/v1`)
 
   -> External PostgreSQL
 
@@ -66,6 +67,7 @@ Built by `deploy/scripts/build-backend.sh` and `deploy/scripts/build-frontend.sh
 | `backend-app` | Python backend; module selected via `APP_MODULE` |
 | `frontend` | Both portals + inner Nginx (`deploy/docker/nginx.conf`) |
 | `sandbox-controller`, `sandbox-runner` | Agent code execution |
+| `sensevoice` | CPU SenseVoice speech-to-text sidecar |
 
 Kubernetes/Helm manifests are not included. A future K8s deployment should preserve the same **host-based routing contract**.
 
@@ -163,6 +165,7 @@ If this fails, fix networking or credentials before running `bootstrap.sh`.
 - `tenant-manager-service`: manager backend (`APP_MODULE=tenant_manager_service`)
 - `scheduler-service`: background scheduler
 - `gateway-service`: shared frontend gateway (contains both app and manager portals)
+- `sensevoice`: internal speech-to-text sidecar (`http://sensevoice:8000/v1`, port unpublished)
 
 ## Domain routing
 
@@ -177,7 +180,7 @@ Inner gateway config in `deploy/docker/nginx.conf`:
 
 ## Port strategy
 
-Internal container ports are fixed (app `8000`, manager `8010`, gateway `80`, sandbox `8090`, chroma `8000`, postgres `5432`). Env vars are **connection endpoints** for apps, not compose host bindings — except where noted.
+Internal container ports are fixed (app `8000`, manager `8010`, gateway `80`, sandbox `8090`, chroma `8000`, sensevoice `8000`, postgres `5432`). Env vars are **connection endpoints** for apps, not compose host bindings — except where noted.
 
 | Tier | Host-published | Env vars (connection) |
 | --- | --- | --- |

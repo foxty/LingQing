@@ -16,7 +16,7 @@ Tag or main commit
 
 | Script | Purpose |
 | --- | --- |
-| `deploy/scripts/build-backend.sh` | Build/push backend + sandbox images |
+| `deploy/scripts/build-backend.sh` | Build/push backend, sandbox, egress-proxy, and SenseVoice images |
 | `deploy/scripts/build-frontend.sh` | Build/push frontend gateway |
 | `deploy/scripts/generate-env.sh` | Expand `deploy/env/.env.template` from secrets |
 | `deploy/scripts/remote/deploy.sh` | SSH deploy to target VM |

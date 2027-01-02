@@ -181,13 +181,13 @@ ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" "bash -s" << REMOTE_SCRIPT
   COMPOSE_SERVICES=""
 
   if [[ "\$STACK" == "app" ]]; then
-    IMAGES_TO_PULL="backend-app frontend sandbox-controller sandbox-runner"
+    IMAGES_TO_PULL="backend-app frontend sandbox-controller sandbox-runner sensevoice"
     COMPOSE_SERVICES="tenant-app-service scheduler-service gateway-service"
   elif [[ "\$STACK" == "manager" ]]; then
     IMAGES_TO_PULL="backend-app frontend sandbox-controller sandbox-runner"
     COMPOSE_SERVICES="tenant-manager-service gateway-service"
   else
-    IMAGES_TO_PULL="backend-app frontend sandbox-controller sandbox-runner"
+    IMAGES_TO_PULL="backend-app frontend sandbox-controller sandbox-runner sensevoice"
     COMPOSE_SERVICES=""
   fi
 

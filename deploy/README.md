@@ -98,7 +98,7 @@ E2E uses **fixed host ports** in `full-stack.yml` so dev and E2E can run togethe
 | Gateway | `18080` | Browser entry (`app-test.example.com`) |
 | Postgres | `5433` | Migrate/tenant-cli from laptop only |
 
-Internal services (app, manager, chroma, docling, sandbox) are **not** published to the host — containers talk over the Docker network. `.env.e2e` uses internal values only (`TENANT_APP_DB_HOST=postgres`, `TENANT_APP_DB_PORT=5432`).
+Internal services (app, manager, chroma, docling, sensevoice, sandbox) are **not** published to the host — containers talk over the Docker network. `.env.e2e` uses internal values only (`TENANT_APP_DB_HOST=postgres`, `TENANT_APP_DB_PORT=5432`).
 
 **Tenant CLI from laptop** (after `stack-up`; Alembic already runs in backend entrypoint):
 

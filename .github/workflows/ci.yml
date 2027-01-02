@@ -37,6 +37,9 @@ jobs:
               - 'pyproject.toml'
               - 'uv.lock'
               - 'config/**'
+              - 'deploy/docker/sensevoice/**'
+              - 'deploy/docker/Dockerfile.sensevoice'
+              - 'deploy/compose/remote/stack.yml'
             tenant-app-portal:
               - 'apps/tenant_app_portal/**'
             tenant-manager-portal:

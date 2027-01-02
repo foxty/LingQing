@@ -19,7 +19,8 @@
 # Only SANDBOX_RUNNER_IMAGE is set here so it tracks REGISTRY_URL + VERSION from the deploy invocation.
 #
 # Resource caps are sized for 1 tenant / ~50 users on a single host. Scale up mem_limit/cpus
-# (or split Docling/Chroma) before adding tenants or heavy concurrent agent load.
+# (or split Docling/SenseVoice/Chroma) before adding tenants or heavy concurrent agent load.
+# SenseVoice adds 2 CPU and 4 GiB on top of that baseline.
 
 # Fixed project name so `docker compose up` from any bundle directory does not fork a second stack.
 name: lingqing
@@ -163,6 +164,39 @@ services:
     networks:
       - backend-net
 
+  sensevoice:
+    image: ${REGISTRY_URL}/sensevoice:${VERSION}
+    env_file:
+      - .env
+    environment:
+      - FUNASR_DEVICE=cpu
+      - FUNASR_PORT=8000
+      - SENSEVOICE_API_KEY=${SENSEVOICE_API_KEY:?SENSEVOICE_API_KEY is required}
+      - SENSEVOICE_MAX_DURATION_SECONDS=${SENSEVOICE_MAX_DURATION_SECONDS:-300}
+      - SENSEVOICE_MAX_QUEUE=${SENSEVOICE_MAX_QUEUE:-4}
+    mem_limit: ${SENSEVOICE_MEM_LIMIT:-4g}
+    cpus: 2.0
+    restart: on-failure:3
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).read()",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "10"
+    networks:
+      - backend-net
+
   # ==================== Scheduler Service ====================
   scheduler-service:
     image: ${REGISTRY_URL}/backend-app:${VERSION}
@@ -262,6 +296,8 @@ services:
       - ${DATA_ROOT_HOST_PATH:?DATA_ROOT_HOST_PATH is required}:/app/data
     depends_on:
       chroma:
+        condition: service_healthy
+      sensevoice:
         condition: service_healthy
       sandbox-controller:
         condition: service_started
